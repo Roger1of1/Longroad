@@ -62,7 +62,7 @@ Do not explain the hill before they ask. If they need you to explain it, that is
 > **How is your body doing today?**
 > One picture. Tap it, and it says why.
 >
-> *(the three sample days side by side, "Sample day" readable on each)*
+> *(the three sample days of Settings > "How it works" side by side, "Sample day" readable on each)*
 >
 > The hill: your recovery over the last 7 nights
 > The sky: your energy now

@@ -25,8 +25,9 @@ What stands on Home, in every state:
 
 ## State
 
-- Done: Home; the sample day; the key row and the answers gone with their words and tests; the widget's link; VoiceOver's actions; the UI tests.
-- Next: the papers that tell of cells, of a second touch or of three choices; then `SceneHighlight`, last.
+- Done: all six steps of the brief except the last removal below. Home; the sample day; the key row, the answers and their words and tests gone; the widget's link; VoiceOver's
+  actions; the UI tests; the papers.
+- Next: `SceneHighlight` and the picture's marks (`SceneSkyMark`, `SceneRoadMark`), which nothing uses any more, in commits of their own after the lead branch is merged.
 - Open: nothing that needs the owner.
 
 ## Decisions
