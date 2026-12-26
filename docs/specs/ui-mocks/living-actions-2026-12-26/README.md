@@ -22,7 +22,8 @@ The model does not keep his step: the child's stride came out about a third shor
 
 - **Legs, shoes, cane, the ground:** the walk loop's own drawings, frame for frame (frames 0, 3, 6 … of its 30 a second). `tools/check_walk.py`: the two ends are W byte for byte; the lowest 120 px have the walk's own outline (alpha identical for the grown-up and the older man) and
   its colour but for the lossy coding. The planted foot therefore goes back exactly as in the walk.
-- **Child** (`tools/build_child_wave_walk.py`, `child_walk_parts.py`): from the clip his body, head and arms; the seam is the jacket's hem, laid on the walk's hem in every frame. What jacket and hand had hidden of the trousers is filled in their own colour.
+- **Child** (`tools/build_child_wave_walk.py`, `child_walk_parts.py`): from the clip his body, head and arms; the seam is the jacket's hem, laid on the walk's hem in every frame. What jacket and hand had hidden of the trousers is filled in their own colour, near and far leg apart.
+  Since the lead's look at the first push: in every frame a line runs from the jacket's own front corner into the walk's front edge of the trousers, and no paint stands before it (the dark square step at the hem is gone).
 - **Grown-up, older man** (`tools/build_wave_walk.py`, `head_and_arm.py`): the walk loop is whole, coat, near arm, cane and scarf's tail included. From the clip come two pieces, each with its own times: the head, cut through the middle of the scarf's wrap (the same drawing in both,
   laid on each other to a tenth of a pixel), and the far arm, laid behind the body. The walk's own far hand is taken away while that arm is up (else he has three).
 - **The wave itself** (`tools/bend.py`): in all three clips the hand goes up and then hardly moves. The forearm is waved by us, about the elbow, the hand a little behind it.
@@ -36,7 +37,7 @@ To make them again: `tools/make_keys.py REPO keys`, `tools/matte_clip.py clips/X
 
 | Action | Plays | Good | Weak |
 | --- | --- | --- | --- |
-| `child-wave-walk` | 3.0 s, three cycles | The turned face is the same boy, two even eyes; hand high at 0.7 s, two and a half waves; reads at true size | He laughs with an open mouth (it stays open, it does not talk); the plan asked for a closed smile. In one phase of the step (frames 4, 14, 24) the front of the hip has a small corner at three times the size |
+| `child-wave-walk` | 3.0 s, three cycles | The turned face is the same boy, two even eyes; hand high at 0.7 s, two and a half waves; reads at true size | He laughs with an open mouth (it stays open, it does not talk); the plan asked for a closed smile. |
 | `middle-wave-walk` | 3.0 s, three cycles | Same man, five clean fingers, coat and step untouched | The mouth is open in a steady laugh here too, and opens while he is still in profile (frame 3). The nod is small. In frame 25 the hand coming down is a little loose from its sleeve at large size |
 | `old-wave-walk` | 3.0 s, two cycles | Both lenses level, closed smile, cane whole and exactly the walk's | Between frame 4 and 5 the last part of the turn is one step (his eyes are half shut there, as in a blink). The face itself does not change while he waves, only nods. Under his cane hand a trace of the walk's far fingers is left in frames 9, 12, 27 (it is in the walk itself) |
 | `middle-stop`, `middle-stand-blink`, `middle-start` | 2.4 s, 1.0 s, 3.1 s | The approved drawings of 15 December, every third one, copied; the doubled shoe at the first join is gone (the walk's own frame stands there) | He blinks in the rest and again 0.6 s later as he sets off (the clip's own blink) |
@@ -48,6 +49,9 @@ The six gates for the three waves:
 at frame by frame: no swelling.
 3. **Mouth and eyes:** no talking; one blink on the way to us and one on the way back. The open laugh of two of them is for the lead to judge. 4. **Joins:** the step into and out of the action is 0.6 to 0.95 of its neighbours (limit 1.3).
 5. **Like a person:** he goes on walking under it, the head goes first, then the arm. The older man's wave is smaller and calmer than the child's. 6. **Read at true size:** yes, all three, from the outline alone.
+
+The seam at the child's hem (`check_walk.py`, trousers beyond the walk's own visible ones, all thirty frames, also looked at at four times the size): outside the walk's picture 0 px in 25 frames and 4 to 8 px (a line's edge) in frames 5, 6, 15, 16, 25; where the walk's hand had hidden them, up to
+1,115 px a frame, which is the fill and has to show, because the clip's hand hangs elsewhere; where its jacket hung, up to 134 px (frame 25; at most 53 in the others), a hem that swings a little higher. So the count is not the 0 that was asked: a strict 0 would leave holes where the walk's hand was.
 
 Not proven: nobody has seen them on a phone, and binary alpha and a palette (the bake) have not been tried on them. Looked at as single frames at true size and large, not as a person watches a moving widget.
 The scarf of the child trails behind him in his walk (it is drawn so) and goes on doing it.

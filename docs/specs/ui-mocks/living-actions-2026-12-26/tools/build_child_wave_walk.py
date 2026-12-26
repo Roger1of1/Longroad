@@ -21,7 +21,7 @@ for k in range(N + 1):
         arm = bend.turn(arm, e + np.array([17., -80.]), ax, lag, (-6, 14)); arm = bend.turn(arm, e, ax, d, (4, 52)); p = rest + arm
     h1 = P.hem(la.premul(la.walk('child', 3 * k))); h0 = P.hem(p); w = min(1, k / 3, (N - k) / 3)
     dx = (361.5 - np.interp(T[k], np.arange(END + 1), hx)) * w; dyh = (h1[1] - h0[1]) * w
-    f = P.over(la.shift(P.upper(p), dx, dyh), P.legs('child', 3 * k % 30)); frames.append(la.straight(f)); rec.append((k, float(round(dx, 1)), float(round(dyh, 1))))
+    u = la.shift(P.upper(p), dx, dyh); lk = 3 * k % 30; L_ = P.legs('child', lk); f = P.over(u, P.fit(L_, u, lk, {29: (417., 537.)}.get(k))); frames.append(la.straight(f)); rec.append((k, float(round(dx, 1)), float(round(dyh, 1))))
 print(rec); import look; wt = look.walk_travel('child')
 la.save_pack(OUT, frames, dict(action='child-wave-walk', age='child', **{'from': 'W', 'to': 'W'}, cycles=3, source='clips/child-wave-walk-1.mp4, pictures 0 to 88; legs: drawn-frames/walk, every third frame',
     sourceTimes=[round(float(t), 2) for t in T], forearmDeg=WAVE, footTravelPxPerFrame=[wt[k % 10] for k in range(N)]))

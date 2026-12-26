@@ -5,6 +5,7 @@ READY FOR LEAD: stage 1, spent $1.60
 ## State
 
 - **Done:** stage 0 (keys, tools, free pieces `middle-stop`, `middle-stand-blink`, `middle-start`, `child-stretch`) and stage 1 (`child-wave-walk`, `middle-wave-walk`, `old-wave-walk`, W to W, 3.0 s each). Four clips, one of them refused. $1.60 of the stage's 2.00 dollars.
+- **Mended after the lead's look at the child's first push (no cost):** the dark step at the front of his jacket's hem; the check is part of `tools/check_walk.py`. Numbers and what they mean: the README, "The seam at the child's hem".
 - **Look first:** `docs/specs/ui-mocks/living-actions-2026-12-26/look/*-wave-walk-true.mp4`, then `-large.mp4` and the sheets.
 - **For the lead to judge:** the child and the grown-up laugh with an open mouth that stays open (asked: a closed smile; it does not read as talking). If it is refused, the heads need one more take each, 0.40 dollars each.
 - **For the engine:** first and last frame of a pack are the neighbour's first picture; play frames 0 to N − 2. `footTravelPxPerFrame` in each `build.json`.
