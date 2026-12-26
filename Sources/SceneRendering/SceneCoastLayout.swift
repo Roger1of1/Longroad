@@ -196,9 +196,14 @@ struct SceneCoastLight: Sendable, Equatable {
         return Line(ink: night < turn ? Line.ink : Line.chalk, strength: 1 - (1 - Self.dashesStrength) * away)
     }
 
-    /// The ink of a focus session's track: chalk on the dark grass at every hour; on the pale grass of a road not known, ink until the
-    /// night has made it darker than the middle between the two.
-    var track: UInt32 { knowsRoad || night >= 0.4 ? Line.chalk : Line.ink }
+    /// The night's share at which a focus session's line turns from ink to chalk, on a road that is known and on the pale one.
+    static let trackTurn: Double = 0.3
+    static let paleTrackTurn: Double = 0.55
+
+    /// The ink of a focus session's line, which lies on the grass and the sand between its tufts: the one that is seen better there. By day
+    /// that is ink; in chalk the line stood at 2:1 on the sunlit sand (until 26 December 2026). Half of what it lies on is 3:1 from it or
+    /// more at every hour (tools/coast/ink.py).
+    var track: UInt32 { night < (knowsRoad ? Self.trackTurn : Self.paleTrackTurn) ? Line.ink : Line.chalk }
 }
 
 extension SceneCoastTable {

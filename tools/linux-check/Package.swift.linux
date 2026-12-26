@@ -61,7 +61,7 @@ let pureSceneRenderingTests = [
     "DrawnFigureStopwatchTests.swift", "SceneFrameGroundTests.swift", "SceneFrameReelsTests.swift", "TestSupport.swift",
     "SceneTouchMapTests.swift",
     "SceneStraightHillTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "SceneLineBandTests.swift",
-    "SceneLineInkTests.swift", "SceneLinePlacesTests.swift", "SceneSkyClearanceTests.swift", "SceneRoadTests.swift",
+    "SceneLineInkTests.swift", "SceneLinePlacesTests.swift", "SceneSkyClearanceTests.swift", "SceneLivingLayoutTests.swift", "SceneRoadTests.swift",
     "SceneCoastLayoutTests.swift", "SceneCoastWidgetTests.swift", "SceneCoastStoreTests.swift", "SceneStepStillTests.swift",
 ]
 

@@ -1746,19 +1746,18 @@
       }
     },
     "detail.energy.lead.heldBack" : {
-      "comment" : "Energy page lead on a strain day.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your recovery is very low today, so the picture shows medium energy at most."
+            "value" : "Your recovery is very low today, so the person in the picture shows medium energy at most."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天恢复很低，所以画里最多按精力一般来画。"
+            "value" : "今天恢复很低，所以画里的人最多按精力一般来走。"
           }
         }
       }
@@ -7105,24 +7104,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 的回答太久了"
-          }
-        }
-      }
-    },
-    "home.energy.heldBack" : {
-      "comment" : "Energy entry line on a strain day: the figure's energy is capped at steady.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Medium at most today, while you recover"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天还在恢复，最多算一般"
           }
         }
       }

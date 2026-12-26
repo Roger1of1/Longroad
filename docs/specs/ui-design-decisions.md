@@ -850,6 +850,8 @@
 
 ## D-UI-29 Home stays as clear as it was; one touch opens the explanation (25 December 2026)
 
+*(Home's sentence, its two buttons at the top and its foot card: taken back on 26 December 2026, D-UI-30. The touches on the picture and the caption stay.)*
+
 - **Roger, 25 December 2026, 19:16 Seattle:** "主页那个 rested usual workout 这几个按键不需要，就是主页要保持清晰，像原来的一样，只是说你点进那些解释要易读一点" (the buttons Rested, Usual and Worn out on Home are not needed; Home has to stay
   clear, as it was; only the explanations behind a tap have to become easier to read). About an hour earlier: what he wants changed is not Home (D-UI-28).
 - **The rule.** The scene Home is the date, Details and Settings, the day's sentence, the picture, the grabber and a foot card with two buttons. Nothing is added to it to explain the picture: the picture is touched, and the page behind explains.
@@ -860,6 +862,33 @@
   4. One caption under the grabber, where "Swipe up for the Notebook" stood, says that the picture can be touched, until it has been, for one day at most.
 - **What it replaces.** Of D-UI-25: item 2 (the labels in the foot card, the headline that answers, the second touch) and the three choices of item 3, on Home and on the first screen. Its names, its sample day in place of blank paper, its widget, "Focus 40 min" and
   the headline on every day stay.
+
+## D-UI-30 Home is the picture; whatever explains or offers is one touch or one pull away (26 December 2026)
+
+- **Roger, 26 December 2026, about 00:01 Seattle:** the focus button on Home goes ("没人会实际去使用"), "How do you feel?" becomes the notebook icon alone, for whoever wants to note something in the simplest way, the sentence at the top ("Take a 25-min walk")
+  goes ("有点多余，因为就显得有点不简洁"), at the upper right the icon alone opens the details, without the word; the bar at the foot stays, because it says that one can pull up for more. The message in full is in
+  [the plan](../plans/2026-12-26-picture-alone-and-living-widget.md), section 1.
+- **The rule.** On an ordinary day the scene Home is the date, one icon for Details, the picture, the grabber and one small notebook icon. Words stand there only where they ask for something (Health not asked for, readings that cannot be read, a trial that
+  ends, a landing card) or tell of something the person started (a focus session).
+- **Where things went:** the day's sentence is the first line of Details; focus starts from a row at the end of Details' Today and from Shortcuts; Settings opens from Details' header. One touch on a face keeps the note and closes the sheet.
+- **What it replaces:** D-UI-29's rule for Home (its sentence, its Details and Settings buttons, its foot card with two buttons); D-UI-25's "a sentence on every day" for Home. The touches on the picture, the caption that tells of them and the first
+  screen after install stay as D-UI-29 has them.
+
+## D-UI-31 The widget is a picture with somebody alive in it (26 December 2026)
+
+- **Roger, in the same message:** "widget 的话，你就不要有其他的文字了，就是显示背景啊、人啊什么的，就是完全就是个画面。我想要用户觉得就是养了一个桌面宠物" (no words, a picture and nothing else; people should feel they keep a pet on their desktop), and "一定是要交互性拉满，多变性拉满，
+  而且能体现这个人是活人的" (interactivity and variety at the maximum, and it must show that this person is alive), "这是对于 widget 和我们核心卖点的一个主要的要求".
+- **The rule.** The Home Screen widget with the drawn person shows no word, no number and no button, in no state. He is larger (0.6 of the widget's height). He answers every touch with something he does, and does something else by himself every few minutes.
+  VoiceOver keeps the words. The specification is the plan's [section 4](../plans/2026-12-26-picture-alone-and-living-widget.md).
+- **What stays:** what his age, his gait, the hill and the sky mean; no tired gesture on a fine day; no props, no umbrella; 30 pictures a second at most (the widget draws 10). New actions are shown to Roger as videos before they are merged.
+- **What it replaces:** the line in the sky, "Tap for more" and the three words after a touch (D-UI-25, 3.8 and 3.13). The Lock Screen's widgets and the Live Activity keep their words; so does the public build's painted widget until that build has the drawn
+  person.
+
+## D-UI-32 The sun, the clouds, the rain and the moon are painted as the coast is (26 December 2026)
+
+- **Roger, in the same message:** "我还不太喜欢就是这个手机界面里这个太阳和云朵的这个画，我觉得因为它这个画的风格有点突兀" (the painting of the sun and the clouds stands out).
+- **The rule.** No ink line, no strokes for rays: soft washes with the bay's own colours, a soft light round the sun and the moon. They stay the same signs at the same places and are told apart by shape and lightness. Painted by our own code: the AI-made bay
+  (D-UI-27) stays the one exception. The specification is the plan's [section 3](../plans/2026-12-26-picture-alone-and-living-widget.md).
 
 ## 附：美术路线调研（2026-10-07）
 

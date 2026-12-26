@@ -45,6 +45,26 @@ struct SpiritReadoutTests {
             return
         }
         #expect(readout.band == .steady && readout.heldBack)
+        #expect(readout.ownBand == .high, "what they said, which the words keep")
+        let free = SpiritReading(source: .reported, band: .low, value: 2, observedAt: Self.at(-1), expiresAt: Self.at(2))
+            .capped(at: SceneConstants.Scene.CurrentEnergy.strainCeiling)
+        #expect(SpiritReadout.make(reading: free) == .reading(SpiritReadout(
+            band: .low, source: .reported(value: 2, observedAt: Self.at(-1)), until: Self.at(2), heldBack: false
+        )))
+    }
+
+    /// `ownBand` rests on it: the readout does not hand on the band that was lowered.
+    @Test("Only the highest band stands over the ceiling of a strain day")
+    func onlyHighIsLowered() {
+        for band in SpiritBand.allCases {
+            let reading = SpiritReading(source: .reported, band: band, value: 3, observedAt: Self.at(-1), expiresAt: Self.at(2))
+                .capped(at: SceneConstants.Scene.CurrentEnergy.strainCeiling)
+            guard case .reading(let readout) = SpiritReadout.make(reading: reading) else {
+                Issue.record("expected a reading")
+                continue
+            }
+            #expect(readout.ownBand == band && readout.heldBack == (band == .high))
+        }
     }
 
     @Test("From the drawn snapshot: the answer until it expires, then the body's estimate (the picture is the referee)")

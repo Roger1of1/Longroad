@@ -40,7 +40,7 @@ import SceneEngine
 struct PlaceholderLayout: Sendable, Equatable {
     let size: CGSize
     let canvas: SceneCanvas
-    /// How the app screen is composed (`SceneComposition`); `.framed` for every other family.
+    /// How the picture is composed (`SceneComposition`): what was asked for, or `.framed` where the canvas has no such composition.
     let composition: SceneComposition
     /// 坡角（弧度，屏幕视角）。The angle drawn: the tier's own, times the family's `slopeScale`.
     let slopeRadians: Double
@@ -88,7 +88,8 @@ struct PlaceholderLayout: Sendable, Equatable {
         let originY: CGFloat = frame.minY
         let width = frame.width
         let height = frame.height
-        let metrics = SceneLayoutMetrics.metrics(for: canvas)
+        let lives: Bool = composition == .living && (canvas == .systemSmall || canvas == .systemMedium)
+        let metrics = SceneLayoutMetrics.metrics(for: canvas, composition: composition)
         let shortSide = min(width, height)
         let radians = slope.degrees * metrics.slopeScale * .pi / 180
         let figure = shortSide * metrics.figureSize
@@ -104,13 +105,16 @@ struct PlaceholderLayout: Sendable, Equatable {
         // high end: the right one on an uphill, the left one on a downhill.
         // The road is as long as the tier's own angle allows, also where the family draws it flatter (`slopeScale`): longer, it
         // would take him into the sky's piece on the flat Lock Screen picture.
-        let availableRise = max(baseline - height * metrics.topMarginY - drawn * SceneLayoutMetrics.figureHeadroom, 0)
+        // In the living widget an arm raised over his head stays in the picture too, at the end of the steepest road as well.
+        let hair: CGFloat = height * metrics.topMarginY + drawn * SceneLayoutMetrics.figureHeadroom
+        let arm: CGFloat = lives ? drawn * SceneLayoutMetrics.livingArm : 0
+        let availableRise = max(baseline - max(hair, arm), 0)
         let span = Self.span(nominal: nominalSpan, availableRise: availableRise, tangent: tan(slope.degrees * .pi / 180))
         let rises: (start: CGFloat, end: CGFloat) = Self.rises(span: span, tangent: tan(radians))
 
         self.size = whole
         self.canvas = canvas
-        self.composition = .framed
+        self.composition = lives ? .living : .framed
         self.slopeRadians = radians
         self.groundStart = CGPoint(x: originX + startX, y: originY + baseline - rises.start)
         self.groundEnd = CGPoint(x: originX + startX + span, y: originY + baseline - rises.end)
@@ -221,7 +225,7 @@ struct PlaceholderLayout: Sendable, Equatable {
     /// close-ups the highest point of the ground line (its high end, at the picture's edge) less a little room, so the wash keeps its
     /// proportions (the hill is a band, not the whole screen). Never under the picture's foot, where a close-up's ground can lie.
     var hillTop: CGFloat {
-        guard composition != .framed else { return 0 }
+        guard composition != .framed, composition != .living else { return 0 }
         return min(max(min(groundY(at: 0), groundY(at: size.width)) - 24, 0), size.height)
     }
 
@@ -274,11 +278,29 @@ struct PlaceholderLayout: Sendable, Equatable {
     private func clearOfTheGround(_ x: CGFloat) -> CGFloat {
         let gradient: CGFloat = figureShear
         guard gradient != 0 else { return x }
+        if composition == .living { return clearOfTheGrass(x, gradient: gradient) }
         let clearance: CGFloat = SceneLayoutMetrics.weatherGroundClearance * weatherSize + SceneLayoutMetrics.weatherGroundGap
         // The line passes `clearance` from the centre where it is this far under it, straight down.
         let under: CGFloat = clearance / CGFloat(cos(slopeRadians))
         let limit: CGFloat = groundStart.x + (weatherCenter.y + under - groundStart.y) / gradient
         return gradient < 0 ? min(x, limit) : max(x, limit)
+    }
+
+    /// The same in the living widget, where grass stands along the path and the clouds are wide: `x`, or the x toward the line's low side
+    /// at which the light's disc, and the corner of each box round a cloud or the rain, just clear the grass (`SceneLayoutMetrics.LivingSky`).
+    private func clearOfTheGrass(_ x: CGFloat, gradient: CGFloat) -> CGFloat {
+        typealias Sky = SceneLayoutMetrics.LivingSky
+        let grass: CGFloat = Sky.grass * figureHeight
+        /// Where the line passes `under` points and the grass's height below the piece's place.
+        let passes: (CGFloat) -> CGFloat = { under in groundStart.x + (weatherCenter.y + under + grass - groundStart.y) / gradient }
+        let light: CGFloat = passes((Sky.light * weatherSize + Sky.air) / CGFloat(cos(slopeRadians)))
+        var place: CGFloat = gradient < 0 ? min(x, light) : max(x, light)
+        for box in Sky.boxes {
+            let corner: CGFloat = passes(box.foot * weatherSize + box.air)
+            let half: CGFloat = box.half * weatherSize
+            place = gradient < 0 ? min(place, corner - half) : max(place, corner + half)
+        }
+        return place
     }
 
     /// The ground line's height at `x`: one straight line across the canvas, through the road's two ends at the slope's angle.

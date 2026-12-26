@@ -282,10 +282,10 @@ private struct WeatherEntry: View {
 
 // MARK: - Energy (LP4 Step C)
 
-/// Energy (LP4-D7, 10 November 2026): the band the figure's spirit draws now, in words, with where it comes from: "Noted 2:40 PM"
+/// Energy (LP4-D7, 10 November 2026): how much there is now, in words, with where that comes from: "Noted 2:40 PM"
 /// for an answer to "How do you feel?", "Estimated" for the body's prediction (the same forecast as the sky), and until about when.
-/// On a strain day the line says that the picture stays at medium at most. Neither an answer nor an estimate: "Not known yet",
-/// never "medium".
+/// On a strain day too it is the person's own word (`SpiritReadout.ownBand`), as on the page behind it. Neither an answer nor an
+/// estimate: "Not known yet", never "medium".
 /// The answer's value is not shown as a number; the measure is `privacySensitive` like the age line.
 private struct EnergyEntry: View {
     let state: SpiritReadout.State
@@ -299,7 +299,7 @@ private struct EnergyEntry: View {
         case .reading(let readout):
             ReadoutEntry(
                 mark: .checkIn, label: Text(HomeLayout.Entry.energy.labelKey), stamp: ReadoutText.energyStamp(readout.source),
-                title: Text(ReadoutText.energyBand(readout.band)), identifier: HomeLayout.Entry.energy.identifier,
+                title: Text(ReadoutText.energyBand(readout.ownBand)), identifier: HomeLayout.Entry.energy.identifier,
                 pieceSeed: HomeLayout.Entry.energy.pieceSeed, action: action
             ) {
                 ReadoutMeasure(value: ReadoutValue(segments: []), context: ReadoutText.energyContext(readout, at: now, calendar: calendar))

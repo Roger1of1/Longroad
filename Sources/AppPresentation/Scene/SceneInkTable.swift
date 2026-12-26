@@ -30,11 +30,28 @@ public enum SceneInkTable {
         /// The sentence under the date and what follows it. One with the date on the painted sky; the night reaches it later over the
         /// coast, where it falls less far (25 December 2026, D-UI-27).
         case sentence
+        /// The same words over the coast where they are set larger than at the usual text size or come down lower (`sentence(on:)`): as
+        /// far as the figure's head, where the evening stays light the longest. They turn when the sentence does, on a stronger veil. The
+        /// date is in it too when nothing stands between them.
+        case sentenceLow
         /// The foot of the sky at the top of the Energy page, where each stretch of the day says how much energy there is (25 December 2026,
         /// D-UI-28).
         case skyFoot
         /// The ground: the Notebook's handle and the line under it.
         case ground
+    }
+
+    /// How far under the safe top the sentence's own turn is held to 4.5:1 (points): a day's sentence and the line under it at the usual text
+    /// size.
+    public static let sentenceReach: Double = 190
+
+    /// The zone of the words under the date. `reach`: how far under the safe top their column comes down (points); a landing card over them
+    /// or a larger text size takes it past `sentenceReach`. `isLarge`: they are set larger than at the usual text size.
+    public static func sentence(on picture: Picture, reach: Double, isLarge: Bool) -> Zone {
+        switch picture {
+        case .coast: isLarge || reach > sentenceReach ? .sentenceLow : .sentence
+        case .painted, .coastCloseUp: .sentence
+        }
     }
 
     /// How a zone's words turn: the night's share from which they are chalk (0: at every hour), and how strong their veil is (0 to 1) at the
@@ -48,12 +65,18 @@ public enum SceneInkTable {
         switch (picture, zone) {
         case (.coast, .skyTop):
             Turn(flip: 0.33, veil: [
-                (0.0, 0.08), (0.14, 0.08), (0.22, 0.26), (0.3, 0.47), (0.33, 0.52), (0.35, 0.28), (0.4, 0.16), (0.45, 0.02), (1.0, 0.02),
+                (0.0, 0.08), (0.14, 0.08), (0.22, 0.26), (0.3, 0.47), (0.33, 0.52), (0.35, 0.42), (0.4, 0.34), (0.45, 0.25), (0.5, 0.1),
+                (0.55, 0.02), (1.0, 0.02),
             ])
         case (.coast, .sentence):
             Turn(flip: 0.46, veil: [
                 (0.2, 0.0), (0.26, 0.13), (0.3, 0.3), (0.35, 0.44), (0.4, 0.55), (0.46, 0.67), (0.55, 0.52), (0.6, 0.39), (0.65, 0.2),
                 (0.7, 0.0),
+            ])
+        case (.coast, .sentenceLow):
+            Turn(flip: 0.46, veil: [
+                (0.13, 0.0), (0.21, 0.29), (0.26, 0.43), (0.35, 0.63), (0.4, 0.7), (0.46, 0.78), (0.56, 0.78), (0.6, 0.74), (0.65, 0.67),
+                (0.7, 0.58), (0.74, 0.47), (0.88, 0.0),
             ])
         case (.coast(knowsRoad: true), .ground):
             Turn(flip: 0, veil: [(0.0, 0.57), (0.1, 0.42), (0.2, 0.34), (0.3, 0.25), (0.4, 0.14), (0.5, 0.0)])
@@ -68,7 +91,7 @@ public enum SceneInkTable {
                 (0.8, 0.0),
             ])
         // The painted sky's and the hill's; the grass of a road that is not known is as pale as the hill's wash.
-        case (_, .skyTop), (_, .sentence):
+        case (_, .skyTop), (_, .sentence), (_, .sentenceLow):
             Turn(flip: 0.3, veil: [
                 (0.0, 0.05), (0.1, 0.2), (0.15, 0.4), (0.25, 0.5), (0.3, 0.6), (0.4, 0.5), (0.5, 0.3), (0.6, 0.0),
             ])
@@ -114,9 +137,9 @@ public enum SceneInkTable {
         zone == .ground && picture == .coast(knowsRoad: true)
     }
 
-    /// The quieter words are in the main ink too at `night`: over the coast while the night falls or lifts, where the quieter ink would
-    /// need a veil so strong that it showed as a cloud of its own.
-    public static func usesMainInkOnly(on picture: Picture, night: Double) -> Bool {
-        picture != .painted && night > 0 && night < 1
+    /// `zone`'s quieter words are in the main ink too at `night`: over the coast while the night falls or lifts, where the quieter ink would
+    /// need a veil so strong that it showed as a cloud of its own; and at every hour where they are set large or low, on the sea.
+    public static func usesMainInkOnly(_ zone: Zone, on picture: Picture, night: Double) -> Bool {
+        picture != .painted && (zone == .sentenceLow || (night > 0 && night < 1))
     }
 }

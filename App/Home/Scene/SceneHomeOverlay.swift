@@ -195,14 +195,25 @@ struct SceneHomeOverlay: View {
     }
 
     /// The date, a landing card and the words; its height is measured (`textBlockHeight`) wherever it stands.
+    ///
+    /// Each has its own ink and its own veil, but where the words are set large or come down low (`SceneInkTable.Zone.sentenceLow`) the date
+    /// right over them is one block with them, in their ink, on one veil: beside a second one of the other tone its last line stood at 2.2:1
+    /// at dusk. Set large it is in their ink over a landing card too, on its own veil, for it comes down several lines itself.
     private func column(_ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header(inkWords(ink, .skyTop, plan))
+        let reach: CGFloat = Self.columnTop + (textBlockHeight ?? 0)
+        let isLarge: Bool = dynamicTypeSize > .large
+        let zone: SceneInkTable.Zone = SceneInkTable.sentence(on: ink.picture, reach: Double(reach), isLarge: isLarge)
+        let said: SceneInk.Words = inkWords(ink, zone, plan)
+        let dated: SceneInk.Words = isLarge ? said : inkWords(ink, .skyTop, plan)
+        let isOneBlock: Bool = zone == .sentenceLow && model.landing == nil
+        return VStack(alignment: .leading, spacing: 8) {
+            header(isOneBlock ? said.unveiled : dated)
             if let landing = model.landing {
                 landingCard(landing)
             }
-            words(inkWords(ink, .sentence, plan), plan)
+            words(isOneBlock ? said.unveiled : said, plan)
         }
+        .sceneVeil(isOneBlock ? said : said.unveiled)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
         } action: { height in

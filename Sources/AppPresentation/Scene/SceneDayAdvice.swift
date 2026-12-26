@@ -23,8 +23,9 @@ public enum SceneDayAdvice {
         return StepsCurve.estimate(today + minutes * ActionConstants.Parameters.walkStepsPerMinute)
     }
 
-    /// Where today comes to by itself: the number the Steps page gives for bedtime (`RoadReadout.heading`). Where there is none (no
-    /// pace, no usual bedtime, or that has passed) a typical day, and never less than there are steps already; nil without either.
+    /// Where today comes to by itself: where its pace leads by bedtime (`RoadReadout.heading`, also where the Steps page does not say it).
+    /// Where there is no such number (no pace, no usual bedtime, or that has passed) a typical day, and never less than there are steps
+    /// already; nil without either.
     private static func withoutTheWalk(_ road: RoadReadout.State, typicalSteps: Double?) -> Double? {
         switch road {
         case .waiting:

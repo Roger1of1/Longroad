@@ -88,7 +88,10 @@ struct EnergyPageTests {
         for bedtime in [DayCall.bedEarlier(minutes: 40), .bed(by: Self.at(22, 45)), .bedNow(after: Self.at(22, 45))] {
             #expect(Self.answer(day.now, day.later, call: bedtime).advice == bedtime.sentence)
         }
-        #expect(Self.answer(day.now, day.later, call: .evening) == answer, "the hour alone changes nothing: the forecast knows what is left")
+        let evening: PageAnswer = Self.answer(day.now, day.later, call: .evening)
+        #expect(evening.headline == answer.headline && evening.line == answer.line)
+        #expect(evening.advice.map { CatalogText.shared.words($0, .english) }
+            == (day.now == .rain ? "Keep to easy tasks, or rest." : "Do what matters first, then take it easy."), "the hardest thing is not the evening's")
     }
 
     /// Nothing stands under the headline (25 December 2026: "Until about 11:30 AM" stood three times on the page), so the header and the box
@@ -168,18 +171,21 @@ struct EnergyPageTests {
         }
     }
 
-    /// On a day of strain the picture stays at medium at most (`SpiritReadout.heldBack`): "Medium, from your answer" would put a word in the mouth
-    /// of somebody who said "very high".
-    @Test("An answer held back by a very low recovery: the page and the card say so, with a forecast and without")
+    /// On a day of strain the person is drawn at medium at most (`SpiritReadout.heldBack`), and a very low recovery asks for an easy day. What
+    /// they said stays theirs: "Medium energy now" was not what somebody meant who had answered "very high" (26 December 2026).
+    @Test("An answer that a very low recovery holds back in the picture is said as it was given, over the box of an easy day")
     func heldBack() {
         let spirit: SpiritReadout.State = Self.said(5, .steady, heldBack: true)
-        for sky in [nil, Weather.clear, .rain] {
-            #expect(PageWords(Self.answer(sky, spirit: spirit), .english) == PageWords(
-                "Medium energy now", "Your recovery is very low today, so the picture shows medium energy at most.", "Do what matters first, then take it easy."
-            ))
-            #expect(Self.card(Self.forecast(sky), spirit).map { CatalogText.shared.words($0, .english) } == "Medium at most today, while you recover")
+        let given: SpiritReadout.State = Self.said(5, .high)
+        for sky in [nil, Weather.clear, .cloudy, .rain] {
+            let answer: PageAnswer = Self.answer(sky, spirit: spirit, call: .easy(.lowRecovery))
+            #expect(answer == Self.answer(sky, spirit: given, call: .easy(.lowRecovery)))
+            #expect(answer.headline == CatalogLine("detail.energy.answer.high"))
+            #expect(answer.advice.map { CatalogText.shared.words($0, .english) }
+                == "Your body still needs rest today. If something matters, do it now.")
+            #expect(Self.card(Self.forecast(sky), spirit) == Self.card(Self.forecast(sky), given))
         }
-        #expect(Self.answer(.cloudy, spirit: spirit) == Self.answer(.cloudy), "medium either way")
+        #expect(EnergyPage.ownWord(sky: Self.forecast(.clear), spirit: spirit) == nil, "the sky says the same")
     }
 
     @Test("The line calls the sky's level what the card would", arguments: CatalogText.Language.allCases)

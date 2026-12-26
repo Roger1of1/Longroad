@@ -125,7 +125,7 @@ struct NotebookHubToday: View {
         }
         switch readouts.energy {
         case .reading(let reading):
-            let state: Text = Text(ReadoutText.energyLevel(EnergyWord(reading.band)))
+            let state: Text = Text(ReadoutText.energyLevel(EnergyWord(reading.ownBand)))
             return Card(mark: .icon(.checkIn), face: NotebookHubCardFace(name: name, state: state, line: words(line)))
         case .unknown(let lastAnswerAt):
             return pending(.energy, state: Text("home.energy.unknown"), line: ReadoutText.energyUnknownContext(lastAnswerAt: lastAnswerAt))

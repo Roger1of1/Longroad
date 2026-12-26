@@ -13,8 +13,9 @@ import SceneEngine
 /// - **Waiting**: no snapshot to read (first run, locked), a line-art frame (`SpiritReading.notAssessed`), or a snapshot without a reading (composed before 3.11.0 or
 ///   under the `.morningTier` rollback): the readout says "Not yet" rather than guess from the figure.
 ///
-/// `heldBack`: a strain day (acute yellow or red) drew the band lower than the answer or the estimate
-/// (`SceneConstants.Scene.CurrentEnergy.strainCeiling`, plan row R3); the readout shows the drawn band and says why.
+/// `heldBack`: on a strain day (acute yellow or red) the person is drawn at a lower band than the answer or the estimate
+/// (`SceneConstants.Scene.CurrentEnergy.strainCeiling`, plan row R3). The words keep what was said (`ownBand`): to somebody who has just
+/// answered "very high", "Medium" was somebody else's word (26 December 2026). What the picture does with it stands behind "See the numbers".
 public struct SpiritReadout: Sendable, Equatable {
 
     public enum Source: Sendable, Equatable {
@@ -38,6 +39,9 @@ public struct SpiritReadout: Sendable, Equatable {
     public let until: Date?
     /// The strain-day ceiling lowered the band (`SpiritReading.uncappedBand`).
     public let heldBack: Bool
+
+    /// The band of the answer or the estimate itself. The ceiling is medium, so whatever it lowered was high.
+    public var ownBand: SpiritBand { heldBack ? .high : band }
 
     public init(band: SpiritBand, source: Source, until: Date?, heldBack: Bool) {
         self.band = band

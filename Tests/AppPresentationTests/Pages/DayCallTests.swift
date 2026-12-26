@@ -47,7 +47,8 @@ struct DayCallTests {
     func oldLooks(reason: DailyFigureAge.Reason, call: DayCall) {
         #expect(Self.call(nil, look: reason, tier: .go) == call)
         #expect(Self.call(.walk(minutes: 25), look: reason, tier: .go) == call)
-        #expect(Self.call(nil, look: reason, tier: .care) == (call == .open ? .easy(.lowRecovery) : call), "the look before the week")
+        // The heart at night before the week; the week before an off day, on which the Steps page may still ask for a walk.
+        #expect(Self.call(nil, look: reason, tier: .care) == ([.open, .easy(.offDay)].contains(call) ? .easy(.lowRecovery) : call))
         #expect(Self.call(nil, look: reason, tier: .go, at: 21) == (call == .open ? .evening : call))
     }
 

@@ -39,21 +39,19 @@ public enum EnergyPage {
     /// call the sky a guess. Nil: the forecast speaks, or there is none.
     public static func ownWord(sky: WeatherReadout.State, spirit: SpiritReadout.State) -> SpiritReadout? {
         guard case .forecast(let forecast) = sky, case .reading(let own) = spirit, case .reported(_, _?) = own.source,
-              EnergyWord(own.band) != EnergyWord(forecast.current) else { return nil }
+              EnergyWord(own.ownBand) != EnergyWord(forecast.current) else { return nil }
         return own
     }
 
     /// The page by the person's own answer, `sky` the word of a forecast that says something else. When the forecast turns has no place in the
     /// box then: it is not their energy's turn.
     private static func answered(_ own: SpiritReadout, under sky: EnergyWord?, call: DayCall) -> PageAnswer {
-        let energy = EnergyWord(own.band)
+        let energy = EnergyWord(own.ownBand)
         return PageAnswer(headline: headline(energy), line: line(own, under: sky), advice: advice(energy, next: nil, call: call))
     }
 
     private static func line(_ own: SpiritReadout, under sky: EnergyWord?) -> CatalogLine {
         guard case .reported(_, let observedAt?) = own.source else { return CatalogLine("detail.energy.lead.estimated") }
-        // On a day of strain "medium" is not what they said, but what a very low recovery leaves of it.
-        if own.heldBack { return CatalogLine("detail.energy.lead.heldBack") }
         let key: String = switch sky {
         case nil: "detail.energy.line.said \(CatalogLine.text)"
         case .high: "detail.energy.line.said.high \(CatalogLine.text)"
@@ -96,10 +94,12 @@ public enum EnergyPage {
     }
 
     /// The day's hardest thing goes where the energy is: before it falls, or after it rises. Low energy keeps its own advice, unless it
-    /// turns high later. On an easy day the hardest thing is none of today's business: only what matters is placed.
+    /// turns high later. On an easy day the hardest thing is none of today's business: only what matters is placed. Nor is it the evening's,
+    /// whatever the forecast has left.
     private static func advice(_ energy: EnergyWord, next: Next?, call: DayCall) -> CatalogLine {
         if let bedtime = call.bedSentence { return bedtime }
         if case .easy = call { return easy(energy, next: next) }
+        if call == .evening { return CatalogLine(energy == .low ? "detail.energy.do.low" : "detail.energy.do.medium") }
         switch (energy, next?.energy) {
         case (.high, nil), (.high, .high): return CatalogLine("detail.energy.do.high")
         case (.high, _): return timed("detail.energy.do.high.until \(CatalogLine.text)", next)
@@ -164,13 +164,12 @@ public enum EnergyPage {
     }
 
     /// What stands under the word on its card in Details: what comes next ("Low from about 5:00 PM"), or that the rest of the day stays as it
-    /// is; where the word is the person's own, without a forecast or against it (`ownWord`), when they said so, or that a day of strain holds
-    /// it back. Nil where neither is known.
+    /// is; where the word is the person's own, without a forecast or against it (`ownWord`), when they said so. Nil where neither is known.
     public static func cardLine(sky: WeatherReadout.State, spirit: SpiritReadout.State, at now: Date, calendar: Calendar) -> CatalogLine? {
         let day: [Stretch] = stretches(sky, at: now, calendar: calendar)
         guard !day.isEmpty, ownWord(sky: sky, spirit: spirit) == nil else {
             guard case .reading(let own) = spirit, case .reported(_, let observedAt?) = own.source else { return nil }
-            return own.heldBack ? CatalogLine("home.energy.heldBack") : CatalogLine("detail.energy.line.said \(CatalogLine.text)", .time(observedAt))
+            return CatalogLine("detail.energy.line.said \(CatalogLine.text)", .time(observedAt))
         }
         guard day.count > 1, let from = day[1].from else { return CatalogLine("home.energy.restOfDay") }
         return switch day[1].energy {

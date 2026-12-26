@@ -311,10 +311,9 @@ enum ReadoutText {
         }
     }
 
-    /// The line under the sentence: until about when it holds, and on a day of strain that the picture stays at medium at most.
+    /// The line under the sentence: until about when it holds.
     static func energyContext(_ readout: SpiritReadout, at now: Date, calendar: Calendar) -> Text? {
-        if readout.heldBack { return Text("home.energy.heldBack") }
-        return readout.until.map { until in
+        readout.until.map { until in
             let shown: Date = ApproximateClock.quarterHour(until, after: now, calendar: calendar)
             return Text("home.energy.until \(shown, format: .dateTime.hour().minute())")
         }

@@ -216,15 +216,21 @@ struct SceneCoastLayoutTests {
         #expect(noRoad.bay.day == "cloudy" && noRoad.strips == .init(day: "pale", night: "pale-night"))
         #expect(noRoad.showsDay && noRoad.showsNight)
         // Its dashes are ink, then chalk, never a gray between them, and firmest where they turn; a road that is known has none.
-        #expect(rain.dashes == nil && rain.track == SceneCoastLight.Line.chalk)
+        #expect(rain.dashes == nil)
         let evening: [SceneCoastLight.Line] = (0...100).compactMap {
             SceneCoastLight(weather: .clear, knowsRoad: false, night: Double($0) / 100).dashes
         }
         #expect(evening.map(\.ink) == (0...100).map { $0 < 62 ? SceneCoastLight.Line.ink : SceneCoastLight.Line.chalk })
         #expect(evening.allSatisfy { $0.strength >= 0.6 - 1e-9 && $0.strength <= 1 } && evening[62].strength == 1)
         #expect(abs(evening[0].strength - 0.6) < 1e-9 && abs(evening[100].strength - 0.6) < 1e-9)
-        #expect(SceneCoastLight(weather: .clear, knowsRoad: false, night: 0).track == SceneCoastLight.Line.ink)
-        #expect(SceneCoastLight(weather: .clear, knowsRoad: false, night: 1).track == SceneCoastLight.Line.chalk)
+        // A focus session's line is ink by day on every road (until 26 December 2026 chalk on one that is known: 2:1 on the sunlit sand), and
+        // turns to chalk where the ground is as dark as the middle between the two, the pale ground later.
+        for (knowsRoad, turn) in [(true, 30), (false, 55)] {
+            let track: [UInt32] = (0...100).map { night in
+                SceneCoastLight(weather: .clear, knowsRoad: knowsRoad, night: Double(night) / 100).track
+            }
+            #expect(track == (0...100).map { $0 < turn ? SceneCoastLight.Line.ink : SceneCoastLight.Line.chalk }, "\(knowsRoad)")
+        }
         let noSky = SceneCoastLight(weather: nil, knowsRoad: true, night: 1)
         #expect(noSky.bay == .init(day: "pale", night: "pale-night") && noSky.strips.day == "clear")
         #expect(!noSky.showsDay && noSky.showsNight)

@@ -286,6 +286,22 @@ and low where it had none. What they stumbled over became six rules, and the wor
 - **The walk says what it adds**, 100 steps a minute, not a new total for the day: "That brings today to about 8,300 steps" was believed by neither reader.
 - Checked against the code before it was written: the pause for travel is one day for each time zone, seven at most; "over a day" is 36 hours; the person is drawn as usual while the night is on its way, so no line calls him an outline.
 
+**Later the same night** another reader walked every combination of the pages (31,850) and found boxes that contradicted Home, each other or the person. What changed, decided by the lead; the order in which the day's calls
+outweigh each other is a table in [the lane's note](../handoffs/coast-pages.md#what-the-day-asks-for-daycall):
+
+| page | state | headline | line | blue box |
+| --- | --- | --- | --- | --- |
+| every page | the person's mark "not feeling well" is on | the page's own; You today "You said you're not feeling well. Rest today" | the page's own | "You said you're not feeling well. Rest today."; You today "When you feel better, say so in “How do you feel?”." |
+| | from 8 PM, Home's bedtime is past | the page's own | the page's own | "It's past {10:45 PM}. Go to bed now." |
+| Recovery | an old look after a short or a late night | as the level | as the level | "But today may not be your best day, so take it easy." |
+| | from 8 PM, and Home says nothing about the night | as the level | as the level | "Go to bed on time tonight to keep it that way." |
+| Energy | the person's answer says another word than the forecast | by the answer | "From your answer at {9:10 AM}. The sky shows our guess: high." | by the answer, without a time |
+| | the person's answer is high, and a very low recovery holds the person in the picture back | by the answer (until then "Medium energy now") | as above | "Your body still needs rest today. If something matters, do it now." |
+| | from 8 PM, and Home says nothing about the night | as the hour | none | "Do what matters first, then take it easy."; low "Keep to easy tasks, or rest." |
+| You today | the mark just taken back | "You feel better. You may still feel old today" | none | "Take it easy today, and go to bed earlier tonight." |
+| | an old look, from 8 PM | as the look | as the look | "Go to bed earlier tonight."; after few steps "Take an easy walk tomorrow." |
+| Steps | the day is heading for the end of our projection (10,000; 8,000 from sixty) | the same | "Your goal is {8,000}" | "You're on track for your goal. Just carry on." |
+
 ### 4.8 The end of a focus session (lane `claude/coast-focus-end`, 25 December)
 
 The rule of 4.5 had not reached the end of a focus session: the sheet opened on "Heart rate +6 bpm, Over your usual" and "After walks ≤ 5 min, Back to usual", and the Lock Screen said "Sat 95 min, HR a bit high, fast drop after walks". Focus is not

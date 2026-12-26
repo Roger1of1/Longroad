@@ -109,6 +109,35 @@ struct SceneTextColumnTests {
         #expect(scrolled.isSubset(of: [667]), "\(scrolled)")
     }
 
+    /// The lowest a word can stand on each screen (its size and bottom inset), wherever on the road whoever stands or sits: tools/coast/ink.py
+    /// holds the ink of words set large or low down to there (`LOWEST`; its tests read this table).
+    private static let lowest: [(size: CGSize, bottomInset: CGFloat, word: CGFloat)] = [
+        (CGSize(width: 320, height: 568), 0, 234), (CGSize(width: 375, height: 667), 0, 309), (CGSize(width: 390, height: 844), 34, 415),
+        (CGSize(width: 402, height: 874), 34, 437), (CGSize(width: 430, height: 932), 34, 467), (CGSize(width: 440, height: 956), 34, 479),
+    ]
+
+    @Test("No word comes lower than its ink is checked for, whoever stands or sits wherever on the road")
+    func lowestWord() {
+        for (size, bottomInset, word) in Self.lowest {
+            var lowest: CGFloat = 0
+            for slope in SlopeTier.allCases {
+                for body in Self.bodies {
+                    for posture in Posture.allCases {
+                        for step in 0...20 {
+                            let geometry = SceneGeometry(
+                                size: size, parameters: Self.parameters(slope: slope, position: Double(step) / 20, posture: posture),
+                                context: .appFullScreen(screenBottomInset: bottomInset), figureHeightRatio: body,
+                                figureReach: FigureReach.of(bodyID: Self.bodyID(body), posture: posture, slope: slope)
+                            )
+                            lowest = max(lowest, Column.scrollBottom(figureZones: geometry.figureZones, stripTop: size.height))
+                        }
+                    }
+                }
+            }
+            #expect(lowest <= word && lowest > word - 1, "\(size): \(lowest)")
+        }
+    }
+
     @Test("The scroll view ends above the figure on every screen, tier, body and place, and a column that ends at a quarter of the height stands on the picture")
     func scrollAboveTheFigure() {
         for size in Self.screens {
