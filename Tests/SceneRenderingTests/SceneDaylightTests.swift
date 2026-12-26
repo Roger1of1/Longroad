@@ -94,6 +94,16 @@ struct SceneDaylightTests {
         #expect((stops.last?.opacity ?? 1) < 0.1, "the horizon keeps the day's warmth")
     }
 
+    @Test("With a softer edge the night comes over the whole height at once, the top a little ahead; the day and the night are the same")
+    func nightFallsSoftly() {
+        #expect(SceneDaylight.day.nightStops(band: 1.5).allSatisfy { $0.opacity == 0 })
+        #expect(Self.light(22).nightStops(band: 1.5).allSatisfy { $0.opacity == 1 })
+        // Half of the night: from 0.83 at the top to 0.17 at the foot.
+        let stops = Self.light(18.75).nightStops(band: 1.5)
+        #expect(stops.first?.location == 0 && stops.last?.location == 1)
+        #expect(abs((stops.first?.opacity ?? 0) - 1.25 / 1.5) < 1e-9 && abs((stops.last?.opacity ?? 0) - 0.25 / 1.5) < 1e-9)
+    }
+
     @Test("The light at a date reads the calendar's local clock")
     func localClock() {
         #expect(SceneDaylight(at: Self.at(hour: 9), calendar: Self.calendar) == .day)

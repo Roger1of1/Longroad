@@ -7,9 +7,10 @@ import SwiftUI
 /// in its own weather, with how much energy there is and from when.
 ///
 /// The skies are the picture's own, each drawn over the whole width with its sun, cloud or rain in the middle of its column, and cut to its
-/// column with a soft edge; where Home has the coast, the same bay under each, in that stretch's light. The words stand under those pieces, near the foot, in one ink, because every stretch is lit by the moment the page
-/// is read at. At a larger text size the picture grows with them, and at the accessibility sizes, where a column cannot hold a word, the page
-/// lists the stretches under the box instead (`EnergyStretchRows`).
+/// column with a soft edge; where Home has the coast, the same bay under each, in that stretch's light. The words stand under those pieces,
+/// near the foot, in one ink, because every stretch is lit by the moment the page is read at. At a larger text size the picture grows with
+/// them, and at the accessibility sizes, where a column cannot hold a word, the page lists the stretches under the box instead
+/// (`EnergyStretchRows`).
 struct EnergySky: View {
     let stretches: [EnergyPage.Stretch]
     let daylight: SceneDaylight
@@ -42,7 +43,7 @@ struct EnergySky: View {
     }
 
     private var labels: some View {
-        let ink = SceneInk(daylight: daylight, contrast: contrast, reduceTransparency: reduceTransparency)
+        let ink = SceneInk(daylight: daylight, contrast: contrast, reduceTransparency: reduceTransparency, on: PageTop.lies)
         let words: SceneInk.Words = ink.words(in: .skyFoot)
         return HStack(alignment: .top, spacing: 0) {
             ForEach(stretches.indices, id: \.self) { index in

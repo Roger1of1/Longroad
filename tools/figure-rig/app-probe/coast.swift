@@ -52,7 +52,7 @@ private func numbers(_ frame: SceneFramePlayhead.Frame) -> [Any] { [frame.clip, 
 
 private let coastWeathers: [String: Weather] = ["clear": .clear, "cloudy": .cloudy, "rain": .rain]
 
-/// The pool of ground shadow under the rig's still of `body`, as `WatercolorGroundShadow` lays it (points).
+/// The pool under the rig's still of `body`, as `WatercolorPathShadow` lays it on the path (points).
 private func pool(
     posture: Posture, slope: SlopeTier, layout: PlaceholderLayout, position: Double, body: FigureBody?, weather: Weather?,
     daylight: SceneDaylight
@@ -67,13 +67,13 @@ private func pool(
         side: Double(layout.weatherPlace(figureAt: position).side), glow: daylight.glow, night: daylight.night, weather: weather
     )
     let lit: FigureGroundShadow = FigureGroundShadow
-        .pool(under: pose, slopeDegrees: layout.figureSlopeDegrees, bodyHeight: height).lit(by: light)
+        .pool(under: pose, slopeDegrees: layout.figureSlopeDegrees, bodyHeight: height).lit(by: light).onPath
     let placed = FigurePlacement.scene(layout, at: position, bodyScale: FigureBodyFit.scale(of: body))
     let along: Double = lit.center * placed.pointsPerUnit
     let middle = CGPoint(x: Double(placed.origin.x) + along, y: Double(placed.origin.y) - along * tan(layout.slopeRadians))
     return [
         "middle": pair(middle), "length": lit.length * placed.pointsPerUnit, "depth": lit.depth * placed.pointsPerUnit,
-        "opacity": lit.opacity,
+        "strength": lit.strength,
     ]
 }
 
@@ -121,11 +121,17 @@ private func coastPicture(
         "groundPolyline": layout.groundPolyline.map(pair), "childHeight": Double(layout.figureHeight),
         "origin": pair(placement.origin), "pointsPerUnit": placement.pointsPerUnit, "pixelsPerUnit": frames.pixelsPerUnit,
         "rows": ["bay": numbers(place.bay), "dunes": numbers(place.dunes), "path": numbers(place.path), "bank": numbers(place.bank)],
-        "horizon": place.horizon, "minute": one.minute, "knowsRoad": one.knowsRoad ?? true, "weatherSize": Double(layout.weatherSize),
+        "twilight": [
+            "horizon": place.twilight.horizon, "rose": place.twilight.rose, "violet": place.twilight.violet, "nightTo": place.twilight.nightTo,
+            "nightStops": daylight.nightStops(band: place.twilight.nightBand).map { [$0.location, $0.opacity] },
+        ] as [String: Any],
+        "minute": one.minute, "weatherSize": Double(layout.weatherSize),
         "lights": ["bay": [light.bay.day, light.bay.night], "strips": [light.strips.day, light.strips.night]],
         "night": daylight.night, "glow": daylight.glow, "isDawn": daylight.isDawn,
-        "nightStops": daylight.nightStops.map { [$0.location, $0.opacity] },
     ]
+    if let dashes = light.dashes {
+        picture["dashes"] = ["ink": Int(dashes.ink), "strength": dashes.strength] as [String: Any]
+    }
     if let weather {
         picture["weather"] = weather.rawValue
         // A close-up without its piece has a weather size of 0: a page's header shows the sky's piece on Energy only.

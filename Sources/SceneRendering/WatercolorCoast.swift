@@ -7,9 +7,9 @@ import SwiftUI
 /// - **Moving** costs a transform: a layer's copies and the colours under it are one view that never changes (`Row`), moved and leaned
 ///   by one `transformEffect`. By day and by night nothing is filtered, blurred or masked for a picture.
 /// - **The light** (`SceneCoastLight`): by day and by night the baked pictures as they are. While the night falls or lifts, the bay's
-///   night comes from the top down to the sea's horizon, as over the painted sky (`WatercolorNightFall`), the strips pass from one
-///   picture to the other by the night's share, as the hill does, and the twilight glows over all of them (`WatercolorSkyGlow`, the
-///   hill's warmth on the strips).
+///   night comes from the top down, as over the painted sky (`WatercolorNightFall`), the strips pass from one picture to the other by
+///   the night's share, as the hill does, and the twilight glows over all of them (`WatercolorSkyGlow`, the hill's warmth on the
+///   strips). Where on the bay each of it stands is the layout's (`SceneCoastLayout.Twilight`).
 /// - **Not known**: no reading of the energy, a pale bay and no piece; none of the recovery, a pale level road with the pencil's
 ///   dashes along the line he walks on. They go back with the road.
 ///
@@ -24,17 +24,12 @@ struct WatercolorCoast {
     let glow: Double
     /// The sun or the moon, the cloud, the rain, in the bay's sky (`under`).
     private(set) var piece: WatercolorBackdrop? = nil
-    /// Where the road is not known, the pencil of its dashes; nil where it is.
-    let dashes: SceneColor?
+    /// The dashes of a road that is not known; nil where it is.
+    let dashes: SceneCoastLight.Line?
     /// The height of the line he walks on at the picture's left side.
     let line: CGFloat
     /// A focus session's track.
     let track: PlaceholderTimerTrack?
-
-    /// How far under the horizon, a share of the way to the picture's foot, the evening's gold on the water has turned to the rose of the
-    /// sky's middle; further down it goes over to the zenith's violet, so that the sea stays water. At the horizon's gold down to the
-    /// dunes it looked like sand.
-    static let sea: Double = 0.35
 
     /// The same coast under the sky's piece of `backdrop`.
     func under(_ backdrop: WatercolorBackdrop) -> WatercolorCoast {
@@ -52,7 +47,7 @@ struct WatercolorCoast {
             strip(place.dunes, pictures.dunes, gone: gone)
             strip(place.path, pictures.path, gone: gone)
             if let dashes {
-                let walking = Dashes(length: size.width + Dashes.period, pencil: dashes)
+                let walking = Dashes(length: size.width + Dashes.period, line: dashes)
                 walking.transformEffect(
                     Self.lean(place.path.fall, to: CGPoint(x: 0, y: line), along: -gone.truncatingRemainder(dividingBy: Dashes.period))
                 )
@@ -70,7 +65,7 @@ struct WatercolorCoast {
         .modifier(Pane(size: size))
     }
 
-    /// The bay: the day's, the night's over it from the top down to the sea's horizon, and the evening's or the morning's glow on both.
+    /// The bay: the day's, the night's over it from the top down, and the evening's or the morning's glow on both.
     @ViewBuilder
     private func bay(gone: CGFloat) -> some View {
         if let day = pictures.bay.day {
@@ -82,11 +77,13 @@ struct WatercolorCoast {
             } else {
                 row(place.bay, night, gone: gone)
                     .modifier(Pane(size: size))
-                    .mask { WatercolorNightFall(daylight: daylight, horizon: place.horizon) }
+                    .mask { WatercolorNightFall(daylight: daylight, horizon: place.twilight.nightTo, band: place.twilight.nightBand) }
             }
         }
         if glow > 0 {
-            WatercolorSkyGlow(daylight: daylight, strength: glow, horizon: place.horizon, sea: Self.sea)
+            WatercolorSkyGlow(
+                daylight: daylight, strength: glow, horizon: place.twilight.horizon, sea: (place.twilight.rose, place.twilight.violet)
+            )
         }
     }
 
@@ -178,7 +175,7 @@ struct WatercolorCoast {
         static let period: CGFloat = SceneTheme.dashedGroundPattern.reduce(0, +)
 
         let length: CGFloat
-        let pencil: SceneColor
+        let line: SceneCoastLight.Line
 
         var body: some View {
             Path { path in
@@ -186,7 +183,7 @@ struct WatercolorCoast {
                 path.addLine(to: CGPoint(x: length, y: 0))
             }
             .stroke(
-                pencil.color.opacity(SceneTheme.Placeholder.dashedGroundOpacity * WatercolorArt.pencilOpacity),
+                SceneColor(hex: line.ink).color.opacity(line.strength),
                 style: StrokeStyle(lineWidth: SceneTheme.sketchStrokeWidth, lineCap: .round, dash: SceneTheme.dashedGroundPattern)
             )
         }
