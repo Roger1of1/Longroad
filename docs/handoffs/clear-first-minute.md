@@ -9,6 +9,10 @@
 > and the widget type-check in all four configurations, and every Mac-only package and test with them, the SIL pass included, without an error or a warning; 3,891 tests in 577 suites
 > pass; the Python tools' tests pass, and the pictures' probe did on `a830b75b`, since when no drawing code has changed.
 > **Not run: anything on a Mac or on a phone.** The next step is the Mac round (below, "What the Mac round has to show").
+>
+> **Taken back in part later the same day, at 19:16** (Roger: Home has to stay as clear as it was; D-UI-29): the three cells on Home, the answers in its headline, the sample's three choices
+> on the first screen and on Home, and the tests and pictures named after them. One touch on the road, the sky or the person opens the page that explains it, and a widget's link opens that page
+> too. [coast-home.md](coast-home.md) says what stands on Home now and what the Mac round has to show of it.
 
 ## Why
 

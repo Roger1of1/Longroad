@@ -31,7 +31,7 @@ Everything is computed on the phone. There is no server, no account and no third
 | | |
 |---|---|
 | **One glance** | Home and the widget show one picture. A downhill means good recovery, a climb means low; a clear sky means high energy, rain means low; a kid means a better night than usual, an old person a rougher one. Nothing is written over the figure. |
-| **Touch it and it answers** | In the TestFlight builds, touching the hill, the sky or the person says what it means and why, and so does the Home Screen widget. Their first screen is a sample day with three choices (Rested, Usual, Worn out). The App Store build keeps the classic Home and the painted widget. |
+| **Touch it and it answers** | In the TestFlight builds, touching the hill, the sky or the person opens a page that says what it means and why, and the Home Screen widget answers in place. Their first screen is a sample day; "How it works" in Settings has three to try (Rested, Usual, Worn out). The App Store build keeps the classic Home and the painted widget. |
 | **The numbers behind it** | Energy, Recovery, last night, Steps and Body age each have a page that says what the reading is based on. Details lists them all. |
 | **A field notebook around the picture** | Outside the picture, the app is drawn like a field notebook: gridded paper, pen blue for what you can tap, timers as shapes rather than numbers, and a matching dark version. |
 | **Daily readiness** | A personal state model (discounted dynamic linear model, acute change detection with a confirmation layer, long-term trends) learns your own normal from overnight data. |

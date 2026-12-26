@@ -13,13 +13,13 @@ import SwiftUI
 ///   alone, and the buttons that are really theirs act on theirs, through `actions`.
 /// - **The page itself never changes identity between days:** that is what lets one picture dissolve into the next in place. Until the
 ///   first day is built only the notebook's paper is there; a first run never sees it (`AppRootView` awaits `SampleDays.loadFirst()`).
-/// - Its sheets are the caller's, over the whole of its page (`SampleSheets`): only the sample on Home opens any.
+/// - Its sheets are the caller's, over the whole of its page (`SampleSheets`): a reading's page on the first screen, and on Home Details
+///   too. "How it works" opens none.
 struct SampleHomeScreen: View {
 
     /// What the page's buttons do; each place fills in those it shows.
     struct Actions {
         var useMyData: () -> Void = {}
-        /// After "Look around first" has put the day's readings in the card.
         var lookAround: () -> Void = {}
         var openNeeds: () -> Void = {}
         /// A touch on a status sentence that asks for something (`SampleStatus.destination`).
@@ -59,12 +59,17 @@ struct SampleHomeScreen: View {
         .environment(\.sceneFigurePicture, days.figurePicture)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Sample.screen)
-        .task { await days.load() }
+        .task {
+            if plan.offersDays { await days.loadAll() } else { await days.loadFirst() }
+        }
+    }
+
+    private var plan: SampleHomePlan {
+        SampleHomePlan.make(place: place, taken: days.taken, status: status)
     }
 
     private func page(of shown: SampleDays.Shown) -> some View {
         let session: ExampleSession = shown.session
-        let plan: SampleHomePlan = SampleHomePlan.make(place: place, choice: days.choice, status: status)
         return HomeScenePage(
             model: session.scene, homeFrame: { _ in session.frame(calendar: calendar) }, homeLayout: { _ in homeLayout ?? session.layout },
             mentionsWhoop: false, noted: nil, actions: homeActions, fixedTime: session.home.now, sample: chrome(of: shown.day, plan)
@@ -76,8 +81,8 @@ struct SampleHomeScreen: View {
     private func chrome(of day: SampleDay, _ plan: SampleHomePlan) -> SceneSampleChrome {
         SceneSampleChrome(
             day: day.rawValue, stamp: SampleMark.sampleDay.key, headline: headline(plan.headline), line: line(under: plan.headline),
-            progress: status?.progress, link: link(under: plan.headline), row: row(plan), buttons: buttons(plan.buttons),
-            showsDetails: plan.showsDetails, showsSettings: plan.showsSettings
+            progress: status?.progress, link: link(under: plan.headline), choices: plan.marked.map(choices),
+            buttons: buttons(plan.buttons), showsDetails: plan.showsDetails, showsSettings: plan.showsSettings
         )
     }
 
@@ -118,59 +123,47 @@ struct SampleHomeScreen: View {
         )
     }
 
-    private func row(_ plan: SampleHomePlan) -> SceneSampleChrome.Row {
-        guard case .choices(let marked, let prompt) = plan.row else { return .readings }
-        let choices: [SceneSampleChrome.Choice] = SampleDay.allCases.map { day in
+    private func choices(marked: SampleDay) -> SceneSampleChrome.Choices {
+        let cells: [SceneSampleChrome.Choice] = SampleDay.allCases.map { day in
             SceneSampleChrome.Choice(
                 id: day.rawValue, title: LocalizedStringKey(day.titleKey), identifier: AccessibilityID.Sample.choice(day.rawValue)
             )
         }
-        let isWaiting: Bool = plan.isWaiting
-        return .choices(
-            SceneSampleChrome.Choices(days: choices, chosen: marked?.rawValue, prompt: LocalizedStringKey(prompt.key)) { id in
-                guard let day = SampleDay(rawValue: id) else { return }
-                days.take(day, whileWaiting: isWaiting)
-            }
-        )
+        let prompt = LocalizedStringKey("scene.sample.prompt")
+        return SceneSampleChrome.Choices(days: cells, chosen: marked.rawValue, prompt: prompt) { id in
+            if let day = SampleDay(rawValue: id) { days.take(day) }
+        }
     }
 
     private func buttons(_ buttons: SampleHomePlan.Buttons) -> SceneSampleChrome.Buttons {
         switch buttons {
-        case .home:
-            return .home
-        case .start(let quiet):
-            let start = SceneSampleChrome.FootButton(
-                title: LocalizedStringKey("onboarding.start.useMyData"), identifier: AccessibilityID.Sample.useMyData,
-                action: actions.useMyData
-            )
-            return .own(start, quietButton(quiet))
-        case .close:
-            let close = SceneSampleChrome.FootButton(
-                title: LocalizedStringKey("common.close"), identifier: AccessibilityID.Sample.close, action: actions.close
-            )
-            return .own(close, nil)
+        case .start: .own(useMyData, lookAround)
+        case .useMyData: .own(useMyData, nil)
+        case .home: .home
+        case .close: .own(close, nil)
         }
     }
 
-    private func quietButton(_ quiet: SampleHomePlan.Quiet) -> SceneSampleChrome.FootButton {
-        switch quiet {
-        case .lookAround:
-            return SceneSampleChrome.FootButton(
-                title: LocalizedStringKey("onboarding.start.lookAround"), identifier: AccessibilityID.Sample.lookAround,
-                action: {
-                    days.lookAround()
-                    actions.lookAround()
-                }
-            )
-        case .tryAnotherDay:
-            return SceneSampleChrome.FootButton(
-                title: LocalizedStringKey("onboarding.start.anotherDay"), identifier: AccessibilityID.Sample.changeDay,
-                action: { days.tryAnotherDay() }
-            )
-        }
+    private var useMyData: SceneSampleChrome.FootButton {
+        SceneSampleChrome.FootButton(
+            title: LocalizedStringKey("onboarding.start.useMyData"), identifier: AccessibilityID.Sample.useMyData, action: actions.useMyData
+        )
     }
 
-    /// What the page itself calls: the header's buttons, a reading's second touch, and Home's own buttons.
+    private var lookAround: SceneSampleChrome.FootButton {
+        SceneSampleChrome.FootButton(
+            title: LocalizedStringKey("onboarding.start.lookAround"), identifier: AccessibilityID.Sample.lookAround,
+            action: actions.lookAround
+        )
+    }
+
+    private var close: SceneSampleChrome.FootButton {
+        SceneSampleChrome.FootButton(
+            title: LocalizedStringKey("common.close"), identifier: AccessibilityID.Sample.close, action: actions.close
+        )
+    }
+
+    /// What the page itself calls: the header's buttons, a touch on the picture, and Home's own buttons.
     private var homeActions: HomeActions {
         HomeActions(
             openSettings: actions.openSettings, openSetup: {}, openTrialPaywall: {}, startFocus: actions.startFocus, endFocus: {},
@@ -185,8 +178,8 @@ struct SampleHomeScreen: View {
     }
 }
 
-/// "How it works", from Settings (the plan's 3.9): the first screen once more, with "Close" alone. Its days are its own: what is tried
-/// here changes nothing on Home.
+/// "How it works", from Settings (the plan's 3.9): three sample days to try, each with a sentence on what its road, its sky and its person
+/// mean, and "Close". Its days are its own: what is tried here changes nothing on Home.
 struct HowItWorksScreen: View {
     let onClose: () -> Void
 
@@ -198,8 +191,8 @@ struct HowItWorksScreen: View {
     }
 }
 
-/// The sheets the sample on Home opens: Details, and a reading's page. They are Home's own two over the sample's models, at the sample's
-/// one moment, and every stamp in them reads "Sample day" (`SampleMark`).
+/// The sheets the sample day opens, on Home and on the first screen: Details, and a reading's page. They are Home's own two over the
+/// sample's models, at the sample's one moment, and every stamp in them reads "Sample day" (`SampleMark`).
 struct SampleSheets: ViewModifier {
     /// The day that is drawn; it cannot change while a sheet covers it.
     let session: ExampleSession?

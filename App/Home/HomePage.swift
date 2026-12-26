@@ -508,8 +508,8 @@ extension HomeFooter where Top == EmptyView {
 /// Home's actions strip (D-UI-15 v3): one card (seed 4) at the foot of the page, between the edges of Home's other cards and 8 pt
 /// beyond the buttons on every side, the buttons side by side and spread, or stacked when the line is too narrow
 /// (`RowOrColumnLayout`). It grows with the buttons. A container with the caller's identifier (`scene.bottomLinks` on Home,
-/// `example.actions` in the example). `top`: a row over the buttons on the same card (the scene Home's, `SceneFootRow`); none
-/// on every other page.
+/// `example.actions` in the example). `top`: a row over the buttons on the same card (`SceneFootRow`: a focus session's on the scene Home,
+/// the days to try in "How it works"); none on every other page.
 struct HomeActionStrip<Top: View, Buttons: View>: View {
     let identifier: String
     let top: Top

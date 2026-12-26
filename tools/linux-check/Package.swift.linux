@@ -44,7 +44,7 @@ let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 let pureSceneRendering = [
     "SceneDaylight.swift", "SceneRenderingConstants.swift", "SceneRenderingConstants+Daylight.swift",
     "SceneCanvas.swift", "SceneComposition.swift", "SceneComposition+CloseUp.swift", "SceneGeometry.swift", "FigureReach.swift", "FigureReach+Measured.swift",
-    "SceneTextColumn.swift", "SceneTouchMap.swift", "SceneHighlight.swift", "SceneMarkGeometry.swift",
+    "SceneTextColumn.swift", "SceneTouchMap.swift",
     "SceneRenderContext.swift", "SceneFocusTimer.swift", "SceneFocusTimer+Travel.swift", "SceneLayers.swift",
     "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
     "PlaceholderLayout.swift", "SceneLineBand.swift", "SceneLineInk.swift", "SceneLinePlaces.swift", "WatercolorSky.swift",
@@ -57,7 +57,7 @@ let pureSceneRenderingTests = [
     "SceneTextColumnTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
     "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "SceneNotebookHandleTests.swift", "FigureReachTests.swift",
     "DrawnFigureStopwatchTests.swift", "SceneFrameGroundTests.swift", "SceneFrameReelsTests.swift", "TestSupport.swift",
-    "SceneTouchMapTests.swift", "SceneMarkGeometryTests.swift",
+    "SceneTouchMapTests.swift",
     "SceneStraightHillTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "SceneLineBandTests.swift",
     "SceneLineInkTests.swift", "SceneLinePlacesTests.swift", "SceneSkyClearanceTests.swift", "SceneStepStillTests.swift",
 ]
@@ -162,7 +162,7 @@ let package = Package(
                 "Example/SampleDay.swift", "Example/SampleHomePlan.swift", "Example/SampleStatus.swift", "Example/SceneHomePageKind.swift",
                 "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
                 "Scene/SceneNotice.swift", "Scene/SceneInkTable.swift", "Scene/CatalogLine.swift", "Scene/HeadlineBreak.swift",
-                "Scene/SceneAnswer.swift", "Scene/SceneDayAdvice.swift", "Scene/SceneKeyCell.swift", "Scene/SceneKeyRowFit.swift",
+                "Scene/SceneAnswer.swift", "Scene/SceneDayAdvice.swift",
                 "Scene/SceneSessionWords.swift", "Scene/SceneTouch.swift", "Scene/SceneTouchHint.swift", "Paywall/LockReason.swift",
             ]
         ),

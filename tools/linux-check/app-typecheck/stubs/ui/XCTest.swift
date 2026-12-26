@@ -72,7 +72,7 @@ public protocol XCUIElementSnapshot: XCUIElementAttributes {
     public var exists: Bool { false }
     public var isHittable: Bool { false }
     public var isEnabled: Bool { false }
-    /// `XCUIElementAttributes.isSelected` in the SDK (the scene Home's key row, 25 December 2026).
+    /// `XCUIElementAttributes.isSelected` in the SDK (the sample days to try in "How it works", 25 December 2026).
     public var isSelected: Bool { false }
     public var frame: CGRect { .zero }
     public var identifier: String { "" }

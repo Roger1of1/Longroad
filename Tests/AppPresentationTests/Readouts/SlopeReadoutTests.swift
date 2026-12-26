@@ -72,7 +72,7 @@ struct SlopeReadoutTests {
         #expect(Self.reading(SlopeReadout.make(report: partial, sceneIsDashed: false, firstRun: false)) != nil)
     }
 
-    /// Until later on 25 December 2026 Home's cell said "Waiting" for all of them.
+    /// Until later on 25 December 2026 Home said "Waiting" for all of them.
     @Test("A missing reading is \"waiting\" only while last night is on its way, \"learning\" until the usual is known, else no reading")
     func whatAMissingReadingIsCalled() {
         #expect(SlopeReadout.Wait.lastNight.kind == .waiting)

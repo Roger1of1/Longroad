@@ -298,7 +298,7 @@ struct WidgetFactsTests {
         #expect(hill.answer == WidgetFacts.Words(line: pair, recovery: "7-night recovery: low"))
         let bare = Self.said(Self.picture(slope: .care, weather: nil))
         #expect(bare.rest.line == "7-night recovery: low" && bare.answer == nil, "nothing more to say, so nothing to touch")
-        // No reading at all: the night is still on its way, as Home's cells and Details say. Until later on 25 December 2026 the line was
+        // No reading at all: the night is still on its way, as Details says. Until later on 25 December 2026 the line was
         // "No recovery reading", as if none would come.
         let nothing = Self.said(Self.picture(weather: nil, sketch: [.dashedGround, .emptySky]))
         #expect(nothing.rest.line == "Waiting on sleep data" && nothing.answer == nil, "the line is never empty")
@@ -395,7 +395,7 @@ struct WidgetFactsTests {
             let dashed = Self.said(Self.picture(slope: slope, sketch: [.dashedGround]))
             #expect(dashed.answer?.recovery == "No recovery reading", "\(slope): the angle is no reading")
         }
-        // A dashed road under an empty sky waits for last night, as Home's cell says; under a sky there is no reading today.
+        // A dashed road under an empty sky waits for last night, as Details says; under a sky there is no reading today.
         let awaited = Self.picture(weather: nil, says: "In bed by 11 PM", advice: Self.bed, sketch: [.dashedGround, .emptySky])
         #expect(Self.said(awaited).answer?.recovery == "7-night recovery: waiting")
         #expect(Self.said(awaited, .zhHans).answer?.recovery == "近 7 晚恢复：等数据")

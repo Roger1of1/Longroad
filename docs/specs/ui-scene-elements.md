@@ -110,7 +110,7 @@ nearest painted age (the younger of two as near). The widgets draw the same body
 onboarding example keeps the reference.
 
 **In words** (since 25 December 2026, D-UI-25): "Like a kid today", "Your usual self today", "Looking old today", never an age; "a child's day" and its
-two neighbours are gone. Home's cell "Last night" and the card of that name in Details give what the night was; the page You today has the reason, last
+two neighbours are gone. The card "Last night" in Details gives what the night was; the page You today, which opens at a touch on the person, has the reason, last
 night's hours, bedtime and sleeping heart rate and the day before's steps beside the usual, the last seven days as heads, each with its day and its
 reason, and one method sentence. VoiceOver adds "like a kid" (像个小孩) after the spirit.
 

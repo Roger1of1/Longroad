@@ -10,11 +10,10 @@ import Foundation
 /// - **Before the first picture of one's own** (`SceneScreenModel.hasSettledSnapshot` false) a sample day stands in this page's place
 ///   since 25 December 2026 (D-UI-25, `SceneHomePageKind`), and it says where the person's own day is. This page is there then only
 ///   while a focus session runs, which has its own words and "End focus", and for the first instant of a launch, before the store has
-///   been read: the words and the strip; no handle, no key row and no taps on the picture (there is nothing to read yet; the header's
-///   button stays).
-/// - **A settled morning**, painted or on paper (no sleep record): the words, the handle, the key row, and the picture's parts (the
-///   sky's piece, the hill, the person) answering a touch and opening their pages at the second (`Plan.pictureOpensPages`,
-///   `SceneTouch`; D-UI-25, 25 December 2026).
+///   been read: the words and the strip; no handle and no taps on the picture (there is nothing to read yet; the header's button
+///   stays).
+/// - **A settled morning**, painted or on paper (no sleep record): the words, the handle, and the picture's parts (the road, the sky's
+///   piece, the person) opening their pages at a touch (`Plan.pictureOpensPages`, `SceneTouch`; D-UI-29, 25 December 2026).
 /// - **The entitlement pending** (at most a few seconds, and never in the purchase-free builds, which start unlocked): the picture
 ///   and the header only. With the last scene (`drawsLastScene`) its painting; without it (predicted locked) the paper. No words,
 ///   no handle, no taps, no strip: nothing that a decision a second later would take away.
@@ -29,11 +28,10 @@ public enum SceneHomeSketch {
     public struct Plan: Sendable, Equatable {
         /// The page is the notebook's paper (the picture paints nothing): the notebook's inks, the paper behind the picture.
         public let onPaper: Bool
-        /// The words at the top: the day's, a session's, an answer.
+        /// The words at the top: the day's, or a session's.
         public let showsWords: Bool
-        /// The picture's parts answer a touch, and open their pages at the second (Energy, Recovery, You today), and the key row
-        /// stands in the foot card: on a settled morning only, painted or on paper. The picture's own touches are hidden from
-        /// VoiceOver, which has the key row's buttons.
+        /// A touch on one of the picture's parts opens its page (Energy, Recovery, You today): on a settled morning only, painted or on
+        /// paper. VoiceOver has the same three as the picture's actions.
         public let pictureOpensPages: Bool
         public let showsHandle: Bool
         /// The foot's strip (Start focus, How do you feel?) and a session's card over it.

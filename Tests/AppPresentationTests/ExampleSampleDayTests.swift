@@ -117,7 +117,7 @@ struct ExampleSampleDayTests {
         }
     }
 
-    @Test("The sky is the energy, now and later: the sentence under a touch names these times")
+    @Test("The sky is the energy, now and later: the sky's sentence names these times")
     func sky() async throws {
         for story in Self.stories {
             let (home, drawn, readouts) = try await Self.load(story)
@@ -212,7 +212,7 @@ struct ExampleSampleDayTests {
             let steps = TypicalSteps.behindWalk(minutes: minutes, typical: typical, ageYears: 40)
             #expect(steps == WalkSteps(typical: 5_800, goal: 8_000), "\(story.day): his steps gave the walk its length")
             #expect(story.stepsByBedtime == typical, "\(story.day): an ordinary day's steps, without the walk")
-            #expect(story.stepsByBedtime + 100 * Double(minutes) == 8_300, "\(story.day): what the walk's line says (`touches`)")
+            #expect(story.stepsByBedtime + 100 * Double(minutes) == 8_300, "\(story.day): what the walk's line says (`partsSay`)")
         }
     }
 
@@ -234,31 +234,32 @@ struct ExampleSampleDayTests {
         }
     }
 
-    /// What a touch says on each day, in the words a person reads (the plan's 3.4, 3.10 b and 3.13 g): the sky, the hill and the
-    /// person, each with the pen line under it, and last the line under the day's sentence.
-    static let touches: [SampleDay: [String]] = [
+    /// What each part of the picture says on each day, in the words a person reads (the plan's 3.4, 3.10 b and 3.13 g): the sky, the hill
+    /// and the person, each with the fact behind it, and last the fact behind the day's sentence. Until later on 25 December 2026 a
+    /// touch on Home said them (D-UI-29); what the pages say first is made of them.
+    static let partsSay: [SampleDay: [String]] = [
         .rested: [
             "Clear sky: high energy until about 2:45 PM", "Then medium until about 8:30 PM",
-            "Downhill: you have recovered well this week", "9% above your usual over the last 7 nights",
-            "You slept longer, so you're like a kid today", "8 h 20 asleep, usually 7 h 36",
+            "Downhill: your body is well rested", "Recovery 9% above your usual, last 7 nights",
+            "You slept longer. You may feel like a kid today", "8 h 20 asleep, usually 7 h 36",
             "That brings today to about 8,300 steps",
         ],
         .usual: [
             "Clouds: medium energy until about 11:30 AM", "Then high until about 8:30 PM",
-            "Flat road: your recovery is normal", "As usual over the last 7 nights",
-            "You're your usual self today", "7 h 30 asleep, usually 7 h 36",
+            "Flat road: your body is rested as usual", "Recovery about your usual, last 7 nights",
+            "You slept as usual. You're your usual self", "7 h 30 asleep, usually 7 h 36",
             "That brings today to about 8,300 steps",
         ],
         .wornOut: [
             "Rain: low energy until about 12:15 PM", "Then medium for the rest of the day",
-            "Steep hill: your recovery is very low", "21% below your usual over the last 7 nights",
-            "You slept less, so you look old today", "5 h 50 asleep, usually 7 h 36",
-            "Steep hill: your recovery is very low",
+            "Steep hill: your body needs a real rest", "Recovery 21% below your usual, last 7 nights",
+            "You slept less. You may feel old today", "5 h 50 asleep, usually 7 h 36",
+            "Steep hill: your body needs a real rest",
         ],
     ]
 
-    @Test("What a touch says on each sample day, word for word, from the same readings its pages have: no part of the three waits or has nothing to say")
-    func touchAnswers() async throws {
+    @Test("What the sky, the hill and the person say on each sample day, word for word, from the same readings its pages have: no part of the three waits or has nothing to say")
+    func whatEachPartSays() async throws {
         let calendar = try ExampleHomeTests.calendar()
         for story in Self.stories {
             let (home, drawn, readouts) = try await Self.load(story)
@@ -272,7 +273,7 @@ struct ExampleSampleDayTests {
             let energy = try #require(readouts.energy(drawn: drawn, at: home.now))
             let slope = try #require(readouts.slope(drawn: drawn, firstRun: false, hrv: nil))
             let age = try #require(readouts.figureAge(drawn: drawn))
-            // As Home puts them together (`HomeFrame.answer`, `HomeFrame.dayAdvice`, `HomeReadouts.make`).
+            // As Home puts them together (`HomeFrame.answer`, `HomeReadouts.make`).
             let answers: [SceneAnswer] = [
                 SceneAnswer.sky(sky, spirit: energy, at: home.now, calendar: calendar),
                 SceneAnswer.hill(slope, percent: readouts.recoveryPercent(drawn: drawn)),
@@ -287,7 +288,7 @@ struct ExampleSampleDayTests {
             var lines: [CatalogLine] = answers.flatMap { [$0.sentence, $0.link] }
             lines.append(try #require(advice.fact, "\(story.day): the day's sentence has its reason"))
             let words: [String] = lines.map { CatalogText.shared.words($0, .english) }
-            #expect(words == Self.touches[story.day], "\(story.day)")
+            #expect(words == Self.partsSay[story.day], "\(story.day)")
             #expect(answers.allSatisfy { $0.said == nil }, "\(story.day): the sample person has said nothing")
         }
     }

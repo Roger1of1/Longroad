@@ -120,33 +120,43 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, screen: "segmentRating").sceneHome(), anchor: AccessibilityID.Focus.segmentRatingStrip)
     }
 
-    /// The scene Home while Recovery answers (D-UI-25, 25 December 2026): the answer and the pen line under it in the headline's
-    /// place, and the key row's chosen cell, blue with its word in pen. In the tests' still mode the answer stands until it is
-    /// touched away, so the audit has its time.
+    /// The scene Home as on a new phone (D-UI-29, 25 December 2026), on a steep rainy day: the line under the grabber that says what can be
+    /// touched. The anchor is the day's sentence: at twice its length the line has no room and is left out.
     @MainActor
-    func testHomeSceneAnswer() throws {
-        try audit(
-            LaunchScenario(.homeSteepRain).sceneHome(), taps: [AccessibilityID.Scene.keyCell("hill")],
-            from: LaunchScenario.sceneSettledAnchor, anchor: AccessibilityID.Scene.answer
-        )
+    func testHomeSceneTouchLine() throws {
+        var home: LaunchScenario = LaunchScenario(.homeSteepRain).sceneHome()
+        home.extraArguments += LaunchScenario.touchHintArguments
+        try audit(home, anchor: LaunchScenario.sceneSettledAnchor)
     }
 
-    /// The sample day (D-UI-25, 25 December 2026) in its three modes: the first screen of a fresh install, light and dark (the card with the
-    /// choices follows the appearance, the picture does not), Home after "Look around first", and Home while the person's own day is on its
-    /// way, there with "No nights found yet" and its link.
+    /// The sample day (D-UI-25 and D-UI-29, 25 December 2026): the first screen of a fresh install with its line over the foot card, light
+    /// and dark (the card follows the appearance, the picture does not), Home after "Look around first", Home while the person's own day is
+    /// on its way, there with "No nights found yet" and its link, and "How it works" with its three days to try.
     @MainActor
     func testSampleFirstScreen() throws {
-        try audit(LaunchScenario(.fresh).sampleHome(), anchor: AccessibilityID.Sample.lookAround)
+        try audit(Self.firstScreen(LaunchScenario(.fresh)), anchor: AccessibilityID.Sample.lookAround)
     }
 
     @MainActor
     func testSampleFirstScreenDark() throws {
-        try audit(LaunchScenario(.fresh, appearance: .dark).sampleHome(), anchor: AccessibilityID.Sample.lookAround)
+        try audit(Self.firstScreen(LaunchScenario(.fresh, appearance: .dark)), anchor: AccessibilityID.Sample.lookAround)
+    }
+
+    /// As a new phone draws it, with the line.
+    private static func firstScreen(_ fresh: LaunchScenario) -> LaunchScenario {
+        var scenario: LaunchScenario = fresh.sampleHome()
+        scenario.extraArguments += LaunchScenario.touchHintArguments
+        return scenario
     }
 
     @MainActor
     func testSampleLookingAround() throws {
-        try audit(LaunchScenario(.homeLookingAround).sampleHome(), anchor: AccessibilityID.Scene.keyRow)
+        try audit(LaunchScenario(.homeLookingAround).sampleHome(), anchor: AccessibilityID.Sample.useMyData)
+    }
+
+    @MainActor
+    func testHowItWorks() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "howItWorks").sampleHome(), anchor: AccessibilityID.Sample.close)
     }
 
     @MainActor

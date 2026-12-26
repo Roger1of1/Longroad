@@ -16,8 +16,9 @@ enum AppLaunch {
     }
 
     /// 任意类型、带这个标识符的第一个元素。
-    static func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    /// `page`: the whole app, or one page of it where another with the same identifiers lies underneath.
+    static func element(_ identifier: String, in page: XCUIElement) -> XCUIElement {
+        page.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
     /// 往上滑到元素出现且可点为止（最多 `maxSwipes` 次）。

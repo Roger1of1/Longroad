@@ -52,7 +52,7 @@ struct ClearWordsCatalogTests {
     /// The words of an age, and the entries that speak of the person in the picture.
     static let ageEnglish = "\\bages?\\b|\\byears?\\b|\\byoung(?:er)?\\b|\\bolder\\b"
     static let ageChinese = "年龄|年轻|岁"
-    static let personKeys = ["figureAge", "scene.answer.you", "scene.key.you", "scene.sample.person"]
+    static let personKeys = ["figureAge", "scene.answer.you", "scene.sample.person"]
 
     static func matches(_ value: String, _ pattern: String) -> Bool {
         value.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
@@ -129,7 +129,7 @@ struct ClearWordsCatalogTests {
         let plain: [(key: String, value: String)] = [
             ("scene.answer.sky.until.high %@", "Clear sky: high energy until about %@"), ("scene.answer.sky.rest.low", "下雨：接下来精力都偏低"),
             ("detail.slope.how %lld %lld", "Recovery only changes after a clear, lasting shift."),
-            ("home.energy.heldBack", "Medium at most today, while you recover"), ("scene.key.hill.normal", "Normal"),
+            ("home.energy.heldBack", "Medium at most today, while you recover"), ("home.notebook.recovery.steady", "Normal"),
             ("home.figureAge.look.old", "Looking old"), ("home.figureAge.look.old", "有点显老"), ("home.figureAge.look.child", "像个小孩"),
             ("detail.figureAge.how", "This is about last night. Body age moves over months."), ("detail.figureAge.how", "身体年龄几个月才变一点。"),
             ("detail.bodyAge.younger %lld %lld", "%1$lld years younger than your real age, %2$lld"), ("detail.section.how", "How it's figured"),

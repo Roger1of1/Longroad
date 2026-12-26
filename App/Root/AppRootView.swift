@@ -21,9 +21,9 @@ struct AppRootView: View {
     @State private var environment: AppEnvironment?
     /// 组合根建不起来的原因（诊断信息，原样显示在启动失败页上）。
     @State private var startupFailure: String?
-    /// The scene Home's sample days, one set for the first run and Home after it: the picture and its walk go on from the one to the other
+    /// The scene Home's sample day, one for the first run and Home after it: the picture and its walk go on from the one to the other
     /// (`SampleDays`). Empty until one of them asks.
-    @State private var sampleDays = SampleDays(taken: DebugLaunchScreen.sampleDay)
+    @State private var sampleDays = SampleDays()
     private let logger = Logger(subsystem: "com.longroad.app", category: "app")
 
     var body: some View {
@@ -58,10 +58,6 @@ struct AppRootView: View {
                 environment?.foreground.set(phase == .active)
                 guard phase == .active, let environment else { return }
                 Task { await environment.appBecameActive() }
-            }
-            // Everything was deleted: the first run begins again, and with it the sample.
-            .onChange(of: environment?.onboardingCompleted) { before, now in
-                if before == true, now == false { sampleDays.startOver() }
             }
     }
 

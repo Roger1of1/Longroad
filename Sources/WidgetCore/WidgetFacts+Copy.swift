@@ -126,7 +126,7 @@ extension WidgetFacts {
         static let steps = LocalizedCopy(en: "{T} steps a day, goal {G}", zhHans: "平常每天 {T} 步，目标 {G}")
     }
 
-    /// The words by the sky's piece and in the hill: the words of Home's key row (`scene.key…`).
+    /// The words by the sky's piece and in the hill: the app's own names of the two readings.
     enum Picture {
         static let recoveryWaiting = LocalizedCopy(en: "{N}-night recovery: waiting", zhHans: "近 {N} 晚恢复：等数据")
         static let noRecovery = LocalizedCopy(en: "No recovery reading", zhHans: "没有恢复读数")
