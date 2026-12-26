@@ -814,7 +814,7 @@ extension DrawnFigureProgramme {
     /// whole answer.
     ///
     /// - `touched`, `now`: when the finger touched him, and when this timeline is made.
-    /// - `row`: how many touches in a row this is.
+    /// - `row`: which of the table's answers the touch gets (`DrawnFigureTouchRule.answer`).
     /// - returns: the part that begins at `now`, and the moment from which on the day's may follow (`course(from:until:moments:shown:atMost:)`
     ///   finds it by itself).
     public func answer(row: Int, touched: Int, now: Int, shown: Part, mood: DrawnFigureMood) -> Part? {

@@ -9,17 +9,29 @@ public struct WidgetTouch: Sendable, Equatable, Codable {
     public let at: Date
     /// How many touches in a row this one makes: his answers grow with it.
     public let row: Int
+    /// How many rows of touches came before this one: what he answers first goes round with it (`DrawnFigureTouchRule.answer`). 0 in a record
+    /// from before it was kept.
+    public let earlier: Int
 
-    public init(at: Date, row: Int) {
+    public init(at: Date, row: Int, earlier: Int = 0) {
         self.at = at
         self.row = row
+        self.earlier = earlier
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        at = try values.decode(Date.self, forKey: .at)
+        row = try values.decode(Int.self, forKey: .row)
+        earlier = try values.decodeIfPresent(Int.self, forKey: .earlier) ?? 0
     }
 
     /// The touch at `now` after `last`: one more in the row, or after `peace` (seconds) without one the first of a new row. A last touch later
     /// than `now` counts as none: the phone's clock was set back.
     public static func after(_ last: WidgetTouch?, at now: Date, peace: TimeInterval) -> WidgetTouch {
-        guard let last, last.at <= now, now < last.at.addingTimeInterval(peace) else { return WidgetTouch(at: now, row: 1) }
-        return WidgetTouch(at: now, row: last.row + 1)
+        guard let last else { return WidgetTouch(at: now, row: 1) }
+        guard last.at <= now, now < last.at.addingTimeInterval(peace) else { return WidgetTouch(at: now, row: 1, earlier: last.earlier + 1) }
+        return WidgetTouch(at: now, row: last.row + 1, earlier: last.earlier)
     }
 
     // MARK: - In the App Group

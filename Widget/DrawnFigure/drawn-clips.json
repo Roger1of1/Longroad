@@ -11,7 +11,7 @@
  "rests": {"stand": {"blink": "blink", "every": [22, 52]}, "seat": {"blink": "seatBlink", "every": [22, 52]}},
  "looks": {"walk": "faceWalk", "stand": "faceStand", "seat": "faceSeat"},
  "day": {"evening": 20, "night": 23, "morning": 6},
- "touch": {"soonest": 6, "margin": 15, "wait": 40, "peace": 600},
+ "touch": {"soonest": 6, "margin": 15, "wait": 40, "peace": 600, "orders": [[1, 2, 3, 4], [2, 1, 3, 4], [1, 3, 2, 4], [3, 1, 2, 4]]},
  "scenes": [
   {"name": "look", "on": "walk", "ages": ["child", "middle", "old"], "days": ["fine", "tired"], "hours": [0, 24], "weight": 3, "cooldown": 0, "steps": ["stop", [30, 60], "start"]},
   {"name": "longLook", "on": "walk", "ages": ["child", "middle", "old"], "days": ["fine", "tired"], "hours": [0, 24], "weight": 1, "cooldown": 45, "steps": ["stop", [80, 120], "start"]},
@@ -49,6 +49,7 @@
   {"touch": 1, "on": "walk", "ages": ["child", "middle", "old"], "steps": ["startle"]},
   {"touch": 1, "on": "walk", "ages": ["child", "middle", "old"], "steps": ["stop", 4, "blink", 8, "blink", 6, "start"]},
   {"touch": 1, "on": "walk", "ages": ["child", "middle", "old"], "steps": ["stop", 20, "start"]},
+  {"touch": 2, "on": "walk", "ages": ["child", "middle", "old"], "steps": ["stop", 4, "turnToUs", "standLaugh", 6, "start"]},
   {"touch": 2, "on": "walk", "ages": ["child", "middle", "old"], "steps": ["startle"]},
   {"touch": 2, "on": "walk", "ages": ["child"], "steps": ["stop", 4, "stretch"]},
   {"touch": 2, "on": "walk", "ages": ["middle", "old"], "steps": ["stop", 4, "sit"]},

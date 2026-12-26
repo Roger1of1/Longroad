@@ -177,6 +177,11 @@ def check_head(table: dict) -> list[str]:
         faults.append(f"touch: {touch}")
     if not touch.get("margin", 0) >= 1:
         faults.append(f"touch: margin {touch.get('margin')}: the answer would begin before the phone can have drawn it")
+    orders = touch.get("orders") or []
+    if not orders or any(sorted(set(order)) != sorted(order) or not order or not set(order) <= {1, 2, 3, 4} for order in orders):
+        faults.append(f"touch: orders {orders}")
+    elif len(orders) > 1 and any(order[0] == orders[index - 1][0] for index, order in enumerate(orders)):
+        faults.append(f"touch: orders {orders}: he would greet you the same way twice running")
     for posture, look in table["looks"].items():
         if posture not in table["postures"] or look not in table["postures"] or look in table["looks"]:
             faults.append(f"look {look} out of {posture}: no such postures")

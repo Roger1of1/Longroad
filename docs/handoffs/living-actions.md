@@ -16,9 +16,11 @@ nothing was bought. What this page says is that branch's.
 | touched, he walks: he looks at you at once and | 1 waves as he walks; 2 stops and laughs; 3 stops and hops like a star; 4 stops, has had enough | 1 waves; 2 stops and laughs; 3 stops and bows with a flourish; 4 stops, a flat hand: enough | 1 waves; 2 stops and chuckles; 3 stops and bows, cane in hand; 4 stops, wags a finger |
 | touched, he stands: he looks at you at once and | waves, laughs, his trick, enough | the same | the same |
 | touched, he sits: he looks at you at once and | waves, laughs, gets up for his trick, laughs | the same | the same |
-| touched in the middle of something, he walks on after it | 1, 2 starts and laughs; 3 his trick; 4 enough | the same | the same |
+| touched in the middle of something, he walks on after it | 1 starts and laughs; 2 stops, turns to us and laughs; 3 his trick; 4 enough | the same | the same |
 | by himself | a look at us as he walks, looks far with a hand at his brow, stretches, yawns, scratches his head, dozes off on his seat | the same | the same, but stretches his back and strokes his chin |
 | between the postures | sits down and gets up, drawn (until now a change of picture); shut eyes, so he sleeps at night | as before | as before |
+
+The numbers are the table's answers. Which comes first goes round, so that he does not greet you the same way twice running: a wave, a laugh, a wave, his trick ([living-widget.md](living-widget.md), "The touch").
 
 103 clips, 1,837 pictures, 245 fonts, 29,965,148 bytes (before the look at a finger 79 clips, 1,695 pictures, 200 fonts and 27,322,324 bytes; before the new actions 35 clips, 154 fonts and 10.51 MB). `TOTAL_FONT_BYTES_CAP` in `tools/widget-bake/drawn_bake.py` went from 25 to 30 million bytes for it, on purpose: the
 number was ours, nothing was made smaller or worse to fit. Internal and Beta carry each font twice; the public build carries none.

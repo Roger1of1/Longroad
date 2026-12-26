@@ -353,6 +353,30 @@ struct DrawnFigureLifeTests {
         #expect(stored == answered.record)
     }
 
+    @Test("he does not greet a finger the same way twice running: each row of touches takes the table's next order of answers, and in a row none comes twice before the last")
+    func neverTheSameGreeting() throws {
+        let rule: DrawnFigureTouchRule = Self.clips.touch
+        #expect(rule.orders.count > 1 && rule.orders.allSatisfy { Set($0).count == $0.count && $0.last == rule.orders[0].last })
+        #expect((1...6).map { rule.answer(row: $0, earlier: 0) } == rule.orders[0] + [4, 4] && DrawnFigureTouchRule().answer(row: 3, earlier: 9) == 3)
+        for age in FigureAgeLevel.allCases {
+            for hour in [10.02, 21.13] {
+                let now: Date = Fixture.at(hour: hour)
+                let day: [SceneWidgetEntry] = aWholeDay(age, from: now)
+                let before = try life(day, now: now)
+                let touched: Date = now.addingTimeInterval(41.3)
+                let asked: Date = touched.addingTimeInterval(0.4)
+                let greetings: [[String]] = try (0...rule.orders.count).map { earlier in
+                    let life = try life(day, now: asked, record: before.record, touch: WidgetTouch(at: touched, row: 1, earlier: earlier))
+                    #expect(life.answers == 1)
+                    let first: DrawnFigureMinute = try #require(life.entries.first).minute
+                    return first.stretches.compactMap { $0.act?.rawValue }.filter { !$0.lowercased().contains("blink") }
+                }
+                for (one, next) in zip(greetings, greetings.dropFirst()) { #expect(one != next, "\(age) at \(hour): \(greetings)") }
+                #expect(greetings.first == greetings.last && Set(greetings).count == 3, "\(age) at \(hour): \(greetings)")
+            }
+        }
+    }
+
     @Test("touches in a row: within a minute of the last one they count on, after a minute of peace they begin again; each widget its own")
     func theRow() throws {
         let start: Date = Fixture.at(hour: 9)
@@ -360,7 +384,10 @@ struct DrawnFigureLifeTests {
         let one = WidgetTouch.after(nil, at: start, peace: 60)
         let two = WidgetTouch.after(one, at: after(59), peace: 60)
         #expect(one.row == 1 && two == WidgetTouch(at: after(59), row: 2))
-        #expect(WidgetTouch.after(two, at: after(119), peace: 60).row == 1 && WidgetTouch.after(two, at: start, peace: 60).row == 1)
+        #expect(WidgetTouch.after(two, at: after(119), peace: 60) == WidgetTouch(at: after(119), row: 1, earlier: 1))
+        #expect(WidgetTouch.after(two, at: start, peace: 60) == WidgetTouch(at: start, row: 1, earlier: 1), "the clock was set back")
+        let third = WidgetTouch.after(WidgetTouch(at: after(200), row: 3, earlier: 7), at: after(203), peace: 60)
+        #expect(third == WidgetTouch(at: after(203), row: 4, earlier: 7), "one row of touches")
         let name = "DrawnFigureLifeTests." + UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
@@ -369,6 +396,8 @@ struct DrawnFigureLifeTests {
         WidgetTouch.touch(widget: "medium", at: after(4), peace: 60, in: defaults)
         #expect(WidgetTouch.stored(widget: "small", in: defaults) == WidgetTouch(at: after(3), row: 2))
         #expect(WidgetTouch.stored(widget: "medium", in: defaults)?.row == 1 && WidgetTouch.stored(widget: "large", in: defaults) == nil)
+        defaults.set(Data("{\"small\":{\"at\":1,\"row\":3}}".utf8), forKey: WidgetCoreConstants.Defaults.touchKey)
+        #expect(WidgetTouch.stored(widget: "small", in: defaults) == WidgetTouch(at: Date(timeIntervalSince1970: 1), row: 3), "from before the rows were counted")
         defaults.set(Data("{\"at\":1,\"size\":\"small\",\"answers\":3}".utf8), forKey: WidgetCoreConstants.Defaults.touchKey)
         #expect(WidgetTouch.stored(widget: "small", in: defaults) == nil, "what the widget with words kept")
     }

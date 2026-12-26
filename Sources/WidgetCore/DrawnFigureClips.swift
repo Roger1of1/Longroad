@@ -536,17 +536,30 @@ public struct DrawnFigureDay: Sendable, Equatable, Decodable {
 /// **Why the margin:** the system has still to draw that timeline before anyone sees it. An answer that began the moment the timeline was made
 /// would be under way, or over, when it comes on the screen. The strokes over him cover the wait. How long the drawing takes only a phone can
 /// say: its first touch test sets this number (`life.json`, `touch.margin`).
+///
+/// **Why `orders`:** a person who greets you the same way every time is a button. Every row of touches takes the next order of the table's answers.
 public struct DrawnFigureTouchRule: Sendable, Equatable, Decodable {
     public let soonest: Int
     public let margin: Int
     public let wait: Int
     public let peace: Int
+    /// Which of the table's answers (`DrawnFigureAnswer.touch`) the first, second, third and fourth touch in a row get, one order for each row of
+    /// touches, round and round. Empty: every row begins with the first and goes on in the table's order.
+    public let orders: [[Int]]
 
-    public init(soonest: Int = 6, margin: Int = 15, wait: Int = 40, peace: Int = 600) {
+    public init(soonest: Int = 6, margin: Int = 15, wait: Int = 40, peace: Int = 600, orders: [[Int]] = []) {
         self.soonest = soonest
         self.margin = margin
         self.wait = wait
         self.peace = peace
+        self.orders = orders
+    }
+
+    /// The table's answer for the `row`th touch in a row, after `earlier` rows of touches; the last of an order holds for all that follow.
+    func answer(row: Int, earlier: Int) -> Int {
+        guard !orders.isEmpty else { return row }
+        let order: [Int] = orders[max(earlier, 0) % orders.count]
+        return order.indices.contains(row - 1) ? order[row - 1] : order.last ?? row
     }
 
     /// The first tenth at which the answer to a finger at `touched` may begin in a timeline made at `now`.

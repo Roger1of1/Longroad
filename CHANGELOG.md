@@ -101,7 +101,7 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     build has a second one to touch, "Longroad — touch test (MVP)", in the place of the motion test and the words test. `LONGROAD_STILL_WIDGET`, set nowhere, builds a widget that does not
     move. The public build's painted widget is unchanged but for its sky;
   - a touch on him is answered in the very picture the finger touches (`claude/instant-answer`): he turns his head and smiles at you, his legs going on by the clock, and the new timeline goes on from there: he waves, laughs, does
-    his trick, has had enough. Forty-two packs put together from the drawings there were, nothing bought; 245 fonts, 29.97 MB ([handoffs/living-widget.md](docs/handoffs/living-widget.md), "The touch");
+    his trick, has had enough, and does not greet you the same way twice running. Forty-two packs put together from the drawings there were, nothing bought; 245 fonts, 29.97 MB ([handoffs/living-widget.md](docs/handoffs/living-widget.md), "The touch");
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
     the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md));
   - what four independent reviews found on 25 December, mended (the plan's 3.14). A night is "last night" for twenty hours after it ended; after

@@ -249,6 +249,14 @@ class Faults(unittest.TestCase):
         self.assertIn("touch: margin 0", self.faults(lambda t: t["touch"].update(margin=0)))
         self.assertIn("touch: margin None", self.faults(lambda t: t["touch"].pop("margin")))
 
+    def test_a_greeting_that_is_the_same_twice_running(self):
+        for orders, fault in (
+            ([[1, 2], [2, 1], [1, 3]], "touch: orders [[1, 2], [2, 1], [1, 3]]: he would greet you the same way twice running"),
+            ([[1, 5]], "touch: orders [[1, 5]]"), ([[1, 1]], "touch: orders [[1, 1]]"), ([[]], "touch: orders [[]]"), ([], "touch: orders []"),
+        ):
+            self.assertIn(fault, self.faults(lambda t, orders=orders: t["touch"].update(orders=orders)))
+        self.assertIn("touch: orders []", self.faults(lambda t: t["touch"].pop("orders")))
+
     def test_a_picture_that_no_folder_holds(self):
         def lost(table):
             table["clips"]["old.stop"]["take"][5] = 999

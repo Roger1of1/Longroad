@@ -146,13 +146,13 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
   (`DrawnFigureProgramme.meetings`): he looks at you until the first join at least 0.6 s after the touch (`life.json`, `touch.soonest`) and 1.5 s after the timeline was made (`touch.margin`), walking the end of a round, at rest any tenth, and answers from
   there. The margin is for the phone, which has to draw the timeline before anyone sees it. After four seconds he goes back by himself to what the day has him do.
 
-  | touch in a row | he walks | he stands | he sits |
+  | the table's answers | he walks | he stands | he sits |
   | --- | --- | --- | --- |
   | 1 | waves as he walks on | waves | waves |
   | 2 | looks ahead, stops, laughs, sets off | laughs | laughs |
   | 3 | looks ahead, stops, his trick | his trick | gets up, his trick |
   | 4 | looks ahead, stops, has had enough, sets off | has had enough | laughs |
-  | he was in the middle of a clip | finishes it, then the first two times a start and a laugh (he was busy and did not see the finger coming), then his trick, enough | finishes it, turns to us, the answer above | the same |
+  | he was in the middle of a clip | finishes it, then 1 a start and a laugh (he was busy and did not see the finger coming), 2 stops, turns to us and laughs, then his trick, enough | finishes it, turns to us, the answer above | the same |
 
 - **Stopped out of the walk he sets off again twelve or thirteen seconds after his answer as a rule** (36 at most), in the day's next part, and blinks until then: with the set-off in the same minute it would be about 345 texts. Where
   he had stopped already when you touched him, the set-off is in the answer's own minute.
@@ -160,7 +160,9 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
   or sits down as he was going to, and answers at the join after that; about one touch in twenty, and the only price is that this answer comes later. What he would have begun after that he does not begin: he is looking at you. Touched again just
   before he answers, he gives the first answer and then the one that touch asks for. Only where the answer after such a clip is more than the phone draws he looks on and does not begin it, and then a late timeline makes him jump, as every one did at first.
 - **The timeline that answers is a short one**, so that it is drawn sooner: four parts in place of eight, and after them the same quiet day, in which he goes to another posture by himself only in the first two hours.
-- **Touches in a row** (each within a minute of the last) take the next row of the table; the last row there is holds for all that follow. After a minute of peace the first one comes again.
+- **Touches in a row** (each within a minute of the last) go through the answers, and enough comes last and holds for all that follow. **He does not greet you the same way twice running:** after a minute of peace a new row of touches begins, and each takes the
+  next of four orders (`life.json`, `touch.orders`): 1 2 3 4, then 2 1 3 4, then 1 3 2 4, then 3 1 2 4. So his first answer is a wave, a laugh, a wave, his trick, and round again; within a row nothing comes twice before enough. The count of the rows is kept
+  with the touch (`WidgetTouch.earlier`).
 - **A finger is always answered.** Where what he is doing and his answer together are more than a phone draws (he was just setting off, and is to stop, show that he has had enough, and set off again), the answer ends where he gave it and the day takes
   him on from there; where even that is too much, the answer before it comes again, and at the very last he blinks at us (the sixth quick touch on a seated man who has just laughed twice).
 - **Beside him**, and wherever he stands still for good (Reduce Motion, Always-On, "Moving widget" off, no data yet), a touch opens the app.
@@ -228,7 +230,7 @@ reads every font back and compares its sixty values with the table).
 | `tools/linux-check/run.sh`, the whole of it | 4,015 tests in 589 suites passed; the Python tools' tests too, but for `test_this_checkout_is_clean`, which misses 186 pictures this clone does not have |
 | a finger at every tenth of a minute, every age and posture, eight delays (`DV_SLOW_TESTS=1`, `inOneBreathAtEveryTenth`) | 94,256 touches, 83,800 of them while he looks when the timeline is made: at every tenth until he answers the picture the finger brought, but for the clip he does not begin (1,728, 3,168 and 4,032 touches, if the timeline is seen 0.5, 1 and 1.5 s after it is made). All of the 83,800 get the answer the table has for them; where he comes out of a clip and only then looks at us, 3,404 of 4,032, and the others the answer before it |
 | `app-typecheck`, all of it: App and Widget in four builds, the Mac-only tests, the packages' bodies, the release harness's words | 0 errors, 0 warnings |
-| the review's simulation of a Home Screen on this code | 6,268 minutes in both states without a fault. Over 156 days on which a timeline is seen the moment it is made, no jump at any of 4,167 touches; over thirty on which it is seen 0.5 to 1.5 s after it, 1 of 827: a third touch before the second one's timeline had been seen (44 of 825 before he finished the clips he is about to begin). Nobody touching him, no jump but where he grows older; the app's own changes and a late entry jump less often than before |
+| the review's simulation of a Home Screen on this code | 6,280 minutes in both states without a fault. Over 156 days on which a timeline is seen the moment it is made, no jump at any of 4,167 touches; over thirty on which it is seen 0.5 to 1.5 s after it, none of 828 (44 of 825 before he finished the clips he is about to begin; what is left, once in the run before this one, is a third touch before the second one's timeline had been seen). Nobody touching him, no jump but where he grows older; the app's own changes and a late entry jump less often than before |
 
 ## For the Mac round and the phone
 

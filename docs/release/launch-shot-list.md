@@ -224,12 +224,15 @@ words. Then show the whole video and ask: "Who is he?" Good is "you, after last 
 
 ## With the new actions, once they are in
 
-More actions are drawn and filmed and wait for the owner's yes. **Until then they are in no build, and nothing above needs them.** The build you film has them if he waves at the first
-tap. Then these shots take the place of the ones above, with the same captions where none is given. How soon he begins has to be tried with them too.
+More actions are drawn and filmed and wait for the owner's yes. **Until then they are in no build, and nothing above needs them.** The build you film has them if he turns his
+head to you the moment you tap him. Then these shots take the place of the ones above, with the same captions where none is given. How soon he begins has to be tried with them too.
+
+**What he does first goes round:** a wave, a laugh, a wave, his trick, one for each time you come back after a minute without a tap. So wait the minute, tap, and keep the take with the wave: it is every other one. After the
+wave the next tap is a laugh one time and his trick the other.
 
 | Where | On the screen | Caption | 中文（可选） | Said |
 |---|---|---|---|---|
 | Video 1, 0–4 | One tap: he turns his head to you and waves, and walks on without stopping (three seconds) | | | |
-| Video 1, 4–8 | Tap him again: he starts, stops and laughs (three seconds). A third tap brings his trick, if you like it better: the kid jumps for joy, the grown-up dances on the spot, the old person bows | Tap him again. He laughs. | 再点一下，他笑了 | "Tap him again, and he laughs." |
+| Video 1, 4–8 | Tap him again: he stops and laughs (three seconds), or does his trick, if you like that better: the kid jumps for joy, the grown-up dances on the spot, the old person bows | Tap him again. He laughs. | 再点一下，他笑了 | "Tap him again, and he laughs." |
 | Video 1, 18–21 | The kid sleeps at night too, so the shot is the same for all three | | | |
 | The loop, a second one beside the first (6 s, your own day, no sound) | He walks; a tap; the strokes; he waves and walks on. The end joins the beginning in his walk | Tap him. He waves. | 点点他，他挥挥手 | |

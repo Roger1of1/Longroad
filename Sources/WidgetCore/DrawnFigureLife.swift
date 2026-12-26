@@ -133,7 +133,10 @@ public struct DrawnFigureLife: Sendable, Equatable {
             let before: DrawnFigureProgramme.Part? = shown
                 ?? programme.course(from: start, until: start + 1, moments: moments, atMost: 1).parts.first
             let answer: DrawnFigureProgramme.Part? = before.flatMap { part in
-                programme.answer(row: touch.row, touched: DrawnFigureMinute.tenths(at: touch.at), now: start, shown: part, mood: here)
+                programme.answer(
+                    row: clips.touch.answer(row: touch.row, earlier: touch.earlier), touched: DrawnFigureMinute.tenths(at: touch.at), now: start,
+                    shown: part, mood: here
+                )
             }
             if answer != nil { answers = touch.row }
             shown = answer ?? before
