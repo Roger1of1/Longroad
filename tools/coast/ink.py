@@ -8,9 +8,10 @@
 It holds the inks of `tools/watercolor-art/check_scene_ink.py` (`SceneInk` in the app; that check measures the same words over the painted
 sky and hill) against the baked pictures (`App/Coast`), laid as `SceneCoastLayout` and `WatercolorCoast` lay them:
 
-- on the scene Home, on six screens and the four roads: the date, the verdict and the line under it on the bay's sky; the line that says
-  the picture can be touched, and so the grabber over it, on the grass, at every height the rule lets it stand at
-  (`SceneNotebookHandle.place`), on a pale road too;
+- on the scene Home, on six screens and the four roads: the date, the verdict and the line under it on the bay's sky, each with its
+  neighbour's veil where that reaches it; the same words set large or low (`SceneInkTable.Zone.sentenceLow`), from the safe top down to
+  the figure's head; the line that says the picture can be touched, and so the grabber over it, on the grass, at every height the rule
+  lets it stand at (`SceneNotebookHandle.place`), on a pale road too;
 - at the top of the pages behind Home's picture (402 x 196 pt), the words check_scene_ink.py lists for them (`HEADERS`): the page's name, a
   sample day's stamp and the close button over the road, over the person near and seated and over the sky; and over the sky the words of
   the three stretches of the day.
@@ -20,11 +21,12 @@ fall. The coast moves behind the words as he walks, so each is measured all alon
 lighthouse behind it too, and the worst place counts: WCAG 2.x contrast at the 5th percentile of the pixels behind the word, under its
 veil as the app draws it, which is blurred and so weaker at the words' edges (`sceneVeil`).
 
-The dashes along a road that is not known are a line and no word: 3:1 against the pale path beside them, in the same lights
-(`SceneCoastLight.dashes`).
+Two lines that are no words are held to 3:1, in the same lights: the dashes along a road that is not known against the pale path beside
+them (`SceneCoastLight.dashes`), and a focus session's line against half of what it lies on, the grass and the sand between its tufts
+(`SceneCoastLight.track`).
 
 The scale of the layers comes from Python's copy of the app's layout (`scene_picture.Layout`), so no Swift is needed. Python with numpy
-and Pillow; about two minutes.
+and Pillow; about three minutes.
 """
 from __future__ import annotations
 
@@ -48,9 +50,12 @@ import scene_picture  # noqa: E402
 # The coast's zones (`SceneInkTable`): the night's share at which the words turn to chalk, and how strong the veil behind them is at each
 # share (`--fit` finds what each needs). On Home (`Picture.coast`) the words on a pale road's grass keep the painted hill's ("ground").
 ZONES = {
-    "sky top": (0.33, [(0.0, 0.08), (0.14, 0.08), (0.22, 0.26), (0.3, 0.47), (0.33, 0.52), (0.35, 0.28), (0.4, 0.16), (0.45, 0.02), (1.0, 0.02)]),
+    "sky top": (0.33, [(0.0, 0.08), (0.14, 0.08), (0.22, 0.26), (0.3, 0.47), (0.33, 0.52), (0.35, 0.42), (0.4, 0.34), (0.45, 0.25), (0.5, 0.1),
+                       (0.55, 0.02), (1.0, 0.02)]),
     "sentence": (0.46, [(0.2, 0.0), (0.26, 0.13), (0.3, 0.3), (0.35, 0.44), (0.4, 0.55), (0.46, 0.67), (0.55, 0.52), (0.6, 0.39), (0.65, 0.2),
                         (0.7, 0.0)]),
+    "sentence low": (0.69, [(0.13, 0.0), (0.21, 0.29), (0.26, 0.43), (0.35, 0.63), (0.4, 0.7), (0.69, 0.71), (0.74, 0.5), (0.86, 0.19),
+                            (0.93, 0.0)]),
     "grass": (0.0, [(0.0, 0.57), (0.1, 0.42), (0.2, 0.34), (0.3, 0.25), (0.4, 0.14), (0.5, 0.0)]),
     "ground": home.ZONES["ground"],
     # At the top of a page (`Picture.coastCloseUp`).
@@ -59,11 +64,18 @@ ZONES = {
     "close-up sky foot": (0.63, [(0.28, 0.0), (0.35, 0.11), (0.45, 0.24), (0.6, 0.42), (0.63, 0.46), (0.65, 0.41), (0.7, 0.31), (0.74, 0.19),
                                  (0.78, 0.05), (0.8, 0.0)]),
 }
-# The words under the date are a zone of their own on the coast (`SceneInkTable.Zone.sentence`).
-ZONE_OF = home.ZONE_OF | {"verdict": "sentence", "why": "sentence"}
+# The words under the date are a zone of their own on the coast, and another where they are set large or low (`SceneInkTable.Zone`).
+ZONE_OF = home.ZONE_OF | {"verdict": "sentence", "why": "sentence", "words set large or low": "sentence low"}
+# Home's column at the usual text size (`SceneHomeOverlay.column`), points under the safe top: the row of the date and, 8 pt under it, the
+# words down to where their own turn is held to (`SceneInkTable.sentenceReach`); and the place of each word in them.
+REACH = 190
+DATE_ROW, WORDS_ROW = (2, 46), (54, REACH)
+COLUMN = {"date": (22, 8, 260, 34), "verdict": (22, 60, 374, 134), "why": (22, 134, 342, REACH)}
 VEIL_GRASS = (0x16, 0x33, 0x2C)                          # SceneInk: behind the chalk on the grass
 # SceneCoastLight.dashesTurn and .dashesStrength; a line's least contrast (WCAG 1.4.11).
 DASHES_TURN, DASHES_STRENGTH, LINE = 0.62, 0.6, 3.0
+# SceneCoastLight.trackTurn and .paleTrackTurn; SceneLayoutMetrics.trackMinLengthFraction and .trackOffsetFraction; the line is 4 pt thick.
+TRACK_TURN, TRACK_LENGTH, TRACK_UNDER, TRACK_EDGE = {True: 0.3, False: 0.55}, 0.9, 0.16, 3.5
 CHILD = 196                                              # his height on the 402 x 874 pt Home, which the art's unit is a share of
 ROAD_DEPTH = 0.21                                        # SceneNotebookHandle.roadDepth
 OVER_LANTERN = 8                                         # SceneCoastLayout.overLantern
@@ -72,11 +84,14 @@ CAPTION = (219.1, 19.8)                                  # the line alone, 16.5 
 SCREENS = {
     (320, 568): (20, 0), (375, 667): (20, 0), (390, 844): (47, 34), (402, 874): (62, 34), (430, 932): (59, 34), (440, 956): (62, 34),
 }
+# The lowest a word of the column can stand on them, whoever is on the road and wherever (`SceneTextColumnTests`).
+LOWEST = {(320, 568): 234, (375, 667): 309, (390, 844): 415, (402, 874): 437, (430, 932): 467, (440, 956): 479}
 WEATHERS = ("clear", "cloudy", "rain", None)             # None: the energy not known, a pale bay
 # The grown-ups' close-ups stand on another height of the bay than the child's, with the same words on it.
 HEADERS = home.HEADERS | {composition: home.HEADERS["closeChild"] for composition in ("closeMiddle", "closeOld")}
 STEP = 5                                                 # from one measured pixel to the next (points; half of it down)
 ALONG = 60                                               # from one place of the art to the next (points)
+ROW = 36                                                 # one line of the sentence (points)
 VEIL_REACH, VEIL_BLUR = 10, 12                           # sceneVeil: how far its shape reaches over the words, and its blur (points)
 
 
@@ -95,24 +110,34 @@ def moments() -> list[dict]:
 
 def ink_for(zone: str, night: float):
     """`SceneInk.words(in:)` on the coast: the inks, and the veil's tone and strength. While the night falls or lifts the quieter words are
-    in the main ink too (`SceneInkTable.usesMainInkOnly`)."""
+    in the main ink too, and at every hour where they are set large or low (`SceneInkTable.usesMainInkOnly`)."""
     flip, table = ZONES[zone]
     chalk = night >= flip
     day, dark = zone_inks(zone)
     inks = dark if chalk else day
     tone = VEIL_GRASS if zone == "grass" else home.VEIL_NIGHT if chalk else home.VEIL_DAY
-    return inks if night in (0, 1) else inks[:1] * 2, tone, float(np.interp(night, [p[0] for p in table], [p[1] for p in table]))
+    quieter = night in (0, 1) and zone != "sentence low"
+    return inks if quieter else inks[:1] * 2, tone, float(np.interp(night, [p[0] for p in table], [p[1] for p in table]))
 
 
 def zone_inks(zone: str) -> tuple:
     return (home.GROUND_DAY, home.GROUND_NIGHT) if zone in ("grass", "ground") else (home.SKY_DAY, home.SKY_NIGHT)
 
 
-def ratio(pixels: np.ndarray, ink) -> np.ndarray:
-    """The contrast of `ink` on `pixels` (places x pixels x 3) at the 5th percentile, for each place."""
+def contrasts(pixels: np.ndarray, ink) -> np.ndarray:
+    """The contrast of `ink`, one colour or one for each pixel, on `pixels` (places x pixels x 3)."""
     behind, front = home.luminance(pixels), home.luminance(np.array(ink, np.float32))
-    ratios = (np.maximum(behind, front) + 0.05) / (np.minimum(behind, front) + 0.05)
-    return np.percentile(ratios, 5, axis=-1)
+    return (np.maximum(behind, front) + 0.05) / (np.minimum(behind, front) + 0.05)
+
+
+def ratio(pixels: np.ndarray, ink) -> np.ndarray:
+    """The contrast of `ink` on `pixels` at the 5th percentile, for each place."""
+    return np.percentile(contrasts(pixels, ink), 5, axis=-1)
+
+
+def laid_over(colours: np.ndarray, tone, share: np.ndarray) -> np.ndarray:
+    """A veil of `tone` over `colours`, as strong as `share` says at each pixel."""
+    return colours * (1 - share[:, None]) + np.array(tone, np.float32) * share[:, None]
 
 
 def veiled(x: np.ndarray, y: np.ndarray, box) -> np.ndarray:
@@ -127,12 +152,13 @@ class Held:
     """A word's pixels all along the art, by day and by night, and how the light changes them."""
 
     def __init__(self, name: str, zone: str, inks: int, day: np.ndarray, night: np.ndarray, veil: np.ndarray, where: str,
-                 weather: str | None, down: np.ndarray | None = None, twilight: dict | None = None):
+                 weather: str | None, down: np.ndarray | None = None, twilight: dict | None = None, neighbour: tuple | None = None):
         """`inks`: how many of its zone's inks the word is set in. `day`, `night`: places x pixels x 3; `veil`: `veiled` of each pixel. On
         the sky, `down`: each pixel's height in the picture (a share of it), and how the light falls there (`laid`); on the ground None:
-        it passes from one picture to the other as a whole."""
+        it passes from one picture to the other as a whole. `neighbour`: the veil of the words over or under it where it reaches these: its
+        zone, `veiled` of each pixel, and whether it is drawn after the word and so lies over it too."""
         self.name, self.zone, self.inks, self.day, self.night, self.veil = name, zone, inks, day, night, veil
-        self.where, self.weather, self.down, self.twilight = where, weather, down, twilight
+        self.where, self.weather, self.down, self.twilight, self.neighbour = where, weather, down, twilight, neighbour
 
     def lit(self, light: dict) -> np.ndarray:
         """The pixels in `light` (`WatercolorCoast.bay`, `.strip`)."""
@@ -149,10 +175,18 @@ class Held:
         evening = probe.evening(self.down, self.twilight, light["dawn"]) / 255
         return pixels * (1 - glow * (1 - evening))
 
-    def least(self, pixels: np.ndarray, ink, tone, strength: float) -> float:
-        """The word's least contrast on `pixels` (`lit`), under a veil."""
-        share = (strength * self.veil)[:, None]
-        return float(ratio(pixels * (1 - share) + np.array(tone, np.float32) * share, ink).min())
+    def least(self, light: dict, pixels: np.ndarray, ink, tone, strength: float) -> float:
+        """The word's least contrast in `light` on `pixels` (`lit`), under a veil of its own and its neighbour's."""
+        word, covers = np.array(ink, np.float32), False
+        if self.neighbour:
+            zone, reach, covers = self.neighbour
+            _, other, much = ink_for(zone, light["night"])
+        if self.neighbour and not covers:
+            pixels = laid_over(pixels, other, much * reach)
+        pixels = laid_over(pixels, tone, strength * self.veil)
+        if covers:
+            pixels, word = laid_over(pixels, other, much * reach), laid_over(word[None], other, much * reach)
+        return float(ratio(pixels, word).min())
 
 
 # -- where the words stand ---------------------------------------------------------------------------------------------------
@@ -175,8 +209,9 @@ def laid(layout) -> tuple[float, dict]:
     return top, {"horizon": horizon, "rose": min(horizon + 0.05, 1), "violet": min(horizon + 0.15, 1), "nightTo": 1, "nightBand": 1.5}
 
 
-def on_the_sky(layout, weather: str | None, region, name: str, where: str, box=None) -> Held:
-    """The words in `region` (points) on the bay's sky, at every place of the bay. `box`: what their veil lies behind, when it is more."""
+def on_the_sky(layout, weather: str | None, region, name: str, where: str, box=None, neighbour: tuple | None = None) -> Held:
+    """The words in `region` (points) on the bay's sky, at every place of the bay. `box`: what their veil lies behind, when it is more.
+    `neighbour`: the zone, the box and `Held`'s order of the veil beside theirs."""
     x0, y0, x1, y1 = region
     layer, one, height = probe.table()["layers"]["bay"], unit(layout), layout.size[1]
     top, twilight = laid(layout)
@@ -194,8 +229,25 @@ def on_the_sky(layout, weather: str | None, region, name: str, where: str, box=N
     day, night = (picture[rows[None, :, None], columns[:, None, :]].reshape(len(starts), -1, 3) for picture in pictures)
     word = name.split(": ")[1]
     zone = ZONE_OF[word] if layout.composition == "fullScreen" else f"close-up {ZONE_OF[word]}"
-    return Held(name, zone, 1 if word in home.FIRST_INK_ONLY else 2, day, night, veiled(x + x0, y, box or region), where, weather,
-                np.repeat(y, len(x)) / height, twilight)
+    beside = neighbour and (neighbour[0], veiled(x + x0, y, neighbour[1]), neighbour[2])
+    return Held(name, zone, 1 if word in home.FIRST_INK_ONLY or zone == "sentence low" else 2, day, night, veiled(x + x0, y, box or region),
+                where, weather, np.repeat(y, len(x)) / height, twilight, beside)
+
+
+def the_column(layout, weather: str | None, top: float, lowest: float) -> Iterator[Held]:
+    """Home's words under the status bar, `top` its height: at the usual text size, and set large or low."""
+    width, where = layout.size[0], f"{layout.size[0]} x {layout.size[1]}"
+    row, words = ((0, top + start, width, top + end) for start, end in (DATE_ROW, WORDS_ROW))
+    for name, (x0, y0, x1, y1) in COLUMN.items():
+        region = (x0, top + y0, min(x1, width - 28), top + y1)
+        # The words are drawn after the date, so their veil's edge lies over its last pixels; the date's lies under theirs.
+        box, neighbour = (row, ("sentence", words, True)) if name == "date" else (words, ("sky top", row, False))
+        yield on_the_sky(layout, weather, region, f"home: {name}", where, box, neighbour)
+    # Set large or low they scroll: any line can stand anywhere from the safe top down to the figure's head, and be the first or the last
+    # of them, at the edge of their veil.
+    for foot in (*np.arange(lowest, top + ROW, -ROW), top + ROW):
+        region = (22, foot - ROW, width - 28, foot)
+        yield on_the_sky(layout, weather, region, "home: words set large or low", where, (0, foot - ROW, width, foot))
 
 
 def on_the_grass(layout, weather: str, knows_road: bool, where: str, foot: float) -> Iterator[Held]:
@@ -246,6 +298,39 @@ def least_of_the_dashes(one: Held, light: dict) -> float:
     return float(ratio(pixels, pixels * (1 - strength) + np.array(ink, np.float32) * strength).min())
 
 
+def under_the_track(layout, weather: str, knows_road: bool, where: str) -> Held:
+    """What a focus session's line lies on, wherever the road is (`PlaceholderLayout.trackSegment`): the grass, and between its tufts the
+    path and the dunes, over it, under it and on either side of it."""
+    one, lean, size = unit(layout), layout.slope_radians, layout.figure_size
+    x0, y0 = layout.ground_point(0.5)
+    along = np.arange(1, TRACK_LENGTH * size, STEP)[None, :]
+    down = (TRACK_UNDER * size + np.arange(-TRACK_EDGE, TRACK_EDGE + 1))[:, None]
+    x = (x0 + along * math.cos(lean) + down * math.sin(lean)).ravel()
+    y = (y0 - along * math.sin(lean) + down * math.cos(lean)).ravel()
+    layers = probe.table()["layers"]
+    gone = np.arange(0, layers["bank"]["length"] * one, ALONG / 4)[:, None]
+    lit = []
+    for light in (0, 1):
+        colours = np.zeros((len(gone), len(x), 3), np.float32)
+        for name in ("dunes", "path", "bank"):
+            layer = layers[name]
+            art = np.asarray(probe.art(name, names(weather, name, knows_road)[light])[0], np.float32)
+            deep = (y - y0 - layer["edge"] * one + math.tan(lean) * layer["lean"] * (x - x0)) / (layer["depth"] * one)
+            far = (x + gone * layer["speed"] / layers["bank"]["speed"]) / (layer["length"] * one) % 1
+            rows = np.clip((deep * art.shape[0]).astype(int), 0, art.shape[0] - 1)
+            taken = art[rows, (far * art.shape[1]).astype(int)]
+            cover = taken[..., 3:] / 255 * ((deep >= 0) & (deep < 1))[:, None]
+            colours = colours * (1 - cover) + taken[..., :3] * cover
+        lit.append(colours)
+    return Held("home: a focus session's line", "", 1, *lit, np.zeros(len(x), np.float32), where, weather)
+
+
+def of_the_track(one: Held, light: dict, knows_road: bool) -> float:
+    """The contrast a focus session's line has with half of what it lies on, or more."""
+    ink = (home.GROUND_DAY if light["night"] < TRACK_TURN[knows_road] else home.GROUND_NIGHT)[0]
+    return float(np.median(contrasts(one.lit(light), ink)))
+
+
 def names(weather: str | None, layer: str, knows_road: bool = True) -> tuple[str, str]:
     """`SceneCoastLight`: the pictures by day and by night."""
     if layer == "bay":
@@ -253,18 +338,28 @@ def names(weather: str | None, layer: str, knows_road: bool = True) -> tuple[str
     return (weather or "clear", "night") if knows_road else ("pale", "pale-night")
 
 
+def home_layouts(size: tuple[int, int], bottom: float) -> dict[str, scene_picture.Layout]:
+    return {slope: scene_picture.Layout(size, "appScreen", degrees, composition="fullScreen", bottom_inset=bottom)
+            for slope, degrees in scene_picture.SLOPE_DEGREES.items()}
+
+
+def tracks() -> Iterator[tuple[Held, bool]]:
+    """A focus session's line on every road, and whether the road is known. One that is not is level, and pale in every weather."""
+    for (width, height), (_, bottom) in SCREENS.items():
+        for slope, layout in home_layouts((width, height), bottom).items():
+            for weather in WEATHERS[:3]:
+                yield under_the_track(layout, weather, True, f"{width} x {height}, {slope}"), True
+                if slope == "gentle":
+                    yield under_the_track(layout, weather, False, f"{width} x {height}, a road not known"), False
+
+
 def everything() -> Iterator[Held]:
     """Every word at every place it can stand at."""
     for (width, height), (top, bottom) in SCREENS.items():
         foot = scene_picture.foot_top(height, bottom)
-        layouts = {slope: scene_picture.Layout((width, height), "appScreen", degrees, composition="fullScreen", bottom_inset=bottom)
-                   for slope, degrees in scene_picture.SLOPE_DEGREES.items()}
+        layouts = home_layouts((width, height), bottom)
         for weather in WEATHERS:
-            for name, (x0, y0, x1, y1) in home.REGIONS["sky"].items():          # the bay is level whatever the road does
-                region = (x0, y0 - 62 + top, min(x1, width - 28), y1 - 62 + top)
-                # The veils lie behind the whole row of the date, and behind the words' column from under it to their last line.
-                box = (0, 2 + top, width, 46 + top) if name == "date" else (0, 46 + top, width, region[3])
-                yield on_the_sky(layouts["gentle"], weather, region, f"home: {name}", f"{width} x {height}", box)
+            yield from the_column(layouts["gentle"], weather, top, LOWEST[(width, height)])     # the bay is level whatever the road does
             if weather:
                 for slope, layout in layouts.items():
                     yield from on_the_grass(layout, weather, True, f"{width} x {height}, {slope}", foot)
@@ -292,17 +387,20 @@ def measure(least: float) -> int:
             inks, tone, strength = ink_for(one.zone, light["night"])
             pixels = one.lit(light)
             for index in range(one.inks):
-                found = one.least(pixels, inks[index], tone, strength)
+                found = one.least(light, pixels, inks[index], tone, strength)
                 key = (one.name, "first ink" if index == 0 else "second ink")
                 if key not in worst or found < worst[key][0]:
                     worst[key] = (found, said(one, light))
                 failures += found < least
     for (name, ink), (found, place) in sorted(worst.items()):
         print(f"{found:5.2f}:1  {name} ({ink}){'' if found >= least else f'  UNDER {least}'}  (least: {place})")
-    line, where = min((least_of_the_dashes(one, light), said(one, light)) for one in beside_the_dashes() for light in moments())
-    print(f"{line:5.2f}:1  home: the dashes{'' if line >= LINE else f'  UNDER {LINE}'}  (least: {where})")
+    lines = {"the dashes": min((least_of_the_dashes(one, light), said(one, light)) for one in beside_the_dashes() for light in moments()),
+             "a focus session's line, on half of what is under it": min((of_the_track(one, light, knows_road), said(one, light))
+                                                                       for one, knows_road in tracks() for light in moments())}
+    for name, (line, where) in lines.items():
+        print(f"{line:5.2f}:1  home: {name}{'' if line >= LINE else f'  UNDER {LINE}'}  (least: {where})")
     print(f"ink: {'every word holds' if not failures else 'not every word holds'} {least}:1 on the coast ({failures} moments under it)")
-    return 1 if failures or line < LINE else 0
+    return 1 if failures or min(line for line, _ in lines.values()) < LINE else 0
 
 
 def fit(zone: str, least: float = 4.6) -> int:
@@ -322,7 +420,7 @@ def fit(zone: str, least: float = 4.6) -> int:
             for at, (inks, tone) in enumerate(kinds):
                 for ink in inks[:one.inks if light["night"] in (0, 1) else 1]:
                     strength = asked[at][0]
-                    while strength < 0.99 and one.least(pixels, ink, tone, strength) < least:
+                    while strength < 0.99 and one.least(light, pixels, ink, tone, strength) < least:
                         strength = round(strength + 0.01, 2)
                     if strength > asked[at][0]:
                         asked[at] = (strength, f"{one.name}, {said(one, light)}")

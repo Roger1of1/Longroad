@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Tests for tools/coast/ink.py: its zones, inks, veils and places are the app's (`SceneInkTable`, `SceneInk`, `SceneCoastLayout`,
-`SceneNotebookHandle`, read from their files), and it finds what it should: the line on the grass holds 4.5:1 at the worst place there is,
-and would not without its veil.
+"""Tests for tools/coast/ink.py: its zones, inks, veils and places are the app's (`SceneInkTable`, `SceneInk`, `SceneHomeOverlay`,
+`SceneCoastLayout`, `SceneNotebookHandle`, read from their files), and it finds what it should: the line on the grass holds 4.5:1 at the
+worst place there is and would not without its veil, nor words over the sea without a turn of their own; the date's worst minute is where
+its neighbour's veil lies over it; a focus session's line is seen in the ink it has and not in the other.
 
     python3 -I tools/coast/tests/test_ink.py
 """
@@ -40,11 +41,13 @@ class CopyTests(unittest.TestCase):
         self.assertEqual(swift, {
             "(.coast, .skyTop)": ink.ZONES["sky top"],
             "(.coast, .sentence)": ink.ZONES["sentence"],
+            "(.coast, .sentenceLow)": ink.ZONES["sentence low"],
             "(.coast(knowsRoad: true), .ground)": ink.ZONES["grass"],
             "(.coastCloseUp, .skyTop)": ink.ZONES["close-up sky top"],
             "(.coastCloseUp, .skyFoot)": ink.ZONES["close-up sky foot"],
             "(_, .skyTop)": home["sky top"],
             "(_, .sentence)": home["sky top"],
+            "(_, .sentenceLow)": home["sky top"],
             "(_, .skyFoot)": home["sky foot"],
             "(_, .ground)": home["ground"],
         })
@@ -69,10 +72,35 @@ class CopyTests(unittest.TestCase):
         self.assertEqual(float(re.search(r"let roadDepth: \w+ = ([\d.]+)", handle).group(1)), ink.ROAD_DEPTH)
         self.assertEqual(float(re.search(r"let overLantern: \w+ = ([\d.]+)", layout).group(1)), ink.OVER_LANTERN)
 
-    def test_the_dashes_are_the_apps(self):
+    def test_homes_column_is_the_apps(self):
+        overlay = (ROOT / "App" / "Home" / "Scene" / "SceneHomeOverlay.swift").read_text()
+        table = (SOURCES / "AppPresentation" / "Scene" / "SceneInkTable.swift").read_text()
+        above = int(re.search(r"let columnTop: CGFloat = (\d+)", overlay).group(1))
+        column = re.search(r"private func column\(.*?\n    }\n", overlay, re.S).group(0)
+        self.assertIn("let isLarge: Bool = dynamicTypeSize > .large", column)
+        self.assertIn("SceneInkTable.sentence(on: ink.picture, reach: Double(reach), isLarge: isLarge)", column)
+        self.assertIn("let dated: SceneInk.Words = isLarge ? said : inkWords(ink, .skyTop, plan)", column)
+        self.assertIn(".sceneVeil(isOneBlock ? said : said.unveiled)", column)
+        air = int(re.search(r"VStack\(alignment: \.leading, spacing: (\d+)\)", column).group(1))
+        self.assertEqual(ink.DATE_ROW, (above, above + 44))
+        self.assertEqual(ink.WORDS_ROW, (above + 44 + air, float(re.search(r"let sentenceReach: Double = (\d+)", table).group(1))))
+
+    def test_the_lowest_words_are_the_apps(self):
+        # `SceneTextColumnTests` finds them again from the figure's own reach, on the screens and with the insets there.
+        text = (ROOT / "Tests" / "SceneRenderingTests" / "SceneTextColumnTests.swift").read_text()
+        rows = re.search(r"static let lowest: .*?= \[(.*?)\n    \]", text, re.S).group(1)
+        found = {(int(w), int(h)): (int(bottom), int(word))
+                 for w, h, bottom, word in re.findall(r"\(CGSize\(width: (\d+), height: (\d+)\), (\d+), (\d+)\)", rows)}
+        self.assertEqual(found, {size: (ink.SCREENS[size][1], ink.LOWEST[size]) for size in ink.SCREENS})
+
+    def test_the_lines_are_the_apps(self):
         layout = (SOURCES / "SceneRendering" / "SceneCoastLayout.swift").read_text()
-        found = [float(re.search(rf"let {name}: Double = ([\d.]+)", layout).group(1)) for name in ("dashesTurn", "dashesStrength")]
-        self.assertEqual(found, [ink.DASHES_TURN, ink.DASHES_STRENGTH])
+        found = [float(re.search(rf"let {name}: Double = ([\d.]+)", layout).group(1))
+                 for name in ("dashesTurn", "dashesStrength", "trackTurn", "paleTrackTurn")]
+        self.assertEqual(found, [ink.DASHES_TURN, ink.DASHES_STRENGTH, ink.TRACK_TURN[True], ink.TRACK_TURN[False]])
+        metrics = (SOURCES / "SceneRendering" / "SceneLayoutMetrics.swift").read_text()
+        found = [float(re.search(rf"let {name}: CGFloat = ([\d.]+)", metrics).group(1)) for name in ("trackMinLengthFraction", "trackOffsetFraction")]
+        self.assertEqual(found, [ink.TRACK_LENGTH, ink.TRACK_UNDER])
         inks = [re.search(rf"let {name}: UInt32 = 0x(\w{{6}})", layout).group(1) for name in ("ink", "chalk")]
         self.assertEqual([tuple(bytes.fromhex(one)) for one in inks], [tuple(ink.home.GROUND_DAY[0]), tuple(ink.home.GROUND_NIGHT[0])])
 
@@ -86,8 +114,48 @@ class MeasureTests(unittest.TestCase):
         noon = ink.sky_times.daylight(720)
         inks, tone, strength = ink.ink_for(line.zone, noon["night"])
         pixels = line.lit(noon)
-        self.assertGreaterEqual(line.least(pixels, inks[0], tone, strength), 4.5)
-        self.assertLess(line.least(pixels, inks[0], tone, 0), 3)
+        self.assertGreaterEqual(line.least(noon, pixels, inks[0], tone, strength), 4.5)
+        self.assertLess(line.least(noon, pixels, inks[0], tone, 0), 3)
+
+    def test_words_over_the_sea_need_a_turn_of_their_own(self):
+        # Ten past half past five in the morning, on the line over the figure's head.
+        size, (top, bottom) = (402, 874), ink.SCREENS[(402, 874)]
+        layout = ink.home_layouts(size, bottom)["gentle"]
+        lowest = [one for one in ink.the_column(layout, "clear", top, ink.LOWEST[size]) if one.zone == "sentence low"][0]
+        dawn = ink.sky_times.daylight(333)
+        pixels = lowest.lit(dawn)
+        with_turn, with_the_sentences = (lowest.least(dawn, pixels, inks[0], tone, strength)
+                                         for inks, tone, strength in (ink.ink_for(zone, dawn["night"]) for zone in ("sentence low", "sentence")))
+        self.assertGreaterEqual(with_turn, 4.5)
+        self.assertLess(with_the_sentences, 2.5)
+
+    def test_a_date_set_large_needs_the_low_words_ink(self):
+        # Over a landing card it is no block with the words, and in the largest type it comes down three lines, 157 pt.
+        size, (top, bottom) = (320, 568), ink.SCREENS[(320, 568)]
+        row = (0, top + 2, size[0], top + 162)
+        date = ink.on_the_sky(ink.home_layouts(size, bottom)["gentle"], None, (22, top + 126, 260, top + 162), "home: date", "", row)
+        dusk = ink.sky_times.daylight(1115)
+        inks, tone, strength = ink.ink_for("sentence low", dusk["night"])
+        self.assertGreaterEqual(date.least(dusk, date.lit(dusk), inks[0], tone, strength), 4.5)
+        inks, tone, strength = ink.ink_for("sky top", dusk["night"])
+        self.assertLess(date.least(dusk, date.lit(dusk), inks[0], tone, strength), 3)
+
+    def test_the_words_veil_lies_over_the_date(self):
+        size, (top, bottom) = (402, 874), ink.SCREENS[(402, 874)]
+        date = next(ink.the_column(ink.home_layouts(size, bottom)["gentle"], "rain", top, ink.LOWEST[size]))
+        dawn = ink.sky_times.daylight(348)
+        inks, tone, strength = ink.ink_for(date.zone, dawn["night"])
+        together = date.least(dawn, date.lit(dawn), inks[1], tone, strength)
+        self.assertGreaterEqual(together, 4.5)
+        date.neighbour = None
+        self.assertGreater(date.least(dawn, date.lit(dawn), inks[1], tone, strength), together + 0.5)
+
+    def test_a_focus_sessions_line_is_seen_in_its_ink(self):
+        noon, night = ink.sky_times.daylight(720), ink.sky_times.daylight(1320)
+        line = ink.under_the_track(ink.home_layouts((402, 874), 34)["flat"], "clear", True, "")
+        for light, other in ((noon, ink.home.GROUND_NIGHT), (night, ink.home.GROUND_DAY)):
+            self.assertGreaterEqual(ink.of_the_track(line, light, True), 3)
+            self.assertLess(float(np.median(ink.contrasts(line.lit(light), other[0]))), 2.2)
 
     def test_the_dashes_are_seen_at_every_hour(self):
         self.assertGreaterEqual(min(ink.least_of_the_dashes(one, light) for one in ink.beside_the_dashes() for light in ink.moments()), 3)
@@ -104,7 +172,7 @@ class MeasureTests(unittest.TestCase):
         inks, tone, _ = ink.ink_for(close.zone, 1)
         each = ink.ratio(night, inks[0])
         self.assertGreater(each.max() - each.min(), 5, "no place differs from another")
-        self.assertLess(close.least(night, inks[0], tone, 0), 4.6)
+        self.assertLess(close.least(ink.sky_times.daylight(1320), night, inks[0], tone, 0), 4.6)
 
 
 if __name__ == "__main__":

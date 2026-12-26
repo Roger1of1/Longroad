@@ -33,6 +33,9 @@ rest moves with it, slower the farther off it is. Release, the classic Home, the
   (`tools/figure-rig/app-probe/run.sh export-coast`): the sheets `slopes`, `lights`, `phones`, `unknown`, `poses`, `feet` (close round
   his shoes) and `headers` (the pages' tops). `probe.py check` finds bare corners and visible joins, `tools/coast/ink.py` words that do
   not hold 4.5:1.
+- Done: 5, what an outside reading of 26 December found in the moving coast: the old hill that came back, the memory and the decoding,
+  the focus session's line by day, the words set large or low and the date in rain, a hard cut from sitting to running, and checks that
+  stayed green over each of them. The decisions are below, under the same names.
 - Next: nothing in this lane but what the lead's join and the Mac's pictures show.
 - Open: the image tool's name and terms, and how the dunes, the path and the grass were made (`tools/coast/source/PROVENANCE.md`);
   the points for the Mac and the phone below.
@@ -86,23 +89,35 @@ A page's header is a `SceneView` in one of the close-up compositions; these envi
 The inks are those of the painted picture (`SceneInk`); what changes is when they turn from ink to chalk and how strong the soft veil
 behind them is while they do (`SceneInkTable`, `Picture.coast` and `.coastCloseUp`). The painted picture's numbers are untouched. The
 clock times are the evening's, whose night falls from 18:00 to 19:30; in the morning it lifts from 5:00 to 6:30 and the turns come in the
-opposite order, between 5:37 and 5:56.
+opposite order, between 5:33 and 5:57.
 
 | words | ink | the veil | the least contrast found |
 | --- | --- | --- | --- |
 | Home: the date and the buttons | the day's ink to 18:34, then chalk | 0.08 by day, 0.52 at the turn, 0.02 by night | 4.65:1 (rain, 375 x 667, night) |
 | Home: the sentence and the line under it | the day's ink to 18:42, then chalk | none by day and by night, 0.67 at the turn | 4.65:1 (pale sky, 320 x 568, dawn) |
+| Home: the same words set large or low, the date with them | the day's ink to 18:57, then chalk | none by day and by night, 0.7 from 18:39 to the turn | 4.57:1 (pale sky, 390 x 844, 18:42) |
 | Home: the grabber and the line on the grass | chalk at every hour | the grass's own deep green #16332c, 0.57 by day, gone by 18:45 | 4.66:1 (clear, 440 x 956, level road, dawn) |
 | the same on the pale grass of an unknown road | the painted hill's: ink to 18:42, then chalk | the painted hill's | 4.94:1 |
 | a page's name, its stamp and the close button | the day's ink to 18:39, then chalk | none by day, 0.57 at the turn, 0.09 by night | 4.62:1 (the road's page, rain at dusk) |
 | Energy's stretches of the day | the day's ink to 18:53, then chalk | none by day and by night, 0.46 at the turn | 4.65:1 |
 | the dashes of an unknown road (a line: 3:1) | ink to 18:52, then chalk | none; their stroke 0.6 strong, 1 at the turn | 3.42:1 |
+| a focus session's line (3:1, with half of what it lies on) | ink to 18:33, on the pale grass to 18:48, then chalk | none | 3.11:1 (rain, 320 x 568, steep, 18:30) |
 
+- **Words set large or low** (`SceneInkTable.Zone.sentenceLow`, 26 December): at a text size over the usual one, or where a landing card
+  or the length of the words takes them more than 190 pt under the status bar, down to the figure's head at the most. There the evening
+  stays light the longest, and in the sentence's own turn chalk stood under 3:1 for a quarter of an hour, at 2:1 at the worst. They turn
+  later, and the date right over them turns with them, on one veil behind both: on two, of opposite tones, its last line stood at 2.2:1
+  in the largest type. Set large, it is in their ink over a landing card too (in the sky top's own turn its third line stood at 2.2:1).
+  Their quieter words are in the main ink at every hour, because the rainy sea behind them is darker than the sky.
+- **The veils of the date and of the sentence reach each other**: the sentence's is drawn later and lies over the date's lower edge,
+  light on dark between 18:34 and 18:42. In rain that took the date to 3.97:1, so its own veil is deeper just after it turns. `ink.py`
+  lays both. Left as it is: a date on two lines at the usual text size, which only a 320 pt wide screen gives it (a small phone,
+  zoomed). In rain its second line stands at 3.6:1 for those minutes.
 - **While the night falls or lifts** the quieter words (the date, the line under the verdict) are in the main ink: the quieter one
   needed a veil so strong that it stood as a cloud of its own.
 - **Chalk on the grass by day too**: a dark ink there would need a light veil, and a light patch on dark grass looks like fog. The
   veil in the grass's own colour reads as deeper grass.
-- **Which script measures it**: `python3 tools/coast/ink.py` (two minutes): the full screen on six phones and the four roads, and the
+- **Which script measures it**: `python3 tools/coast/ink.py` (three minutes): the full screen on six phones and the four roads, and the
   tops of the pages (`closeRoad`, `closeChild`, `closeMiddle`, `closeOld`, `closeSeated`, `closeSky`), at noon, at night and every
   3 minutes of the evening's and the morning's fall, in the three weathers and under the pale sky, with the coast wherever the road has
   brought it, the lighthouse behind the words too. `--fit ZONE` finds the veil a zone needs. The painted picture stays with
@@ -151,7 +166,9 @@ whose shoe slips further than it does today (`MAX_SLIP`).
 - **The road stands still where he does**: in Reduce Motion, in the still of a device that is critically hot and in a frozen UI test it
   is where the picture began. Small moves in place (a look round, a stretch) carry no road. A focus walk's own way along the picture
   (0.16 pt a second) is not taken off it.
-- **A focus session's track** lies on the grass in chalk; on the pale grass of an unknown road in ink by day.
+- **A focus session's line** lies on the grass and, between its tufts, on the sand. By day it is ink: in chalk it stood at 2:1 on the
+  sunlit sand. It turns to chalk at 0.3 of the night, on the pale ground of an unknown road at 0.55: where the two are as good as each
+  other (there chalk would have had 2.5:1 at 0.4, and ink has 4.6).
 - **Each picture has a player of its own** (`SceneFigurePlayer`); Home's host keeps it, so a redrawn Home goes on where it was. A picture
   of the backdrop alone draws the coast at rest. Only the layers in sight are decoded.
 - **Memory**: his frames 64 MB at most. The coast's decoded pictures (`SceneCoastStore`) 40 MB, and 70 while both the day's and the
@@ -181,15 +198,15 @@ whose shoe slips further than it does today (`MAX_SLIP`).
 
 | check | result |
 | --- | --- |
-| `tools/coast/bake.py check` (libwebp 1.6.0) | clean: 28 pictures, 3.30 MB, as their sources |
-| `tools/coast/tests/test_bake.py`, `test_ink.py` | 18 and 7 tests, OK |
-| `tools/coast/ink.py` | every word holds 4.5:1, every dash 3:1 (the table above) |
+| `tools/coast/bake.py check` (libwebp 1.6.0) | clean, as their sources: Home's 28 pictures, 3.30 MB, and the widget's 26 |
+| `tools/coast/tests/test_bake.py`, `test_ink.py` | 26 and 13 tests, OK |
+| `tools/coast/ink.py` | every word holds 4.5:1, the dashes and a focus session's line 3:1 (the table above) |
 | `tools/coast/probe.py check` | 163 pictures, each with a layer's join in its middle: nothing behind the coast shows anywhere, and no join changes more than 0.77 times what the art does elsewhere |
 | `tools/watercolor-art/check_scene_ink.py` (the painted sky and hill) | every word holds, as before |
 | `tools/drawn-home/pack.py check` | 28 clips checked, 29.57 MB |
 | `tools/drawn-home/tests/test_pack.py`, `test_road.py` | 31 and 9 tests, OK |
-| `tools/linux-check/run.sh --filter "SceneInkTable\|SceneCoastLayout\|SceneDaylight\|CloseUpLayout\|SceneFrame\|SceneRoad"` | 67 tests passed |
-| `tools/linux-check/run.sh --filter BuildVariantGuardTests` | 20 tests passed |
+| `tools/linux-check/run.sh --filter "Guard\|SceneCoast\|SceneFrame\|SceneFigure\|SceneInkTable\|SceneTextColumn\|SceneRoad\|SceneDaylight\|SceneMoves\|CloseUpLayout"` | 188 tests passed |
+| `tools/linux-check/app-typecheck`: `build-real.sh`, `build-sys.sh`, `build-upper.sh`, `build-ui.sh`, `typecheck.sh`, `silcheck.sh` | the app's and the widget's Debug, Release, Internal and Beta: no error, no warning |
 
 ## For the Mac round and the phone
 
@@ -203,6 +220,9 @@ Look at, on the Mac's screenshots:
    grass in front of the path, the lighthouse clear of him.
 2. The pages' tops at 18:45 and by night: name, stamp and close button; the whole lighthouse.
 3. The line "Tap the road, the sky or the person" on the grass by day, in the regular and in the largest text size it stands in.
+4. Home at dusk (18:45) in a large text size: the date and the words in one ink, on one soft veil, no cloud with an edge. The same with a
+   landing card between them, each on a veil of its own.
+5. A focus session's line by day (ink) and by night (chalk).
 
 On the phone:
 
@@ -214,3 +234,5 @@ On the phone:
    is the phone warm, and does the battery drop faster than on the last build?
 5. A Home opened from the background after some hours: does the lighthouse jump?
 6. Reduce Motion: he and the road stand still. Increase Contrast and Reduce Transparency: the line on the grass.
+7. Open the app cold: is the coast there in Home's first picture, never the old painted hill? Leave the Energy page open between 16:30 and
+   18:00, and send the app to the background and back.
