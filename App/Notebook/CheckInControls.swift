@@ -89,7 +89,7 @@ struct CheckInEnergyScale: View {
 }
 
 /// 「身体不适」那一行：「I'm feeling unwell」，右边一个小方框。没标时点了从今天起标上（标识 `checkIn.unwellBegin`）；标着时打勾、下面一行
-/// Reddit Mono 说「On since <日> · ends by itself <日>」，再点是「好些了」，把这一段结束在今天（标识 `checkIn.unwellBetter`）。The empty box says that
+/// Reddit Mono 说「On since <日> · ends by itself <日>」，再点是「好些了」，这一段就结束（标识 `checkIn.unwellBetter`）。The empty box says that
 /// the mark is off (D-UI-22). 「标错了，删掉」是下面单独的钢笔链接（`CheckInSheet`）。
 struct CheckInUnwellRow: View {
     let tag: UserStateTag?

@@ -7,13 +7,14 @@ import VitalsCore
 /// before "See the numbers"). Pure.
 public enum RecoveryPage {
 
-    /// `percent`: how far the last nights stand from the usual (`ReadinessSummary.percentOffUsual`); `call`: what Home asks of the day.
+    /// `percent`: how far the last nights stand from the usual (`ReadinessSummary.percentOffUsual`); `call`: what the day asks for.
     public static func answer(slope: SlopeReadout.State, percent: Int?, call: DayCall) -> PageAnswer {
         switch slope {
         case .reading(let reading):
             PageAnswer(headline: headline(reading.tier), line: line(reading, percent: percent), advice: advice(reading.tier, call: call))
+                .yielding(to: call)
         case .waiting(let wait):
-            waiting(wait)
+            waiting(wait).yielding(to: call)
         }
     }
 
@@ -95,14 +96,13 @@ public enum RecoveryPage {
 
     // MARK: What to do
 
-    /// Low and very low have advice of their own, and it is an easy day whatever else the day asks for; only the person's own mark says it
-    /// in its own words.
+    /// Low and very low have advice of their own, and it is an easy day whatever else the day asks for.
     private static func advice(_ tier: StatusTier, call: DayCall) -> CatalogLine {
         switch tier {
         case .go: call.sentence ?? CatalogLine("detail.advice.goodDay")
         case .steady: call.sentence ?? CatalogLine("detail.slope.action.steady")
-        case .care: call == .easy(.unwell) ? CatalogLine("detail.advice.unwell") : CatalogLine("detail.slope.action.care")
-        case .recover: call == .easy(.unwell) ? CatalogLine("detail.advice.unwell") : CatalogLine("detail.slope.action.recover")
+        case .care: CatalogLine("detail.slope.action.care")
+        case .recover: CatalogLine("detail.slope.action.recover")
         }
     }
 
@@ -143,15 +143,10 @@ public enum RecoveryPage {
         PageAnswer(headline: CatalogLine(headline), line: CatalogLine(lead), advice: CatalogLine("detail.advice.wear"))
     }
 
-    /// Why there is no reading today, in a few words: the second line of its card in Details.
+    /// Why there is no reading today: the page's own headline, which is also the second line of its card in Details and of the classic Home's
+    /// entry. Until the night of 25 December 2026 those two had words of their own ("Last night couldn't be scored"), and the page behind them
+    /// gave another reason ("Your watch caught too little of last night").
     public static func why(_ reason: HazeReason) -> CatalogLine {
-        switch reason {
-        case .unscorable: CatalogLine("home.slope.reason.unscorable")
-        case .travelNotAssessed: CatalogLine("home.slope.reason.travel")
-        case .weekWindowThin: CatalogLine("home.slope.reason.thinWeek")
-        case .stale: CatalogLine("home.slope.reason.stale")
-        case .awaitingScore, .noSleepRecord, .bandNotEstablished, .watchWearLow, .appleDataUnavailable, .bodyAgeCalibrating:
-            CatalogLine("home.slope.reason.other")
-        }
+        waiting(.notAssessed(reason)).headline
     }
 }

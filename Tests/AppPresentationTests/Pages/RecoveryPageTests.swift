@@ -71,9 +71,13 @@ struct RecoveryPageTests {
             (.easy(.hardNight), "But you rested poorly last night, so take it easy today."),
             (.easy(.hardDays), "But you had two hard days in a row, so take it easy today."),
             (.easy(.hardNights), "But a few nights were hard on you, so take it easy today."),
-            (.easy(.lowRecovery), "Take it easy today. Leave hard exercise for another day."),
+            // Not a bare "Take it easy today", which it was until the night of 25 December 2026: under a good answer it needs its reason.
+            (.easy(.lowRecovery), "But a few nights were hard on you, so take it easy today."),
+            (.easy(.offDay), "But today may not be your best day, so take it easy."),
             (.easy(.unwell), "You said you're not feeling well. Rest today."),
             (.bed(by: SceneAnswerTests.at(22, 45)), "Be in bed by 10:45 PM tonight."),
+            (.bedNow(after: SceneAnswerTests.at(22, 45)), "It's past 10:45 PM. Go to bed now."),
+            (.evening, "Go to bed on time tonight to keep it that way."),
         ]
         for (call, words) in expected {
             let advice = try #require(RecoveryPage.answer(slope: Self.slope(tier), percent: 0, call: call).advice)
@@ -87,6 +91,7 @@ struct RecoveryPageTests {
         for reason in DayCall.Reason.allCases where reason != .unwell {
             #expect(RecoveryPage.answer(slope: Self.slope(tier), percent: -12, call: .easy(reason)).advice == own)
         }
+        #expect(RecoveryPage.answer(slope: Self.slope(tier), percent: -12, call: .evening).advice == own)
         #expect(RecoveryPage.answer(slope: Self.slope(tier), percent: -12, call: .easy(.unwell)).advice == CatalogLine("detail.advice.unwell"))
     }
 
@@ -175,5 +180,17 @@ struct RecoveryPageTests {
         let answer = RecoveryPage.answer(slope: .waiting(state.wait), percent: nil, call: .open)
         #expect(PageWords(answer, .english) == state.words)
         #expect(PageWords.isWholeInChinese(answer))
+        #expect(RecoveryPage.answer(slope: .waiting(state.wait), percent: nil, call: .easy(.offDay)) == answer, "what fills it in is asked for on any day")
+        let unwell = RecoveryPage.answer(slope: .waiting(state.wait), percent: nil, call: .easy(.unwell))
+        #expect(PageWords(unwell, .english) == PageWords(state.words.headline, state.words.line, "You said you're not feeling well. Rest today."))
+    }
+
+    /// "Paused while traveling" on the card and "You changed time zones" on the page, or "Last night couldn't be scored" and "Your watch caught
+    /// too little of last night", were two reasons for one thing until the night of 25 December 2026.
+    @Test("Why there is no reading: the card in Details and the classic entry give the page's own reason", arguments: HazeReason.allCases)
+    func why(reason: HazeReason) {
+        let page = RecoveryPage.answer(slope: .waiting(.notAssessed(reason)), percent: nil, call: .open)
+        #expect(RecoveryPage.why(reason) == page.headline)
+        #expect(page.headline.values.isEmpty, "the classic entry shows the key alone (`ReadoutText.slopeWaitReason`)")
     }
 }

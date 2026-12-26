@@ -608,6 +608,24 @@
         }
       }
     },
+    "detail.advice.bedNow %@" : {
+      "comment" : "The blue box in the evening once the bedtime Home gives has gone by. The placeholder is that clock time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's past %@. Go to bed now."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过了 %@ 了，现在就去睡吧。"
+          }
+        }
+      }
+    },
     "detail.advice.comes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -621,6 +639,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "昨晚戴着手表睡的，等一会儿就好；没戴的话，今晚戴上。"
+          }
+        }
+      }
+    },
+    "detail.advice.evening" : {
+      "comment" : "The blue box in the evening under a good or a normal reading, when Home asks for nothing else.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to bed on time tonight to keep it that way."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今晚按时睡，继续保持。"
           }
         }
       }
@@ -708,6 +744,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "戴着手表睡觉，每多一晚都有用。"
+          }
+        }
+      }
+    },
+    "detail.advice.offDay" : {
+      "comment" : "The blue box of the pages Recovery and Energy on a day the person looks old for a short or a late night, or has just said they feel better.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "But today may not be your best day, so take it easy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不过今天状态可能没那么好，轻松点。"
           }
         }
       }
@@ -1744,6 +1798,60 @@
         }
       }
     },
+    "detail.energy.line.said.high %@" : {
+      "comment" : "The line under the headline of the Energy page while the person's own answer counts and the sky shows another level: high. The placeholder is the clock time of the answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your answer at %@. The sky shows our guess: high."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自你 %@ 的回答。天空画的是我们的估计：充足。"
+          }
+        }
+      }
+    },
+    "detail.energy.line.said.low %@" : {
+      "comment" : "The line under the headline of the Energy page while the person's own answer counts and the sky shows another level: low. The placeholder is the clock time of the answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your answer at %@. The sky shows our guess: low."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自你 %@ 的回答。天空画的是我们的估计：偏低。"
+          }
+        }
+      }
+    },
+    "detail.energy.line.said.medium %@" : {
+      "comment" : "The line under the headline of the Energy page while the person's own answer counts and the sky shows another level: medium. The placeholder is the clock time of the answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your answer at %@. The sky shows our guess: medium."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自你 %@ 的回答。天空画的是我们的估计：一般。"
+          }
+        }
+      }
+    },
     "detail.energy.row.awake" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1929,6 +2037,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天出去走走。"
+          }
+        }
+      }
+    },
+    "detail.figureAge.action.walk.tomorrow" : {
+      "comment" : "The blue box of You today from eight in the evening, when the person looks old after a day of few steps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take an easy walk tomorrow."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天出去走走。"
+          }
+        }
+      }
+    },
+    "detail.figureAge.answer.better" : {
+      "comment" : "The headline of You today once the person has taken back \"not feeling well\" and last night still counts as unwell.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You feel better. You may still feel old today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好些了，今天可能还觉得有点老"
           }
         }
       }
@@ -7960,6 +8104,24 @@
         }
       }
     },
+    "home.notebook.night.feelsBetter" : {
+      "comment" : "The line on the card \"Last night\" in Details on that same day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You said you feel better"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你说好些了"
+          }
+        }
+      }
+    },
     "home.notebook.night.hardNights" : {
       "comment" : "The card “Last night” in Details, under the hours asleep: why the person looks old",
       "extractionState" : "manual",
@@ -8661,96 +8823,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同步之后"
-          }
-        }
-      }
-    },
-    "home.slope.reason.other" : {
-      "comment" : "Why the slope is not assessed today.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not enough data yet"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "数据还不够"
-          }
-        }
-      }
-    },
-    "home.slope.reason.stale" : {
-      "comment" : "Why the slope is not assessed today.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Data is out of date"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "数据过时了"
-          }
-        }
-      }
-    },
-    "home.slope.reason.thinWeek" : {
-      "comment" : "Why the slope is not assessed today.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Too few nights this week"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这周的夜太少"
-          }
-        }
-      }
-    },
-    "home.slope.reason.travel" : {
-      "comment" : "Why the slope is not assessed today.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused while traveling"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "旅行期间暂停"
-          }
-        }
-      }
-    },
-    "home.slope.reason.unscorable" : {
-      "comment" : "Why the slope is not assessed today.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last night couldn't be scored"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "昨晚的数据没法打分"
           }
         }
       }

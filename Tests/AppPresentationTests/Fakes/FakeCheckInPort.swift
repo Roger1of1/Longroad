@@ -8,6 +8,8 @@ import VitalsCore
 final class FakeCheckInPort: CheckInPort {
     var latest: FeelCheckIn?
     var tag: UserStateTag?
+    /// What Home's pages hear of the mark (`unwellMark()`), set by hand: how it follows from the marks is `UnwellMarkTests`'.
+    var mark: UnwellMark = .off
     var recordError: (any Error)?
     var tagError: (any Error)?
     var now = Date(timeIntervalSince1970: 1_790_000_000)
@@ -30,6 +32,10 @@ final class FakeCheckInPort: CheckInPort {
 
     func activeUnwellTag() async -> UserStateTag? {
         tag
+    }
+
+    func unwellMark() async -> UnwellMark {
+        mark
     }
 
     func beginUnwell() async throws {

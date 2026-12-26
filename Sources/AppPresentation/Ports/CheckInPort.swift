@@ -14,9 +14,13 @@ public protocol CheckInPort: AnyObject {
     func latestCheckInToday() async -> FeelCheckIn?
     /// 本人标的、此刻还在进行的那段「身体不适」（没填结束日、还没过 14 天的上限）；没有为 nil。
     func activeUnwellTag() async -> UserStateTag?
+    /// The mark as it stands now, for the pages behind Home (`UnwellMark`): on, over since yesterday or today, or off. The person's own marks
+    /// only, never a sick day in an imported journal.
+    func unwellMark() async -> UnwellMark
     /// 从今天起标「身体不适」（进行中）。没记下照抛。
     func beginUnwell() async throws
-    /// 「好些了」：把这段结束在今天。没记下照抛。
+    /// "I feel better": the mark ends on the day before, since a night counts by the day it begins on; set and taken back on the same day, it
+    /// is removed (`UnwellMark.lastDay(of:betterOn:calendar:)`). 没记下照抛。
     func endUnwell(id: String) async throws
     /// 删掉这段（标错了）。没记下照抛。
     func removeUnwell(id: String) async throws

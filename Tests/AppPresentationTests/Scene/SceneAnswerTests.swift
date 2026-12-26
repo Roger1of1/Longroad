@@ -201,7 +201,7 @@ struct SceneAnswerTests {
         func line(_ level: FigureAgeLevel, _ reason: DailyFigureAge.Reason, _ slept: Double?, usual: Double? = 7.6) -> CatalogLine? {
             let person: FigureAgeReadout.State = .reading(FigureAgeReadout(level: level, reason: reason))
             let sleep: SleepAgainstUsual? = SleepAgainstUsual.make(sleptHours: slept, usualHours: usual)
-            return YouPage.answer(person: person, sleep: sleep, bedtime: nil, steps: nil, call: .open).line
+            return YouPage.answer(person: person, mark: .off, sleep: sleep, bedtime: nil, steps: nil, call: .open, isEvening: false).line
         }
         #expect(line(.old, .sleepLength, 5, usual: nil) == nil && line(.old, .sleepLength, nil) == nil, "half of the pair says nothing")
         #expect(line(.old, .sleepLength, 8) == nil, "you slept less, 8h against a usual 7h 36m")

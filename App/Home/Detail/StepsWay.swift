@@ -38,12 +38,17 @@ struct StepsWay: View {
                 if !dynamicTypeSize.isAccessibilitySize {
                     StepsWayLabel(number: Text(0, format: .number), name: nil, alignment: .leading)
                 }
-                ForEach(marks, id: \.share) { mark in
-                    StepsWayLabel(number: Text(mark.number, format: .number), name: Text(mark.name), alignment: mark.share < 1 ? .center : .trailing)
+                // By place, not by share: a day heading for the goal exactly has both marks at the bar's end.
+                ForEach(marks.indices, id: \.self) { index in
+                    label(marks[index])
                 }
             }
         }
         .accessibilityHidden(true)
+    }
+
+    private func label(_ mark: Mark) -> StepsWayLabel {
+        StepsWayLabel(number: Text(mark.number, format: .number), name: Text(mark.name), alignment: mark.share < 1 ? .center : .trailing)
     }
 
     /// A filled part of the bar, at least as wide as it is high, so that it stays round.

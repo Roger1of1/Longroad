@@ -91,8 +91,8 @@ struct SceneScreenContent: View {
         // does (`AppEnvironment.timeZone`), so "today" on Home is the picture's day after a flight.
         _readouts = State(initialValue: HomeReadoutsModel(
             insights: environment, scene: environment, experiment: environment, health: environment, settings: environment,
-            whoop: environment, entitlement: environment, language: AppLanguage.current, timeZone: { environment.timeZone },
-            now: environment.now
+            whoop: environment, entitlement: environment, checkIn: environment, language: AppLanguage.current,
+            timeZone: { environment.timeZone }, now: environment.now
         ))
     }
 
@@ -194,7 +194,7 @@ struct SceneScreenContent: View {
             .sheet(isPresented: $showsSettings, onDismiss: { otherSheetDismissed() }) {
                 SettingsScreen(route: settingsRoute)
             }
-            .sheet(isPresented: $showsCheckIn, onDismiss: { otherSheetDismissed() }) {
+            .sheet(isPresented: $showsCheckIn, onDismiss: { checkInDismissed() }) {
                 CheckInSheet(port: environment, exposure: checkInExposure)
             }
             .sheet(isPresented: $showsNotebook, onDismiss: { otherSheetDismissed() }) {
@@ -523,6 +523,12 @@ struct SceneScreenContent: View {
     /// Another sheet has closed: the model re-reads the session before it opens a held summary (`otherSheetDismissed()`).
     private func otherSheetDismissed() {
         Task { await model.otherSheetDismissed() }
+    }
+
+    /// The mark "not feeling well" may have been set in it, or taken back: the pages say so at once.
+    private func checkInDismissed() {
+        otherSheetDismissed()
+        Task { await readouts.loadUnwellMark() }
     }
 
     /// What Home's sheets leave of its picture.

@@ -168,7 +168,7 @@ public final class ExampleHome {
         let instant: Date = now
         return HomeReadoutsModel(
             insights: self, scene: self, experiment: self, health: self, settings: self, whoop: self, entitlement: self,
-            language: language, calendar: calendar, now: { instant }
+            checkIn: nil, language: language, calendar: calendar, now: { instant }
         )
     }
 

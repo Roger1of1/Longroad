@@ -8,17 +8,20 @@ import VitalsCore
 /// (`FigureAgeAdviceTests` holds that to the rule), and a mark the person set themselves lasts until they take it off.
 public enum FigureAgeAdvice {
 
-    /// `call`: what Home asks of the day. A good night is for the harder things, unless the day is to be an easy one for another reason.
-    public static func make(_ today: FigureAgeReadout, call: DayCall = .open) -> CatalogLine {
+    /// `call`: what the day asks for. A good night is for the harder things, unless the day is to be an easy one for another reason, or over.
+    /// Where Home says when to be in bed, that is what helps every look. `isEvening` (`DayCall.isEvening`): what an old look would do with the
+    /// day has to wait, and going to bed earlier is what is left; a mark that is on is taken back at any hour.
+    public static func make(_ today: FigureAgeReadout, call: DayCall, isEvening: Bool) -> CatalogLine {
+        if let bedtime = call.bedSentence { return bedtime }
         switch (today.level, today.shownReason) {
-        case (.child, _): call == .open ? CatalogLine("detail.advice.goodDay") : child(call)
-        case (.middle, .travel): CatalogLine("detail.advice.settle")
-        case (.middle, _): CatalogLine("detail.figureAge.action.middle")
-        case (.old, .nightHeart): CatalogLine("detail.figureAge.action.heart")
-        case (.old, .movement): CatalogLine("detail.figureAge.action.walk")
-        case (.old, .strain): CatalogLine("detail.figureAge.action.strain")
-        case (.old, .unwell): CatalogLine("detail.figureAge.action.unwell")
-        case (.old, _): CatalogLine("detail.figureAge.action.old")
+        case (.child, _): return call == .open ? CatalogLine("detail.advice.goodDay") : child(call)
+        case (.middle, .travel): return CatalogLine("detail.advice.settle")
+        case (.middle, _): return CatalogLine("detail.figureAge.action.middle")
+        case (.old, .unwell): return CatalogLine("detail.figureAge.action.unwell")
+        case (.old, .movement): return CatalogLine(isEvening ? "detail.figureAge.action.walk.tomorrow" : "detail.figureAge.action.walk")
+        case (.old, .nightHeart) where !isEvening: return CatalogLine("detail.figureAge.action.heart")
+        case (.old, .strain) where !isEvening: return CatalogLine("detail.figureAge.action.strain")
+        case (.old, _): return CatalogLine("detail.figureAge.action.old")
         }
     }
 

@@ -17,7 +17,7 @@ import VitalsCore
 ///   （`CheckInNotedBlock`）说今天早些时候记的是什么。
 /// - 感觉点一个就选中（再点不取消，样稿）；精力点一下打勾、再点擦掉。Save 在选了感觉之前不可用（按钮真的 `.disabled`），旁边一句小字：
 ///   没选时「Pick how you feel first」，选了说回答有什么用：「Your energy answers help the app learn you.」。
-/// - 「身体不适」：勾上 = 从今天起标；标着时再点 = 好些了（结束在今天）；「标错了，删掉」是下面一个小的钢笔链接（第 14 条）。
+/// - 「身体不适」：勾上 = 从今天起标；标着时再点 = 好些了（`CheckInPort.endUnwell(id:)`）；「标错了，删掉」是下面一个小的钢笔链接（第 14 条）。
 /// - `exposure`: what Home's picture showed when the sheet opened (LP6 protocol section 3), stored with the check-in.
 struct CheckInSheet: View {
     @State private var model: CheckInModel
@@ -189,7 +189,7 @@ struct CheckInSheet: View {
         }
     }
 
-    /// 没标 → 从今天起标；标着 → 好些了（结束在今天）。
+    /// 没标 → 从今天起标；标着 → 好些了。
     private func toggleUnwell() async {
         if model.unwell == nil {
             await model.markUnwell()
@@ -233,6 +233,10 @@ private final class PreviewCheckInPort: CheckInPort {
 
     func activeUnwellTag() async -> UserStateTag? {
         tag
+    }
+
+    func unwellMark() async -> UnwellMark {
+        tag == nil ? .off : .on
     }
 
     func beginUnwell() async throws {

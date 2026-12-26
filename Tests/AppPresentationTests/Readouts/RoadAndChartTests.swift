@@ -29,31 +29,47 @@ struct RoadAndChartTests {
     @Test("Today's steps are a whole number; where the pace leads by bedtime is said to the hundred, and only while it is more")
     func stepsAndBedtime() {
         let day = RoadReadout.make(
-            parameters: Self.parameters(position: 0.624), stepsNow: 6_240.4, projection: Self.projection(from: 6_240.4, to: 9_137)
+            parameters: Self.parameters(position: 0.624), stepsNow: 6_240.4, projection: Self.projection(from: 6_240.4, to: 9_137), cap: 10_000
         )
-        let reading = RoadReadout(position: 0.624, steps: 6_240, heading: 9_100)
+        let reading = RoadReadout(position: 0.624, steps: 6_240, heading: 9_100, cap: 10_000)
         #expect(day == .reading(reading) && reading.byBedtime == 9_100)
         #expect(StepsCurve.estimate(9_150) == 9_200 && StepsCurve.estimate(9_149) == 9_100)
 
-        let noPace = RoadReadout.make(parameters: Self.parameters(position: 0.07), stepsNow: 520, projection: nil)
+        let noPace = RoadReadout.make(parameters: Self.parameters(position: 0.07), stepsNow: 520, projection: nil, cap: nil)
         #expect(noPace == .reading(RoadReadout(position: 0.07, steps: 520, heading: nil)))
         let evening = RoadReadout.make(
-            parameters: Self.parameters(position: 0.9), stepsNow: 9_120, projection: Self.projection(from: 9_120, to: 9_140)
+            parameters: Self.parameters(position: 0.9), stepsNow: 9_120, projection: Self.projection(from: 9_120, to: 9_140), cap: 10_000
         )
-        let atRest = RoadReadout(position: 0.9, steps: 9_120, heading: 9_120)
+        let atRest = RoadReadout(position: 0.9, steps: 9_120, heading: 9_120, cap: 10_000)
         #expect(evening == .reading(atRest), "the day's own number is never under the steps so far")
         #expect(atRest.byBedtime == nil, "\"9,120 steps, about 9,100 by bedtime\" says nothing")
     }
 
+    /// The projection ends at the last step of the ladder the road is drawn by, so "10,000" there is "10,000 or more" (`SceneTodayDetail.stepCap`).
+    @Test("Where the pace leads is not said once the projection has been cut, and the readout keeps it")
+    func cutProjection() {
+        func reading(to bedtime: Double, cap: Double?) -> RoadReadout? {
+            let road = RoadReadout.make(
+                parameters: Self.parameters(position: 0.6), stepsNow: 6_240, projection: Self.projection(from: 6_240, to: bedtime), cap: cap
+            )
+            guard case .reading(let reading) = road else { return nil }
+            return reading
+        }
+        #expect(reading(to: 10_000, cap: 10_000)?.byBedtime == nil && reading(to: 10_000, cap: 10_000)?.heading == 10_000)
+        #expect(reading(to: 9_960, cap: 10_000)?.byBedtime == nil, "as it would be said, it is the cut")
+        #expect(reading(to: 9_940, cap: 10_000)?.byBedtime == 9_900 && reading(to: 8_000, cap: 8_000)?.byBedtime == nil)
+        #expect(reading(to: 10_000, cap: nil)?.byBedtime == 10_000)
+    }
+
     @Test("No picture, no step sample or a broken place on the road: waiting, never a card of steps without a number; zero steps are a reading")
     func stepsWaiting() {
-        #expect(RoadReadout.make(parameters: nil, stepsNow: 3_000, projection: nil) == .waiting)
-        #expect(RoadReadout.make(parameters: Self.parameters(position: 0), stepsNow: nil, projection: nil) == .waiting)
-        #expect(RoadReadout.make(parameters: Self.parameters(position: 0.3), stepsNow: nil, projection: nil) == .waiting)
-        #expect(RoadReadout.make(parameters: Self.parameters(position: .nan), stepsNow: 100, projection: nil) == .waiting)
-        let zero = RoadReadout.make(parameters: Self.parameters(position: 0), stepsNow: 0, projection: nil)
+        #expect(RoadReadout.make(parameters: nil, stepsNow: 3_000, projection: nil, cap: nil) == .waiting)
+        #expect(RoadReadout.make(parameters: Self.parameters(position: 0), stepsNow: nil, projection: nil, cap: nil) == .waiting)
+        #expect(RoadReadout.make(parameters: Self.parameters(position: 0.3), stepsNow: nil, projection: nil, cap: nil) == .waiting)
+        #expect(RoadReadout.make(parameters: Self.parameters(position: .nan), stepsNow: 100, projection: nil, cap: nil) == .waiting)
+        let zero = RoadReadout.make(parameters: Self.parameters(position: 0), stepsNow: 0, projection: nil, cap: nil)
         #expect(zero == .reading(RoadReadout(position: 0, steps: 0, heading: nil)))
-        let over = RoadReadout.make(parameters: Self.parameters(position: 1.2), stepsNow: 12_000, projection: nil)
+        let over = RoadReadout.make(parameters: Self.parameters(position: 1.2), stepsNow: 12_000, projection: nil, cap: nil)
         #expect(over == .reading(RoadReadout(position: 1, steps: 12_000, heading: nil)))
     }
 

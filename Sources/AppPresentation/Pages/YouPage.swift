@@ -7,18 +7,39 @@ import VitalsCore
 /// like a kid, like himself, or old, and why.
 public enum YouPage {
 
-    /// `sleep`: last night's hours beside the usual night's; `bedtime`: the two clocks of a late night; `steps`: yesterday's beside a usual
-    /// day's. The headline is the person's own answer in the picture (`SceneAnswer.you`), so the two can never differ.
+    /// `mark`: the person's own "not feeling well" (`UnwellMark`; nil: not read); `sleep`: last night's hours beside the usual night's;
+    /// `bedtime`: the two clocks of a late night; `steps`: yesterday's beside a usual day's; `call` and `isEvening` (`DayCall`): what the day
+    /// asks for, and whether it is over. The headline is the person's own answer in the picture (`SceneAnswer.you`), so the two can never
+    /// differ, but for what the person has said since the morning.
     public static func answer(
-        person: FigureAgeReadout.State, sleep: SleepAgainstUsual?, bedtime: BedtimeAgainstUsual?, steps: AgainstUsual?, call: DayCall
+        person: FigureAgeReadout.State, mark: UnwellMark?, sleep: SleepAgainstUsual?, bedtime: BedtimeAgainstUsual?, steps: AgainstUsual?,
+        call: DayCall, isEvening: Bool
     ) -> PageAnswer {
+        if feelsBetter(person, mark) {
+            // Behind them lie hard nights, and what they ask for is the same.
+            let advice: CatalogLine = FigureAgeAdvice.make(FigureAgeReadout(level: .old, reason: .strain), call: call, isEvening: isEvening)
+            return PageAnswer(headline: CatalogLine("detail.figureAge.answer.better"), advice: advice)
+        }
+        let person: FigureAgeReadout.State = asMarked(person, mark)
         let headline: CatalogLine = SceneAnswer.you(person, sleep: sleep).sentence
         guard case .reading(let today) = person else {
             return PageAnswer(headline: headline, line: CatalogLine("detail.figureAge.line.waiting"), advice: CatalogLine("detail.advice.comes"))
         }
         return PageAnswer(
-            headline: headline, line: line(today, sleep: sleep, bedtime: bedtime, steps: steps), advice: FigureAgeAdvice.make(today, call: call)
+            headline: headline, line: line(today, sleep: sleep, bedtime: bedtime, steps: steps),
+            advice: FigureAgeAdvice.make(today, call: call, isEvening: isEvening)
         )
+    }
+
+    /// While the mark is on they are unwell, whatever last night made of the look.
+    private static func asMarked(_ person: FigureAgeReadout.State, _ mark: UnwellMark?) -> FigureAgeReadout.State {
+        mark == .on ? .reading(FigureAgeReadout(level: .old, reason: .unwell)) : person
+    }
+
+    /// He still looks unwell, by last night, and the person has said since that they feel better.
+    private static func feelsBetter(_ person: FigureAgeReadout.State, _ mark: UnwellMark?) -> Bool {
+        guard mark == .over, case .reading(let today) = person else { return false }
+        return today.shownReason == .unwell
     }
 
     /// What the headline comes from, beside the usual. Hours asleep, the clock and steps are numbers everybody reads; the heart is said in
@@ -57,9 +78,13 @@ public enum YouPage {
 
     /// What stands under last night's hours on their card, in a few words: the hours beside the usual on a day that is about them and on an
     /// ordinary one, else what the headline begins with ("You went to bed late"). The card says neither "old" nor "kid": his head shows it.
-    /// Nil: nothing to say (no usual to compare with, before the morning's record).
-    public static func cardLine(person: FigureAgeReadout.State, sleep: SleepAgainstUsual?) -> CatalogLine? {
-        guard case .reading(let today) = person else { return sleep.map(besideTheUsual) }
+    /// `slept`: the hours the card gives. On an ordinary day "About as usual" under hours that no usual is known for would read as said of
+    /// them, so nothing stands there; without hours it is the card's own word for the day. Nil: nothing to say.
+    public static func cardLine(
+        person: FigureAgeReadout.State, mark: UnwellMark?, slept: DurationParts?, sleep: SleepAgainstUsual?
+    ) -> CatalogLine? {
+        if feelsBetter(person, mark) { return CatalogLine("home.notebook.night.feelsBetter") }
+        guard case .reading(let today) = asMarked(person, mark) else { return sleep.map(besideTheUsual) }
         let isOld: Bool = today.level == .old
         switch today.shownReason {
         case .sleepLength: return CatalogLine(isOld ? "detail.figureAge.compare.less" : "detail.figureAge.compare.more")
@@ -72,7 +97,7 @@ public enum YouPage {
         case .usual:
             switch today.level {
             case .child: return CatalogLine("home.notebook.night.better")
-            case .middle: return sleep.map(besideTheUsual) ?? CatalogLine("detail.figureAge.compare.about")
+            case .middle: return sleep.map(besideTheUsual) ?? (slept == nil ? CatalogLine("detail.figureAge.compare.about") : nil)
             case .old: return CatalogLine("home.notebook.night.worse")
             }
         }

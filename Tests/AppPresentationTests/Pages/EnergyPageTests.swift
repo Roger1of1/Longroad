@@ -79,13 +79,16 @@ struct EnergyPageTests {
         let answer = Self.answer(day.now, day.later)
         #expect(PageWords(answer, .english) == day.words)
         #expect(PageWords.isWholeInChinese(answer))
-        for reason in [DayCall.Reason.hardNight, .hardDays, .hardNights, .lowRecovery] {
+        for reason in DayCall.Reason.allCases where reason != .unwell {
             let easy = Self.answer(day.now, day.later, call: .easy(reason))
             #expect(easy.advice.map { CatalogText.shared.words($0, .english) } == day.easy)
             #expect(PageWords.isWholeInChinese(easy))
         }
         #expect(Self.answer(day.now, day.later, call: .easy(.unwell)).advice == CatalogLine("detail.advice.unwell"))
-        #expect(Self.answer(day.now, day.later, call: .bedEarlier(minutes: 40)).advice == DayCall.bedEarlier(minutes: 40).sentence)
+        for bedtime in [DayCall.bedEarlier(minutes: 40), .bed(by: Self.at(22, 45)), .bedNow(after: Self.at(22, 45))] {
+            #expect(Self.answer(day.now, day.later, call: bedtime).advice == bedtime.sentence)
+        }
+        #expect(Self.answer(day.now, day.later, call: .evening) == answer, "the hour alone changes nothing: the forecast knows what is left")
     }
 
     /// Nothing stands under the headline (25 December 2026: "Until about 11:30 AM" stood three times on the page), so the header and the box
@@ -108,7 +111,7 @@ struct EnergyPageTests {
 
     @Test("Its card in Details: what comes next, and when", arguments: days)
     func card(_ day: Day) throws {
-        let line: CatalogLine = try #require(Self.card(Self.forecast(day.now, day.later), Self.said(1, .drained)), "the forecast goes before an answer")
+        let line: CatalogLine = try #require(Self.card(Self.forecast(day.now, day.later)))
         #expect(CatalogText.shared.words(line, .english) == day.card)
         #expect(!CatalogText.shared.words(line, .chinese).contains("%"))
     }
@@ -123,11 +126,72 @@ struct EnergyPageTests {
         }
     }
 
-    // MARK: Without a forecast
+    // MARK: The person's own answer
 
-    private static func said(_ value: Int, _ band: SpiritBand) -> SpiritReadout.State {
-        .reading(SpiritReadout(band: band, source: .reported(value: value, observedAt: at(9, 5)), until: at(12, 5), heldBack: false))
+    private static func said(_ value: Int, _ band: SpiritBand, heldBack: Bool = false) -> SpiritReadout.State {
+        .reading(SpiritReadout(band: band, source: .reported(value: value, observedAt: at(9, 5)), until: at(12, 5), heldBack: heldBack))
     }
+
+    /// Until the night of 25 December 2026 the page said "High energy now. Do the hardest thing now." to somebody who had just answered
+    /// "very low", and the answer stood only behind "See the numbers".
+    @Test("Under a sky that shows something else the person's own word is the answer, and the box goes by it, not by when the forecast turns", arguments: [
+        (Weather.clear, 1, SpiritBand.drained, "Low energy now", "high", "Keep to easy tasks, or rest."),
+        (.clear, 3, .steady, "Medium energy now", "high", "Do what matters first, then take it easy."),
+        (.cloudy, 5, .high, "High energy now", "medium", "Do the hardest thing now."),
+        (.rain, 5, .high, "High energy now", "low", "Do the hardest thing now."),
+    ])
+    func ownWord(sky: Weather, value: Int, band: SpiritBand, headline: String, guess: String, advice: String) {
+        let later: [(Date, Weather)] = [(Self.at(11, 30), sky == .rain ? .cloudy : .rain)]
+        let spirit: SpiritReadout.State = Self.said(value, band)
+        let answer = Self.answer(sky, later, spirit: spirit)
+        #expect(PageWords(answer, .english) == PageWords(headline, "From your answer at 9:05 AM. The sky shows our guess: \(guess).", advice))
+        #expect(PageWords.isWholeInChinese(answer))
+        #expect(Self.card(Self.forecast(sky, later), spirit).map { CatalogText.shared.words($0, .english) } == "From your answer at 9:05 AM")
+        let under: CatalogLine? = EnergyPage.whatItIs(sky: Self.forecast(sky, later), spirit: spirit, slept: DurationParts(hours: 7, minutes: 30), awakeSince: nil)
+        #expect(under == nil, "the line has said what the sky is")
+        #expect(Self.answer(sky, later, spirit: spirit, call: .easy(.unwell)).advice == CatalogLine("detail.advice.unwell"))
+        #expect(Self.answer(sky, later, spirit: spirit, call: .bedEarlier(minutes: 40)).advice == DayCall.bedEarlier(minutes: 40).sentence)
+    }
+
+    @Test("An answer that says the same as the sky, and our own estimate, leave the page and the card as they are", arguments: days)
+    func sameWord(_ day: Day) {
+        let sky: WeatherReadout.State = Self.forecast(day.now, day.later)
+        let same: SpiritReadout.State = switch day.now {
+        case .clear: Self.said(5, .high)
+        case .cloudy: Self.said(3, .steady)
+        case .rain: Self.said(2, .low)
+        }
+        let estimate: SpiritReadout.State = .reading(SpiritReadout(band: .steady, source: .estimated(lastAnswerAt: nil), until: nil, heldBack: false))
+        for spirit in [same, estimate, .unknown(lastAnswerAt: Self.at(6))] {
+            #expect(EnergyPage.ownWord(sky: sky, spirit: spirit) == nil)
+            #expect(Self.answer(day.now, day.later, spirit: spirit) == Self.answer(day.now, day.later) && Self.card(sky, spirit) == Self.card(sky))
+        }
+    }
+
+    /// On a day of strain the picture stays at medium at most (`SpiritReadout.heldBack`): "Medium, from your answer" would put a word in the mouth
+    /// of somebody who said "very high".
+    @Test("An answer held back by a very low recovery: the page and the card say so, with a forecast and without")
+    func heldBack() {
+        let spirit: SpiritReadout.State = Self.said(5, .steady, heldBack: true)
+        for sky in [nil, Weather.clear, .rain] {
+            #expect(PageWords(Self.answer(sky, spirit: spirit), .english) == PageWords(
+                "Medium energy now", "Your recovery is very low today, so the picture shows medium energy at most.", "Do what matters first, then take it easy."
+            ))
+            #expect(Self.card(Self.forecast(sky), spirit).map { CatalogText.shared.words($0, .english) } == "Medium at most today, while you recover")
+        }
+        #expect(Self.answer(.cloudy, spirit: spirit) == Self.answer(.cloudy), "medium either way")
+    }
+
+    @Test("The line calls the sky's level what the card would", arguments: CatalogText.Language.allCases)
+    func guessWords(language: CatalogText.Language) throws {
+        for (weather, key) in [(Weather.clear, "clear"), (.cloudy, "cloudy"), (.rain, "rain")] {
+            let line: CatalogLine = try #require(Self.answer(weather, spirit: weather == .rain ? Self.said(5, .high) : Self.said(1, .drained)).line)
+            let level: String = CatalogText.shared.words(CatalogLine("detail.weather.word.\(key)"), language)
+            #expect(CatalogText.shared.words(line, language).lowercased().contains(level.lowercased()), "\(key)")
+        }
+    }
+
+    // MARK: Without a forecast
 
     @Test("What the person said counts while it lasts")
     func ownAnswer() {
@@ -148,6 +212,17 @@ struct EnergyPageTests {
             "We can't tell your energy yet", "We need last night's sleep, or your own answer.",
             "Tap “How do you feel?”, and it shows here."
         ))
+    }
+
+    /// Their own mark that they are unwell comes before the box that asks; the button stays, since the line still asks, and there the mark is
+    /// taken back.
+    @Test("Nothing known on a day they said they are unwell: rest, and the button all the same")
+    func unknownAndUnwell() {
+        for spirit in [SpiritReadout.State.waiting, .unknown(lastAnswerAt: Self.at(6))] {
+            let answer = Self.answer(nil, spirit: spirit, call: .easy(.unwell))
+            #expect(answer.advice.map { CatalogText.shared.words($0, .english) } == "You said you're not feeling well. Rest today.")
+            #expect(answer.line == Self.answer(nil, spirit: spirit).line && EnergyPage.asksForAnswer(sky: Self.forecast(nil), spirit: spirit))
+        }
     }
 
     /// The first two readers looked for "How do you feel?" on the page (25 December 2026). The button stands under the box that asks for it,
