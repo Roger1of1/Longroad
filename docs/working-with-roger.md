@@ -602,6 +602,11 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - 25 December 2026, on the pages behind Home: "我要改的不是主页 AI， 而是用户点进 UI 之后的理解程度" (what I want changed is how well
   people understand once they have tapped into the UI). A page is judged by what a first-time reader can say after a look at it:
   how am I, compared with what, and what do I do today (D-UI-28).
+- 25 December 2026, an hour later, **what the app is for, in his words:** "这个 app 设计的初衷就是用简单的图示意象来表达一些复杂的信息，然后复杂的信息除非用户想看，不然的话
+  大多数时候是放在最后优先级的" (the app was made to say complicated things with simple pictures; the complicated part comes last, unless somebody wants to see
+  it). No show of rigour: "不要说去直接来一套莫名其妙的看似严谨的东西去吓唬用户". Words he named as unreadable: "Steady energy", the shares of cloudy and rain,
+  "Steady, 58 ms". And **Home stays clean, as it was:** when understanding is the problem, do not add labels, hints or buttons to Home; make the page behind the
+  tap answer (D-UI-28, D-UI-29). The clarity pass of 24 December had added a row of cells, a hint and three choices to Home; all three came off again.
 
 ## People
 

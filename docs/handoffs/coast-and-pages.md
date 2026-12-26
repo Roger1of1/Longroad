@@ -8,6 +8,9 @@ own notes: `coast-scene.md`, `coast-pages.md` (each on its lane until joined).
 25 December 2026, about 19:20 Seattle. **Roger said yes at about 19:12:** "海边和新页面放进 app" (D-UI-27 the coast with its AI-made bay, D-UI-28 the pages). Both lanes are being built
 (`claude/coast-scene`, `claude/coast-pages`); they join here, are reviewed and checked, and then go into `claude/clear-first-minute`, whose head is `5d9c5b53` until then.
 
+**19:16, two corrections from him** (D-UI-28, D-UI-29): the pages open in plain words, with every scientific number behind one closed row; and Home stays as clear as it was, without the three choices, the row of cells and the
+answers in the headline. A third lane, `claude/coast-home`, does the second (the plan's section 8).
+
 ## What other agents' branches hold that the app does not (checked on GitHub, 25 December 2026, about 18:46 Seattle)
 
 Roger, 25 December: "不要把我以前其他 agent 更新的全都忽略了". Every branch on the remote was listed, the `codex/` one included, and read against the work branch.

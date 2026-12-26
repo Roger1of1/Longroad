@@ -762,9 +762,9 @@
 - **The rules.** The specification, with every word, size and state: [the plan](../plans/2026-12-24-clear-first-minute.md). In short:
   1. **One name per reading, everywhere:** Recovery (the hill; the last 7 nights), Energy (the sky; now), You today (the person; last night), Steps, Body age.
      A picture word stands only beside its meaning ("Rain: low energy until about 5:00 PM"). "Age", "younger" and "older" belong to Body age alone.
-  2. **The picture is labelled in the foot card,** never over the figure: three cells, Energy now, 7-night recovery, Last night, each with its value. Touching a
+  2. *(Taken back on 25 December 2026: D-UI-29.)* **The picture is labelled in the foot card,** never over the figure: three cells, Energy now, 7-night recovery, Last night, each with its value. Touching a
      cell, the sky, the road or the person makes the headline answer, with a number beside the person's usual under it; a second touch opens that reading's page.
-  3. **The first screen after install is the picture itself,** on a sample day with three choices (Rested, Usual, Worn out). No tutorial. "Use my data" or
+  3. *(Without the three choices since D-UI-29.)* **The first screen after install is the picture itself,** on a sample day with three choices (Rested, Usual, Worn out). No tutorial. "Use my data" or
      "Look around first": whoever looks around first is asked for nothing.
   4. **Nothing needs a tap to be revealed.** Body age opens at once: one number, "By our formula, your body age is", without a range, a band or
      "on par". One switch in Settings hides it. The number itself is less cautious with AgeEngine 3.8.0 (plan section 4; Roger's yes on 25 December): a typical person reads
@@ -838,9 +838,26 @@
   Real people read it on 5 and 6 January.
 - **The rule, one order for every page behind a touch** (plan, section 4): the touched part close up and alive, with the page's name on it; the answer as a sentence; the number beside the person's usual;
   **a blue box that says what to do today, never missing where there is a reading;** the picture's scale or the last nights; and "How it's calculated", folded, which keeps every number that was there before.
-- **The page never says another thing than Home.** The headline is Home's answer to the first touch, and the blue box never contradicts the day's advice.
+- **The page never says another thing than Home.** The headline is the answer to the touch, and the blue box never contradicts the day's advice.
+- **Plain words first, science last** (Roger, the same evening at 19:16): "点进去不要出来一些莫名其妙的数据 … 像什么 steady energy 就根本就看不懂是什么，然后 cloudy 和 rain 的比例啊什么的也看不懂 … 点 recovery 它出现个
+  steady 58 ms，用户根本就读不懂这些 … 如果用户想进一步看的话，再列出科学数据，不要说去直接来一套莫名其妙的看似严谨的东西去吓唬用户 … 这个 app 设计的初衷就是用简单的图示意象来表达一些复杂的信息，然后复杂的信息除非用户想看，不然的话
+  大多数时候是放在最后优先级的" (nothing inexplicable after a tap; scientific data only for whoever wants to look further; the app says complicated things with simple pictures, and the complicated part comes last). So before the
+  fold there is no ms, no bpm, no per cent, no range, no line chart, no status word without a subject and no weather word as data; all of that stands behind one closed row, "See the numbers" (plan, section 4.5).
 - **What it replaces.** The order of blocks of D-UI-12 and D-UI-19 on the pages for Recovery, Energy, You today, Steps and Body age. The notebook's look (paper, pen, cards) stays: "页面什么的设计的也挺好，但是用户就是看不懂"
   (24 December).
+
+## D-UI-29 Home stays as clear as it was; one touch opens the explanation (25 December 2026)
+
+- **Roger, 25 December 2026, 19:16 Seattle:** "主页那个 rested usual workout 这几个按键不需要，就是主页要保持清晰，像原来的一样，只是说你点进那些解释要易读一点" (the buttons Rested, Usual and Worn out on Home are not needed; Home has to stay
+  clear, as it was; only the explanations behind a tap have to become easier to read). About an hour earlier: what he wants changed is not Home (D-UI-28).
+- **The rule.** The scene Home is the date, Details and Settings, the day's sentence, the picture, the grabber and a foot card with two buttons. Nothing is added to it to explain the picture: the picture is touched, and the page behind explains.
+  The specification is the plan's [section 8](../plans/2026-12-25-coast-and-pages.md).
+  1. The first screen and the sample day show one day, without choices. The three days can be tried in "How it works", in Settings.
+  2. The foot card has no row of cells. Under the headline stands nothing.
+  3. One touch on the road, the sky or the person opens its page. The page's first sentence is the answer.
+  4. One caption under the grabber, where "Swipe up for the Notebook" stood, says that the picture can be touched, until it has been, for one day at most.
+- **What it replaces.** Of D-UI-25: item 2 (the labels in the foot card, the headline that answers, the second touch) and the three choices of item 3, on Home and on the first screen. Its names, its sample day in place of blank paper, its widget, "Focus 40 min" and
+  the headline on every day stay.
 
 ## 附：美术路线调研（2026-10-07）
 
