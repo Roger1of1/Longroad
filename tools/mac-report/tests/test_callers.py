@@ -376,7 +376,7 @@ class SimulatorCheck(Fixture):
         self.assertEqual(lines[-2], "== 这一步的结果已自动报到分支上，不用贴终端。回云端会话说一声就行。")
         message = self.the_report(0)
         self.assertIn("widget-sim-check on Roger's Mac ended with exit status 0: CHECK PASSED: touch-test: each moves and "
-                      "changes action and shows the figure in every screenshot\n", message)
+                      "shows the figure in every screenshot; prototype: there, the figure in every screenshot\n", message)
         self.assertIn(f"This step's folder, {out}:\n    widget-sim-check: VERDICT ", message)
         self.assertIn("\n    widget-sim-check: CHECK PASSED: touch-test: each moves", message)
         self.assertEqual((out / "mac-report.txt").read_text().strip(), message)

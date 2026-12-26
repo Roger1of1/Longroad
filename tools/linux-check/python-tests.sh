@@ -2,7 +2,7 @@
 # The Python tools' own tests (20 November 2026, review B-8 and D-2: neither suite ran in any routine check, so a hand edit of
 # the bake's table or of the simulator check's analysis broke nothing that anyone saw):
 #   - the simulator check's (tools/widget-sim-check/tests: the analysis and its verdict, film.py, the script itself with
-#     stand-ins for the Mac's tools, the timed check, the names the UI test relies on); standard library only, so they run on
+#     stand-ins for the Mac's tools, the names the UI test relies on); standard library only, so they run on
 #     the Mac's own python3 too;
 #   - the Mac's build lock's (tools/mac-build-lock/tests, 27 November 2026: tools/mac-build-lock.sh with real processes as its
 #     owners); standard library only;

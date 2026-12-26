@@ -176,7 +176,7 @@ class Steps(unittest.TestCase):
                      "widget_sim_05_gallery.png", "widget_sim_first_prototype_xx_1ms.png"):
             (folder / name).write_bytes(b"")
         films = ff.filmed(folder)
-        self.assertEqual(sorted(films), ["touch-test", "prototype"])
+        self.assertEqual(sorted(films), ["prototype", "touch-test"])
         self.assertEqual([(n, ms, p.name) for n, ms, p in films["touch-test"]],
                          [(0, 120, "widget_sim_first_touch-test_00_120ms.png"),
                           (1, 390, "widget_sim_first_touch-test_01_390ms.bmp")])
