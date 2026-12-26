@@ -179,13 +179,14 @@ struct SceneLineBandTests {
     /// How far the piece's paint stays over the ground line, at the narrowest (pt).
     private static func gap(under piece: SkyPiece, over line: [CGPoint]) -> CGFloat {
         let paint: CGRect = piece.paint
-        let round: Bool = piece.art == .sun || piece.art == .moon
+        let corner: CGFloat = piece.paintCorner
         var least = CGFloat.infinity
         for step in 0...40 {
             let x: CGFloat = paint.minX + paint.width * CGFloat(step) / 40
-            let across: CGFloat = x - paint.midX
-            let drop: CGFloat = round ? max(paint.width * paint.width / 4 - across * across, 0).squareRoot() : paint.height / 2
-            least = min(least, height(of: line, at: x) - (paint.midY + drop))
+            // How far into the round corner this is, and how far the paint comes down there (`SkyPiece.paintCorner`).
+            let across: CGFloat = max(abs(x - paint.midX) - (paint.width / 2 - corner), 0)
+            let foot: CGFloat = paint.maxY - corner + max(corner * corner - across * across, 0).squareRoot()
+            least = min(least, height(of: line, at: x) - foot)
         }
         return least
     }

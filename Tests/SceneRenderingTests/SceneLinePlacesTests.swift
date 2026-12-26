@@ -235,7 +235,8 @@ struct SceneLinePlacesTests {
                     let end: CGPoint = layout.groundPoint(at: 1)
                     let beside: CGFloat = place.center.x - rays - end.x - 0.407 * layout.figureHeight
                     // On the steepest road the grass gets what he leaves. By its constant, which nine tenths of it do not reach, 1.1 pt are
-                    // missing; over the grass as it is painted 3 pt are left (`render_widget_words.py check`).
+                    // missing; over the grass as it is painted the light has more than 3 pt, the wide clouds of 26 December 2026 (D-UI-32)
+                    // from 0.7 to 1.1 (`render_widget_words.py check`).
                     let least: CGFloat = slope == .recover ? -1.1 : 3 - 1e-9
                     #expect(beside >= 3 - 1e-9 && over >= least, "\(seen): \(over) over, \(beside) beside")
                 }

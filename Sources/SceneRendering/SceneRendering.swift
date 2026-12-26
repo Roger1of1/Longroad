@@ -631,6 +631,14 @@ import SwiftUI
 /// middle (`weatherPlaceOverGrass`), and the words end before the grass. One ink and a full sketch are drawn as before but for that. Only the
 /// Internal and Beta builds' widget names a coast or draws the light picture; every other picture, and Release, is as in 3.42.0
 /// (`release-poses` unchanged).
+/// 3.44.0 (26 December 2026, D-UI-32; plan `docs/plans/2026-12-26-picture-alone-and-living-widget.md`, section 3): the sun, the moon, the
+/// clouds and the rain repainted in the coast's own paint (`tools/watercolor-art/build_sky_pieces.py`): no outline and no rays, a pale sun in
+/// a warm light that runs out into the sky, a wide low cloud before its lower third, a darker cloud of its own over a veil of rain, a crescent
+/// in the same light. The clouds stand out toward the picture's edge and are turned over in its left half; the sun's light breathes where its
+/// rays turned (`SkyLife.light`); the clouds and the rain take the evening's glow (`WatercolorArt.Daylight.cloud`) and pass to the night's
+/// paint as the sky at their height does (`SceneDaylight.night(at:band:)`). The weather place, the sun's counted size and every clearance to
+/// him and the ground are as before. Every picture with a sky's piece draws them, Release's too (its poses are as in 3.43.0, `release-poses`
+/// unchanged).
 public enum SceneRendering {
-    public static let version = "3.43.0"
+    public static let version = "3.44.0"
 }

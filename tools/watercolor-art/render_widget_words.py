@@ -82,12 +82,11 @@ LONGEST_ENERGY, LONGEST_RECOVERY, ANSWER_ROOM = 6.35, 10.2, 11.3
 SMALLEST_SCALE, INK_HEIGHT = 0.55, 0.95
 # SceneLinePlaces: the gaps beside the line and beside the sky's piece, how far down the line's band a word beside its end begins (a share
 # of the band's height), how far under the ground line the room of the word in the hill begins (a share of his height), the touch's least
-# width and its reach under his feet; WatercolorSky: the paint of the sky's pieces on their sheets; SceneGeometry.sunDrop: how far the sun
-# sinks at dusk, in weather sizes.
+# width and its reach under his feet; WatercolorSky: how far the sun's light is seen from its middle, in weather sizes;
+# SceneGeometry.sunDrop: how far the sun sinks at dusk, in weather sizes.
 HINT_GAP, BESIDE, ROW_OF_ITS_OWN, UNDER_THE_LINE = 8.0, 5.0, 0.75, 0.06
 LEAST_TOUCH, UNDER_FEET = 64.0, 8.0
-LIGHT_REACH, SUN_WIDTH, SUN_DROP = 0.47, 1.9, 0.35
-SHEET = dict(cloud=(0.10, 0.10, 0.83, 0.84), rain=(0.10, 0.10, 0.74, 0.63))
+LIGHT_REACH, SUN_DROP = sp.SUN_WIDTH * sp.LIGHT_REACH, times.SUN_DROP
 HINT = "Tap for more"
 # SceneTheme: the dashes of a road not known (its pattern, its width); SceneCoastLight.dashes: their ink by day and by night, how
 # strong its stroke is, and the least contrast of that line with the path beside it.
@@ -227,7 +226,7 @@ class Places:
         return [self.line, self.recovery[0]] + second + ([self.energy[0]] if self.energy else [])
 
     def over_the_sky(self, layout, place, at_right: bool):
-        under = max(place[1] - SUN_WIDTH * LIGHT_REACH * layout.weather_size - 1, self.bottom)
+        under = max(place[1] - LIGHT_REACH * layout.weather_size - 1, self.bottom)
         left, right = self.inset, self.width - self.inset
         hair = self.him.head(under)
         if hair and at_right:
@@ -245,7 +244,7 @@ class Places:
         choices = [((inner, level, inner + width_pt, level + high), "right" if at_right else "left"),
                    ((middle, lowest + 1, middle + width_pt, lowest + 1 + high), "middle")]
         if at_right:
-            outer = place[0] + SUN_WIDTH * LIGHT_REACH * layout.weather_size + BESIDE
+            outer = paint[2] + BESIDE
             end = min(level + high, layout.grass_top(outer, outer + width_pt) - coast.GAP)
             begin = max(end - high, line_top + ROW_OF_ITS_OWN * (line_bottom - line_top))
             choices.append(((outer, begin, outer + width_pt, max(end, begin)), "left"))
@@ -278,13 +277,9 @@ class Places:
 def sky_boxes(weather: str | None, layout: sp.Layout, u: float, sunk: bool = False) -> list:
     """The box of each sky piece's paint; `sunk`: the sun's down to where it sinks at dusk."""
     boxes = []
-    for name, (x, y, w, h) in sp.sky_pieces(weather, layout, u) if weather else ():
-        if name in ("sun", "moon"):
-            reach, drop = LIGHT_REACH * w, SUN_DROP * layout.weather_size if sunk and name == "sun" else 0
-            boxes.append((x + w / 2 - reach, y + h / 2 - reach, x + w / 2 + reach, y + h / 2 + reach + drop))
-        else:
-            a, b, c, d = SHEET[name]
-            boxes.append((x + a * w, y + b * h, x + (a + c) * w, y + (b + d) * h))
+    for name, rect, mirrored in sp.sky_pieces(weather, layout, u) if weather else ():
+        (left, top, right, bottom), _ = sp.sky_paint(name, rect, mirrored)
+        boxes.append((left, top, right, bottom + (SUN_DROP * layout.weather_size if sunk and name == "sun" else 0)))
     return boxes
 
 
@@ -301,9 +296,10 @@ def lighthouse(layout: sp.Layout, slope: str, weather: str | None, u: float, pla
 
 
 @lru_cache(None)
-def lowest_paint(name: str) -> tuple[np.ndarray, np.ndarray]:
+def lowest_paint(name: str, mirrored: bool) -> tuple[np.ndarray, np.ndarray]:
     """The lowest paint of a sky piece in each column that has any, a quarter of its colour seen: shares of its sheet's width and height."""
     painted = np.asarray(rp.art(name, False))[..., 3] >= 64
+    painted = painted[:, ::-1] if mirrored else painted
     columns = np.flatnonzero(painted.any(0))
     return (columns + 0.5) / painted.shape[1], (painted.shape[0] - painted[::-1].argmax(0)[columns]) / painted.shape[0]
 
@@ -311,12 +307,12 @@ def lowest_paint(name: str) -> tuple[np.ndarray, np.ndarray]:
 def piece_over_the_grass(layout: sp.Layout, weather: str, u: float) -> float:
     """The sky left between the paint of the sky's piece by day and the grass along the path (points)."""
     return min(coast.over_the_grass(layout, x + across * w, y + down * h)
-               for name, (x, y, w, h) in sp.sky_pieces(weather, layout, u) for across, down in (lowest_paint(name),))
+               for name, (x, y, w, h), mirrored in sp.sky_pieces(weather, layout, u) for across, down in (lowest_paint(name, mirrored),))
 
 
 @lru_cache(None)
-def sky_piece(name: str, night: bool, size: tuple[int, int]) -> Image.Image:
-    return rp.art(name, night).resize(size, Image.LANCZOS)
+def sky_piece(name: str, night: bool, size: tuple[int, int], mirrored: bool) -> Image.Image:
+    return times.painted(name, size, mirrored, float(night))
 
 
 class Widget:
@@ -362,7 +358,7 @@ class Widget:
         return picture
 
     def draw_piece(self, picture: Image.Image, corner) -> None:
-        for name, rect in sp.sky_pieces(self.weather, self.layout, self.u) if self.weather else ():
+        for name, rect, mirrored in sp.sky_pieces(self.weather, self.layout, self.u) if self.weather else ():
             share = (self.shares or dict(sun=not self.night, moon=self.night)).get(name, 1)
             if not share:
                 continue
@@ -370,7 +366,7 @@ class Widget:
             x, y, w, h = (v * K for v in (rect[0] - corner[0], rect[1] + drop - corner[1], rect[2], rect[3]))
             if x > picture.width or y > picture.height or x + w < 0 or y + h < 0:
                 continue
-            piece = sky_piece(name, self.night and name in ("cloud", "rain"), (max(1, round(w)), max(1, round(h))))
+            piece = sky_piece(name, name == "moon" or self.night and name != "sun", (max(1, round(w)), max(1, round(h))), mirrored)
             sheet = Image.new("RGBA", picture.size, (0, 0, 0, 0))
             sheet.paste(times.fade(piece, share), (round(x), round(y)))
             picture.alpha_composite(sheet)

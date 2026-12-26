@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Watercolor scene art for the picture (D-UI-13, 24 October 2026): the sky, hill, sun, cloud and rain painted procedurally in
-the watercolor manner of the illustrator's figure until she paints them.
+"""Watercolor scene art for the picture (D-UI-13, 24 October 2026): the sky and the hill painted procedurally in the watercolor manner
+of the illustrator's figure until she paints them. The pieces that stand in the sky (the sun, the moon, the clouds and the rain) are
+painted by build_sky_pieces.py since 26 December 2026 (D-UI-32); they were painted here with a pencil outline and rays before.
 
 Usage (a Python with numpy and Pillow; run with -I):
     python3 -I tools/watercolor-art/build_scene_art.py --out Sources/SceneRendering/Resources
@@ -8,8 +9,8 @@ Usage (a Python with numpy and Pillow; run with -I):
 
 What it writes: loose PNGs `watercolor-<name>.png` (and `watercolor-<name>-dark.png` where the dark theme differs), the
 SceneRendering package's resources, read through `Bundle.module` by `WatercolorArt` (so the app, the widget and
-`swift test` all draw the same art): sky-clear, sky-cloudy, sky-rain (light and dark), hill (light and dark), sun, cloud,
-rain (light and dark), the night's moon, and the figure's ground shadow.
+`swift test` all draw the same art): sky-clear, sky-cloudy, sky-rain (light and dark), hill (light and dark) and the figure's
+ground shadow.
 
 The ground shadow (picture 2, 10 November 2026) is not painted from nothing: it is a patch of the day's hill wash, its own
 pixels as the pigment and its own pooling and grain as the edge (`paint_shadow`), so it is the hill's paint laid down once
@@ -23,11 +24,14 @@ Everything is deterministic (fixed seeds): the same numpy and Pillow give byte-i
 from __future__ import annotations
 
 import argparse
-import math
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_sky_pieces import PIECES as SKY_PIECES  # noqa: E402  (that script paints them into the same folder)
 
 # Scene tokens (Sources/SceneRendering/SceneTheme.swift), 0-255.
 LIGHT = dict(paper=(247, 244, 238), apricot=(242, 214, 190), lavender=(201, 207, 230), mist=(221, 227, 236),
@@ -127,154 +131,6 @@ def wash(rng, h, w, top, bottom, paper, horizon=1.0, streaks=0.0, blooms=0, stre
     return np.clip(out, 0, 255)
 
 
-def blot(rng, h, w, mask, color, density=0.85, edge=0.55, edge_width=None, pooling=0.35, ragged=0.12, soften=0.012):
-    """A pigment blot on a transparent sheet: `mask` (0..1) gets a ragged edge, a darker wet rim, uneven pooling and grain.
-    Returns RGBA float (straight alpha)."""
-    edge_width = edge_width or max(2.0, min(h, w) * 0.025)
-    noise = fbm(rng, h, w, 14, octaves=4)
-    soft = blur(mask, max(0.5, min(h, w) * soften)) if soften > 0 else mask
-    shape = np.clip((soft + ragged * (noise - 0.5) - 0.5) * 8 + 0.5, 0, 1)
-    rim = np.clip(shape - blur(shape, edge_width), 0, 1)
-    rim = rim / max(rim.max(), 1e-6)
-    pool = fbm(rng, h, w, 3, octaves=3)
-    grain = fbm(rng, h, w, 70, octaves=2)
-    d = shape * density * (1 - pooling * (pool - 0.5)) * (1 - 0.18 * (grain - 0.5)) + edge * rim * shape
-    d = np.clip(d, 0, 1)
-    col = np.array(color, np.float32)[None, None, :] * (1 - 0.35 * (d[..., None] - 0.6))
-    return np.dstack([np.clip(col, 0, 255), np.clip(d * 255, 0, 255)])
-
-
-def strokes(rng, h, w, segments, color, width, density=0.8, curl=0.25):
-    """Loose brush or pencil strokes (doodled rays, rain): each segment tapers at both ends and bends a little."""
-    mask = np.zeros((h, w), np.float32)
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    for (x0, y0, x1, y1) in segments:
-        bend = (rng.random() - 0.5) * 2 * curl
-        nx, ny = -(y1 - y0), (x1 - x0)
-        length = max(math.hypot(nx, ny), 1e-6)
-        nx, ny = nx / length, ny / length
-        n = max(12, int(length / max(width * 0.4, 1)))
-        for k in range(n):
-            t = k / (n - 1)
-            off = bend * length * 0.25 * math.sin(math.pi * t)
-            px = x0 + (x1 - x0) * t + nx * off
-            py = y0 + (y1 - y0) * t + ny * off
-            r = width * (0.25 + 0.75 * math.sin(math.pi * min(max(t, 0.03), 0.97)))
-            mask = np.maximum(mask, np.clip(1 - np.sqrt((xx - px) ** 2 + (yy - py) ** 2) / max(r, 0.6), 0, 1) ** 0.6)
-    return blot(rng, h, w, mask, color, density=density, edge=0.25, ragged=0.03, edge_width=max(1.0, width * 0.3), pooling=0.2,
-                soften=0)
-
-
-def pencil_outline(rng, shape, color, width=2.2, broken=0.12, alpha=0.85):
-    """A thin, slightly broken dark line around a painted shape, as the illustrator outlines the figure's parts."""
-    h, w = shape.shape
-    inside = (blur(shape, 3.0) > 0.35).astype(np.float32)
-    band = np.abs(inside - blur(inside, width * 0.6))
-    band = np.clip(band / max(band.max(), 1e-6) * 2.2 - 0.35, 0, 1)
-    gaps = fbm(rng, h, w, 18, octaves=3)
-    band *= np.clip((gaps - broken) * 4, 0, 1)
-    col = np.array(color, np.float32)[None, None, :] * np.ones((h, w, 1), np.float32)
-    return np.dstack([col, band * alpha * 255])
-
-
-def painted(rng, h, w, mask, fill, line, density=0.82, pooling=0.45, ragged=0.10):
-    """A watercolor fill with a pencil outline: the illustrator's manner (soft pooled colour, thin dark contour)."""
-    sheet = blot(rng, h, w, mask, fill, density=density, edge=0.35, pooling=pooling, ragged=ragged)
-    shape = sheet[..., 3] / 255
-    return over(sheet, pencil_outline(rng, shape, line))
-
-
-def over(bottom, top):
-    """Straight-alpha `top` over `bottom` (both RGBA float, alpha 0..255)."""
-    ta, ba = top[..., 3:] / 255, bottom[..., 3:] / 255
-    a = ta + ba * (1 - ta)
-    rgb = (top[..., :3] * ta + bottom[..., :3] * ba * (1 - ta)) / np.maximum(a, 1e-6)
-    return np.dstack([rgb, a * 255])
-
-
-def disc_mask(h, w, cx, cy, r):
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    return np.clip((r - np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)) / 2 + 0.5, 0, 1)
-
-
-# The pencil's colour: the warm near-black of the figure's outlines; in the dark appearance the pencil turns chalky.
-PENCIL_LIGHT = (58, 44, 38)
-PENCIL_DARK = (226, 214, 196)
-
-
-def paint_sun(seed, dark):
-    rng = np.random.default_rng(seed)
-    size = 360
-    c = size / 2
-    fill = (244, 192, 84) if not dark else (232, 190, 112)
-    ray = (214, 120, 60) if not dark else (222, 150, 92)
-    out = painted(rng, size, size, disc_mask(size, size, c, c, size * 0.19), fill, PENCIL_DARK if dark else PENCIL_LIGHT,
-                  density=0.86, pooling=0.55, ragged=0.07)
-    rays = []
-    count = 12
-    for k in range(count):
-        ang = k / count * 2 * math.pi + (rng.random() - 0.5) * 0.18
-        r0 = size * (0.26 + rng.random() * 0.03)
-        r1 = size * (0.36 + rng.random() * 0.10) if k % 2 == 0 else size * (0.33 + rng.random() * 0.05)
-        rays.append((c + math.cos(ang) * r0, c + math.sin(ang) * r0, c + math.cos(ang) * r1, c + math.sin(ang) * r1))
-    out = over(strokes(rng, size, size, rays, ray, width=size * 0.016, density=0.95, curl=0.35), out)
-    return out
-
-
-def paint_moon(seed):
-    """The night's clear sky (D-UI-17, 9 November 2026): a crescent in pale moonlight with a soft warm-grey contour and three
-    doodled stars to its left, the size of the sun's sheet so it takes the sun's place. Only at night, so it has one version."""
-    rng = np.random.default_rng(seed)
-    size = 360
-    c = size / 2
-    r = size * 0.175
-    disc = disc_mask(size, size, c, c, r)
-    bite = disc_mask(size, size, c + r * 0.46, c - r * 0.34, r * 0.86)
-    crescent = np.clip(disc - bite, 0, 1)
-    out = painted(rng, size, size, crescent, MOON_FILL, MOON_LINE, density=0.9, pooling=0.45, ragged=0.05)
-    rays = []
-    for (sx, sy, arm) in [(0.17, 0.42, 0.030), (0.30, 0.76, 0.022), (0.10, 0.66, 0.017)]:
-        x, y, a = sx * size, sy * size, arm * size
-        tilt = (rng.random() - 0.5) * 0.5
-        for k in range(4):
-            ang = tilt + k * math.pi / 2
-            rays.append((x, y, x + math.cos(ang) * a, y + math.sin(ang) * a))
-    return over(strokes(rng, size, size, rays, MOON_FILL, width=size * 0.009, density=0.95, curl=0.2), out)
-
-
-# The moon's paint: a pale, slightly warm moonlight, outlined in a soft warm grey (the chalky night pencil would vanish on it).
-MOON_FILL = (238, 226, 192)
-MOON_LINE = (132, 120, 108)
-
-
-def cloud_mask(h, w, lumps):
-    m = np.zeros((h, w), np.float32)
-    for (cx, cy, r) in lumps:
-        m = np.maximum(m, disc_mask(h, w, cx * w, cy * h, r * min(h, w)))
-    return m
-
-
-def paint_cloud(seed, dark):
-    rng = np.random.default_rng(seed)
-    h, w = 260, 420
-    lumps = [(0.26, 0.64, 0.24), (0.45, 0.44, 0.32), (0.66, 0.52, 0.27), (0.5, 0.7, 0.22), (0.8, 0.68, 0.19)]
-    fill = (168, 178, 200) if not dark else (104, 114, 140)
-    return painted(rng, h, w, cloud_mask(h, w, lumps), fill, PENCIL_DARK if dark else PENCIL_LIGHT, density=0.95, pooling=0.4, ragged=0.08)
-
-
-def paint_rain(seed, dark):
-    rng = np.random.default_rng(seed)
-    h, w = 220, 360
-    color = (104, 122, 162) if not dark else (150, 164, 198)
-    segs = []
-    for k in range(7):
-        x = w * (0.16 + k * 0.11) + rng.random() * 8
-        y = h * (0.10 + (k % 3) * 0.10 + rng.random() * 0.05)
-        length = h * (0.30 + rng.random() * 0.14)
-        segs.append((x, y, x - length * 0.28, y + length))
-    return strokes(rng, h, w, segs, color, width=4.5, density=0.9, curl=0.08)
-
-
 def sky(seed, theme, weather):
     rng = np.random.default_rng(seed)
     h, w = SKY_SIZE
@@ -361,20 +217,22 @@ def to_image(a, alpha=False):
     return Image.fromarray(a, mode="RGBA" if alpha else "RGB")
 
 
+def own_files(folder: Path) -> list[Path]:
+    """The scene art in `folder` that this script writes: all of it but the sky's pieces (build_sky_pieces.py)."""
+    return [path for path in sorted(folder.glob("watercolor-*.png"))
+            if path.stem.removeprefix("watercolor-").removesuffix("-dark") not in SKY_PIECES]
+
+
 def build(folder: Path) -> None:
-    """Writes every piece of scene art into `folder`, replacing what is there."""
+    """Writes every piece of scene art into `folder`, replacing what is there; the sky's pieces stay."""
     folder.mkdir(parents=True, exist_ok=True)
-    for stale in folder.glob("watercolor-*.png"):
+    for stale in own_files(folder):
         stale.unlink()
 
     for k, weather in enumerate(["clear", "cloudy", "rain"]):
         write_art(folder, f"sky-{weather}", to_image(sky(10 + k, LIGHT, weather)), to_image(sky(20 + k, DARK, weather)))
     hill_light = hill(30, LIGHT)
     write_art(folder, "hill", to_image(hill_light), to_image(hill(31, DARK)))
-    write_art(folder, "sun", to_image(paint_sun(40, False), True), to_image(paint_sun(41, True), True))
-    write_art(folder, "cloud", to_image(paint_cloud(50, False), True), to_image(paint_cloud(51, True), True))
-    write_art(folder, "rain", to_image(paint_rain(60, False), True), to_image(paint_rain(61, True), True))
-    write_art(folder, "moon", to_image(paint_moon(70), True))
     write_art(folder, "shadow", to_image(paint_shadow(hill_light), True))
 
 
@@ -384,8 +242,8 @@ def check(resources: Path) -> int:
 
     with tempfile.TemporaryDirectory() as scratch:
         build(Path(scratch))
-        made = {p.name: p.read_bytes() for p in sorted(Path(scratch).glob("watercolor-*.png"))}
-    kept = {p.name: p.read_bytes() for p in sorted(resources.glob("watercolor-*.png"))}
+        made = {p.name: p.read_bytes() for p in own_files(Path(scratch))}
+    kept = {p.name: p.read_bytes() for p in own_files(resources)}
     wrong = [name for name in sorted(set(made) | set(kept)) if made.get(name) != kept.get(name)]
     for name in wrong:
         state = "is not in the resources" if name not in kept else "is not written by this script" if name not in made else "differs"

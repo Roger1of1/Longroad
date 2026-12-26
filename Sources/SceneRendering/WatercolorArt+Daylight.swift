@@ -27,9 +27,12 @@ extension WatercolorArt {
         /// The low sun's warmth on the hill, at `hillGlowShare` of the glow.
         static let hillGlow = SceneColor(red: 244 / 255, green: 210 / 255, blue: 170 / 255)
         static let hillGlowShare: Double = 0.6
-        /// The sun at sunset (multiplied by the glow): from yellow to orange. The morning sun stays paler.
-        static let sunsetSun = SceneColor(red: 1, green: 176 / 255, blue: 128 / 255)
-        static let sunriseSun = SceneColor(red: 1, green: 206 / 255, blue: 160 / 255)
+        /// The sun at sunset (multiplied by the glow): its bare paper warms, and stays the lightest thing in the sky. The morning sun
+        /// stays paler.
+        static let sunsetSun = SceneColor(red: 1, green: 226 / 255, blue: 190 / 255)
+        static let sunriseSun = SceneColor(red: 1, green: 236 / 255, blue: 210 / 255)
+        /// The cloud and its rain in the glow, a little rosier than the light on them: white paint would stand cold in a warm sky.
+        static let glowCloud = SceneColor(red: 252 / 255, green: 222 / 255, blue: 206 / 255)
         /// How far the sun sinks as it fades (a multiple of the layout's weather size, at `sun` 0): it sets and rises.
         static let sunDrop: CGFloat = 0.35
         /// The figure's light: a cool moonlight at night, a warm one in the glow (multiplied, so the painting keeps its colours).
@@ -57,6 +60,11 @@ extension WatercolorArt {
         /// The sun's multiply at `light`: white by day, the twilight's sun as the glow grows.
         static func sun(_ light: SceneDaylight) -> SceneColor {
             SceneColor.white.mixed(with: light.isDawn ? sunriseSun : sunsetSun, by: light.glow)
+        }
+
+        /// The cloud's and the rain's multiply at `light` under `weather`: white by day and by night.
+        static func cloud(_ light: SceneDaylight, under weather: Weather?) -> SceneColor {
+            SceneColor.white.mixed(with: glowCloud, by: glowAmount(light, under: weather))
         }
 
         /// The figure's multiply at `light` under `weather`: white by day.

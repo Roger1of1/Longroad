@@ -100,19 +100,13 @@ def gap(boxes: np.ndarray, layout: picture.Layout, u: float) -> float:
     """How far the boxes (pt) stay from the sky's paint in any weather, at the narrowest; 0 where they touch."""
     least = math.inf
     for weather in ("clear", "cloudy", "rain"):
-        for art, (x, y, width, height) in picture.sky_pieces(weather, layout, u):
-            if art in ("sun", "moon"):
-                cx, cy = x + width / 2, y + height / 2
-                for middle in (cy, cy + SUN_DROP * layout.weather_size) if art == "sun" else (cy,):
-                    dx = np.maximum(np.maximum(boxes[:, 0] - cx, cx - boxes[:, 2]), 0)
-                    dy = np.maximum(np.maximum(boxes[:, 1] - middle, middle - boxes[:, 3]), 0)
-                    least = min(least, float(np.hypot(dx, dy).min()) - width * picture.LIGHT_REACH)
-            else:
-                px, py, pw, ph = picture.PAINT[art]
-                left, top, right, bottom = x + px * width, y + py * height, x + (px + pw) * width, y + (py + ph) * height
-                dx = np.maximum(np.maximum(boxes[:, 0] - right, left - boxes[:, 2]), 0)
-                dy = np.maximum(np.maximum(boxes[:, 1] - bottom, top - boxes[:, 3]), 0)
-                least = min(least, float(np.hypot(dx, dy).min()))
+        for art, rect, mirrored in picture.sky_pieces(weather, layout, u):
+            (left, top, right, bottom), corner = picture.sky_paint(art, rect, mirrored)
+            for drop in (0, SUN_DROP * layout.weather_size) if art == "sun" else (0,):
+                # The box less its round corners, and as far from it as they are round.
+                dx = np.maximum(np.maximum(boxes[:, 0] - (right - corner), left + corner - boxes[:, 2]), 0)
+                dy = np.maximum(np.maximum(boxes[:, 1] - (bottom + drop - corner), top + drop + corner - boxes[:, 3]), 0)
+                least = min(least, float(np.hypot(dx, dy).min()) - corner)
     return max(least, 0.0)
 
 

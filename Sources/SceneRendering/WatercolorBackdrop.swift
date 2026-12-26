@@ -35,13 +35,14 @@ struct WatercolorBackdrop: View {
     /// rest phase. Kept by `WatercolorSceneView`, so the sky's life goes on through a change of sides.
     var skyStart: Date? = nil
 
-    /// The sky's piece alone, over the coast's bay (`WatercolorCoast`): no wash, no hill, no line.
-    var drawsPieceAlone: Bool = false
+    /// How the light falls on the coast's bay, where the sky's piece is drawn alone over it (`WatercolorCoast`): no wash, no hill, no
+    /// line. Nil: the painted picture.
+    var bay: SceneCoastLayout.Twilight? = nil
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if !drawsPieceAlone { sky }
-            if layout.showsGround, !drawsPieceAlone {
+            if bay == nil { sky }
+            if layout.showsGround, bay == nil {
                 hill
                 Canvas { context, _ in
                     Self.drawLines(in: &context, parameters: parameters, layout: layout, palette: palette, pencil: pencil)
@@ -224,10 +225,11 @@ struct WatercolorBackdrop: View {
                 switch piece.art {
                 case .sun: sun(in: piece.rect, elapsed: elapsed)
                 case .moon: moon(in: piece.rect, elapsed: elapsed)
-                case .cloud:
-                    art(piece.art, in: piece.rect, motion: SkyMotion(dx: drift.dx, opacity: drift.opacity))
+                case .cloud, .rainCloud:
+                    art(piece.art, in: piece.rect, isMirrored: piece.isMirrored, night: night(at: piece.rect.midY), multiply: twilight(weather),
+                        motion: SkyMotion(dx: drift.dx, opacity: drift.opacity))
                 case .rain:
-                    rain(in: piece.rect, drift: drift, elapsed: elapsed)
+                    rain(piece, drift: drift, elapsed: elapsed)
                 }
             }
         }
@@ -243,27 +245,34 @@ struct WatercolorBackdrop: View {
         return (SkyLife.cloud(elapsed: elapsed, period: weather == .rain ? SkyLife.rainSwayPeriod : SkyLife.cloudySwayPeriod), 1)
     }
 
+    /// How far a cloud or the rain at height `y` is from the day's paint to the night's: as far as the night has fallen on the sky there
+    /// (`WatercolorNightFall`). By the hour alone it would stand pale on a sky gone dark, or dark on one still light.
+    private func night(at y: CGFloat) -> Double {
+        guard layout.size.height > 0 else { return daylight.night }
+        let end: Double = bay?.nightTo ?? horizon
+        let band: Double = bay?.nightBand ?? SceneRenderingConstants.Daylight.nightBand
+        return daylight.night(at: Double(y / layout.size.height) / end, band: band)
+    }
+
+    /// What the twilight multiplies the cloud and its rain by: they stand in its glow as the sky does.
+    private func twilight(_ weather: Weather) -> SceneColor {
+        WatercolorArt.Daylight.cloud(daylight, under: weather)
+    }
+
     /// The sun by day: warmer in the twilight's glow, sinking a little and fading at dusk, rising at dawn. Never with the moon
-    /// (`SceneDaylight`). Alive, its rays breathe and turn about its middle while the disc stays (`SkyLife`).
+    /// (`SceneDaylight`). Alive, a second coat of its light comes and goes under it (`SkyLife.light`); the disc hides the coat's own.
     @ViewBuilder
     private func sun(in rect: CGRect, elapsed: Double?) -> some View {
         if daylight.sun > 0 {
             let drop: CGFloat = WatercolorArt.Daylight.sunDrop * layout.weatherSize * CGFloat(1 - daylight.sun)
             let rect: CGRect = rect.offsetBy(dx: 0, dy: drop)
             let tint: SceneColor = WatercolorArt.Daylight.sun(daylight)
-            Group {
-                if let elapsed {
-                    let rays = SkyLife.rays(elapsed: elapsed)
-                    ZStack(alignment: .topLeading) {
-                        art(.sun, in: rect, crossfades: false, multiply: tint, part: .disc)
-                        art(.sun, in: rect, crossfades: false, multiply: tint, part: .rays, motion: SkyMotion(scale: rays.scale, degrees: rays.degrees))
-                    }
-                    .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
-                } else {
-                    art(.sun, in: rect, crossfades: false, multiply: tint)
-                }
+            if let elapsed {
+                art(.sun, in: rect, night: 0, multiply: tint, motion: SkyMotion(opacity: SkyLife.light(elapsed: elapsed)))
+                    .opacity(daylight.sun)
             }
-            .opacity(daylight.sun)
+            art(.sun, in: rect, night: 0, multiply: tint)
+                .opacity(daylight.sun)
         }
     }
 
@@ -274,15 +283,15 @@ struct WatercolorBackdrop: View {
             Group {
                 if let elapsed {
                     ZStack(alignment: .topLeading) {
-                        art(.moon, in: rect, crossfades: false, part: .withoutStars)
+                        art(.moon, in: rect, night: 1, part: .withoutStars)
                         ForEach(SkyLife.stars.indices, id: \.self) { index in
-                            art(.moon, in: rect, crossfades: false, part: .star(index),
+                            art(.moon, in: rect, night: 1, part: .star(index),
                                 motion: SkyMotion(opacity: SkyLife.starOpacity(index, elapsed: elapsed)))
                         }
                     }
                     .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
                 } else {
-                    art(.moon, in: rect, crossfades: false)
+                    art(.moon, in: rect, night: 1)
                 }
             }
             .opacity(daylight.moon)
@@ -290,47 +299,42 @@ struct WatercolorBackdrop: View {
     }
 
     /// The rain: at rest the sheet as painted; alive, two copies of it slide down by a step a period, one fading out as the next
-    /// fades in at its top, under its cloud's drift (`SkyLife`).
+    /// fades in at its top, under its cloud's drift (`SkyLife`). The two are added, so the veil keeps its depth between them.
     @ViewBuilder
-    private func rain(in rect: CGRect, drift: (dx: Double, opacity: Double), elapsed: Double?) -> some View {
+    private func rain(_ piece: SkyPiece, drift: (dx: Double, opacity: Double), elapsed: Double?) -> some View {
+        let rect: CGRect = piece.rect
+        let fallen: Double = night(at: rect.midY)
+        let tint: SceneColor = twilight(.rain)
         if let elapsed {
             let phase: Double = SkyLife.rainPhase(elapsed: elapsed)
             let step: CGFloat = SkyLife.rainStep * rect.height
+            let falling = SkyMotion(dx: drift.dx, dy: CGFloat(phase) * step, opacity: drift.opacity * (1 - phase))
+            let following = SkyMotion(dx: drift.dx, dy: CGFloat(phase - 1) * step, opacity: drift.opacity * phase)
             ZStack(alignment: .topLeading) {
-                art(.rain, in: rect, motion: SkyMotion(dx: drift.dx, dy: CGFloat(phase) * step, opacity: drift.opacity * (1 - phase)))
-                art(.rain, in: rect, motion: SkyMotion(dx: drift.dx, dy: CGFloat(phase - 1) * step, opacity: drift.opacity * phase))
+                art(.rain, in: rect, isMirrored: piece.isMirrored, night: fallen, multiply: tint, motion: falling)
+                art(.rain, in: rect, isMirrored: piece.isMirrored, night: fallen, multiply: tint, motion: following)
+                    .blendMode(.plusLighter)
             }
             .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
+            .compositingGroup()
         } else {
-            art(.rain, in: rect)
+            art(.rain, in: rect, isMirrored: piece.isMirrored, night: fallen, multiply: tint)
         }
     }
 
-    /// Which part of a piece's sheet is drawn: all of it, or the part the sky's life moves on its own (`SkyLife`).
+    /// Which part of a piece's sheet is drawn: all of it, or the part the sky's life changes on its own (`SkyLife`).
     enum SkyPart {
         case whole
-        /// The sun inside `SkyLife.sunDiscCut`, and outside it (the rays).
-        case disc, rays
         /// The moon without its stars, and one star's disc.
         case withoutStars
         case star(Int)
     }
 
-    /// How a part of a sheet is moved: scaled and turned about its middle, moved, and faded.
+    /// How a part of a sheet is moved and faded.
     struct SkyMotion {
-        var scale: CGFloat = 1
-        var degrees: Double = 0
         var dx: Double = 0
         var dy: CGFloat = 0
         var opacity: Double = 1
-
-        init(scale: Double = 1, degrees: Double = 0, dx: Double = 0, dy: CGFloat = 0, opacity: Double = 1) {
-            self.scale = CGFloat(scale)
-            self.degrees = degrees
-            self.dx = dx
-            self.dy = dy
-            self.opacity = opacity
-        }
     }
 
     /// Masks a sheet to its part; the whole sheet is drawn as it is, with no mask.
@@ -356,13 +360,6 @@ struct WatercolorBackdrop: View {
         switch part {
         case .whole:
             Rectangle().frame(width: w, height: h)
-        case .disc:
-            Circle().frame(width: 2 * SkyLife.sunDiscCut * w, height: 2 * SkyLife.sunDiscCut * w).position(x: w / 2, y: h / 2)
-                .frame(width: w, height: h)
-        case .rays:
-            Rectangle().frame(width: w, height: h)
-                .overlay { Circle().frame(width: 2 * SkyLife.sunDiscCut * w, height: 2 * SkyLife.sunDiscCut * w).blendMode(.destinationOut) }
-                .compositingGroup()
         case .withoutStars:
             Rectangle().frame(width: w, height: h)
                 .overlay {
@@ -383,40 +380,54 @@ struct WatercolorBackdrop: View {
         }
     }
 
-    /// One piece of weather art drawn in `rect`: the day's art with the night's over it at the night's share (`crossfades`; the
-    /// sun and the moon each have one), multiplied by `multiply`; an ink silhouette when monochrome. `part` and `motion`: the part of
-    /// the sheet the living sky moves (`SkyLife`), and how.
-    @ViewBuilder
+    /// One piece of weather art drawn in `rect`, turned over left for right if `isMirrored`: the day's art, or `night` of the way to the
+    /// night's, multiplied by `multiply`; an ink silhouette when monochrome. `part` and `motion`: the part of the sheet the living sky
+    /// changes (`SkyLife`), and how.
     private func art(
-        _ piece: SkyPiece.Art, in rect: CGRect, crossfades: Bool = true, multiply: SceneColor = .white, part: SkyPart = .whole,
+        _ piece: SkyPiece.Art, in rect: CGRect, isMirrored: Bool = false, night: Double, multiply: SceneColor = .white, part: SkyPart = .whole,
         motion: SkyMotion = SkyMotion()
     ) -> some View {
-        if let image = WatercolorArt.image(piece.rawValue, dark: monochrome && isDark) {
-            let picture = Image(decorative: image, scale: 1).resizable()
-            Group {
-                if monochrome {
-                    Rectangle()
-                        .fill(palette.weatherGlyph.color)
-                        .mask { picture }
-                } else {
-                    ZStack {
-                        picture
-                        if crossfades, daylight.night > 0, let night = WatercolorArt.image(piece.rawValue, dark: true) {
-                            Image(decorative: night, scale: 1)
-                                .resizable()
-                                .opacity(daylight.night)
-                        }
-                    }
+        Group {
+            if monochrome {
+                // The moon's light file is the paper left bare in a dab of blue: in ink the crescent itself is wanted.
+                Rectangle()
+                    .fill(palette.weatherGlyph.color)
+                    .mask { sheet(piece, dark: isDark || piece == .moon) }
+            } else {
+                paint(piece, night: night)
                     .colorMultiply(multiply.color)
-                }
             }
-            .frame(width: rect.width, height: rect.height)
-            .modifier(PartMask(part: part, mask: { mask(of: part, size: rect.size) }))
-            .scaleEffect(motion.scale)
-            .rotationEffect(.degrees(motion.degrees))
-            .offset(x: CGFloat(motion.dx), y: motion.dy)
-            .opacity(motion.opacity)
-            .position(x: rect.midX, y: rect.midY)
+        }
+        .frame(width: rect.width, height: rect.height)
+        .scaleEffect(x: isMirrored ? -1 : 1)
+        .modifier(PartMask(part: part, mask: { mask(of: part, size: rect.size) }))
+        .offset(x: CGFloat(motion.dx), y: motion.dy)
+        .opacity(motion.opacity)
+        .position(x: rect.midX, y: rect.midY)
+    }
+
+    /// A piece's paint `night` of the way from the day's art to the night's. The day's fades as the night's comes, and the two are added:
+    /// both are thin washes, so the one laid over the other would show it through.
+    @ViewBuilder
+    private func paint(_ piece: SkyPiece.Art, night: Double) -> some View {
+        if night <= 0 {
+            sheet(piece, dark: false)
+        } else if night >= 1 {
+            sheet(piece, dark: true)
+        } else {
+            ZStack {
+                sheet(piece, dark: false).opacity(1 - night)
+                sheet(piece, dark: true).opacity(night).blendMode(.plusLighter)
+            }
+            .compositingGroup()
+        }
+    }
+
+    /// One of a piece's two files, filling the frame it is given.
+    @ViewBuilder
+    private func sheet(_ piece: SkyPiece.Art, dark: Bool) -> some View {
+        if let image = WatercolorArt.image(piece.rawValue, dark: dark) {
+            Image(decorative: image, scale: 1).resizable()
         }
     }
 

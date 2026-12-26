@@ -252,12 +252,14 @@ class WidgetTests(unittest.TestCase):
 
     def test_what_one_light_takes_decoded(self):
         self.assertEqual(bake.decoded_problems(WIDGET_TABLE), [])
-        # By hand: a cloudy day, four pictures and the sun and the cloud, four bytes a pixel.
-        sizes = [WIDGET_PICTURES[f"coast-widget-{name}-cloudy.webp"].size for name in bake.LAYERS]
-        for piece in ("sun", "cloud"):
-            with Image.open(bake.WASHES / f"watercolor-{piece}.png") as sheet:
-                sizes.append(sheet.size)
-        self.assertEqual(bake.decoded(WIDGET_TABLE)["cloudy"], sum(4 * width * height for width, height in sizes))
+        # By hand: a cloudy day and a cloudy night, four pictures each and the light and the cloud, four bytes a pixel.
+        for light, land, pieces in (("cloudy", "cloudy", ("sun", "cloud")), ("cloudy-night", "night", ("moon-dark", "cloud-dark"))):
+            lights = {name: light if name == "bay" else land for name in bake.LAYERS}
+            sizes = [WIDGET_PICTURES[f"coast-widget-{name}-{lights[name]}.webp"].size for name in bake.LAYERS]
+            for piece in pieces:
+                with Image.open(bake.WASHES / f"watercolor-{piece}.png") as sheet:
+                    sizes.append(sheet.size)
+            self.assertEqual(bake.decoded(WIDGET_TABLE)[light], sum(4 * width * height for width, height in sizes))
         large = json.loads(json.dumps(WIDGET_TABLE))
         large["layers"]["bay"]["lights"]["rain"]["size"] = [2002, 408]
         self.assertRegex(" ".join(bake.decoded_problems(large)), r"^the widget's rain takes [\d,]+ bytes decoded, at most 4,000,000$")

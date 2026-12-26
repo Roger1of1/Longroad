@@ -154,11 +154,11 @@ extension SceneLinePlaces {
     static let rowOfItsOwn: CGFloat = 0.75
 
     /// The small widget's: between the band and the sky's piece, at the margin on the piece's side, so right over it. It stands at the
-    /// same height in every weather, over the sun's rays, the highest paint there is. Where his head comes up to it (high on the steep
+    /// same height in every weather, over the sun's light, the highest paint there is. Where his head comes up to it (high on the steep
     /// hill, the piece across from him) the room ends short of his hair.
     private static func overTheSky(place: WeatherPlace, him: SceneFigureRoom, band: SceneLineBand, layout: PlaceholderLayout) -> Word {
-        let rays: CGFloat = place.center.y - layout.sunReach
-        let bottom: CGFloat = max(rays - 1, band.bottom)
+        let light: CGFloat = place.center.y - layout.sunReach
+        let bottom: CGFloat = max(light - 1, band.bottom)
         let isRight: Bool = place.side > 0
         var left: CGFloat = band.inset
         var right: CGFloat = max(layout.size.width - band.inset, left)
@@ -197,7 +197,7 @@ extension SceneLinePlaces {
             Word(room: CGRect(x: middle, y: lowest + 1, width: width, height: height), edge: .middle),
         ]
         if isRight {
-            let x: CGFloat = place.center.x + layout.sunReach + besideThePiece
+            let x: CGFloat = paint.maxX + besideThePiece
             let bottom: CGFloat = min(level + height, layout.grassTop(from: x, to: x + width) - gap)
             let top: CGFloat = max(bottom - height, band.top + rowOfItsOwn * band.height)
             places.append(Word(room: CGRect(x: x, y: top, width: width, height: max(bottom - top, 0)), edge: .left))
@@ -303,9 +303,10 @@ struct SceneFigureRoom: Sendable, Equatable {
 
 extension PlaceholderLayout {
     /// Where the sky's piece stands on the moving widget: at `weatherPlace(figureAt:)`, but on a hill so much nearer to the middle that the
-    /// sun's longest ray keeps `SceneLinePlaces.gap` from the grass along the path (`SceneLinePlaces.grass`), which the painted scene's hill
+    /// sun's light keeps `SceneLinePlaces.gap` from the grass along the path (`SceneLinePlaces.grass`), which the painted scene's hill
     /// does not have. The steepest hill has no such place: there it goes as near as it keeps the same `gap` from him at the road's end,
     /// and a tenth of a point higher, which leaves as much over the grass where it is painted. The words' band leaves no room to go higher.
+    /// The wide clouds (D-UI-32) reach further up that hill than the light and leave less: 1.1 pt on 364 x 170, 0.7 on 292 x 141.
     func weatherPlaceOverGrass(figureAt u: Double) -> WeatherPlace {
         let place: WeatherPlace = weatherPlace(figureAt: u)
         let room: CGFloat = sunReach + SceneLinePlaces.gap
@@ -318,7 +319,7 @@ extension PlaceholderLayout {
         return WeatherPlace(center: CGPoint(x: x, y: place.center.y - lift), side: place.side)
     }
 
-    /// How far the sun's longest ray reaches from its middle (points): of all a sky's paint, the furthest toward the ground.
+    /// How far the sun's light is seen from its middle (points): of all a sky's paint, the furthest toward the ground.
     var sunReach: CGFloat { WatercolorSky.sunWidth * WatercolorSky.lightReach * weatherSize }
 
     /// The height up to which the grass along the path reaches between `left` and `right`.
@@ -333,11 +334,21 @@ extension PlaceholderLayout {
 }
 
 extension SkyPiece {
-    /// The box of the piece's paint (points): the sun's and the moon's disc with its rays (`WatercolorSky.lightReach`), which leaves a
-    /// margin on its sheet all round, and the cloud's and the rain's own (`paintRect`).
+    /// The box of the piece's paint (points): the sun's and the moon's disc with its light (`WatercolorSky.lightReach`), and the clouds'
+    /// and the rain's own (`paintRect`).
     var paint: CGRect {
         guard art == .sun || art == .moon else { return paintRect }
-        let reach: CGFloat = rect.width * WatercolorSky.lightReach
+        let reach: CGFloat = paintRect.width * WatercolorSky.lightReach
         return CGRect(x: rect.midX - reach, y: rect.midY - reach, width: 2 * reach, height: 2 * reach)
+    }
+
+    /// How round the corners of that box are (a radius in points): the light is a disc, the fair cloud a low bank with round ends; the
+    /// rain and its cloud may fill theirs. `check_scene_picture.py` holds it against the files.
+    var paintCorner: CGFloat {
+        switch art {
+        case .sun, .moon: paint.height / 2
+        case .cloud: paint.height * 0.35
+        case .rainCloud, .rain: 0
+        }
     }
 }

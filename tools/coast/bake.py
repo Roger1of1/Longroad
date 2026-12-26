@@ -159,7 +159,7 @@ DUNES_LIFT = {"cloudy": 1.07}
 # Its limits: the folder's bytes, and what one light's pictures take decoded (four bytes a pixel) with the pieces of that light's sky.
 WIDGET_MOST_BYTES = 1_200_000
 WIDGET_MOST_DECODED = 4_000_000
-SKY_PIECES = {"clear": ("sun",), "cloudy": ("sun", "cloud"), "rain": ("rain", "cloud")}
+SKY_PIECES = {"clear": ("sun",), "cloudy": ("sun", "cloud"), "rain": ("rain", "raincloud")}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -502,7 +502,7 @@ def decoded(table: dict) -> dict[str, int]:
             lights = {"bay": f"{weather}-night" if night else weather}
             sizes = [entry["lights"][lights.get(name, "night" if night else weather)]["size"] for name, entry in table["layers"].items()]
             for piece in pieces:
-                file = "moon" if night and piece == "sun" else piece + ("-dark" if night else "")
+                file = ("moon" if night and piece == "sun" else piece) + ("-dark" if night else "")
                 with Image.open(WASHES / f"watercolor-{file}.png") as sheet:
                     sizes.append(sheet.size)
             taken[lights["bay"]] = sum(width * height * 4 for width, height in sizes)

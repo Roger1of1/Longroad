@@ -99,7 +99,7 @@ func exportLayout(_ path: String) -> Int32 {
                 let place = layout.weatherPlace(figureAt: u)
                 var skies: [String: Any] = [:]
                 for (name, weather) in weathers {
-                    skies[name] = WatercolorSky.pieces(weather, in: layout, figureAt: u).map { [$0.art.rawValue, rect($0.rect)] as [Any] }
+                    skies[name] = WatercolorSky.pieces(weather, in: layout, figureAt: u).map { [$0.art.rawValue, rect($0.rect), $0.isMirrored] as [Any] }
                 }
                 let placement = FigurePlacement.scene(layout, at: u)
                 var entry: [String: Any] = [
@@ -140,13 +140,6 @@ private func drawnBounds(_ part: PartPose, _ placement: FigurePlacement) -> CGRe
     part.isHidden ? nil : FigurePlacement.bounds(of: part.strips, under: placement, reachPoints: 0)
 }
 
-/// How far `rect` lies from a disc (0 when they touch or overlap).
-private func gap(_ rect: CGRect, discAt center: CGPoint, radius: CGFloat) -> CGFloat {
-    let dx = max(rect.minX - center.x, 0, center.x - rect.maxX)
-    let dy = max(rect.minY - center.y, 0, center.y - rect.maxY)
-    return max((dx * dx + dy * dy).squareRoot() - radius, 0)
-}
-
 /// How far two rects lie apart (0 when they touch or overlap).
 private func gap(_ a: CGRect, _ b: CGRect) -> CGFloat {
     let dx = max(a.minX - b.maxX, 0, b.minX - a.maxX)
@@ -154,23 +147,16 @@ private func gap(_ a: CGRect, _ b: CGRect) -> CGFloat {
     return (dx * dx + dy * dy).squareRoot()
 }
 
-/// The smallest distance (points) between the figure's drawn parts and the paint of a sky's pieces at their places for u: the
-/// sun or the moon as a disc (`WatercolorSky.lightReach`; the sun also where it has sunk at dusk, `sunDrop` weather sizes
-/// lower), the cloud and the rain as the rects that hold their paint (`SkyPiece.paintRect`).
+/// The smallest distance (points) between the figure's drawn parts and the paint of a sky's pieces at their places for u: a box with
+/// round corners (`SkyPiece.paint`, `.paintCorner`; the sun's also where it has sunk at dusk, `sunDrop` points lower); 0 when they touch
+/// or overlap.
 private func clearance(of parts: [CGRect], from pieces: [SkyPiece], sunDrop: CGFloat) -> CGFloat {
     var least = CGFloat.infinity
     for piece in pieces {
-        for part in parts {
-            switch piece.art {
-            case .sun, .moon:
-                let radius = piece.rect.width * WatercolorSky.lightReach
-                let centers = piece.art == .sun
-                    ? [CGPoint(x: piece.rect.midX, y: piece.rect.midY), CGPoint(x: piece.rect.midX, y: piece.rect.midY + sunDrop)]
-                    : [CGPoint(x: piece.rect.midX, y: piece.rect.midY)]
-                for center in centers { least = min(least, gap(part, discAt: center, radius: radius)) }
-            case .cloud, .rain:
-                least = min(least, gap(part, piece.paintRect))
-            }
+        let corner: CGFloat = piece.paintCorner
+        let core: CGRect = piece.paint.insetBy(dx: corner, dy: corner)
+        for drop in piece.art == .sun ? [0, sunDrop] : [0] {
+            for part in parts { least = min(least, max(gap(part, core.offsetBy(dx: 0, dy: drop)) - corner, 0)) }
         }
     }
     return least

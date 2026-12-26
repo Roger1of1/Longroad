@@ -17,8 +17,8 @@ family, level in the sky's close-up); the sky's piece keeps its clearance from i
 screen its lowest point keeps `FOOT_CARD_ROOM` pt over the foot card, also where a row stands over its buttons.
 
 With Pillow it also holds the composition against the art itself:
-- every sky sheet has the size `SkyPiece.Art.sheet` says, and its paint lies inside `SkyPiece.Art.paint` (the sun's and the
-  moon's within `WatercolorSky.lightReach` of the sheet's middle), in the day's and the night's file;
+- every sky sheet has the size `SkyPiece.Art.sheet` says, and the paint one sees lies inside `SkyPiece.paint` with its round
+  corners (`paintCorner`: the sun's and the moon's a disc, the fair cloud's a bank), in the day's and the night's file;
 - in Home's frame and the onboarding example's, the figure Release draws (`reach` in the export: the walking, standing,
   resting, reading and stretching figure on Home, every posture's still in the example) lies wholly on the wash: the frame's
   ragged edge mask is at least `WASH` opaque over all of it, on every slope tier, at every twentieth of the road.
@@ -45,6 +45,8 @@ TOLERANCE = 1e-9
 # it, tools/watercolor-art/build_wash_masks.py) and falls to 0 across the edge.
 WASH = 0.9
 MASKS = dict(home="wash-edge", tour="tour-wash-edge")
+# Paint thinner than this (of 255: a sixth) is not seen as the piece any more: its wash has run out into the sky.
+SEEN = 42
 # The scene Home's foot card may have a row on top of the strip whose top `foot_top` is (pt; a focus session's, a sample's days to try),
 # and the ground line's lowest point, at the screen's edge on the steepest hill, stands at least this far over it.
 FOOT_ROW = 52
@@ -162,6 +164,7 @@ def check_art(failures: list[str]) -> int:
 
     count = 0
     for art, sheet in scene_picture.SHEET.items():
+        (left, top, right, bottom), corner = scene_picture.sky_paint(art, (0, 0, *sheet))
         for path in (RESOURCES / f"watercolor-{art}.png", RESOURCES / f"watercolor-{art}-dark.png"):
             if not path.exists():
                 continue
@@ -170,22 +173,16 @@ def check_art(failures: list[str]) -> int:
             if image.size != tuple(sheet):
                 failures.append(f"{path.name}: {image.size}, SkyPiece.Art.sheet says {sheet}")
                 continue
-            box = image.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
-            x, y, w, h = scene_picture.PAINT[art]
-            inside = (x * sheet[0], y * sheet[1], (x + w) * sheet[0], (y + h) * sheet[1])
-            if box is None or box[0] < inside[0] or box[1] < inside[1] or box[2] > inside[2] or box[3] > inside[3]:
-                failures.append(f"{path.name}: its paint {box} leaves SkyPiece.Art.paint {inside}")
-            if art in ("sun", "moon") and box is not None:
-                cx, cy = sheet[0] / 2, sheet[1] / 2
-                reach = max(((px - cx) ** 2 + (py - cy) ** 2) ** 0.5 for px in (box[0], box[2]) for py in (box[1], box[3]))
-                alpha = image.getchannel("A").load()
-                far = 0.0
-                for py in range(sheet[1]):
-                    for px in range(sheet[0]):
-                        if alpha[px, py] > 8:
-                            far = max(far, ((px + 0.5 - cx) ** 2 + (py + 0.5 - cy) ** 2) ** 0.5)
-                if far > scene_picture.LIGHT_REACH * sheet[0] or reach < far:
-                    failures.append(f"{path.name}: its paint reaches {far / sheet[0]:.3f} of the sheet, lightReach is {scene_picture.LIGHT_REACH}")
+            furthest, where = 0.0, (0, 0)
+            for index, alpha in enumerate(image.getchannel("A").tobytes()):
+                if alpha > SEEN:
+                    x, y = index % sheet[0] + 0.5, index // sheet[0] + 0.5
+                    dx = max(left + corner - x, x - (right - corner), 0)
+                    dy = max(top + corner - y, y - (bottom - corner), 0)
+                    if math.hypot(dx, dy) - corner > furthest:
+                        furthest, where = math.hypot(dx, dy) - corner, (x, y)
+            if furthest > 0:
+                failures.append(f"{path.name}: its paint at {where} lies {furthest:.1f} px outside SkyPiece.paint")
     return count
 
 
@@ -240,9 +237,8 @@ def check_full_screen(document: dict, failures: list[str]) -> tuple[int, float, 
             failures.append(f"{what}: the road's low end keeps {room:.1f} pt over the foot's top")
         for place in entry["road"]:
             for weather, pieces in place["skies"].items():
-                for art, (x, y, w, h) in pieces:
-                    px, py, pw, ph = scene_picture.PAINT[art]
-                    if y + py * h < 0.29 * height - 1e-6:
+                for art, rect, mirrored in pieces:
+                    if scene_picture.sky_paint(art, rect, mirrored)[0][1] < 0.29 * height - 1e-6:
                         failures.append(f"{what} u={place['u']} {weather} {art}: the sky's piece rises into the verdict's block")
             x, y, w, h = place["reach"]
             count += 1
