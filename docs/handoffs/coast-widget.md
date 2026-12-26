@@ -42,7 +42,8 @@ to front: the bay with its own sky, the sky's piece, the dunes, the path, the da
   every size and slope (`SceneCoastWidgetTests`).
 - **On the medium widget's two climbing roads the sky's piece makes room for the grass** (the lead's word on the first pictures). The grass along the path stands higher than the old hill's edge, 12.9 pt of a widget 170 pt high, and the
   cloud's foot stood in it. The piece now keeps at least 3 pt of sky over the grass (`weatherPlaceOverGrass`): on 364 x 170 it stands 18 pt nearer to the middle on the steepest road and 29 pt on the other. On the steepest it can go no
-  nearer: it is 3 pt from him in his widest pose at the road's end. The words keep the same 3 pt at every text size. "Medium energy" goes with the piece: on the two largest sizes beside it, in a row of its own under the line's end; on the
+  nearer: it is 3 pt from him in his widest pose at the road's end. (In the last twentieth of that road the far dunes behind the path come nearer than the grass, to 2.1 pt of the sun's lowest ray on 321 x 148 and 2.8 on 364 x 170; that is
+  left so.) The words keep the same 3 pt over the grass at every text size. "Medium energy" goes with the piece: on the two largest sizes beside it, in a row of its own under the line's end; on the
   others at the line's end, as before. The line's own room ends before the grass on the steepest road, so that "Tap for more", which stood in it too, is 13 to 35 pt nearer to the middle there. The small widget and the two other roads had
   the room and keep their places. The painted scene (Release, the Lock Screen, and this widget where no clip is found) has no such grass, and its sky's piece stands where it stood.
 - **The word in the ground is chalk by day too**: the grass is dark green. Its room begins 0.06 of his height under the line (3.7 pt on a widget 170 pt high; 3 on every size before), which keeps the word its size and gives it 4.66:1 at the least.
