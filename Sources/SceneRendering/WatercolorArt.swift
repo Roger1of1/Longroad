@@ -32,6 +32,11 @@ enum WatercolorArt {
         static func hillTint(dark: Bool) -> SceneColor {
             SceneColor(hex: dark ? 0x5C4B34 : 0xD3B384)
         }
+
+        /// The pool on the coast's path (`WatercolorPathShadow`): its brown, and how dark it is from its middle to its ends (a share of
+        /// its half length) at full strength. The sample's, which the owner chose the coast from (`docs/specs/ui-mocks/coast/scene.js`).
+        static let path = SceneColor(hex: 0x482E1C)
+        static let pathStops: [(location: CGFloat, opacity: Double)] = [(0, 0.42), (0.55, 0.26), (1, 0)]
     }
 
     /// The pencil that outlines the hill (points): the warm near-black of the figure's contours; chalky on the dark page.

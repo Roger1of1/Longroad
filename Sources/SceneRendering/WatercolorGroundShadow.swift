@@ -81,6 +81,37 @@ struct WatercolorGroundShadow: View {
     }
 }
 
+/// The pool under him where he walks along the coast (D-UI-27, 25 December 2026): flat on the path, soft to its edge all round, on both
+/// sides of the line he walks on, leaning with the road. Cut at that line, as over the painted hill, it had a hard straight edge across
+/// the sand.
+struct WatercolorPathShadow: View {
+    /// The pool, as the light shows it, on a path (`FigureGroundShadow.onPath`, figure units).
+    let pool: FigureGroundShadow
+    /// Figure space to the scene's points.
+    let placement: FigurePlacement
+    let layout: PlaceholderLayout
+
+    var body: some View {
+        if pool.strength > 0, pool.length > 0, pool.depth > 0 {
+            let middle: CGPoint = WatercolorGroundShadow.anchor(of: pool, placement: placement, layout: layout)
+            let length: CGFloat = pool.length * placement.pointsPerUnit
+            let fall: CGFloat = layout.figureShear
+            EllipticalGradient(stops: Self.stops(strength: pool.strength))
+                .frame(width: length, height: pool.depth * placement.pointsPerUnit)
+                .transformEffect(CGAffineTransform(a: 1, b: fall, c: 0, d: 1, tx: 0, ty: -fall * length / 2))
+                .position(middle)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private static func stops(strength: Double) -> [Gradient.Stop] {
+        WatercolorArt.Shadow.pathStops.map { stop in
+            Gradient.Stop(color: WatercolorArt.Shadow.path.color.opacity(stop.opacity * strength), location: stop.location)
+        }
+    }
+}
+
 extension FigureGroundShadow {
 
     /// The body's height in figure units, for the pool's rule: the reference's drawn height, another body's by its own drawing
