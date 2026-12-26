@@ -8674,7 +8674,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Press and hold an empty spot on your Home Screen."
+            "value" : "Touch and hold an empty spot on your Home Screen."
           }
         },
         "zh-Hans" : {
@@ -8709,13 +8709,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap him. He answers."
+            "value" : "Tap the person and see what happens."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点点他，他会回应你。"
+            "value" : "点一下小人，看看会怎样。"
           }
         }
       }
@@ -17139,13 +17139,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After the first reading block, lengths vary a little so Longroad can learn what suits you. It all stays on this iPhone."
+            "value" : "After the first stretch the lengths change a little, so Longroad can learn what suits you. It all stays on this iPhone."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "第一个读段之后，读段与走动段的长短会有些变化，Longroad 借此学出什么适合你。一切都只在这台 iPhone 上。"
+            "value" : "第一段之后，专注与走动的时长会略有变化，Longroad 借此学出什么适合你。一切都只在这台 iPhone 上。"
           }
         }
       }
@@ -18442,13 +18442,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read %lld min, walk %lld min"
+            "value" : "Focus %lld min, walk %lld min"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "读 %lld 分钟，走 %lld 分钟"
+            "value" : "专注 %lld 分钟，走 %lld 分钟"
           }
         }
       }
@@ -18476,13 +18476,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How long you read before getting up, and how long you walk. The steeper the hill, the shorter the reading and the longer the walk."
+            "value" : "How long you focus before getting up, and how long you walk. The steeper the hill, the shorter the focus and the longer the walk."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "读多久起身、走多久。坡越陡，读段越短、走动越长。"
+            "value" : "专注多久起身、走多久。坡越陡，专注越短、走动越长。"
           }
         }
       }
@@ -18563,13 +18563,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reading"
+            "value" : "Focus"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "读段"
+            "value" : "专注"
           }
         }
       }

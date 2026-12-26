@@ -24,7 +24,7 @@ them before that build is with testers.
 
 > Longroad is an iPhone app that turns what your Apple Watch records at night into one picture. The hill is your recovery over the last 7 nights. The sky is your energy now.
 > The person is you after last night: a kid after a better night than usual, an old person after a rougher one. Tap any of them and it tells you why. The person also
-> lives on your Home Screen: he walks by day, sits down in the evening, and answers when you tap him. Everything is worked out on your phone and stays there. It is for
+> lives on your Home Screen: walks by day, sits down in the evening, and answers when you tap. Everything is worked out on your phone and stays there. It is for
 > general wellness only, not a medical device.
 
 ## Thirty seconds, spoken

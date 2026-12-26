@@ -38,13 +38,13 @@ If the link ever has to go: invite people one by one by e-mail, or leave the lin
 
 ### Beta App Description
 
-TestFlight > Test Information. Apple requires it for outside testers. A length limit is not verified; the English text has 1,357 characters.
+TestFlight > Test Information. Apple requires it for outside testers. A length limit is not verified; the English text has 1,358 characters.
 
 > Longroad draws one picture of how your body is doing today, from what your Apple Watch records while you sleep.
 >
 > The hill is your recovery over the last 7 nights. The sky is your energy now. The person is you after last night. Tap any of them and it tells you why.
 >
-> There is a widget, too: the person lives on your Home Screen. Tap him, and he answers.
+> There is a widget, too: the person lives on your Home Screen, and answers when you tap.
 >
 > WHAT YOU NEED
 > - An iPhone with iOS 26 or later
@@ -88,19 +88,19 @@ Chinese (optional; choose Simplified Chinese as a second language there):
 
 ### What to Test
 
-Asked for with each build. A length limit is not verified (an old forum post says 4,000 characters); this has 1,271.
+Asked for with each build. A length limit is not verified (an old forum post says 4,000 characters); this has 1,283.
 
 > Please open the app before you read on. Then tell me in one sentence: what does the picture say?
 >
 > 1. The first minute. Tap the road, the sky and the person, then "Use my data". Was there a step you didn't understand?
 > 2. Your own picture. Tap the same three again. Is there a page you don't understand, or don't believe?
 > 3. Details (the small page at the upper right, or swipe up), then Body age. Is it clear where the number comes from?
-> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: three pencil strokes come at once, and a moment later he does something. How many seconds does it take? Tap him a few times in a row, and look at him in the evening and at night. Does anything flicker, jump or go blank?
+> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: three pencil strokes come at once, and a moment later the person does something. How many seconds does it take? Tap a few times in a row, and look again in the evening and at night. Does anything flicker, jump or go blank?
 > 5. After a few days, look at Settings > Battery. Is Longroad near the top?
 >
 > Something wrong or confusing? Take a screenshot and send it with a sentence through TestFlight. It shows your readings, so look at it first.
 >
-> The widget has no words, and a tap beside the person opens the app. He walks by day also while you sit, sits down at 8 PM and sleeps at night; a kid stays up. With Reduce Motion on he stands still, and a tap on him opens the app. All of that is as intended.
+> The widget has no words, and a tap beside the person opens the app. The person walks by day also while you sit, sits down at 8 PM and sleeps at night; a kid stays up. With Reduce Motion on the person stands still, and a tap opens the app. All of that is as intended.
 
 Chinese (optional):
 

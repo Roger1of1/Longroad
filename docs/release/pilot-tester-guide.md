@@ -50,8 +50,8 @@ picture means?
 - **The moving widget.** The person lives on your Home Screen. To add it:
   1. Touch and hold an empty spot of the Home Screen until the icons jiggle. Tap Edit, then Add Widget.
   2. Search for Longroad and choose Hillside Walker, small or medium.
-  3. Tap the person. Three pencil strokes should come at once, and a moment later he does something. How many seconds does it take?
-  4. Tap him a few times in a row, and look at him in the evening and at night. A tap beside him opens the app.
+  3. Tap the person. Three pencil strokes should come at once, and a moment later the person does something. How many seconds does it take?
+  4. Tap a few times in a row, and look again in the evening and at night. A tap beside the person opens the app.
   - A Longroad widget from an old test build may be blank now. Remove it and add this one.
 
 **Please watch for**
@@ -61,7 +61,7 @@ picture means?
 
 **Expected, not a fault**
 - The widget has no words. They are in the app, behind a touch.
-- With Reduce Motion on (Settings > Accessibility > Motion) the person stands still, and a tap on him opens the app. He also stands still on the Always-On display.
+- With Reduce Motion on (Settings > Accessibility > Motion) the person stands still, and a tap opens the app. On the Always-On display the person stands still too.
 - On the widget the person walks by day while you sit, sits down at 8 PM and sleeps at night; a kid stays up. That is part of the picture; it doesn't say what
   you are doing.
 - Longroad asks for notifications only in a focus session, when you want a reminder to get up. If you want its rare alerts too, allow them in Longroad's Settings, under

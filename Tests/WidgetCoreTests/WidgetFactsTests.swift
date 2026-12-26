@@ -486,11 +486,11 @@ struct WidgetFactsTests {
         #expect(entry.spoken == nil && entry.parameters.projectedPosition == nil && entry.parameters.posture == .walking)
     }
 
-    @Test("The gallery says that he lives there and answers a touch, and only where he does")
+    @Test("The gallery says that someone lives there and answers a touch, and only where he does")
     func theGallerysSentence() {
         for (copy, lives) in [(WidgetFacts.galleryDescription, true), (WidgetFacts.stillGalleryDescription, false)] {
-            #expect(copy.en.contains("He lives") == lives && copy.zhHans.contains("他住") == lives)
-            #expect(copy.en.contains("Tap him") == lives && copy.zhHans.contains("点点他") == lives)
+            #expect(copy.en.contains("Someone lives") == lives && copy.zhHans.contains("住了个小人") == lives)
+            #expect(copy.en.contains("Tap to say hi") == lives && copy.zhHans.contains("打个招呼") == lives)
         }
     }
 }
