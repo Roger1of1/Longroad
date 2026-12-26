@@ -39,7 +39,10 @@ Anything chosen here that the plan does not say.
 - **Home's advice wins.** `DayCall` decides once for all pages where the day stands against what a page would say by itself, so that no box asks for the hardest thing on a day Home keeps easy.
 - **The line says no more than the week bears out** (`RecoveryPage`): the road can be held for some days, or stand very steep because the heart ran fast at night; the line then says that, not "less rested".
 - **You today asks for the walk in the same few words as for the earlier night** ("Take an easy walk today."): the reading test took the promise of tomorrow off the second only.
-- **Energy on a morning with only the person's own answer** says what is missing in its sentence ("Once last night's sleep is in, the rest of the day shows here too."), because nothing on that page is a forecast then.
+- **Energy on a morning with only the person's own answer** says what is missing in its sentence ("When last night's sleep arrives, the rest of the day shows here too."), because nothing on that page is a forecast then.
+- **The words of the third reading** (the lead, 25 December, about 21:30; the plan's 4.6 has the six rules and the table) are in the catalogue and in `Pages/`: each cause of a missing reading has a headline of its own
+  (`RecoveryPage.missing`), an easy day beside a good answer says why (`DayCall`), yesterday's steps stand beside the usual ones (`YouPage`, `stepsAgainstUsual`), the walk says what it adds (`StepsPage`), and the heart rate that is
+  usual at night is one number on Recovery and You today (`HomeReadoutsModel.heartNights`).
 
 ## Checks
 

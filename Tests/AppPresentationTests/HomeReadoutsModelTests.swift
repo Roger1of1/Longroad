@@ -342,7 +342,7 @@ struct HomeReadoutsModelTests {
         let requested = h.insights.seriesRequests.dropFirst(home)
         #expect(requested.map(\.metric) == [.hrv, .sleepingHeartRate])
         #expect(requested.first?.days == ReadoutFixtures.today.adding(days: -28)...ReadoutFixtures.today.adding(days: -1))
-        #expect(requested.last?.days == TodayReport.lookup(today: ReadoutFixtures.today), "睡眠心率按挑报告的窗取")
+        #expect(requested.last?.days == NotebookWeek.sleepRange(today: ReadoutFixtures.today), "the weeks its usual comes from")
         let drawn = ReadoutFixtures.snapshot()
         guard case .reading(let readout)? = h.model.slope(drawn: drawn, firstRun: false, hrv: h.model.series(.hrv)) else {
             Issue.record("应出读数")
@@ -350,6 +350,7 @@ struct HomeReadoutsModelTests {
         }
         #expect(readout.isSDNN && readout.usualRange != nil, "报告没补齐带：退回序列的带")
         #expect(h.model.sleepingHeartRate(drawn: drawn) == 54)
+        #expect(h.model.heartAgainstUsual(drawn: drawn) == nil, "a series without a usual gives last night alone")
 
         // Steps reads no series. Energy says since when the person has been awake (D-UI-28), and reads the bedtime for it.
         let slopeRequests: Int = h.insights.seriesRequests.count
@@ -490,6 +491,11 @@ struct HomeReadoutsModelTests {
         #expect(requests.map(\.metric) == [.hrv, .sleepingHeartRate])
         #expect(requests.first?.days == today.adding(days: -27)...today, "仍是 28 夜")
         #expect(requests.last?.days.contains(today) == true)
+        #expect(h.model.sleepingHeartRate(drawn: ReadoutFixtures.snapshot()) == 57)
+
+        // You today reads the same nights, so that both pages say one heart rate beside one usual.
+        await h.model.loadDetail(.figureAge)
+        #expect(h.insights.seriesRequests.last { $0.metric == .sleepingHeartRate }?.days == requests.last?.days)
         #expect(h.model.sleepingHeartRate(drawn: ReadoutFixtures.snapshot()) == 57)
     }
 

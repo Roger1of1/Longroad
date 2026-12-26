@@ -24,7 +24,7 @@ struct RecoveryPageTests {
 
     static let fourLevels: [Level] = [
         Level(tier: .go, bandPosition: 1.4, percent: 9, words: PageWords(
-            "Your body is well rested", "Better rested than usual over the last 7 nights", "A good day for something demanding."
+            "Your body is well rested", "Better rested than usual over the last 7 nights", "A good day for a hard workout or a big task."
         )),
         Level(tier: .steady, bandPosition: 0, percent: 2, words: PageWords(
             "Your body is rested as usual", "Rested about as usual over the last 7 nights", "A normal day. Do what you planned."
@@ -33,7 +33,7 @@ struct RecoveryPageTests {
             "Your body needs more rest", "Less rested than usual over the last 7 nights", "Take it easy today. Leave hard exercise for another day."
         )),
         Level(tier: .recover, bandPosition: -2, percent: -21, words: PageWords(
-            "Your body needs a real rest", "Much less rested than usual over the last 7 nights", "Rest today, and keep tomorrow light."
+            "Your body needs a real rest", "Much less rested than usual over the last 7 nights", "Rest today, and take it easy tomorrow."
         )),
     ]
 
@@ -68,11 +68,11 @@ struct RecoveryPageTests {
     @Test("Good and normal keep their advice only on a day Home leaves open", arguments: [StatusTier.go, .steady])
     func homeWins(tier: StatusTier) throws {
         let expected: [(DayCall, String)] = [
-            (.easy(.hardNight), "Last night was a hard one. Take it easy today."),
-            (.easy(.hardDays), "Two hard days in a row. Take it easy today."),
-            (.easy(.hardNights), "A few hard nights. Take it easy today."),
+            (.easy(.hardNight), "But you rested poorly last night, so take it easy today."),
+            (.easy(.hardDays), "But you had two hard days in a row, so take it easy today."),
+            (.easy(.hardNights), "But a few nights were hard on you, so take it easy today."),
             (.easy(.lowRecovery), "Take it easy today. Leave hard exercise for another day."),
-            (.easy(.unwell), "You're not feeling well. Rest today."),
+            (.easy(.unwell), "You said you're not feeling well. Rest today."),
             (.bed(by: SceneAnswerTests.at(22, 45)), "Be in bed by 10:45 PM tonight."),
         ]
         for (call, words) in expected {
@@ -101,11 +101,11 @@ struct RecoveryPageTests {
         // Inside the usual range a normal road is as usual, whatever the per cent.
         (.steady, 0.8, 8, "Rested about as usual over the last 7 nights"), (.steady, -0.8, -8, "Rested about as usual over the last 7 nights"),
         // A road held for some days while the week is back at its usual, or level for want of data: the line says what is read.
-        (.go, 0.4, 2, "From your heartbeat while asleep, last 7 nights"), (.care, -0.4, -2, "From your heartbeat while asleep, last 7 nights"),
-        (.steady, 1.3, 14, "From your heartbeat while asleep, last 7 nights"), (.steady, -1.3, -14, "From your heartbeat while asleep, last 7 nights"),
-        // Very steep comes from a heart that ran fast at night, and the week's average need not show it.
-        (.recover, 0.1, 1, "Your heart has been beating faster than usual while you sleep"),
-        (.recover, -0.8, -9, "Your heart has been beating faster than usual while you sleep"),
+        (.go, 0.4, 2, "Based on your last 7 nights"), (.care, -0.4, -2, "Based on your last 7 nights"),
+        (.steady, 1.3, 14, "Based on your last 7 nights"), (.steady, -1.3, -14, "Based on your last 7 nights"),
+        // Very steep comes from a heart that ran fast at night, and the week's average need not show it. Never without what often does that.
+        (.recover, 0.1, 1, "Your heart has been beating faster than usual at night. Stress or late meals can do that."),
+        (.recover, -0.8, -9, "Your heart has been beating faster than usual at night. Stress or late meals can do that."),
     ]
 
     @Test("The week in words, and only where the week bears the headline out", arguments: weeks)
@@ -125,28 +125,33 @@ struct RecoveryPageTests {
     }
 
     private static let learning = PageWords(
-        "Still learning your usual", "It takes a few weeks of nights. Until then the road is dashed.", "Wear your watch to sleep. It fills in night by night."
+        "Still learning what's normal for you", "It takes a few weeks of nights. Until then the road is dashed.",
+        "Wear your watch to sleep. Every night helps."
     )
     static let missing: [Missing] = [
         Missing(wait: .lastNight, words: PageWords(
-            "Last night isn't in yet", "The road stays dashed until last night's sleep is here.",
-            "Nothing to do. It fills in by itself once last night's sleep is here."
+            "Waiting for last night's sleep", "Until then the road is dashed.",
+            "If you wore your watch to bed, just wait. If not, wear it tonight."
         )),
         Missing(wait: .firstData, words: learning), Missing(wait: .notAssessed(.bandNotEstablished), words: learning),
         Missing(wait: .notAssessed(.travelNotAssessed), words: PageWords(
-            "No recovery reading today", "Paused while traveling", "Nothing to do. It starts again once you've settled in."
+            "You changed time zones", "The road is dashed until your body clock catches up.", "Nothing to do. It takes a week at most."
         )),
         Missing(wait: .notAssessed(.weekWindowThin), words: PageWords(
-            "No recovery reading today", "Too few nights this week", "Wear your watch to sleep tonight."
+            "Not enough nights this week", "The road is dashed until a few more nights come in.", "Wear your watch to sleep tonight."
         )),
         Missing(wait: .notAssessed(.unscorable), words: PageWords(
-            "No recovery reading today", "Last night couldn't be scored", "Wear your watch to sleep tonight."
+            "Your watch caught too little of last night", "The road is dashed until a new night comes in.", "Wear your watch to sleep tonight."
         )),
         Missing(wait: .notAssessed(.stale), words: PageWords(
-            "No recovery reading today", "Data is out of date", "Wear your watch to sleep tonight."
+            "No sleep data for over a day", "The road is dashed until a new night comes in.", "Wear your watch to sleep tonight."
+        )),
+        Missing(wait: .notAssessed(.watchWearLow), words: PageWords(
+            "Not enough data yet", "The road is dashed until a new night comes in.", "Wear your watch to sleep tonight."
         )),
     ]
 
+    /// The headline names what is missing. "No recovery reading today" was the headline of four of them until the evening of 25 December 2026.
     @Test("Without a reading: what is missing, and what to do about it", arguments: missing)
     func waiting(_ state: Missing) {
         let answer = RecoveryPage.answer(slope: .waiting(state.wait), percent: nil, call: .open)

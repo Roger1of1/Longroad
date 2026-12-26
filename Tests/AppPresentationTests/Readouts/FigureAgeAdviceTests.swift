@@ -23,15 +23,16 @@ struct FigureAgeAdviceTests {
 
     private static let earlierNight = "Go to bed earlier tonight."
     static let days: [Day] = [
-        Day(.child, .sleepLength, "A good day for the harder things."),
-        Day(.middle, .usual, "Sleep a little longer tonight, and tomorrow you could be the kid."),
-        Day(.middle, .travel, "Nothing to do. It starts again once you've settled in."),
-        Day(.old, .sleepLength, earlierNight), Day(.old, .nightHeart, earlierNight), Day(.old, .lateBedtime, earlierNight),
+        Day(.child, .sleepLength, "A good day for a hard workout or a big task."),
+        Day(.middle, .usual, "Sleep a little longer tonight, and tomorrow you may feel like a kid."),
+        Day(.middle, .travel, "Nothing to do. It takes a week at most."),
+        Day(.old, .sleepLength, earlierNight), Day(.old, .lateBedtime, earlierNight),
+        Day(.old, .nightHeart, "Take it easy today. Eat early and wind down tonight."),
         Day(.old, .usual, earlierNight),
         Day(.old, .movement, "Take an easy walk today."),
         // Not tomorrow (until later on 25 December 2026 it said so): see `aHardNightLastsAWeek`.
         Day(.old, .strain, "Take it easy today, and go to bed earlier tonight."),
-        Day(.old, .unwell, "Rest today. When you're better, take the mark off under “How do you feel?”."),
+        Day(.old, .unwell, "When you feel better, say so in “How do you feel?”."),
     ]
 
     /// Every look has one: the box is never missing where there is a reading (`docs/plans/2026-12-25-coast-and-pages.md`, 4.1).
@@ -45,9 +46,9 @@ struct FigureAgeAdviceTests {
     /// Home and the page never ask for opposite things: on an easy day a good night is not for the harder things, and the sentence knows
     /// that the night was good.
     @Test("A good night on a day Home keeps easy", arguments: [
-        (DayCall.easy(.hardNight), "Take it easy today, even so.", "不过今天还是轻松点。"),
-        (.easy(.lowRecovery), "Last night was good, but your week is still low. Take it easy today.", "昨晚歇得好，但这几晚还偏低，今天轻松点。"),
-        (.easy(.hardDays), "Two hard days in a row. Take it easy today.", "连着累了两天，今天轻松点。"),
+        (DayCall.easy(.hardNight), "But your body still needs rest, so take it easy today.", "不过身体还需要休息，今天轻松点。"),
+        (.easy(.lowRecovery), "One good night after a hard week. Take it easy today.", "昨晚歇得好，但这一周都累，今天还是轻松点。"),
+        (.easy(.hardDays), "But you had two hard days in a row, so take it easy today.", "不过连着累了两天，今天轻松点。"),
         (.bedEarlier(minutes: 40), "Go to bed 40 min earlier tonight.", "今晚提前 40 分钟上床。"),
     ])
     func aGoodNightOnAnEasyDay(call: DayCall, english: String, chinese: String) {

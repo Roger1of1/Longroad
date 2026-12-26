@@ -43,7 +43,7 @@ struct EnergyDetailPage: View {
         } else {
             // The skies are painted whatever the hill is, so the words on them always take the picture's ink.
             PageFrame(entry: entry, daylight: top.daylight, close: close) {
-                EnergySky(stretches: stretches, daylight: top.daylight)
+                EnergySky(stretches: stretches, daylight: top.daylight, coast: top.coast)
             } content: {
                 content(sky)
             }
@@ -117,7 +117,7 @@ private struct EnergyNumbers: View {
         let night: [DetailRowItem] = nightRows
         FoldMethod(
             Text("detail.weather.how"),
-            Text("detail.energy.how \(Self.validityHours) \(sceneDayEnd, format: .dateTime.hour().minute())")
+            Text("detail.energy.how \(Self.validityHours)")
         )
         if !night.isEmpty {
             DetailRows(rows: night)
@@ -179,11 +179,6 @@ private struct EnergyNumbers: View {
             ))
         }
         return rows
-    }
-
-    /// The scene day's end as a time of day (`SceneConstants.Scene.horizonHour`, 4 AM), for the method's sentence.
-    private var sceneDayEnd: Date {
-        calendar.date(bySettingHour: SceneConstants.Scene.horizonHour, minute: 0, second: 0, of: readouts.now) ?? readouts.now
     }
 }
 

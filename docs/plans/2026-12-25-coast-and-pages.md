@@ -226,15 +226,15 @@ record that is on the page today. Nothing is lost.
 | page | line under the headline | card | the sentence that says what it is |
 | --- | --- | --- | --- |
 | Recovery | "Better rested than usual over the last 7 nights" / "Rested about as usual …" / "Less rested than usual …" / "Much less rested than usual …" | "How rested your body is": the one road of 3.4, the four words under it in equal columns, today's in ink blue | "The steeper the road, the more rest your body needs. Short nights, stress and hard exercise make it steeper." |
-| Energy | none (the header says until when: "Medium energy" now, "From 11:30 AM" "High energy") | none (the header is the picture of the rest of the day) | "This is a forecast. You slept {7h 30m} and have been awake since {6:40 AM}." With one of the two known, only that part |
-| You today | "{5h 50m} asleep, usually {7h 36m}"; for the heart or the steps the reason in words, no bpm | seven days, that day's person on each bar (grown-up 55 pt, child 42, older man 52), 12.5 pt an hour counted from 4 hours up, the bars' lower ends fading; no hours printed in them; a touch on a bar says that day in the line under it | "Sleep more than usual and you're a kid. Sleep less and you're old." |
-| Steps | "On pace for about {4,900}. Your goal is {8,000}" | one plain bar towards the goal, with a mark where the day is heading | none |
+| Energy | none (the header says until when: "Medium energy" now, "From 11:30 AM" "High energy") | none (the header is the picture of the rest of the day) | "This is our best guess for your energy. You slept {7h 30m} and have been awake since {6:40 AM}." With one of the two known, only that part |
+| You today | "{5h 50m} asleep, usually {7h 36m}"; the steps "{4,210} steps yesterday, usually {7,900}"; the heart in words, no bpm | seven days, that day's person on each bar (grown-up 55 pt, child 42, older man 52), 12.5 pt an hour counted from 4 hours up, the bars' lower ends fading; no hours printed in them; a touch on a bar says that day in the line under it | "The person is you: a kid after a good night, old after a bad one." |
+| Steps | "About {4,900} by bedtime. Your goal is {8,000}" | one plain bar towards the goal, with a mark where the day is heading | none |
 | Body age | "{3} years younger than your real age, {36}" | none | one plain sentence on what moves it |
 
 **The blue box**, where the words changed: Energy that rises later "Do the hardest thing after {11:30 AM}."; You today after a short night "Go to bed earlier tonight."
 
 **Details:** each card is the name, the state in words, one plain line at most, and its piece of the picture. No ms, no per cent, no strip of the day's weather, no chart on a card. Energy's line says what comes next ("Low from about 5:00 PM"),
-Recovery's is "Less rested than usual" and its neighbours, the steps' "On pace for about 4,900, goal 8,000".
+Recovery's is "Less rested than usual" and its neighbours, the steps' "About 4,900 by bedtime. Your goal is 8,000".
 
 **Lengths of time** in English are "5h 50m", "7h" and "45 min", as American phones write them; the plan's older sections still show "5 h 50".
 
@@ -242,10 +242,49 @@ Recovery's is "Less rested than usual" and its neighbours, the steps' "On pace f
 
 **Read before it was built.** Two rounds with three AI-played first-time readers each, on pictures of the sample (25 December, evening). What the first round stumbled over is changed above: "below your usual" without a subject, "how rested your
 heart is", "a long night", the tiles, tiny people, "5 h 50". Second round, clarity from 1 to 5: Recovery 4, 4, 4; Energy 4, 4, 4; You today 4, 3, 3; Details 3, 3, 3. Every reader could say what to do on each page, and none would open "See the
-numbers", which is what the fold is for. The one road, the weather piece's absence and Details' three lines came after that round and have not been read by anybody yet. **Open, for Roger:** all six felt a little insulted by "You may feel old today";
+numbers", which is what the fold is for. The one road, the weather piece's absence and Details' three lines came after that round and were read in the third (4.6). **Open, for Roger:** all six felt a little insulted by "You may feel old today";
 the headline stays in one catalogue key until he decides (recommended: "You may feel tired today", the drawing unchanged). Real people read it on 5 and 6 January.
 
 A page opened from a sample day shows its stamp ("Sample day") in the header beside the name, wherever it is opened from.
+
+### 4.6 The words after the third reading (25 December, about 21:00)
+
+Two new readers, one at home in everyday English and one for whom it is a second language, read every page and card in every state as the app would show it. Their marks were good where the page had data
+and low where it had none. What they stumbled over became six rules, and the words below follow them; they win over 4.2 and 4.5.
+
+1. **"Your usual" is no thing anybody knows.** It is "what's normal for you", or "usually 7h 36m" beside the number. The noun stays behind "See the numbers", where the range it names is drawn.
+2. **Nothing frightens.** A heart line says what commonly does it ("Stress or late meals can do that."), and "beating faster" stands only where the sleeping heart rate itself was up.
+3. **An easy day beside good news gives its reason**, beginning with "But": "But you rested poorly last night, so take it easy today."
+4. **What is missing says what to do**, not that something "isn't in yet": "Waiting for last night's sleep" / "If you wore your watch to bed, just wait. If not, wear it tonight."
+5. **A cause has its own headline.** "No reading" was one sentence for five causes; now each says its own.
+6. **The app never tells people how they feel.** "You said you're not feeling well"; "This is our best guess for your energy".
+
+| page | state | headline | line | blue box |
+| --- | --- | --- | --- | --- |
+| Recovery | Good | "Your body is well rested" | "Better rested than usual over the last 7 nights" | "A good day for a hard workout or a big task." |
+| | the week's average does not bear the level out | as the level | "Based on your last {7} nights" | as the level |
+| | very low because of the sleeping heart rate | "Your body needs a real rest" | "Your heart has been beating faster than usual at night. Stress or late meals can do that." | "Rest today, and take it easy tomorrow." |
+| | an easy day all the same | as the level | as the level | "But a few nights were hard on you, so take it easy today." and its neighbours |
+| | last night not here | "Waiting for last night's sleep" | "Until then the road is dashed." | "If you wore your watch to bed, just wait. If not, wear it tonight." |
+| | the first weeks | "Still learning what's normal for you" | "It takes a few weeks of nights. Until then the road is dashed." | "Wear your watch to sleep. Every night helps." |
+| | time zones | "You changed time zones" | "The road is dashed until your body clock catches up." | "Nothing to do. It takes a week at most." |
+| | too few nights in the week | "Not enough nights this week" | "The road is dashed until a few more nights come in." | "Wear your watch to sleep tonight." |
+| | a night the watch hardly caught | "Your watch caught too little of last night" | "The road is dashed until a new night comes in." | the same |
+| | nothing for a day and a half | "No sleep data for over a day" | the same | the same |
+| Energy | falls later | "{Medium} energy now" | none | "Do what matters before {5:00 PM}, then take it easy." |
+| | an easy day | as the hour | none | "Your body still needs rest today. If something matters, do it now." |
+| | nothing to go by | "We can't tell your energy yet" | "We need last night's sleep, or your own answer." | "Tap “How do you feel?” on Home, and it shows here." |
+| You today | a night the heart did not rest | "You rested poorly. You may feel old today" | "Your heart rested less than usual last night. Stress or a late meal can do that." | "Take it easy today. Eat early and wind down tonight." |
+| | yesterday's steps | "You moved less yesterday. You may feel old today" | "{4,210} steps yesterday, usually {7,900}" | "Take an easy walk today." |
+| | unwell | "You said you're not feeling well. Rest today" | none | "When you feel better, say so in “How do you feel?”." |
+| | time zones | "You changed time zones. You look as usual for now" | none | "Nothing to do. It takes a week at most." |
+| Steps | a walk | "{1,720} steps so far" | "About {4,900} by bedtime. Your goal is {8,000}" | "Take a {25}-min walk. That adds about {2,500} steps." or "… and you'll reach your goal." |
+| | late, over the time for a walk | the same | the same | "It's late, so leave it for today. Tomorrow starts fresh." |
+
+- **One number for one thing.** Hours and steps stand in You today's line only where they agree with the headline (more after "You moved more", less after "You moved less"); the usual heart rate on Recovery and on You today is one
+  (`HomeReadoutsModel.heartNights`, the 35 nights before last night).
+- **The walk says what it adds**, 100 steps a minute, not a new total for the day: "That brings today to about 8,300 steps" was believed by neither reader.
+- Checked against the code before it was written: the pause for travel is one day for each time zone, seven at most; "over a day" is 36 hours; the person is drawn as usual while the night is on its way, so no line calls him an outline.
 
 ## 5. The widget (lane `claude/coast-widget`, after section 3)
 

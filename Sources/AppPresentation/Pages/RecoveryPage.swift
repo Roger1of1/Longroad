@@ -42,7 +42,7 @@ public enum RecoveryPage {
         case .care where isBelow: return CatalogLine("detail.slope.line.low \(CatalogLine.number)", nights)
         case .recover where reading.bandWord == .below: return CatalogLine("detail.slope.line.veryLow \(CatalogLine.number)", nights)
         case .recover: return CatalogLine("detail.slope.line.heartRate")
-        case .go, .steady, .care: return CatalogLine("scene.answer.fact.heart \(CatalogLine.number)", nights)
+        case .go, .steady, .care: return CatalogLine("detail.slope.line.nights \(CatalogLine.number)", nights)
         }
     }
 
@@ -69,7 +69,7 @@ public enum RecoveryPage {
     /// in its own words.
     private static func advice(_ tier: StatusTier, call: DayCall) -> CatalogLine {
         switch tier {
-        case .go: call.sentence ?? CatalogLine("detail.slope.action.go")
+        case .go: call.sentence ?? CatalogLine("detail.advice.goodDay")
         case .steady: call.sentence ?? CatalogLine("detail.slope.action.steady")
         case .care: call == .easy(.unwell) ? CatalogLine("detail.advice.unwell") : CatalogLine("detail.slope.action.care")
         case .recover: call == .easy(.unwell) ? CatalogLine("detail.advice.unwell") : CatalogLine("detail.slope.action.recover")
@@ -91,16 +91,29 @@ public enum RecoveryPage {
                 advice: CatalogLine("detail.advice.nights")
             )
         case .noReading:
-            guard case .notAssessed(let reason) = wait else { return PageAnswer(headline: CatalogLine("detail.slope.answer.none")) }
-            let isTrip: Bool = reason == .travelNotAssessed
-            return PageAnswer(
-                headline: CatalogLine("detail.slope.answer.none"), line: why(reason),
-                advice: CatalogLine(isTrip ? "detail.advice.settle" : "detail.advice.wear")
-            )
+            guard case .notAssessed(let reason) = wait else { return missing("detail.slope.answer.notEnough") }
+            return switch reason {
+            case .travelNotAssessed:
+                PageAnswer(
+                    headline: CatalogLine("detail.slope.answer.travel"), line: CatalogLine("detail.slope.wait.lead.travel"),
+                    advice: CatalogLine("detail.advice.settle")
+                )
+            case .weekWindowThin: missing("detail.slope.answer.thinWeek", lead: "detail.slope.wait.lead.thinWeek")
+            case .unscorable: missing("detail.slope.answer.unscorable")
+            case .stale: missing("detail.slope.answer.stale")
+            case .awaitingScore, .noSleepRecord, .bandNotEstablished, .watchWearLow, .appleDataUnavailable, .bodyAgeCalibrating:
+                missing("detail.slope.answer.notEnough")
+            }
         }
     }
 
-    /// Why there is no reading today, in a few words.
+    /// The headline names what is missing, not that a reading is: "No recovery reading today" told the first people who read it nothing
+    /// (25 December 2026). Under it, until when the road is dashed; and what fills it is always a night with the watch.
+    private static func missing(_ headline: String, lead: String = "detail.slope.wait.lead.nextNight") -> PageAnswer {
+        PageAnswer(headline: CatalogLine(headline), line: CatalogLine(lead), advice: CatalogLine("detail.advice.wear"))
+    }
+
+    /// Why there is no reading today, in a few words: the second line of its card in Details.
     public static func why(_ reason: HazeReason) -> CatalogLine {
         switch reason {
         case .unscorable: CatalogLine("home.slope.reason.unscorable")

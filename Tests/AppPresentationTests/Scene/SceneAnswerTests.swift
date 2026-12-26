@@ -124,12 +124,12 @@ struct SceneAnswerTests {
             "昨晚的睡眠还没到，路先画成虚线"
         ),
         Case(
-            "the first days", SceneAnswer.hill(.waiting(.firstData), percent: nil), "The road is dashed while Longroad learns your usual",
-            "还在了解你的平常，路先画成虚线"
+            "the first days", SceneAnswer.hill(.waiting(.firstData), percent: nil),
+            "The road is dashed while Longroad learns what's normal for you", "还在了解你平常的样子，路先画成虚线"
         ),
         Case(
             "no usual range yet", SceneAnswer.hill(.waiting(.notAssessed(.bandNotEstablished)), percent: nil),
-            "The road is dashed while Longroad learns your usual", "还在了解你的平常，路先画成虚线"
+            "The road is dashed while Longroad learns what's normal for you", "还在了解你平常的样子，路先画成虚线"
         ),
         Case(
             "travelling", SceneAnswer.hill(.waiting(.notAssessed(.travelNotAssessed)), percent: nil), "No recovery reading today, so the road is dashed",
@@ -162,7 +162,7 @@ struct SceneAnswerTests {
             link: "7 h asleep, usually 7 h 36"
         ),
         Case("middle, the night's length unknown", you(.middle, .usual), "You're your usual self today", "今天的你和平常一样"),
-        Case("travelling", you(.middle, .travel, slept: 7.5), "You're traveling, so today isn't compared", "你在路上，今天先不比较"),
+        Case("travelling", you(.middle, .travel, slept: 7.5), "You changed time zones. You look as usual for now", "你换了时区，这几天先按平常画"),
         Case(
             "old, slept less", you(.old, .sleepLength, slept: 5 + 50.0 / 60), "You slept less. You may feel old today",
             "昨晚睡得少，今天可能觉得有点老", link: "5 h 50 asleep, usually 7 h 36"
@@ -176,12 +176,12 @@ struct SceneAnswerTests {
         ),
         Case("old, moved less", you(.old, .movement), "You moved less yesterday. You may feel old today", "昨天动得少，今天可能觉得有点老"),
         Case("old, strain", you(.old, .strain), "A few hard nights. You may feel old today", "这几晚没歇好，今天可能觉得有点老"),
-        Case("old, unwell", you(.old, .unwell), "You're not feeling well. Rest today", "你说身体不适，今天多休息"),
+        Case("old, unwell", you(.old, .unwell), "You said you're not feeling well. Rest today", "你说身体不适，今天多休息"),
         Case(
             "old, no single reason", you(.old, .usual, slept: 6), "A bit worse than usual. You may feel old today",
             "比平常差一点，今天可能觉得有点老"
         ),
-        Case("no level yet", SceneAnswer.you(.waiting, sleep: nil), "Last night isn't in yet", "昨晚的数据还没到"),
+        Case("no level yet", SceneAnswer.you(.waiting, sleep: nil), "Waiting for last night's sleep", "在等昨晚的睡眠"),
     ]
 
     static let every: [Case] = skies + hills + people
@@ -203,7 +203,7 @@ struct SceneAnswerTests {
         let words: String = CatalogText.shared.words(one.answer.sentence, language).lowercased()
         let pictured: [String: [String]] = language == .english
             ? ["clear sky": ["energy"], "clouds": ["energy"], "rain": ["energy"], "downhill": ["rest"], "flat road": ["rest"],
-               "uphill": ["rest"], "steep hill": ["rest"], "dashed": ["sleep", "usual", "recover"], "the sky": ["sleep"]]
+               "uphill": ["rest"], "steep hill": ["rest"], "dashed": ["sleep", "normal", "recover"], "the sky": ["sleep"]]
             : ["天晴": ["精力"], "多云": ["精力"], "下雨": ["精力"], "下坡": ["歇"], "平路": ["歇"], "上坡": ["休息"], "陡坡": ["休息"],
                "虚线": ["睡眠", "平常", "恢复"], "天空": ["睡眠"]]
         for (word, meanings) in pictured where words.contains(word) {
@@ -371,9 +371,9 @@ struct SceneAnswerTests {
             "body age is off, so the person does not answer", [.sky, .hill], person: shortNight, sky: clearSky,
             words: "Clear sky: high energy until about 2:45 PM"
         ),
-        Wordless("neither the person nor the sky is known", words: "The road is dashed while Longroad learns your usual"),
+        Wordless("neither the person nor the sky is known", words: "The road is dashed while Longroad learns what's normal for you"),
         Wordless(
-            "body age is off and the sky is empty", [.sky, .hill], person: shortNight, words: "The road is dashed while Longroad learns your usual"
+            "body age is off and the sky is empty", [.sky, .hill], person: shortNight, words: "The road is dashed while Longroad learns what's normal for you"
         ),
         Wordless("nothing answers yet: the readings are not in", [], person: shortNight, sky: clearSky, words: nil),
     ]
