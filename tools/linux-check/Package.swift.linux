@@ -78,6 +78,7 @@ let pureSceneRenderingTests = [
 let pureWidgetCore = [
     "DrawnFigureLoops.swift", "DrawnFigurePrototype.swift", "DrawnFigureTimeline.swift", "DrawnFigureStartFrame.swift",
     "DrawnFigureAges.swift", "DrawnFigurePlays.swift", "DrawnFigureCycle.swift", "DrawnFigurePrototype+Scene.swift",
+    "DrawnFigureClips.swift", "DrawnFigureMinute.swift",
     "SceneWidgetEntry.swift", "SceneWidgetPlaceholder.swift", "SceneWidgetCaption.swift", "SceneWidgetFocus.swift",
     "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+DrawnFigure.swift", "SceneWidgetTimeline+Words.swift",
     "SceneWidgetTimeline+Entitlement.swift", "SceneWidgetRelevance.swift", "EntitlementAccess.swift", "WidgetCopy.swift",
@@ -87,6 +88,7 @@ let pureWidgetCore = [
 let pureWidgetCoreTests = [
     "DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift", "DrawnFigureAgesTests.swift", "DrawnFigurePrototypeTests.swift",
     "DrawnFigureCycleTests.swift", "DrawnFigureAgesSceneTests.swift", "DrawnFigurePrototypeSceneTests.swift", "TestSupport.swift",
+    "DrawnFigureLanesSeen.swift", "DrawnFigureMinuteTests.swift",
     "DrawnFigureTimelineTests.swift", "SceneWidgetPlannerTests.swift", "EveningSubtitleCopyTests.swift", "WidgetFactsTests.swift",
     "WidgetTapTests.swift", "WidgetLineTests.swift", "WidgetWordsWidthTests.swift", "DrawnFigurePlaysTests.swift", "WidgetOneNameTests.swift",
     "FocusActivityPresentationTests.swift", "WidgetCopyTests.swift",

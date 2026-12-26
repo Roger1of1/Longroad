@@ -19,8 +19,9 @@ The public build's painted widget and the Lock Screen keep what they have.
 ## State
 
 - Done: the layout of the moving widget's picture (`SceneComposition.living`: `PlaceholderLayout(size:canvas:slope:composition: .living)`), with its tests; the table of his life with its
-  reader and tests; the bake of its clips into fonts, with its tests. Nothing draws them yet: the widget still shows the picture of 25 December, and the new fonts are not installed.
-- Next: the minute's layers (`DrawnFigureMinute`) and their tests; then step 1.
+  reader and tests; the bake of its clips into fonts, with its tests; the table in Swift (`DrawnFigureClips`) and the layers of a minute (`DrawnFigureMinute`), with their tests. Nothing draws
+  them yet: the widget still shows the picture of 25 December, and the new fonts are not installed.
+- Next: step 1 (no word, the larger person, the strokes) with the view that plays a minute.
 - Open: everything a phone has to show (below).
 
 ## The table of his life
@@ -50,6 +51,15 @@ late. What is new is that a clip may be of any length up to a minute for the sam
 - **One grid.** 0.21 px a unit, three pixels a point on a widget 170 pt high; the ground point is a whole pixel and the blue noise is laid out from it, so a drawing has the same pixels in every clip.
 - **A palette of 255 colours an age** (`--true-colour` keeps the drawn ones), made of the loops and rests alone, so a new action changes no font that is there. It is off by 3 to 4 levels of 255.
 
+**In Swift** (`Sources/WidgetCore`, pure, tested on Linux): `DrawnFigureClips` reads the table the bake writes (`drawn-clips.json`: clips, shutters, scenes, answers, hours), an entry it cannot read is
+left out. `DrawnFigureMinute(clips:age:posture:begins:steps:)` lays a minute: the steps are clips and stays that last 600 tenths of a second from the tenth `begins` of the clock's minute; what it gives is
+the list of layers, each one picture's text with two shutters (or none for a picture held all minute), their dates as tenths before the reference, the number of texts and the bytes, and what is
+due at any tenth. A clip that meets a loop in the middle of its round, or begins where he is not, is an error, not a jump. Lanes that can be one are one: a walk that pauses twice, a stop played
+again exactly half a minute later, two blinks 6 seconds or a multiple of that apart.
+
+What a minute costs: a walk 60 texts, any clip 60 more (a short one three a frame), a held picture 3 or 1, a blink 12. Two scenes a minute that both stop and set off share those lanes if they lie half
+a minute apart, so stop, stretch, set off beside stop, look, set off is about 260. The most is 300 texts and 60,000,000 bytes.
+
 `tools/widget-bake/clip_bake.py`: `bake --out RUN` (about a minute and a half; its last line is the bytes), `install RUN`, `installed RUN`, and `pictures --out DIR` for a page that plays the table
 in a browser: the drawn pictures 0 to N of every clip, `DIR/<age>.<clip>/NNN.png`, with canvas, ground point and road in `DIR/pictures.json`.
 
@@ -77,6 +87,7 @@ in a browser: the drawn pictures 0 to N of every clip, `DIR/<age>.<clip>/NNN.png
 | check | result |
 | --- | --- |
 | `run.sh --filter SceneRenderingTests` (Linux) with the layout | 227 tests in 29 suites passed |
+| `run.sh --filter DrawnFigureMinuteTests` (Linux): every tenth of every minute laid, each timer on time or up to 100 ms late, each on its own | 11 tests passed |
 | `tools/widget-bake/tests/test_life.py` | 20 tests passed |
 | `tools/widget-bake/tests/test_clip_bake.py` (the bake's environment) | 18 tests passed, 2 of them skipped until the fonts are installed |
 | `tools/drawn-home/tests/test_pack.py` with the folders `odd/` there | 31 tests passed |

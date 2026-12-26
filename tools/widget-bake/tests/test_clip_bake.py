@@ -27,15 +27,15 @@ import life  # noqa: E402
 class Plans(unittest.TestCase):
     """The pictures of the fonts' seconds, before anything is drawn."""
 
-    def check(self, frames: int, every: int, closes: bool = False):
-        plans, places = cb.chain(frames, every, closes)
+    def check(self, frames: int, every: int):
+        plans, places = cb.chain(frames, every)
         self.assertEqual(len(places), min(frames, cb.LANES))
         self.assertTrue(all(len(plan) == every for plan in plans))
         for lane, (font, value) in enumerate(places):
             for window in range(cb.windows(frames, lane)):
                 own = lane + 1 + cb.LANES * window
                 reads = [plans[font][(value + 2 * window - 1) % every], plans[font][(value + 2 * window) % every]]
-                self.assertEqual(reads, [own - 1, 0 if closes and own == frames else own], f"{frames} frames, lane {lane}, window {window}")
+                self.assertEqual(reads, [own - 1, own], f"{frames} frames, lane {lane}, window {window}")
         shown = {lane + 1 + cb.LANES * k for lane in range(len(places)) for k in range(cb.windows(frames, lane))}
         self.assertEqual(shown, set(range(1, frames + 1)), "each change of picture has a window")
         return plans
@@ -45,11 +45,10 @@ class Plans(unittest.TestCase):
             for frames in range(1, every // 2 * cb.LANES - cb.LANES + 1):
                 self.check(frames, every)
 
-    def test_a_ring_reads_them_round_the_corner(self):
-        self.check(4, 4, closes=True)
-        self.check(6, 6, closes=True)
-        with self.assertRaises(ValueError):
-            cb.chain(5, 4, closes=True)
+    def test_a_blink_is_one_font_that_goes_into_half_a_minute(self):
+        self.assertEqual(len(self.check(4, cb.EVERY["blink"])), 1)
+        for name, every in cb.EVERY.items():
+            self.assertEqual(30 % every, 0, f"{name} may come twice a minute, half a minute apart")
 
     def test_an_act_too_long_for_its_fonts_is_refused(self):
         with self.assertRaises(ValueError):

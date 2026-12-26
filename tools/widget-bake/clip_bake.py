@@ -12,8 +12,8 @@ clip, so a clip's first and last picture are the very pictures its neighbours sh
 change from picture j to j + 1, again two seconds later from j + 20 to j + 21, and so on. A font turns the seconds of a timer into a picture;
 a lane needs two values for each window, and several lanes read one font, each its own stretch of it, so each picture is stored about once
 (`chain`). A font repeats its values after `every` seconds: 60; 30 for the stop and the setting off, which a minute may play twice, half a
-minute apart, on the same lanes; 4 for a blink. A loop's twenty lanes need all sixty values (`loop_fonts`). The shutters (`trains`, `holds`)
-are shared by every clip.
+minute apart, on the same lanes; 6 for a blink, so that four in a minute can run on the lanes of one. A loop's twenty lanes need all sixty
+values (`loop_fonts`). The shutters are shared by every clip.
 
     python -I tools/widget-bake/clip_bake.py bake --out RUN                  # everything that is drawn, checked (exit 1 on a fault)
     python -I tools/widget-bake/clip_bake.py bake --out RUN --only child.stretch,middle.stop      # some clips, to look at or to measure
@@ -63,7 +63,7 @@ COLOURS = 255
 #: premultiplied levels over both pictures' ink, at the tile's size): the packs of drawn-actions are WebP.
 SAME_DRAWING = 4.0
 #: Seconds after which a clip's fonts repeat (60 for every other act).
-EVERY = {"stop": 30, "start": 30, "blink": 4, "seatBlink": 4}
+EVERY = {"stop": 30, "start": 30, "doze": 30, "wake": 30, "blink": 6, "seatBlink": 6}
 #: Clips that change only what lies inside the outline of the posture they begin and end in: the posture's held picture stays under them.
 OVER = ("blink", "seatBlink", "doze", "wake")
 #: The columns (tile px) in which the table says how high his ink comes (`tops`), for the sky's piece to keep clear of.
@@ -267,16 +267,11 @@ def windows(frames: int, lane: int) -> int:
     return (frames - lane - 1) // LANES + 1
 
 
-def chain(frames: int, every: int, closes: bool = False) -> tuple[list[list[int | None]], list[tuple[int, int]]]:
+def chain(frames: int, every: int) -> tuple[list[list[int | None]], list[tuple[int, int]]]:
     """The fonts of an act of `frames` frames, each a list of `every` pictures (None: nothing), and for each lane its place: the font and the
     value at which it shows its first window's own picture, lane + 1. A lane of n windows reads 2 n values in a row: j, j + 1, j + 20,
-    j + 21 ... Lanes with one window overlap by a picture and so run on in one chain. `closes`: the last picture is the first one again and
-    the chain a ring (a blink)."""
+    j + 21 ... Lanes with one window overlap by a picture and so run on in one chain."""
     count = min(frames, LANES)
-    if closes:
-        if every != frames or frames > LANES:
-            raise ValueError(f"a ring of {frames} pictures does not repeat every {every} seconds")
-        return [list(range(frames))], [(0, (lane + 1) % every) for lane in range(count)]
     fonts: list[list[int | None]] = []
     places: list[tuple[int, int]] = []
     follows = False
@@ -383,8 +378,7 @@ class Bake:
             plans, places, every = [[0] * 60], [(0, 0)], 60
         else:
             every = EVERY.get(clip.action, 60)
-            closes = every == clip.frames and shown[0].digest == shown[-1].digest
-            plans, places = chain(clip.frames, every, closes)
+            plans, places = chain(clip.frames, every)
         self.fonts.mkdir(parents=True, exist_ok=True)
         names, files, size, stored = [], [], 0, 0
         for number, plan in enumerate(plans):
