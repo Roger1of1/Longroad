@@ -41,7 +41,11 @@ Anything chosen here that the plan does not say.
 - **The words of two reading tests** (three first-time readers of the sample each, 19:35 and 19:37 the same evening) replace the plan's where they differ: the four lines under Recovery's headline, one road that steepens in place of
   the four tiles ("How rested your body is"), no line under Energy's headline ("Until about 11:30 AM" stood three times on the page) but the hours asleep and the time of waking in its sentence, the energy in the header in two words
   ("Medium energy"), "Go to bed earlier tonight.", and bars counted from four hours up.
-- **Home's advice wins.** `DayCall` decides once for all pages where the day stands against what a page would say by itself, so that no box asks for the hardest thing on a day Home keeps easy.
+- **Home's advice wins.** `DayCall` decides once for all pages where the day stands against what a page would say by itself, so that no box asks for the hardest thing on a day Home keeps easy. Its order is in "What the day asks for" below.
+- **The person's own word goes first** (the night of 25 December, after a reader walked every combination of the pages). The mark "not feeling well" reaches the pages as it stands (`UnwellMark`, `CheckInPort.unwellMark`), because the look follows it a night late;
+  and an answer to "How do you feel?" that says another word than the forecast is the Energy page's answer (`EnergyPage.ownWord`), with the sky called our guess.
+- **Taking the mark back** (the box "I'm feeling unwell" touched again) **ends it on the day before**: a night counts by the day it begins on, and tonight is no longer a sick one. Set and taken back on the same day, the mark is removed.
+- **No number where the projection was cut** (`SceneTodayDetail.stepCap`, 10,000, and 8,000 from sixty): the page, the card, the bar and the classic entry then give the goal alone (`RoadReadout.byBedtime`); "on track" still goes by the pace.
 - **The line says no more than the week bears out** (`RecoveryPage`): the road can be held for some days, or stand very steep because the heart ran fast at night; the line then says that, not "less rested".
 - **You today asks for the walk in the same few words as for the earlier night** ("Take an easy walk today."): the reading test took the promise of tomorrow off the second only.
 - **Energy on a morning with only the person's own answer** says what is missing in its sentence ("When last night's sleep arrives, the rest of the day shows here too."), because nothing on that page is a forecast then.
@@ -61,6 +65,22 @@ Anything chosen here that the plan does not say.
 ## Every state and its words
 
 English here; the Chinese of every line stands beside it in the catalogue, under the key that the named type gives. A value in braces is the person's own.
+
+### What the day asks for (`DayCall`)
+
+The first row that holds decides every page's box.
+
+| | Recovery, good or normal | Energy | Steps | You today |
+| --- | --- | --- | --- | --- |
+| the person's mark is on | You said you're not feeling well. Rest today. (on every level, and without a reading) | the same | the same | headline "You said you're not feeling well. Rest today", box "When you feel better, say so in “How do you feel?”." |
+| from 8 PM, Home says when to go to bed | Be in bed by {10:45 PM} tonight. / It's past {10:45 PM}. Go to bed now. / Go to bed {40} min earlier tonight. | the same | the same | the same |
+| Home keeps the day easy (its advice, or today's action), at every hour | But you rested poorly last night, … / But you had two hard days in a row, … / But a few nights were hard on you, so take it easy today. | Your body still needs rest today. … | Your body needs rest today. A short walk is plenty. | kid: One good night after a hard week. … / But your body still needs rest, … |
+| an old look: hard nights, or the heart | the same, by the look's reason | the same | the same | its own |
+| the road is low or very low | its own | as an easy day | as an easy day | kid: as an easy day |
+| an old look: a short or a late night, all three together; or the mark just taken back | But today may not be your best day, so take it easy. | as an easy day | its own | its own |
+| from 8 PM | Go to bed on time tonight to keep it that way. | its own | its own | kid: the same; old: Go to bed earlier tonight. / after few steps Take an easy walk tomorrow. |
+
+An old look after few steps asks nothing of the other pages. "Past" is on the clock's circle: at 11 PM a bedtime of 12:30 AM is still to come.
 
 ### Recovery (`RecoveryPage`, behind the road)
 
@@ -82,9 +102,6 @@ English here; the Chinese of every line stands beside it in the catalogue, under
 
 With a reading the card "How rested your body is" stands under the box: the one road, the four words, today's person. Always: "The steeper the road, the more rest your body needs. Short nights, stress and hard exercise make it steeper."
 
-Good and Normal give way to what Home asks for (`DayCall`): "But you rested poorly last night, so take it easy today." / "But you had two hard days in a row, so take it easy today." / "But a few nights were hard on you, so take it easy today."; in the evening
-"Be in bed by {10:45 PM} tonight." / "Go to bed {40} min earlier tonight."; on every level, "You said you're not feeling well. Rest today."
-
 ### Energy (`EnergyPage`, behind the sky)
 
 | state | headline | line | blue box |
@@ -99,13 +116,15 @@ Good and Normal give way to what Home asks for (`DayCall`): "But you rested poor
 | low, all day | Low energy now | | Keep to easy tasks, or rest. |
 | an easy day, high or medium | as the hour | | Your body still needs rest today. If something matters, do it now. (or: do it before {5:00 PM}, do it after {11:30 AM}) |
 | an easy day, low now and high later | Low energy now | | Your body still needs rest today. If something matters, do it after {3:00 PM}. |
+| the person's own answer says another word than the forecast | as answered | From your answer at {9:10 AM}. The sky shows our guess: high. (or medium, low) | as above, without a time |
+| the same, held back by a very low recovery | Medium energy now | Your recovery is very low today, so the picture shows medium energy at most. | Do what matters first, then take it easy. |
 | no forecast, the person's own answer | as answered | From your answer at {9:10 AM} | as above, without a time |
 | no forecast, our estimate | as estimated | Estimated from your sleep and the time of day. | as above, without a time |
 | no forecast, the answer too old | We can't tell your energy yet | Your answer from {9:10 AM} is too old, and last night's sleep isn't here yet. | Tap “How do you feel?”, and it shows here. (the button under it) |
 | nothing to go by | We can't tell your energy yet | We need last night's sleep, or your own answer. | Tap “How do you feel?”, and it shows here. (the button under it) |
 
 The header writes the energy into the sky: "Now / Medium energy", "From {11:30 AM} / High energy"; a day that stays as it is, "For the rest of the day". Under the box: "This is our best guess for your energy. You slept {7h 30m} and have been awake since {6:40 AM}.", each half only where it is known; with an
-answer and no forecast "When last night's sleep arrives, the rest of the day shows here too." The evening and "not feeling well" as on Recovery.
+answer and no forecast "When last night's sleep arrives, the rest of the day shows here too.", and nothing where the line has called the sky a guess.
 
 ### You today (`YouPage`, `FigureAgeAdvice`, behind the person)
 
@@ -125,7 +144,8 @@ answer and no forecast "When last night's sleep arrives, the rest of the day sho
 | old, fewer steps | You moved less yesterday. You may feel old today | {4,210} steps yesterday, usually {7,900} | Take an easy walk today. |
 | old, a hard week | A few hard nights. You may feel old today | You can feel a hard night for up to a week | Take it easy today, and go to bed earlier tonight. |
 | old, all three together | A bit worse than usual. You may feel old today | Your heart, sleep and steps taken together | Go to bed earlier tonight. |
-| old, not feeling well | You said you're not feeling well. Rest today | | When you feel better, say so in “How do you feel?”. |
+| not feeling well: the mark is on, or was on last night | You said you're not feeling well. Rest today | | When you feel better, say so in “How do you feel?”. |
+| the mark just taken back, and the look still last night's | You feel better. You may still feel old today | | Take it easy today, and go to bed earlier tonight. |
 | last night not here, no record | Waiting for last night's sleep | The person shows how you slept, once it's here. | If you wore your watch to bed, just wait. If not, wear it tonight. |
 
 A line that would contradict its headline is left out (the hours), or said in words ("You walked less than usual yesterday"). The card "How long you slept" stands wherever the last seven days have a night or a look; under the bars, and on the sheet where there is
@@ -146,7 +166,7 @@ no card: "The person is you: a kid after a good night, old after a bad one." A t
 | no birthday, so no goal | the same | About {4,900} by bedtime | Every walk counts today. (evening: It's late, …) |
 | no steps, Health not allowed | No steps yet today | They come in from your iPhone or watch as you walk. | Walked already? Open the Health app and let Longroad read your steps. |
 
-One step is "One step so far". Too early for a pace: "Your goal is {8,000}". The bar stands where there are steps and a goal. The evening's bedtime and "not feeling well" as on Recovery.
+One step is "One step so far". Too early for a pace, no more on the way, or a day heading for the end of our projection: "Your goal is {8,000}". A walk "reaches" the goal only on a day that would not by itself. The bar stands where there are steps and a goal.
 
 ### Body age (a page without a picture and without a box)
 
@@ -178,22 +198,22 @@ Read from the rules and the sample's own facts (`ExampleDay+Samples`), not from 
 
 | card | states | second line |
 | --- | --- | --- |
-| Energy, now | High, Medium, Low; "Not known yet" | High, Medium or Low from about {5:00 PM} / For the rest of the day / From your answer at {9:10 AM} / Answer “How do you feel?” to fill this in / Your answer from {9:10 AM} is too old |
-| Recovery, last 7 nights | Good, Normal, Low, Very low; "Waiting on sleep data", "Learning what's normal for you", "No reading today" | Better rested than usual / Rested about as usual / Less rested than usual / Much less rested than usual; nothing where the week does not bear the word out; without a reading what is missing ("Too few nights this week") |
-| Last night | {5h 50m} asleep; without hours, why he looks as he does; "Not yet" | Less than usual, About as usual, More than usual / You rested poorly / You went to bed late / … |
-| Steps, today | {4,700}; "No steps yet today" | About {4,900} by bedtime, goal {8,000} |
+| Energy, now | High, Medium, Low (the person's own where it says another word than the forecast, with the check-in's icon); "Not known yet" | High, Medium or Low from about {5:00 PM} / For the rest of the day / From your answer at {9:10 AM} / Medium at most today, while you recover / Answer “How do you feel?” to fill this in / Your answer from {9:10 AM} is too old |
+| Recovery, last 7 nights | Good, Normal, Low, Very low; "Waiting on sleep data", "Learning what's normal for you", "No reading today" | Better rested than usual / Rested about as usual / Less rested than usual / Much less rested than usual; nothing where the week does not bear the word out; without a reading the page's own headline ("Not enough nights this week"), in the classic entry too |
+| Last night | {5h 50m} asleep; without hours, why he looks as he does; "Not yet" | Less than usual, About as usual, More than usual (none under hours without a usual to set them beside) / You rested poorly / You went to bed late / You said you're not feeling well / You said you feel better / … |
+| Steps, today | {4,700}; "No steps yet today" | About {4,900} by bedtime, goal {8,000} / Your goal is {8,000} |
 | Body age, updated weekly | {37}, with "Early" beside it while it is; "Not yet" | {3} years younger than your real age, {40} / Wear your watch to sleep for a week / Walk fast outside a few times / Add your birthday and sex in Health |
 
 ## Checks
 
-Linux, on `6ac360ea` (this branch with the lead at `82ea584f`), 25 December, about 22:50. Nothing here has run on the Mac.
+Linux, on `048677f4` (this branch with the lead at `b7c2861e`), 25 December, about 23:45. Nothing here has run on the Mac.
 
 | check | result |
 | --- | --- |
-| `tools/linux-check/run.sh --filter` on the pages, the readouts they use, the scene's answers, the close-ups, the small sky, every catalogue suite, the guards | 243 tests in 52 suites pass |
+| `tools/linux-check/run.sh --filter` on every presentation test that builds here, the catalogue suites, the guards, touches | 466 tests in 87 suites pass |
+| the reader's walk over the pages, 31,850 combinations, and the same over 1,277,640 with more hours, a second bedtime, the three marks and the person's own answer | no bedtime that is past, no box but the mark's while it is on, the person's own word on the Energy page every time, "A good day for a hard workout" neither in the evening nor under an old look. Left on purpose: an old look after a day of few steps asks nothing of the other pages, and in the evening "Do the hardest thing now." can stand under a sky that shows high energy |
 | `typecheck.sh app` debug, release, Internal, Beta | 0 errors, 0 warnings in each |
 | `typecheck.sh widget` in the same four | 0 errors, 0 warnings in each |
-| `typecheck.sh ui` (SceneRendering, then its tests) | the package: 0 errors, 1 warning (`SceneDrawnLightCoast.swift:93`). **Its tests do not compile:** `SceneCoastTests.swift:117`, a closure inside `#require` ("passing non-Sendable parameter"); the script prints "errors=0", because the message starts with "macro expansion". Both files came in with the lead and are not changed here. Building the `Motion` first and requiring it on the next line compiles (tried on a copy) |
 | `typecheck.sh uitests` | 9 errors, all of them the stub SDK's (`NSPredicate(format:)`, `NSNumber` as an argument, `executionTimeAllowance`), none in a line this lane wrote |
 | `build-tests.sh AppPresentationTests`, the tests that need a Mac among them | 0 errors, 0 warnings |
 | `python3 tools/strings.py check` | the catalogue and the sources agree |
@@ -206,6 +226,8 @@ Only type-checked here, so the first run is the Mac's:
 - UI tests: `HomeTests.testTheNumbersWaitUntilAskedFor` and `testEntriesOpenTheirDetailPage`, `CheckInTests.testTheEnergyPageAsksWhenItHasNothingToGoBy`, `NotebookFitTests` (each page closed, then with its numbers open), `SampleDayTests`, the audits
   `testHomeDetailNumbers` and `testHomeDetailFigureAge`. `LayoutDefectTests.testHomeNotesStayOnTheirCards` allows today's road 65 pt more than the Recovery card; the number is arithmetic.
 - The tests that load a sample day or Home's model: `ExampleSampleDayTests`, `ExampleHomeTests`, `HomeReadoutsModelTests`, `FigureAgeReadoutTests`, `NotebookWeekTests`.
+- The mark "not feeling well", by hand, because of the app's side of it (`AppEnvironment.endUnwell`) only the same day is tested (`CheckInTests`): tick "I'm feeling unwell" in "How do you feel?", and every page says "Rest today" once the sheet has closed; touch it again the same day and the mark is gone; touch it
+  again a day later and You today says "You feel better. You may still feel old today", and the next morning's look is about the night alone.
 - The tour's new stops `detail-slope-numbers`, `detail-slope-steepRain`, `detail-weather-asks`; every `detail-*` picture is new, in both languages.
 
 By eye:
