@@ -419,16 +419,17 @@ def widget_grass(art: np.ndarray) -> np.ndarray:
     return made
 
 
-def widget_strip(name: str, art: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def widget_strip(name: str, art: np.ndarray, pixels: float = WIDGET_PIXELS, width: int | None = None) -> tuple[np.ndarray, np.ndarray]:
     """One light of a strip as the widget has it, and the colours that run on under it, `DEEP_PATCHES` from its left end to its right
-    (none under the path)."""
+    (none under the path). `pixels`: to a unit, and `width`: how many pixels long, where the path or the grass is drawn for the ground
+    that moves (tools/widget-bake/ground_bake.py), which has a size and a length of its own."""
     layer = WIDGET_LAYERS[name]
     fine = art.shape[0] / LAYERS[name]["depth"]
-    fade = round(layer.get("fade", 0) * WIDGET_PIXELS)
-    size = tuple(round(layer[side] * WIDGET_PIXELS) for side in ("length", "depth"))
+    fade = round(layer.get("fade", 0) * pixels)
+    size = (width or round(layer["length"] * pixels), round(layer["depth"] * pixels))
     beside = np.concatenate([premultiplied(art)] * 3, axis=1)
     end = min(layer["cut"] + layer["depth"], LAYERS[name]["depth"])
-    rows = round((end - layer["cut"]) * WIDGET_PIXELS)
+    rows = round((end - layer["cut"]) * pixels)
     box = (art.shape[1], layer["cut"] * fine, 2 * art.shape[1], end * fine)
     made = straight(resized(beside, box, (size[0], rows)))
     if not fade:

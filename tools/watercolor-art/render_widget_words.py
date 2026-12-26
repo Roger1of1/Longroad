@@ -321,15 +321,15 @@ def sky_piece(name: str, night: bool, size: tuple[int, int]) -> Image.Image:
 
 class Widget:
     """One Home Screen widget, at its reference size or at `size`. `knows_sky`, `knows_road`: whether there is a reading of the energy
-    and of the recovery."""
+    and of the recovery. `figure_scale`: him and the coast as much larger (tools/widget-bake/ground_film.py)."""
 
     def __init__(self, family: str, slope: str, u: float, kind: str, age: str, runs: bool = False, knows_sky: bool = True,
-                 knows_road: bool = True, size=None):
+                 knows_road: bool = True, size=None, figure_scale: float = 1.0):
         self.family, self.slope, self.u, self.age, self.runs, self.knows_road = family, slope, u, age, runs, knows_road
         self.night, self.weather = kind == "moon", WEATHER[kind] if knows_sky else None
         self.points = size or sp.REFERENCE_SIZE[family]
         self.size = (self.points[0] * K, self.points[1] * K)
-        self.layout = coast.Layout(self.points, family, sp.SLOPE_DEGREES[sp.TIER_SLOPE[slope]])
+        self.layout = coast.Layout(self.points, family, sp.SLOPE_DEGREES[sp.TIER_SLOPE[slope]], figure_scale=figure_scale)
         self.band = sp.LINE_BAND[family]
         self.places = Places(self.layout, family, self.weather, u, runs)
         self.tower = lighthouse(self.layout, slope, self.weather, u, self.places)

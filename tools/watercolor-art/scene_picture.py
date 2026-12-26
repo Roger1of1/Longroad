@@ -130,10 +130,11 @@ def end_rises(span: float, tangent: float):
 class Layout:
     """`PlaceholderLayout(size:canvas:slope:insets:)`. `insets`: points (top, leading, bottom, trailing) inside `size`, as
     `SceneLayoutInsets` holds them in fractions. `picture` 1 draws the app screen as it was (see `PICTURE_1`). `bottom_inset`: the
-    screen's bottom safe-area inset (`SceneRenderContext.screenBottomInset`), read by the full-screen composition only."""
+    screen's bottom safe-area inset (`SceneRenderContext.screenBottomInset`), read by the full-screen composition only. `figure_scale`
+    (`figureScale`): how much larger than the family draws him, in the framed composition."""
 
     def __init__(self, size, canvas: str = "appScreen", slope_degrees: float = 5.0, insets=(0, 0, 0, 0), picture: int = 2,
-                 composition: str = "framed", bottom_inset: float = 0.0):
+                 composition: str = "framed", bottom_inset: float = 0.0, figure_scale: float = 1.0):
         if canvas == "appScreen" and composition == "fullScreen":
             self._full_screen(size, slope_degrees, bottom_inset)
             return
@@ -148,7 +149,7 @@ class Layout:
         short = min(width, height)
         drawn_degrees = slope_degrees * m.get("slopeScale", 1.0)
         radians = math.radians(drawn_degrees)
-        figure = short * m["figureSize"]
+        figure = short * m["figureSize"] * figure_scale
         drawn = figure * FIGURE_HEIGHT
         start_x = max(width * m["slopeStartX"], figure / 2)
         end_x = min(width * m["slopeEndX"], width - figure / 2)
