@@ -9,6 +9,7 @@ def child_neck(p):                                     # the scarf's wrap in a c
     m = H.wrap(p, 560); ys, xs = np.nonzero(m); y0, y1 = int(np.percentile(ys, 1)), int(np.percentile(ys, 99)); band = m[y0:y0 + 48]; xs = np.nonzero(band.sum(0) > 14)[0]; return int(xs.max() - 82), y0 + 22, int(xs.max()), y0 + 56
 CHILD = dict(neck=child_neck, cut=lambda x0, y0, x1, y1: (x0, y0 + 2, x1, y0 + 6))
 LEAN = lambda ts, ds: [dict(b=t, lean=d) for t, d in zip(ts, ds)]      # the whole upper body bent about the hips, by us: the clip holds such a moment quite still
+DOZE = lambda *t: [dict(doze=a, nod=n) for a, n in t]
 FAR = (.4, 1.2, 2.2, 3.1, 3.8, 4.2, 4.2, 3.8, 3.2, 2.5, 1.8, 1.1, .5)
 ACTS = {
  # a hop in the middle of his step, a crouch as he lands, up again, a giggle behind the hand, a smile, he looks ahead
@@ -55,4 +56,11 @@ ACTS = {
    + [dict(b=b, lean=d, grip=(0, 0)) for b, d in ((40, -.6), (44, -1), (48, -1), (52, -.5))] + B(56, 58.5, 61, 63, 65, 67, grip=(0, 0)) + [dict(b=69, grip=(-6, 0)), dict(b=71, grip=(-18, -3)), dict(b=73.5, grip=(-32, -6))] + ['key']),
  # both arms out and up behind his head, long and tall, a little back, and loose again
  'middle-stretch': dict(CHILD, clip='middle-stretch-1', ends='SS', plant=1, hip=(365, 440), frames=['key'] + B(3, 5.5, 8, 10.5, 13, 15.5, 18, 20.5, 23) + LEAN(range(26, 53, 3), (-.5, -1.3, -2, -2.5, -2.7, -2.5, -2, -1.3, -.5)) + B(54, 56.3, 58.6, 61, 63.3, 65.6, 68, 70, 73) + ['key']),
+ # the eyes close, the head sinks in two small steps, a start, up again; only the head is another drawing (his: the clip of 14 December, old-seat-v4a-c1.mp4, free)
+ 'old-nod-off': dict(CHILD, clip='old-seat-v4a', ends='TT', settle=False, frames=['key'] + DOZE((3, 0), (5, 1), (7, 2), (8, 4), (8.5, 4.5), (8.5, 4), (10, 5), (12, 7), (14, 9), (14.6, 10), (14.8, 10.7), (14.8, 11.5), (14.8, 12.2), (14.8, 11.5), (14.8, 12.2), (72, -1), (75, -2), (78, -2.5), (81, -1.5), (84, 0), (75, 0), (72.5, 0), (76, 0), (87, 0)) + ['key']),
+ # the head back, eyes shut, a hand before the mouth; the shoulders rise and fall once (ours); the eyes open late
+ 'middle-yawn': dict(CHILD, clip='middle-yawn-1', ends='SS', plant=1, hip=(365, 440), frames=['key'] + B(2.5, 5, 7.5, 10, 12.5, 14.7, 17, 19.5) + [dict(b=b, shrug=u, lean=l) for b, u, l in ((22, 1.5, -.4), (24, 3.5, -.9), (26, 5.5, -1.4), (28, 7, -1.7), (30, 7.5, -1.8), (32, 6, -1.4), (34, 3.5, -.8), (36, 1.5, -.3))] + B(38.2, 40.4, 42.6, 45, 47.4, 50, 52.6, 55.2, 60, 68, 75, 78) + ['key']),
+ # the same, on his cane: the clip took the near hand for it, so his far hand holds the cane meanwhile
+ 'old-yawn': dict(CHILD, clip='old-yawn-1', ends='SS', plant=1, crook=G - 262, grip=('old-startle-1', 46), hip=(350, 420), frames=['key'] + [dict(b=3), dict(b=5.5, grip=(-30, -6)), dict(b=8, grip=(-15, -3)), dict(b=10.5, grip=(-4, 0))] + B(13, 15.4, 17.8, 20.2, 22.6, 25, 27.5, grip=(0, 0))
+   + [dict(b=b, shrug=u, lean=l, grip=(0, 0)) for b, u, l in ((30.5, 2, -.4), (34, 4, -.8), (37, 5.5, -1.2), (40, 6, -1.4), (43, 5.5, -1.2), (47, 4, -.8), (52, 2, -.4))] + B(56, 58.3, 60.6, 63, 65.4, 67.8, 70, grip=(0, 0)) + [dict(b=71.8, grip=(-6, 0)), dict(b=74, grip=(-18, -3)), dict(b=77, grip=(-32, -6))] + ['key']),
 }

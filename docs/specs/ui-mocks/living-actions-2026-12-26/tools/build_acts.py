@@ -51,6 +51,17 @@ def seated(age, t=None, h=None, clip=None, shut=None, nod=0, dy=0, lift=0, rot=N
     L = np.array(people.C[age]['wrap']['T'] if age == 'child' else TOP_T[age], float)
     yt = np.interp(la.GX, L[:, 0], L[:, 1]); below = cv2.GaussianBlur(np.clip(la.GY - yt + .5, 0, 1).astype(np.float32), (0, 0), .4)[..., None]; r = T * below; return q * (1 - below) * (1 - r[..., 3:]) + r
 bare_head = people.bare_head
+def doze(age, name, t, nod=0):
+    """The seated rest, still, with the profile head of a clip in which he nods off: one move and one size for the whole clip, taken from its first picture."""
+    T = la.premul(la.key(age, 'T')); clip = phase_clip(age, name); L = np.array(people.EDGE[age, 'T'], float); yt = np.interp(la.GX, L[:, 0], L[:, 1]); above = np.clip(yt - la.GY - .5, 0, 1).astype(np.float32); yt = np.where(la.GX > L[-1, 0] - 2, yt + 70, yt)      # beyond the scarf's front edge nothing is before his chin
+    def head(t):
+        q, cx, top = bare_head(la.sample(clip, t)); a = (q[..., 3] > .5).astype(np.uint8); th = cv2.dilate(cv2.morphologyEx(a, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))), np.ones((3, 3), np.uint8)); th[:top + 100] = 1; return q * th[..., None], cx, top
+    if (age, name, 'fit') not in _P:
+        q, cx, top = head(0); _, kx, kt = bare_head(T); q = la.shift(q, round(kx - cx), kt - top); _P[age, name, 'fit'] = (round(kx - cx), kt - top, la.head_fit(q * above[..., None], T, above, yt)); print('  head of', name, _P[age, name, 'fit'])
+    sx, sy, (cx, ty, dx, dy, z) = _P[age, name, 'fit']; q, hx, _ = head(t); hx0 = _P.setdefault((age, name, 'x'), head(0)[1]); q = la.shift(q, sx - .85 * (hx - hx0), sy); M = np.float32([[z, 0, cx - z * cx + dx], [0, z, ty - z * ty + dy]]); q = np.clip(cv2.warpAffine(q, M, (la.W, la.H), flags=cv2.INTER_CUBIC, borderValue=0), 0, 1); q[..., :3] = np.minimum(q[..., :3], q[..., 3:])
+    if nod: q = H.spin(q, nod, (L[:, 0].mean() - 10, L[:, 1].min() + 26))
+    below = cv2.GaussianBlur(np.clip(la.GY - yt + .5, 0, 1).astype(np.float32), (0, 0), .4)[..., None]; r = T * below; o = q * (1 - below) * (1 - r[..., 3:]) + r; near = (q[..., 3] > .5) & (la.GY > yt - 34) & (la.GY < yt - 6); xs = np.nonzero(near.sum(0) > 6)[0]
+    return o + T * (1 - below) * ((la.GY > yt - 26) & (la.GX > xs[0] + 3) & (la.GX < np.minimum(xs[-1] - 3, L[-1, 0] - 11 - np.clip(yt - la.GY, 0, 9))))[..., None] * (1 - o[..., 3:])
 def cloth(p):
     """Soft masks of the yellow, the red and the brown in a picture."""
     q = H.rgb(p); r, g, b = q[..., 0], q[..., 1], q[..., 2]; a = p[..., 3] > .9; t = int(np.nonzero((p[..., 3] > .5).sum(1) > 14)[0][0]); a = a & (la.GY > t + 112); yel = a & (r > .62) & (g > .45) & (r - b > .3) & (g - b > .2); red = a & (r > .45) & (g < .45) & (r - g > .25) & (b > g - .08) & (r - b > .2); return dict(yellow=yel, red=red)
@@ -105,6 +116,7 @@ def build(name):
         if s in ('key', 'face'): fr.append(la.key(age, ends[0 if k == 0 else 1]) if s == 'key' else np.asarray(la.Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'keys', f'{age}-face.webp')).convert('RGBA'))); foot.append(A.get('first', .8 * wt[0]) if k == 0 and ends[0] == 'W' else 0); continue
         if 'seat' in s: fr.append(seated(age, s['seat'])); uncut[k] = people.LAST; foot.append(0); continue
         if 'laugh' in s: fr.append(seated(age, h=s['laugh'], clip=clip, shut=s.get('shut'), nod=s.get('nod', 0), dy=s.get('dy', 0), lift=s.get('lift', A.get('lift', 0)), rot=s.get('rot', A.get('rot')))); foot.append(0); continue
+        if 'doze' in s: fr.append(doze(age, A['clip'], s['doze'], s.get('nod', 0))); foot.append(0); continue
         if 'walk' in s: p = la.premul(la.walk(age, s['walk']))
         elif 'f' in s: 
             p = turn_head(age, s['f'], s.get('nod', 0) if 'h' not in s else 0, s.get('arm'), s.get('deg', 0), s['deg'] + 2 * s['wrist'] if 'wrist' in s else s.get('before', 0), s.get('armclip'))
