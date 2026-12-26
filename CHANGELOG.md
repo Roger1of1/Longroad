@@ -35,11 +35,12 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - one switch in Settings, "Show body age", over the two stored preferences;
   - he is never painted pale (his fade followed the width of the body-age range), and the picture carries the reason of the
     day's age, so that the widget can answer a touch with it;
-  - the first launch of the test builds is the picture itself, on a sample day: "One picture of how your body is doing", and Rested,
-    Usual and Worn out each turn the hill, the sky and the person at once. "Use my data" asks for Apple Health; "Look around first" asks for
+  - the first launch of the test builds is the picture itself, on a sample day: "One picture of how your body is doing", and a touch
+    on the road, the sky or the person opens that page of the sample. "Use my data" asks for Apple Health; "Look around first" asks for
     nothing, that day or at a later launch. The page stays on Home until the person's own first picture, with one honest line about when
-    that comes ("No nights found yet" with "What do I need?" where there is nothing to draw from), and opens again behind "How it works" in
-    Settings. The six-page tour and the page of blank squared paper are the public build's alone now;
+    that comes ("No nights found yet" with "What do I need?" where there is nothing to draw from). "How it works" in Settings opens it
+    again with three days to choose from: Rested, Usual and Worn out each turn the hill, the sky and the person at once. The six-page tour
+    and the page of blank squared paper are the public build's alone now;
   - "How do you feel?" is answered by five plain faces instead of five small hikers, which testers took for other people, with a word under every
     face and every box ("Bad" to "Great", "Very low" to "Very high"); "Feeling unwell" and "Off" are gone, because the row says both;
   - one name per reading on every surface, held by tests (`OneNameTests`, `WidgetOneNameTests`, `ClearWordsCatalogTests`): Recovery is the hill, Energy the
@@ -67,25 +68,24 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     and Lock Screen picture (Roger, 24 December: "整个坡贯穿这个平面"; D-UI-26). Gone: the level pieces before and after the
     road, the two corners, and the landing under the moving widget's figure. He stands where he stood; the sun and the clouds keep
     clear of the line by a rule; the flat Lock Screen widget draws the four slopes at 0.55 of their angle;
-  - the scene Home answers a touch. In its foot card stand three cells, each a piece of the picture with its time and its state
-    ("Energy now: High", "7-night recovery: Normal", "Last night: Slept less"). The first touch on a cell, the sky, the road or the
-    person answers in the headline's place ("Steep hill: your recovery is very low") with one fact under it ("12% below your usual
-    over the last 7 nights", "5 h 50 asleep, usually 7 h 36", "Then medium until about 8:30 PM"); the second opens the page. The day's
-    sentence answers the same way ("That brings today to about 8,300 steps"). The answer goes after eight seconds, not under
-    VoiceOver, Switch Control or an accessibility text size. Until the first touch one line says "Tap the road, the sky or the
-    person". The header's button is the word "Details". Gone: the caption "Swipe up for the Notebook" with its stored count, and the
-    dotted mark ahead of his foot (the Steps page keeps it). A link opens Home on an answer (`longroad://scene?answer=person`). The
-    classic Home, and with it the public build, is unchanged;
+  - one touch on the scene Home's road, sky or person opens the page that explains it (D-UI-29; Roger, 25 December: "主页要保持清晰，
+    像原来的一样"). Home is the date, the day's sentence, the picture, the grabber and two buttons, as it was. The three cells, the answer
+    in the headline's place and its second touch, built on 24 December, are gone again; no build ever had them. Until the first touch,
+    one day at most, one line under the grabber says "Tap the road, the sky or the person"; VoiceOver has the three as the picture's
+    actions. The header's button is the word "Details". Gone: the caption "Swipe up for the Notebook" with its stored count, and the
+    dotted mark ahead of his foot (the Steps page says where the day is heading). A link opens a part's page
+    (`longroad://scene?answer=person`). The classic Home, and with it the public build, is unchanged;
   - the page that explains the method opens in the same words (the hill is your recovery, the sky your energy, the person you), and
     says when a strained morning draws you old;
-  - the moving widget (Internal and Beta) says something and answers. Along its top stands one line: until 11:00 last night's hours
-    ("Slept 5 h 50, so you look old"), then the day's sentence, the same as on Home. A touch on the person or on the line puts the
-    person's number beside their usual there ("Slept 5 h 50, usually 7 h 36"), and names the sky ("Medium energy") and the hill
-    ("7-night recovery: low") for ten seconds; the next touch opens the app on what the line was about. He walks through the day and rests
-    at night, near bedtime and on a morning of very low recovery, where he used to walk a moment and then sit; he rests until 04:00 now,
-    not until midnight. "Tap for more" goes after three answered touches. Every still of him is a frame of his clip in the same picture.
-    The tester's line, the stopwatch and the previews are in the Internal build alone. `LONGROAD_STILL_WIDGET`, set nowhere, builds a
-    widget that does not move;
+  - the moving widget (Internal and Beta) says something and answers. Along its top stands one line: until 11:00 last night's
+    hours ("Slept 5h 50m, so you look old"), then the day's sentence, the same as on Home. A touch on the person or on the line
+    puts the person's number beside their usual there ("Slept 5h 50m, usually 7h 36m"; on an easy day after a hard week "Your
+    body needs more rest", never a per cent), and names the sky ("Medium energy") and the hill ("7-night recovery: low") for ten
+    seconds; the next touch opens the app on what the line was about. He walks through the day and rests at night, near bedtime
+    and on a morning of very low recovery, where he used to walk a moment and then sit; he rests until 04:00 now, not until
+    midnight. "Tap for more" goes after three answered touches. Every still of him is a frame of his clip in the same picture.
+    The tester's line, the stopwatch and the previews are in the Internal build alone. `LONGROAD_STILL_WIDGET`, set nowhere,
+    builds a widget that does not move;
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
     the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md));
   - what four independent reviews found on 25 December, mended (the plan's 3.14). A night is "last night" for twenty hours after it ended; after
@@ -127,9 +127,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       moves; the stopping simulations were run again (`docs/replay-previews-linux.md`; the official run is the Mac's).
     - `AppPreferences.healthChoice` (no version of its own): what was said about Health on the first screen, "requested" or "deferred";
       optional, not encoded when nil, never written by a build without the sample day, not taken from a backup.
-    - SceneRendering 3.39.0 (`ee1c6873`, inside 3.41.0 below): what the picture shows while a part answers a touch (`sceneHighlight`:
-      the sky's piece at 1.06, the road's line at 1.7 of its width), and the three marks of the key row. Without an answer every
-      picture is drawn as before; no test's stored picture, fingerprint, stored byte or replay number moves.
+    - SceneRendering 3.39.0 (`ee1c6873`, inside 3.41.0 below): what the picture showed while a part answered a touch (`sceneHighlight`)
+      and the three marks of the key row. Both went again on 25 December (`e6ce49bb`, `eb4123a5`; D-UI-29). No test's stored picture,
+      fingerprint, stored byte or replay number moves.
     - SceneRendering 3.40.0 (`6e41d92d`, inside 3.41.0 below): a band along the top of the Home Screen widgets' pictures for one line of words;
       the sky's piece under it, smaller and whole, and the medium one's top margin 0.19 (0.06 before), so its two steep roads are shorter
       at the same angles. No stored byte and no replay number moves.

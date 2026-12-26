@@ -11,6 +11,7 @@
 #     icons      tools/notebook-icons/build.py --check: the Notebook's icons and colors as generated
 #     figure     tools/figure-rig/intake.py --check: the figure's clips, art and goldens as generated, the lab's tests (Node)
 #     drawn-home tools/drawn-home/pack.py check: the scene Home's frames against their sources
+#     coast      tools/coast/bake.py check: the scene Home's coast against its sources
 #     python     tools/linux-check/python-tests.sh: the Python tools' tests, the imaging ones included
 #     python39   the same suites on Python 3.9, the Mac's own python3 (the imaging ones skip there, as on the Mac)
 #   --full     then, one after the other (about 40 more minutes): the pure-logic Swift package's tests with the slow type-check
@@ -107,9 +108,11 @@ else
 fi
 if [ -z "${BAKE_PY}" ]; then
   skip drawn-home "no environment with ${BAKE_PINS:-the bake pins}"
+  skip coast "no environment with ${BAKE_PINS:-the bake pins}"
   skip python "no environment with ${BAKE_PINS:-the bake pins}, so the imaging suites cannot run"
 else
   start drawn-home "${BAKE_PY}" -I tools/drawn-home/pack.py check
+  start coast "${BAKE_PY}" -I tools/coast/bake.py check
   start python env PYTHON="${BAKE_PY}" LONGROAD_REQUIRE_IMAGING=1 tools/linux-check/python-tests.sh
 fi
 if [ -z "${PY39}" ]; then

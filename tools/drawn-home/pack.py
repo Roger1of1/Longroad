@@ -5,8 +5,10 @@ Roger, 1 December 2026: the figure in the app moves from the drawn frames, not t
 plays a reduced version of the same animation. The widget's timer fonts are 3x tiles with dithered alpha, too small and too coarse
 for Home's figure, so Home gets its own copy of the same drawings, made here from the sources the widget's bake reads:
 
-- the eight age packs, tools/widget-bake/drawn-ages/<loop>/ (ages.json: 30 fps), played at 15 fps (every second frame);
-- the child's six loops, tools/widget-bake/drawn-frames/<loop>/ (loops.json: 30 fps), at 15 fps;
+- the walks and runs of each age, tools/widget-bake/drawn-ages/<loop>/ (ages.json: 30 fps), played at 30 (since 25 December
+  2026, for the road that moves back under them; before, every second frame at 15);
+- the rests, their blinks and the transitions, tools/widget-bake/drawn-ages/ too, at 15 fps;
+- the child's loops, tools/widget-bake/drawn-frames/<loop>/ (loops.json: 30 fps), his walk at 30 fps, the others at 15;
 - the child's two sequences, tools/widget-bake/drawn-sequences/ (sequences.json: their frames retimed to 10 fps), at 10 fps.
 
 Each clip's frames are cropped to the box round the ink of all of them (one size and one origin per clip), encoded as lossy WebP
@@ -19,6 +21,7 @@ the table and decodes each frame with ImageIO (App/Home/Scene/DrawnHomeFrames.sw
     python3 tools/drawn-home/pack.py pack            # writes App/DrawnHome/
     python3 tools/drawn-home/pack.py moves           # writes only the table's moves (tools/drawn-moves/moves.json)
     python3 tools/drawn-home/pack.py grounds         # writes only the table's grounds (`grounds()`)
+    python3 tools/drawn-home/pack.py road            # writes only the table's roads, and says how each planted shoe holds
     python3 tools/drawn-home/pack.py check           # reads App/DrawnHome/ back against the sources
 
 The table also carries the moves table (`moves`, 2 December 2026): tools/drawn-moves/moves.json, the packs of moves each idle
@@ -33,6 +36,12 @@ of the clip, from each age's standing height. Since 6 December 2026 the walks an
 A: the constants under `LEAN`), the child's walk-stop-stretch frame by frame, plumb while he stands; `grounds` rewrites only the
 grounds, so a change of their numbers does not encode the frames again, and `check` refuses a move that would play a leaning
 frame (every move is an idle, played standing or seated).
+
+Each clip that walks or runs says how far the ground passes under him (`road`, 25 December 2026; the plan of that day, section
+3.2): for every frame the pixels of ground from it to the next one, 0 where he stands. road.py measures it from the shoes that
+stand on the ground in the packed frames themselves, by the numbers in `GAITS`; the app moves the road of the scene Home back by
+it, so that a planted shoe and the road never part. `road --footprints FOLDER` draws each clip's footprints for the eye; `check`
+measures again and refuses a road that is not the pictures', or a walk whose shoe slips by more than `MAX_SLIP`.
 
 The packer uses Pillow with WebP support and numpy (the system python3 here: Pillow 13.0.0, numpy 2.5.3); the versions of
 Pillow and libwebp go into the table.
@@ -61,6 +70,9 @@ OUT = ROOT / "App" / "DrawnHome"
 sys.path.insert(0, str(ROOT / "tools" / "drawn-moves"))
 import moves as moves_table  # noqa: E402
 
+sys.path.insert(0, str(ROOT / "tools" / "drawn-home"))
+import road  # noqa: E402
+
 MOVES = moves_table.TABLE
 MOVES_FORMAT = moves_table.FORMAT
 MOVES_VERSION = moves_table.VERSION
@@ -82,6 +94,34 @@ MAX_MEAN_ERROR = 3.0
 # would decode a level or two off the lossy rest over the whole body (hundreds of pixels more than 8 levels off) and the still
 # figure would shimmer at every blink. Lossless, every pixel but the eye decodes the same as the rest's.
 LOSSLESS_KINDS = ("still", "blink")
+
+# The rate each clip plays at, by its action: the walks and runs at the drawings' own 30 (the road moves with every drawing, and
+# at 15 it jerked), every other loop at 15.
+FULL_RATE = ("walk", "run")
+
+# How each clip's road is measured (road.py's `Gait`; the paces are only where the search looks, found by a first look at the
+# drawings). `near` follows how far over the line each age's far shoe is drawn. The clips a stop or a start joins lead its road
+# over the join (`roads`). A clip not named here has no road: he sits, stands or changes his pose on the spot.
+GAITS = {
+    "child.walk": road.Gait(near=17, pace=17.4),
+    "child.walkStopStretch": road.Gait(near=17, pace=50, spans=(1, 2), worst=60),
+    "child.run": road.Gait(near=17, pace=33, spans=(1, 2, 3), worst=45, flies=True),
+    "middle.walk": road.Gait(near=14, pace=15.6),
+    "middle.run": road.Gait(near=14, pace=29, spans=(1, 2, 3), worst=45, flies=True),
+    "middle.stop": road.Gait(near=14, pace=30, spans=(1, 2, 3), worst=45, loops=False),
+    "middle.start": road.Gait(near=14, pace=38, spans=(1, 2, 3), worst=45, loops=False),
+    "old.walk": road.Gait(near=17, pace=7.9),
+    "old.stop": road.Gait(near=17, pace=16, spans=(1, 2, 3, 4), worst=30, loops=False),
+    "old.start": road.Gait(near=17, pace=9, spans=(1, 2, 3, 4), worst=30, loops=False),
+}
+# Clear pixels round a clip's frames while its road is measured.
+ROOM = 8
+# How many of the walk's frames lead into a stop, and how many follow a start.
+JOINED = 4
+# How far a planted shoe may lie from its place on the road in a walk (points on a 402 x 874 Home).
+MAX_SLIP = 1.0
+# How far a road may be from what the frames measure (pixels a frame): the same frames give the same road but for rounding.
+ROAD_ERROR = 0.05
 
 # The child's loops (loops.json) and sequences (sequences.json) under the app's clip names (moves.py's, which the widget's bake
 # reads too, so a clip is named alike on both sides).
@@ -179,11 +219,29 @@ def every(paths: list[Path], step: int) -> list[Path]:
     return paths[::step]
 
 
+def once(paths: list[Path]) -> list[Path]:
+    """A loop's frames once: some sources hold the same loop twice or more, file by file the same (the older man's walk)."""
+    data = [path.read_bytes() for path in paths]
+    for count in range(1, len(paths)):
+        if len(paths) % count == 0 and data[count:] == data[:-count]:
+            return paths[:count]
+    return paths
+
+
 def frame_paths(folder: Path) -> list[Path]:
     paths = sorted(folder.glob("frame-*.png"))
     if not paths:
         raise FileNotFoundError(f"no frame-*.png in {folder}")
     return paths
+
+
+def loop_clip(name: str, paths: list[Path], drawn: int, origin: list[float], source: str) -> Clip:
+    """A loop drawn at `drawn` frames a second, at the rate its action plays (`FULL_RATE`), each frame once."""
+    rate = 30 if name.split(".", 1)[1] in FULL_RATE else 15
+    step = drawn // rate
+    kept = every(once(paths), step)
+    return Clip(name, kept, rate, (float(origin[0]), float(origin[1])),
+                f"tools/widget-bake/{source} ({drawn} fps, every {step}; {len(kept)} of {len(paths)})")
 
 
 def clips_from_sources() -> list[Clip]:
@@ -196,9 +254,7 @@ def clips_from_sources() -> list[Clip]:
         if abs(float(build["pxPerUnit"]) - PIXELS_PER_UNIT) > 1e-9:
             raise ValueError(f"{name}: {build['pxPerUnit']} pixels a unit, not {PIXELS_PER_UNIT}")
         origin = entry.get("originPx") or build["originPx"]
-        step = int(entry["fps"]) // 15
-        clips.append(Clip(name, every(frame_paths(folder), step), 15, (float(origin[0]), float(origin[1])),
-                          f"tools/widget-bake/drawn-ages/{entry['loop']} ({entry['fps']} fps, every {step})"))
+        clips.append(loop_clip(name, frame_paths(folder), int(entry["fps"]), origin, f"drawn-ages/{entry['loop']}"))
     # The still rests and their blinks (Three Ages v4, 16 December 2026; ages.json's `rests`): the rest one picture, the blink
     # at 15 fps (every second drawn frame and the last, the rest itself; moves.py's `blink_frames`).
     for name, rest in moves_table.rest_clips(AGES).items():
@@ -228,10 +284,7 @@ def clips_from_sources() -> list[Clip]:
         entry = loops[given]
         if abs(float(entry["pxPerUnit"]) - PIXELS_PER_UNIT) > 1e-9:
             raise ValueError(f"{name}: {entry['pxPerUnit']} pixels a unit, not {PIXELS_PER_UNIT}")
-        step = int(entry["fps"]) // 15
-        origin = entry["originPx"]
-        clips.append(Clip(name, every(frame_paths(LOOPS / given), step), 15, (float(origin[0]), float(origin[1])),
-                          f"tools/widget-bake/drawn-frames/{given} ({entry['fps']} fps, every {step})"))
+        clips.append(loop_clip(name, frame_paths(LOOPS / given), int(entry["fps"]), entry["originPx"], f"drawn-frames/{given}"))
     sequences = load_json(SEQUENCES / "sequences.json")["sequences"]
     for given, name in sorted(CHILD_SEQUENCES.items()):
         entry = sequences[given]
@@ -388,6 +441,51 @@ def grounds(entries: dict[str, dict]) -> dict[str, dict]:
     return out
 
 
+def decoded(folder: Path, entry: dict) -> list[np.ndarray]:
+    """A clip's packed frames, RGBA, for road.py."""
+    blob = (folder / entry["file"]).read_bytes()
+    return [np.asarray(Image.open(io.BytesIO(blob[offset:offset + length])).convert("RGBA"), dtype=np.float32)
+            for offset, length in entry["frames"]]
+
+
+def laid(frames: list[np.ndarray], left: int, top: int, size: tuple[int, int]) -> list[np.ndarray]:
+    """`frames` on a clear canvas of `size` (width, height), `left` and `top` from its corner."""
+    out = []
+    for frame in frames:
+        canvas = np.zeros((size[1], size[0], 4), dtype=np.float32)
+        canvas[top:top + frame.shape[0], left:left + frame.shape[1]] = frame
+        out.append(canvas)
+    return out
+
+
+def measured(folder: Path, clips: dict[str, dict], name: str) -> tuple[list[float], list, list[np.ndarray], float]:
+    """A clip's road and its shoes' stances (road.py) from its packed frames, with those frames and their ground row; a stop's led
+    in by the walk it leaves, a start's followed by the walk it joins, at the transition's own rate."""
+    entry, gait = clips[name], GAITS[name]
+    entries = [entry]
+    if not gait.loops:
+        age, action = name.split(".", 1)
+        entries.append(clips[f"{age}.walk"])
+    # Every clip on one canvas, their origins on one point, with clear room round them for the shoe's strips.
+    x, y = (max(e["originPx"][k] for e in entries) + ROOM for k in (0, 1))
+    size = tuple(round(max(o - e["originPx"][k] + e["size"][k] for e in entries)) + ROOM for k, o in ((0, x), (1, y)))
+    placed = [laid(decoded(folder, e), round(x - e["originPx"][0]), round(y - e["originPx"][1]), size) for e in entries]
+    if gait.loops:
+        return (*road.measure(placed[0], y, gait), placed[0], y)
+    frames, walk = placed
+    step = entries[1]["fps"] // entry["fps"]
+    joined = [walk[k * step % len(walk)] for k in (range(-JOINED, 0) if action == "stop" else range(1, JOINED + 1))]
+    return (*road.measure(frames, y, gait, *((joined, None) if action == "stop" else (None, joined))), frames, y)
+
+
+def slipping(name: str, stood: list) -> list[str]:
+    """Every planted shoe of a walk that leaves its place on the road by more than `MAX_SLIP` points."""
+    if not name.endswith(".walk"):
+        return []
+    return [f"{name}: the shoe planted from frame {stance.first} on slips {stance.slip() * road.POINTS:.2f} pt on the road (at "
+            f"most {MAX_SLIP})" for stance in stood if stance.shoe and stance.slip() * road.POINTS > MAX_SLIP]
+
+
 def leaning_moves(clips: dict, moves: dict) -> list[str]:
     """Every drawn move that would play a leaning frame (`clips`: name -> entry with its `ground`): a move is an idle, played
     standing or seated from a plumb rest, so each frame it plays must have no lean (a weight of 0)."""
@@ -451,6 +549,32 @@ def cmd_grounds(args) -> int:
     return 0
 
 
+def cmd_road(args) -> int:
+    out = Path(args.out)
+    table = read_table(out)
+    problems: list[str] = []
+    for name in sorted(GAITS):
+        entry = table["clips"][name]
+        entry["road"], stood, frames, line = measured(out, table["clips"], name)
+        problems += slipping(name, stood)
+        total = sum(entry["road"]) * road.POINTS
+        shoes = ", ".join(f"{s.first} ({len(s.slips)} frames, {s.slip() * road.POINTS:.2f} pt)" for s in stood if s.shoe)
+        print(f"drawn-home: {name:22} {total:4.0f} pt of road in {len(entry['frames']) / entry['fps']:.1f} s; shoes planted from "
+              f"frame {shoes}")
+        tips = [f"{s.first} ({len(s.slips)} frames, {(max(s.slips) - min(s.slips)) * road.POINTS:.1f} pt)" for s in stood if not s.shoe]
+        if tips:
+            print(f"{'':35} a cane's tip or the end of a shoe from frame {', '.join(tips)}")
+        if args.footprints:
+            folder = Path(args.footprints)
+            folder.mkdir(parents=True, exist_ok=True)
+            road.footprints(frames, line, GAITS[name].near, entry["road"], 2 if GAITS[name].loops else 1).save(folder / f"{name}.png")
+    for problem in problems:
+        print(f"drawn-home: FAIL {problem}")
+    if not problems:
+        write_table(out, table)
+    return 1 if problems else 0
+
+
 def cmd_pack(args) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -461,7 +585,8 @@ def cmd_pack(args) -> int:
         "note": ("The drawn figure's frames for the app's scene Home (tools/drawn-home/pack.py; D-UI-23). Each clip: its file "
                  "(the frames' WebP bytes one after another), the rate it plays at, the size every frame shares (pixels), the "
                  "origin pixel (figure space's origin, the ground point under the standing hip), and each frame's [offset, "
-                 "length] in the file; ground: how its frames meet ground that is not level (the app's SceneFrameGround). "
+                 "length] in the file; ground: how its frames meet ground that is not level (the app's SceneFrameGround); "
+                 "road: how far the ground passes under him from each frame to the next, in pixels (a clip that walks). "
                  "pixelsPerUnit: pixels to one figure unit (one pixel of the illustrator's PSD)."),
         "encoder": {"pillow": Image.__version__, "webp": features.version("webp"), "quality": args.quality,
                     "alphaQuality": 100, "method": METHOD},
@@ -486,6 +611,10 @@ def cmd_pack(args) -> int:
               f"{len(blob) / 1e6:.2f} MB")
     for name, ground in grounds(table["clips"]).items():
         table["clips"][name]["ground"] = ground
+    for name in sorted(GAITS):
+        table["clips"][name]["road"], stood, _, _ = measured(out, table["clips"], name)
+        if slipping(name, stood):
+            raise ValueError("; ".join(slipping(name, stood)))
     table["moves"] = read_moves(table["clips"])
     write_table(out, table)
     for stale in out.glob("drawn-home-*.frames"):
@@ -540,6 +669,8 @@ def check_folder(folder: Path, clips: list[Clip] | None) -> list[str]:
                 problems.append(f"{name} frame {index}: {picture.mode} {picture.size}, not RGBA {width}x{height}")
         if expected_end != len(blob):
             problems.append(f"{name}: {len(blob) - expected_end} bytes after the last frame")
+            continue
+        problems += check_road(folder, table["clips"], name)
         if sources is None or name not in sources:
             continue
         source = sources[name]
@@ -563,6 +694,22 @@ def check_folder(folder: Path, clips: list[Clip] | None) -> list[str]:
             problems += compare(name, index, frame.crop(box), Image.open(io.BytesIO(blob[offset:offset + length])).convert("RGBA"),
                                 exact=source.lossless or index in source.lossless_frames)
     return problems
+
+
+def check_road(folder: Path, clips: dict[str, dict], name: str) -> list[str]:
+    """Every problem with a clip's road against its own frames: one where he walks and none elsewhere, one number a frame, each
+    what the frames measure, and a walk's shoes held."""
+    given = clips[name].get("road")
+    if name not in GAITS:
+        return [f"{name}: a road, but the packer measures none (GAITS)"] if given is not None else []
+    if given is None or len(given) != len(clips[name]["frames"]):
+        return [f"{name}: {len(given or [])} numbers of road for {len(clips[name]['frames'])} frames"]
+    if not GAITS[name].loops and not (folder / clips[f"{name.split('.', 1)[0]}.walk"]["file"]).exists():
+        return []  # said already: the walk it joins is missing
+    now, stood, _, _ = measured(folder, clips, name)
+    off = [k for k, (a, b) in enumerate(zip(given, now)) if abs(a - b) > ROAD_ERROR]
+    problems = [f"{name}: the road at frames {off} is {[given[k] for k in off]}, the frames' {[now[k] for k in off]}"] if off else []
+    return problems + slipping(name, stood)
 
 
 def compare(name: str, index: int, source: Image.Image, packed: Image.Image, exact: bool = False) -> list[str]:
@@ -618,6 +765,10 @@ def main(argv: list[str]) -> int:
     ground = commands.add_parser("grounds", help="write only the table's grounds (pack.py's grounds(), its lean included)")
     ground.add_argument("--out", default=str(OUT))
     ground.set_defaults(run=cmd_grounds)
+    ways = commands.add_parser("road", help="write only the table's roads, measured from its packed frames (road.py)")
+    ways.add_argument("--out", default=str(OUT))
+    ways.add_argument("--footprints", help="a folder for a picture of each clip's footprints on its road")
+    ways.set_defaults(run=cmd_road)
     check = commands.add_parser("check", help="read the table and the frames back")
     check.add_argument("--dir", default=str(OUT))
     check.add_argument("--no-sources", action="store_true", help="check the files alone, not against the sources")

@@ -26,7 +26,6 @@ extension WidgetFacts {
         static let asleep = "A"
         static let usual = "B"
         static let clock = "X"
-        static let percent = "P"
         static let typical = "T"
         static let goal = "G"
         static let nights = "N"
@@ -119,10 +118,13 @@ extension WidgetFacts {
         }
     }
 
-    /// What a touch turns the line into: the person's number beside their usual.
+    /// What a touch turns the line into: the person's number beside their usual; on an easy day the hill asks for, the headline of the
+    /// Recovery page, which the next touch opens. No share of the usual stands on the Home Screen: "12% below" says nothing to whoever has
+    /// not looked further, and whoever has finds it on the page (D-UI-28).
     enum Number {
         static let night = LocalizedCopy(en: "Slept {A}, usually {B}", zhHans: "睡了 {A}，平常 {B}")
-        static let recovery = LocalizedCopy(en: "Recovery {P}% below usual", zhHans: "恢复比平常低 {P}%")
+        static let lowRecovery = LocalizedCopy(en: "Your body needs more rest", zhHans: "身体需要多休息")
+        static let veryLowRecovery = LocalizedCopy(en: "Your body needs a real rest", zhHans: "身体需要好好休息")
         static let steps = LocalizedCopy(en: "{T} steps a day, goal {G}", zhHans: "平常每天 {T} 步，目标 {G}")
     }
 
@@ -150,8 +152,8 @@ extension WidgetFacts {
     }
 
     enum Hours {
-        static let both = LocalizedCopy(en: "{H} h {M}", zhHans: "{H} 小时 {M}")
-        static let whole = LocalizedCopy(en: "{H} h", zhHans: "{H} 小时")
+        static let both = LocalizedCopy(en: "{H}h {M}m", zhHans: "{H} 小时 {M}")
+        static let whole = LocalizedCopy(en: "{H}h", zhHans: "{H} 小时")
         static let underAnHour = LocalizedCopy(en: "{M} min", zhHans: "{M} 分钟")
     }
 
@@ -187,7 +189,8 @@ extension WidgetFacts {
         CopyEntry("widget.why.usual", Why.usualSelf),
         CopyEntry("widget.why.travelling", Why.travelling),
         CopyEntry("widget.number.night", Number.night),
-        CopyEntry("widget.number.recovery", Number.recovery),
+        CopyEntry("widget.number.recovery.low", Number.lowRecovery),
+        CopyEntry("widget.number.recovery.veryLow", Number.veryLowRecovery),
         CopyEntry("widget.number.steps", Number.steps),
         CopyEntry("widget.focus.until", Focus.until),
         CopyEntry("widget.focus.walkUntil", Focus.walkUntil),

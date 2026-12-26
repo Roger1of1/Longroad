@@ -26,6 +26,8 @@
 #     only;
 #   - the drawn Home's packer (tools/drawn-home/tests, 1 December 2026), which needs numpy and a Pillow that writes WebP,
 #     skipped likewise;
+#   - the coast's bake (tools/coast/tests, 25 December 2026: its lights' arithmetic, its strips' joins, App/Coast/ against the
+#     sources); with the packer's, skipped likewise;
 #   - the drawn widget clear of the sky (tools/widget-bake/tests/test_drawn_clear_of_sky.py, 25 December 2026: every drawn frame's
 #     own ink against the sun, the moon, the cloud and the rain, on every slope and size); with the packer's, skipped likewise;
 #   - the widget bake's (tools/widget-bake/tests/test_widget_bake.py), which need numpy, Pillow and fontTools: skipped with a
@@ -84,7 +86,8 @@ else
   echo "python-tests: the widget bake's tests skipped: this python3 has no ${missing} (tools/widget-bake/bake.sh's PINS line names the versions)"
 fi
 
-# The drawn Home's packer (tools/drawn-home, 1 December 2026): numpy and a Pillow that writes WebP; skipped likewise.
+# The drawn Home's packer (tools/drawn-home, 1 December 2026) and the coast's bake (tools/coast, 25 December 2026): numpy and a
+# Pillow that writes WebP; skipped likewise.
 webp=$("${PYTHON}" -I -c 'import importlib.util as u
 if u.find_spec("numpy") is None or u.find_spec("PIL") is None: print("numpy or PIL")
 else:
@@ -92,12 +95,14 @@ else:
     print("" if features.check("webp") else "WebP in Pillow")')
 if [ -z "${webp}" ]; then
   suite "the drawn Home's packer (tools/drawn-home/tests)" drawn-home "${PYTHON}" -I -B "${ROOT}/tools/drawn-home/tests/test_pack.py"
+  suite "the drawn figure's road (tools/drawn-home/tests)" drawn-road "${PYTHON}" -I -B "${ROOT}/tools/drawn-home/tests/test_road.py"
+  suite "the coast's bake (tools/coast/tests)" coast "${PYTHON}" -I -B "${ROOT}/tools/coast/tests/test_bake.py"
   suite "the drawn widget clear of the sky (tools/widget-bake/tests)" drawn-clear-of-sky \
     "${PYTHON}" -I -B "${ROOT}/tools/widget-bake/tests/test_drawn_clear_of_sky.py"
 elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
-  echo "python-tests: the drawn Home's packer tests and the drawn widget's sky test need ${webp}, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
+  echo "python-tests: the drawn Home's packer tests, the coast's and the drawn widget's sky test need ${webp}, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
   failed=1
 else
-  echo "python-tests: the drawn Home's packer tests and the drawn widget's sky test skipped: this python3 has no ${webp}"
+  echo "python-tests: the drawn Home's packer tests, the coast's and the drawn widget's sky test skipped: this python3 has no ${webp}"
 fi
 exit "${failed}"

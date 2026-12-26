@@ -200,6 +200,44 @@ struct FigureGroundShadowTests {
         #expect(FigureGroundShadow(center: 0, length: 1, depth: 1, strength: 5).opacity == 1)
     }
 
+    @Test("On the coast's path the pool of a still lies flat on both sides of the line and holds the shoe he stands on, whatever the light")
+    func onThePath() {
+        let h = Self.height
+        // Home's drawn figure takes one pool for his whole walk, the still's (`WatercolorFigureLayer.framesFigure`), so it has to hold
+        // every place the planted shoe comes to: its middle, to within a hundredth of his height (2 pt) as the heel touches or the toe leaves.
+        for slope in [-6.0, 0, 11, 18] {
+            var parameters = WalkParameters()
+            parameters.slopeDegrees = slope
+            let still = Self.pool(FigureRig.settledPose(phase: 0, parameters: parameters), slope: slope)
+            var rig = FigureRig(parameters: parameters)
+            let settled: Double = Double(FigureRig.warmUpCycles) * parameters.cycleDuration
+            var shoes: [Double] = []
+            for step in 0...60 {
+                rig.advance(to: settled + Double(step) / 60 * parameters.cycleDuration)
+                for part in rig.pose().parts where part.part == .shoeNear || part.part == .shoeFar {
+                    let shoe = Self.cover(FigurePose(parts: [part]), slope: slope)
+                    if shoe.contact == 1 { shoes.append(shoe.center) }
+                }
+            }
+            for (side, glow, night) in [(-1.0, 0.0, 0.0), (1, 0, 0), (-1, 1, 0), (1, 1, 0), (-1, 0, 1)] {
+                let lit = still.lit(by: FigureGroundShadow.Light(side: side, glow: glow, night: night, weather: .clear))
+                let path = lit.onPath
+                let at = "\(slope)°, side \(side), glow \(glow), night \(night)"
+                #expect(path.strength == lit.strength, "\(at): the light's strength")
+                // Seen a little from above it is about eight times as long as deep; half of its depth lies above the line.
+                #expect(path.length > lit.length && path.length > 7 * path.depth && path.length < 10 * path.depth, "\(at)")
+                for shoe in shoes {
+                    #expect(abs(shoe - path.center) < path.length / 2 + 0.01 * h, "\(at): a shoe at \(shoe / h), the pool at \(path.center / h)")
+                }
+            }
+            #expect((shoes.max() ?? 0) - (shoes.min() ?? 0) > 0.3 * h, "\(slope)°")
+        }
+        // A seated body's is as much longer as its pool is.
+        let seated = Self.pool(Self.pose(near: [Self.strip(x: -150, width: 700, lift: -0.01 * h)])).onPath
+        #expect(isApproximatelyEqual(seated.length, (700 + Rule.lengthMargin * h) * Rule.pathReach, tolerance: 2 * Self.step))
+        #expect(isApproximatelyEqual(seated.depth, seated.length * Rule.pathDepth, tolerance: 1e-9))
+    }
+
     @Test("Through the skeleton's walk the pool keeps its size and strength, holds the planted shoes, and lies still")
     func throughTheWalk() {
         let h = Self.height
