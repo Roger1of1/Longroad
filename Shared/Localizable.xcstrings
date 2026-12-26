@@ -12958,7 +12958,7 @@
       }
     },
     "scene.answer.fact.heart %lld" : {
-      "comment" : "Home, the pen line under the hill's answer where the week's number is not at hand or says something else than the hill. It opens the page.",
+      "comment" : "Recovery, the line under its headline where the week's average does not say what the road says: what is read.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -12976,7 +12976,7 @@
       }
     },
     "scene.answer.fact.slept %@ %@" : {
-      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page. Two lengths of time: last night's sleep and the usual night's.",
+      "comment" : "You today, the line under its headline: last night's sleep and the usual night's, two lengths of time.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -12993,76 +12993,8 @@
         }
       }
     },
-    "scene.answer.fact.steps %@" : {
-      "comment" : "Home, under the day's sentence, once touched: where today is heading, with the walk in it. %@ is a number of steps to the hundred, \"8,300\". \"Brings today to\", because \"makes\" was read as the steps of the walk alone.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That brings today to about %@ steps"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "走完今天差不多 %@ 步"
-          }
-        }
-      }
-    },
-    "scene.answer.fact.week.above %lld %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recovery %1$lld%% above your usual, last %2$lld nights"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复比平常高 %1$lld%%，最近 %2$lld 晚"
-          }
-        }
-      }
-    },
-    "scene.answer.fact.week.below %lld %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recovery %1$lld%% below your usual, last %2$lld nights"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复比平常低 %1$lld%%，最近 %2$lld 晚"
-          }
-        }
-      }
-    },
-    "scene.answer.fact.week.usual %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recovery about your usual, last %lld nights"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复和平常差不多，最近 %lld 晚"
-          }
-        }
-      }
-    },
     "scene.answer.hill.good" : {
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the hill: what is drawn and what it means in one sentence. The Recovery page's headline is its second half (detail.slope.answer.…): the two change together.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13080,7 +13012,7 @@
       }
     },
     "scene.answer.hill.learning" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the hill: what is drawn and what it means in one sentence.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13098,6 +13030,7 @@
       }
     },
     "scene.answer.hill.low" : {
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the hill: what is drawn and what it means in one sentence. The Recovery page's headline is its second half (detail.slope.answer.…): the two change together.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13115,7 +13048,7 @@
       }
     },
     "scene.answer.hill.none" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the hill: what is drawn and what it means in one sentence.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13133,6 +13066,7 @@
       }
     },
     "scene.answer.hill.normal" : {
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the hill: what is drawn and what it means in one sentence. The Recovery page's headline is its second half (detail.slope.answer.…): the two change together.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13150,6 +13084,7 @@
       }
     },
     "scene.answer.hill.veryLow" : {
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the hill: what is drawn and what it means in one sentence. The Recovery page's headline is its second half (detail.slope.answer.…): the two change together.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13167,7 +13102,7 @@
       }
     },
     "scene.answer.hill.waiting" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the hill: what is drawn and what it means in one sentence.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13220,61 +13155,8 @@
         }
       }
     },
-    "scene.answer.said.high %@" : {
-      "comment" : "Home, a smaller line under the sky's answer when the person's own answer says another energy than the sky. %@ is the time they answered.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You said high at %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你在 %@ 说精力充足"
-          }
-        }
-      }
-    },
-    "scene.answer.said.low %@" : {
-      "comment" : "Home, a smaller line under the sky's answer when the person's own answer says another energy than the sky. %@ is the time they answered.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You said low at %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你在 %@ 说精力偏低"
-          }
-        }
-      }
-    },
-    "scene.answer.said.medium %@" : {
-      "comment" : "Home, a smaller line under the sky's answer when the person's own answer says another energy than the sky. %@ is the time they answered.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You said medium at %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你在 %@ 说精力一般"
-          }
-        }
-      }
-    },
     "scene.answer.sky.rest.high" : {
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the sky: what is drawn and what it means in one sentence.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13292,6 +13174,7 @@
       }
     },
     "scene.answer.sky.rest.low" : {
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the sky: what is drawn and what it means in one sentence.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13309,6 +13192,7 @@
       }
     },
     "scene.answer.sky.rest.medium" : {
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the sky: what is drawn and what it means in one sentence.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13326,7 +13210,7 @@
       }
     },
     "scene.answer.sky.until.high %@" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence. %@ is a time to the quarter hour.",
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the sky: what is drawn and what it means in one sentence. %@ is a time to the quarter hour.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13344,7 +13228,7 @@
       }
     },
     "scene.answer.sky.until.low %@" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence. %@ is a time to the quarter hour.",
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the sky: what is drawn and what it means in one sentence. %@ is a time to the quarter hour.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13362,7 +13246,7 @@
       }
     },
     "scene.answer.sky.until.medium %@" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence. %@ is a time to the quarter hour.",
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the sky: what is drawn and what it means in one sentence. %@ is a time to the quarter hour.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13380,7 +13264,7 @@
       }
     },
     "scene.answer.sky.waiting" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the sky: what is drawn and what it means in one sentence.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13397,133 +13281,8 @@
         }
       }
     },
-    "scene.answer.then.rest.high" : {
-      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Then high for the rest of the day"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "之后精力都充足"
-          }
-        }
-      }
-    },
-    "scene.answer.then.rest.low" : {
-      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Then low for the rest of the day"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "之后精力都偏低"
-          }
-        }
-      }
-    },
-    "scene.answer.then.rest.medium" : {
-      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Then medium for the rest of the day"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "之后精力都一般"
-          }
-        }
-      }
-    },
-    "scene.answer.then.until.high %@" : {
-      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page. %@ is a time to the quarter hour.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Then high until about %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "之后精力充足，大约到 %@"
-          }
-        }
-      }
-    },
-    "scene.answer.then.until.low %@" : {
-      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page. %@ is a time to the quarter hour.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Then low until about %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "之后精力偏低，大约到 %@"
-          }
-        }
-      }
-    },
-    "scene.answer.then.until.medium %@" : {
-      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page. %@ is a time to the quarter hour.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Then medium until about %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "之后精力一般，大约到 %@"
-          }
-        }
-      }
-    },
-    "scene.answer.why" : {
-      "comment" : "Home, the pen line under an answer that has no fact at hand. It opens the page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "See why"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "看看为什么"
-          }
-        }
-      }
-    },
     "scene.answer.you.child" : {
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13541,6 +13300,7 @@
       }
     },
     "scene.answer.you.child.movedMore" : {
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13558,6 +13318,7 @@
       }
     },
     "scene.answer.you.child.nightHeart" : {
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13575,6 +13336,7 @@
       }
     },
     "scene.answer.you.child.sleptMore" : {
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13592,6 +13354,7 @@
       }
     },
     "scene.answer.you.old" : {
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13609,6 +13372,7 @@
       }
     },
     "scene.answer.you.old.hardNights" : {
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13626,6 +13390,7 @@
       }
     },
     "scene.answer.you.old.lateToBed" : {
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13643,6 +13408,7 @@
       }
     },
     "scene.answer.you.old.movedLess" : {
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13660,6 +13426,7 @@
       }
     },
     "scene.answer.you.old.nightHeart" : {
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13677,6 +13444,7 @@
       }
     },
     "scene.answer.you.old.sleptLess" : {
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13694,7 +13462,7 @@
       }
     },
     "scene.answer.you.old.unwell" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13712,7 +13480,7 @@
       }
     },
     "scene.answer.you.travelling" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13730,7 +13498,7 @@
       }
     },
     "scene.answer.you.usual" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13748,6 +13516,7 @@
       }
     },
     "scene.answer.you.usual.slept" : {
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

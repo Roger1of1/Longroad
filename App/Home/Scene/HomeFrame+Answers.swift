@@ -13,8 +13,8 @@ extension HomeFrame {
     /// What a part says of its reading: the headline of a day without a sentence of its own (`SceneHomeOverlay`).
     func answer(_ part: ScenePart, calendar: Calendar) -> SceneAnswer {
         switch part {
-        case .sky: .sky(readouts.weather, spirit: readouts.energy, at: readouts.now, calendar: calendar)
-        case .hill: .hill(readouts.slope, percent: readouts.recoveryPercent)
+        case .sky: .sky(readouts.weather, at: readouts.now, calendar: calendar)
+        case .hill: .hill(readouts.slope)
         case .you: .you(readouts.figureAge, sleep: readouts.sleep)
         }
     }

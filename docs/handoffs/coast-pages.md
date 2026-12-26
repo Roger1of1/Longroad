@@ -19,10 +19,12 @@ Done:
 - The five pages on them, in every state (`App/Home/Detail/`): `PageFrame` (the sheet, the picture, the name and the close button on it), `PagePicture` and `EnergySky` (the pictures), `PageBlocks` (answer, line, blue box, card, sentence, "See the
   numbers"), `RecoveryRoad` (the one road that gets steeper, a plain drawing until the coast's stands there), `NightBarsCard` (the seven nights with the day's person on each), `StepsWay` (the bar towards the goal).
 
+- What Home said for a touch and no longer says (D-UI-29) is out: `SceneAnswer` keeps the one sentence a day without advice begins with, `SceneDayAdvice` the two sums the Steps page needs.
+
 Next, in this order:
 
-1. The picture's answers on Home, which nothing reads any more: `SceneAnswer`'s facts, `SceneDayAdvice.make`, their strings and tests.
-2. The Details cards.
+1. The Details cards.
+2. "How do you feel?" from the Energy page: today its box asks for the answer and nothing on the page opens the question. It gets Home's own button under the box, which opens Home's own sheet over the page.
 3. The UI tests, the identifiers, the screenshot tour.
 4. Lengths of time in English ("5h 50m"), in a commit of its own.
 
