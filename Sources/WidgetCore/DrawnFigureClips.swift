@@ -261,6 +261,27 @@ public struct DrawnFigureClips: Sendable, Equatable {
         return clip
     }
 
+    /// The box every tile of `age` lies in, ground point on ground point (pixels): one for all he does, so that his place on the picture is
+    /// rounded to the screen's pixels alike in every entry.
+    public struct Box: Sendable, Equatable {
+        public let widthPx: Int
+        public let heightPx: Int
+        public let originPx: [Int]
+
+        /// Where a clip's tile stands in it.
+        public func place(of clip: DrawnFigureClip) -> (x: Int, y: Int) {
+            (originPx[0] - clip.originPx[0], originPx[1] - clip.originPx[1])
+        }
+    }
+
+    public func box(_ age: FigureAgeLevel) -> Box? {
+        let tiles: [DrawnFigureClip] = clips.filter { $0.key.age == age }.map(\.value)
+        guard let left = tiles.map({ $0.originPx[0] }).max(), let above = tiles.map({ $0.originPx[1] }).max(),
+              let right = tiles.map({ $0.widthPx - $0.originPx[0] }).max(), let below = tiles.map({ $0.heightPx - $0.originPx[1] }).max()
+        else { return nil }
+        return Box(widthPx: left + right, heightPx: above + below, originPx: [left, above])
+    }
+
     /// Whether every clip of `steps` is drawn for `age`.
     public func plays(_ steps: [DrawnFigureStep], _ age: FigureAgeLevel) -> Bool {
         steps.allSatisfy { step in

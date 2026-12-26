@@ -1,6 +1,6 @@
 import Foundation
 
-/// The last touch on him in the Home Screen widget of one size (26 December 2026, D-UI-31;
+/// The last touch on him in the Home Screen widget of one kind and size (26 December 2026, D-UI-31;
 /// docs/plans/2026-12-26-picture-alone-and-living-widget.md, 4.4), kept in the App Group (`WidgetCoreConstants.Defaults.touchKey`).
 /// `TouchHimIntent` writes it in the widget's process and the timeline asked for right after it reads it (`DrawnFigureLife`); the app does
 /// neither. Device-local: not in backups, and cleared by Delete All Data with the App Group.
@@ -24,15 +24,15 @@ public struct WidgetTouch: Sendable, Equatable, Codable {
 
     // MARK: - In the App Group
 
-    /// The last touch on the widget of `size` ("small", "medium"); nil: none, or what is there cannot be read.
-    public static func stored(size: String, in defaults: UserDefaults) -> WidgetTouch? {
-        all(in: defaults)[size]
+    /// The last touch on the widget named `widget` (its kind and size); nil: none, or what is there cannot be read.
+    public static func stored(widget: String, in defaults: UserDefaults) -> WidgetTouch? {
+        all(in: defaults)[widget]
     }
 
     /// What `TouchHimIntent` does.
-    public static func touch(size: String, at now: Date, peace: TimeInterval, in defaults: UserDefaults) {
+    public static func touch(widget: String, at now: Date, peace: TimeInterval, in defaults: UserDefaults) {
         var touches: [String: WidgetTouch] = all(in: defaults)
-        touches[size] = after(touches[size], at: now, peace: peace)
+        touches[widget] = after(touches[widget], at: now, peace: peace)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
         guard let data = try? encoder.encode(touches) else { return }

@@ -5,8 +5,7 @@ import SceneRendering
 
 /// The coast behind him in the moving widget (D-UI-27, 25 December 2026; docs/handoffs/coast-widget.md): the scene Home's bay, dunes, path
 /// and grass in the widget's own small pictures (tools/coast/bake.py, `Widget/Coast/`), read once from the widget's bundle. The light
-/// picture draws it standing still behind his clip (`SceneDrawnLightView`, the environment's `sceneCoast`), and the words over it take
-/// their ink from it (`SceneLineInk`).
+/// picture draws it standing still behind him (`SceneDrawnLightView`, the environment's `sceneCoast`).
 ///
 /// Internal and Beta alone carry the files, as they alone have this widget (project.yml, and the release harness). Where they cannot be
 /// read, `coast` is nil, with a fault in the log, and the sky's wash and the hill are painted as before.

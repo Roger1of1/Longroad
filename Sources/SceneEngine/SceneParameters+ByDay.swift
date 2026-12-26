@@ -7,8 +7,8 @@ extension SceneParameters {
     /// The energy band the figure is drawn at: the reading's band (LP4 Step C), steady when the reading is unknown (the picture
     /// draws the Steady vector then); without a reading (`.morningTier` snapshots, illustrations) the band whose vector the spirit
     /// is, else the nearest by eye brightness, as `SceneVocabulary` names it. The one rule behind the packs' column
-    /// (SceneRendering's `RigPoseSource.energy(_:)`), the drawn stills and clips (WidgetCore's `DrawnFigureDrawing`,
-    /// `DrawnFigurePlayState`) and `walkingByDay(focusActive:)`. In SceneRendering until 25 December 2026, unchanged since.
+    /// (SceneRendering's `RigPoseSource.energy(_:)`), what he does on the Home Screen (WidgetCore's `DrawnFigureMood`)
+    /// and `walkingByDay(focusActive:)`. In SceneRendering until 25 December 2026, unchanged since.
     public var figureEnergyBand: SpiritBand {
         if let reading = spiritReading { return reading.band ?? .steady }
         if let exact = SpiritBand.allCases.first(where: { $0.spirit == spirit }) { return exact }

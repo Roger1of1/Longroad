@@ -352,8 +352,8 @@ public enum MethodsContent {
                 zhHans: "画里的你坐着、走着还是在跑，来自 Apple Watch 的心率与步数，按 5 分钟一桶判定。手表同步到手机不是实时的，后台交付最慢约每小时一次。"
             ),
             LocalizedCopy(
-                en: "So the posture in the Home Screen widget may reflect you from a few minutes to an hour ago; the app screen queries the last 15 minutes as soon as you open it, so it's accurate. Once the watch app (a later version) is in place, this lag will shrink to seconds.",
-                zhHans: "所以桌面组件里的姿态可能是几分钟到一小时前的你；打开 app 的那一屏会即时查询最近 15 分钟，是准的。手表端（后续版本）到位后这个延迟会缩短到秒级。"
+                en: "So the posture in a widget may reflect you from a few minutes to an hour ago; the app screen queries the last 15 minutes as soon as you open it, so it's accurate. Where the person moves on your Home Screen, the small things they do there, looking around, sitting down for a while, sleeping at night, follow the clock, not what you are doing. Once the watch app (a later version) is in place, this lag will shrink to seconds.",
+                zhHans: "所以组件里的姿态可能是几分钟到一小时前的你；打开 app 的那一屏会即时查询最近 15 分钟，是准的。如果桌面上的小人会动，他四处看看、坐下歇会儿、夜里睡觉这些小动作是跟着钟点走的，不是你此刻在做的事。手表端（后续版本）到位后这个延迟会缩短到秒级。"
             ),
         ]),
         MethodsSection(

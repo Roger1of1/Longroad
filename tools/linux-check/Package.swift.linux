@@ -77,7 +77,7 @@ let pureSceneRenderingTests = [
 /// day also what the Live Activity says (`FocusActivityPresentation`, D-UI-28) and the Lock Screen's line, with theirs.
 let pureWidgetCore = [
     "DrawnFigureClips.swift", "DrawnFigureLife.swift", "DrawnFigureMinute.swift", "DrawnFigureMotion.swift", "DrawnFigurePack.swift",
-    "DrawnFigureProgramme.swift", "DrawnFigureTimeline.swift", "WidgetTouch.swift",
+    "DrawnFigureProgramme.swift", "DrawnFigureTesterPick.swift", "DrawnFigureTimeline.swift", "WidgetTouch.swift",
     "SceneWidgetEntry.swift", "SceneWidgetPlaceholder.swift", "SceneWidgetCaption.swift", "SceneWidgetFocus.swift",
     "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+Alone.swift",
     "SceneWidgetTimeline+Entitlement.swift", "SceneWidgetRelevance.swift", "EntitlementAccess.swift", "WidgetCopy.swift",

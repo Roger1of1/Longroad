@@ -57,7 +57,7 @@ public enum SceneFrameAge: String, Sendable, CaseIterable, Hashable {
 /// planned but not drawn yet (`tell`, `tiredSeat`, `recover`, `tiredWalk`, `tiredRun`, an older man's `run`), so a clip drawn
 /// later plays by itself where its name is listed; to change what a state plays, change its line.
 ///
-/// The grown-up and the older man follow the widget's table (`DrawnFigurePlays`): seated the seat, standing the stand, walking
+/// The grown-up and the older man do what they do on the Home Screen: seated the seat, standing the stand, walking
 /// the walk, running the run (the older man, who has none, the walk), recovering on foot the stand, tired as fine. The child
 /// has more drawings: tired on foot, the yawn (the widget's sequence B); seated and tired, the seated yawn; recovering on foot,
 /// hands on knees. Walking he walks, as the others do, and the road moves back under him (25 December 2026; until then the walk

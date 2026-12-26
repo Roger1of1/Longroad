@@ -183,6 +183,33 @@ public struct DrawnFigureMinute: Sendable, Equatable {
     /// Whether the phone can be asked to draw it.
     public var isWithinBudget: Bool { texts <= Self.textsAtMost && bytes <= Self.bytesAtMost }
 
+    /// What he is in the middle of at `date`, for the tester's line: a clip, or the posture he stays in.
+    public func doing(at date: Date) -> DrawnFigureAction? {
+        stretch(at: Self.tenth(at: date)).map { $0.act ?? $0.posture.action }
+    }
+
+    /// The posture he is in for the longest part of the minute: where a finger finds him.
+    public var mostly: DrawnFigurePosture? {
+        var frames: [DrawnFigurePosture: Int] = [:]
+        for stretch in stretches where stretch.act == nil {
+            frames[stretch.posture, default: 0] += stretch.frames
+        }
+        return frames.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }?.key ?? stretches.first?.posture
+    }
+
+    /// The plain text whose last glyph is the picture a font draws at `value`, as a timer's text would be at that second.
+    public static func text(at value: Int) -> String {
+        "0:" + (value < 10 ? "0" : "") + String(value)
+    }
+
+    /// One font of every clip it plays, and one shutter: what the widget asks CoreText about before it draws a timer, since a font that is
+    /// not registered would show the timer's digits.
+    public var sampledFonts: [String] {
+        let shutter: String? = layers.lazy.compactMap(\.masks.first?.font).first
+        let packs: [DrawnFigurePack] = Set(layers.map(\.pack)).sorted()
+        return packs.compactMap { clips[$0]?.fonts.first } + [shutter].compactMap { $0 }
+    }
+
     /// The clip a layer's tile is of.
     public func clip(_ layer: Layer) -> DrawnFigureClip? { clips[layer.pack] }
 
@@ -227,9 +254,19 @@ public struct DrawnFigureMinute: Sendable, Equatable {
         stretches.first { Self.inMinute(tenth - $0.begins) < $0.frames }
     }
 
-    /// The picture due during `tenth` as a text that stands still: a font and the seconds value it draws the picture for (a cold start's
-    /// first moment, Reduce Motion, Always-On).
-    public func still(at tenth: Int) -> (pack: DrawnFigurePack, font: String, value: Int)? {
+    /// One picture as a text that stands still.
+    public struct Still: Sendable, Equatable {
+        public let pack: DrawnFigurePack
+        public let font: String
+        /// The seconds value the font draws it for.
+        public let value: Int
+        /// How often it is laid on itself: twice where the clip's own lanes draw every picture twice, so that its soft edges are the same and
+        /// nothing changes when he begins to move.
+        public let copies: Int
+    }
+
+    /// The picture due during `tenth` (a cold start's first moment).
+    public func still(at tenth: Int) -> Still? {
         let (pack, picture): (DrawnFigurePack, Int) = due(at: tenth)
         guard let clip = clips[pack] else { return nil }
         let place: DrawnFigureClip.Place
@@ -248,7 +285,20 @@ public struct DrawnFigureMinute: Sendable, Equatable {
             // Picture 0 stands in lane 0 at the value before its first own picture.
             value = picture == 0 ? place.value - 1 : place.value + 2 * (change / DrawnFigureClip.lanesAtMost)
         }
-        return (pack, clip.fonts[place.font], ((value % 60) + 60) % 60)
+        return Self.still(pack, clip, font: place.font, value: value)
+    }
+
+    /// The picture he stands in where he may not move (Reduce Motion, Always-On, switched off): the first one of the posture he is in during
+    /// `tenth`, so never one in the middle of a gesture or with his eyes just closed.
+    public func posed(at tenth: Int) -> Still? {
+        guard let posture = stretch(at: tenth)?.posture ?? stretches.first?.posture else { return nil }
+        let pack = DrawnFigurePack(age, posture.action)
+        guard let clip = clips[pack], let place = clip.lanes.first else { return nil }
+        return Self.still(pack, clip, font: place.font, value: place.value)
+    }
+
+    private static func still(_ pack: DrawnFigurePack, _ clip: DrawnFigureClip, font: Int, value: Int) -> Still {
+        Still(pack: pack, font: clip.fonts[font], value: ((value % 60) + 60) % 60, copies: clip.kind == .rest ? 1 : 2)
     }
 
     // MARK: The layers

@@ -26,13 +26,10 @@ import WidgetKit
 ///   (`FigureAgePreviewSetting`, below). It changes the drawing only: no snapshot, record or report, and Home's words keep the
 ///   recorded age.
 /// - **The drawn widgets' stopwatch (beta)** (27 November 2026): "Widget start times (beta)" opens a page with each drawn widget's
-///   latest start, every step in milliseconds (`DrawnFigureStopwatchPage`, below; the widget extension writes the file), and
-///   since 28 November 2026 the pack an entry showed where it was picked in "Widget clip (beta)"; Delete All Data removes the
-///   file (`clearWidgetStopwatch`), in the Beta too, whose older builds wrote it.
-/// - **The drawn widget's clip preview (beta)** (28 November 2026): "Widget clip (beta)" picks one of the drawn packs the widget's
-///   table holds (seven on 28 November 2026) for the drawn-figure prototype to play whatever the day
-///   (`DrawnFigureClipPreviewSetting`, below), or follows the day (the default). The app itself plays no drawn clip: Home draws the
-///   rig's figure.
+///   latest start and the latest touch on him, every step in milliseconds (`DrawnFigureStopwatchPage`, below; the widget extension
+///   writes the file).
+/// - **The drawn widget's clip preview (beta)** (28 November 2026): "Widget clip (beta)" picks what he does on the Home Screen
+///   whatever the day, or a layer of the picture left out (`DrawnFigureClipPreviewSetting`, below), or follows the day (the default).
 enum DrawnFigure {
 
     /// The body for `parameters` at `date`; nil draws the reference figure. `previews`: the Internal build's preview may apply (Home's
@@ -109,12 +106,12 @@ enum DrawnFigure {
         #endif
     }
 
-    /// Removes the drawn widgets' stopwatch, the file the Internal build's widget extension writes in the App Group container, and the
-    /// Beta's did until 25 December 2026 (Delete All Data, `AppEnvironment.deleteAllData`); nothing in any other build, which neither
-    /// wrote nor names it. Its only content
-    /// is event kinds, widget kinds and sizes, the build and times; it goes with everything else Longroad stored.
-    static func clearWidgetStopwatch() {
+    /// Removes what the drawn widget's extension keeps in the App Group container (Delete All Data, `AppEnvironment.deleteAllData`): what
+    /// he did last on the Home Screen, which came from the person's day (`DrawnFigureRecordFiles`), and the stopwatch of the Internal
+    /// build, which the Beta wrote too until 25 December 2026. Nothing in any other build, which neither writes nor names them.
+    static func clearWidgetFiles() {
         #if LONGROAD_FREE
+        DrawnFigureRecordFiles.remove()
         DrawnFigureStopwatchFile.remove()
         #endif
     }
@@ -147,9 +144,8 @@ enum DrawnFigure {
 
 #if LONGROAD_FREE
 /// The drawn-figure widgets' emergency stop (20 November 2026, the outside review's W-4; the widget animation plan's "if review or
-/// iOS breaks it, turn the switch off"): on, the beta builds' drawn-figure widget (their Hillside Walker on the Home Screen
-/// since 18 December 2026) and the Internal build's motion test (in Beta too until 17 December 2026) hold him still (in the Internal
-/// build their line says so). Stored in the App Group, where the widget reads it first (`DrawnFigureMotionSwitch` in
+/// iOS breaks it, turn the switch off"): on, the beta builds' Home Screen widget holds him still. Stored in the App Group, where the
+/// widget reads it first (`DrawnFigureMotionSwitch` in
 /// Widget/DrawnFigure/DrawnFigureWidget.swift, the same key); absent, he moves. Never in a backup (it is not an `AppPreferences`
 /// field); Delete All Data clears it with the App Group's other defaults.
 @Observable @MainActor
@@ -203,10 +199,9 @@ struct DrawnFigureMotionRow: View {
 /// long, unpredictable while after he added them, and nobody had measured why on a phone): the JSON file the widget extension
 /// writes in the App Group container (`DrawnFigureStopwatchLog` in Widget/DrawnFigure/DrawnFigureStopwatchLog.swift, the same name),
 /// SceneRendering's `DrawnFigureStopwatch` its model. Read when the page opens; removed by Delete All Data
-/// (`DrawnFigure.clearWidgetStopwatch`). The Internal build writes it and shows it; the Beta, which did both until 25 December 2026, only
-/// removes it. Only event kinds, widget kinds and sizes, the build and times, and the drawn pack an
-/// entry showed where it was picked in "Widget clip (beta)" (28 November 2026; never the day's own choice): nothing else of the
-/// person's. The file's name is a Release-only needle of tools/check-release-harness.sh.
+/// (`DrawnFigure.clearWidgetFiles`). The Internal build writes it and shows it; the Beta, which did both until 25 December 2026, only
+/// removes it. Only event kinds, widget kinds and sizes, the build and times, and what was picked in "Widget clip (beta)" (never the
+/// day's own choice): nothing of the person's. The file's name is a Release-only needle of tools/check-release-harness.sh.
 enum DrawnFigureStopwatchFile {
     /// The record's file name (the widget's `DrawnFigureStopwatchLog.fileName` is the same).
     static let fileName = "drawn-figure-stopwatch.json"
@@ -224,6 +219,22 @@ enum DrawnFigureStopwatchFile {
     static func remove() {
         guard let url, FileManager.default.fileExists(atPath: url.path) else { return }
         try? FileManager.default.removeItem(at: url)
+    }
+}
+
+/// What each drawn widget gave the system last, beside the stopwatch (`DrawnFigureRecords` in
+/// Widget/DrawnFigure/DrawnFigureTimelineProvider.swift, the same names): how old he looked and what he did, so that the widget's next
+/// timeline goes on where he is. The app only removes them.
+enum DrawnFigureRecordFiles {
+    static let prefix = "drawn-figure-life."
+
+    static func remove() {
+        guard let caches = DrawnFigureStopwatchFile.url?.deletingLastPathComponent(),
+              let names = try? FileManager.default.contentsOfDirectory(atPath: caches.path)
+        else { return }
+        for name in names where name.hasPrefix(prefix) {
+            try? FileManager.default.removeItem(at: caches.appendingPathComponent(name, isDirectory: false))
+        }
     }
 }
 #endif
@@ -309,9 +320,9 @@ private struct FigureAgePreviewRefresh: ViewModifier {
 
 /// What the stopwatch's page reads (`DrawnFigureStopwatchPage`).
 extension DrawnFigureStopwatchFile {
-    /// The drawn widgets' kinds (the widget target's `DrawnFigureWidget.kind` and `MotionTestWidget.kind`), in the page's order.
+    /// The drawn widgets' kinds (the widget target's `DrawnFigureWidget.kind` and `TouchTestWidget.kind`), in the page's order.
     static let prototypeKind = "com.longroad.app.widget.drawn-prototype"
-    static let motionTestKind = "com.longroad.app.widget.motion-test"
+    static let touchTestKind = "com.longroad.app.widget.words-test"
 
     /// The record; empty when there is none or it cannot be read.
     static func read() -> DrawnFigureStopwatch.Record {
@@ -321,7 +332,7 @@ extension DrawnFigureStopwatchFile {
     /// The widgets to show: the two drawn widgets first, then any other kind the record names.
     static func widgets(in record: DrawnFigureStopwatch.Record) -> [String] {
         let named: [String] = DrawnFigureStopwatch.widgets(in: record.events)
-        let known: [String] = [prototypeKind, motionTestKind].filter { named.contains($0) }
+        let known: [String] = [prototypeKind, touchTestKind].filter { named.contains($0) }
         return known + named.filter { !known.contains($0) }
     }
 }
@@ -343,11 +354,11 @@ struct DrawnFigureStopwatchRow: View {
     }
 }
 
-/// The stopwatch's page: for each drawn widget its latest start (`DrawnFigureStopwatch.latestStart(of:in:)`), every step's time
-/// in milliseconds since the first, what it was (the extension starting, a placeholder, a snapshot, a timeline, an entry drawn:
-/// its first frame, a still or moving, and the pack where it was picked in "Widget clip (beta)") with its size and its numbers,
-/// and the build. Plain on purpose: a look tells how long the figure stood still and where the time went. Read when it opens; it
-/// does not follow the file while open.
+/// The stopwatch's page: for each drawn widget its latest start (`DrawnFigureStopwatch.latestStart(of:in:)`) and the latest touch on him
+/// (`latestTouch(of:in:)`, 26 December 2026), every step's time in milliseconds since the first, what it was (the extension starting, a
+/// placeholder, a snapshot, a touch, a timeline, an entry drawn: its first frame, a still or moving, and what was picked in "Widget clip
+/// (beta)") with its size and its numbers, and the build. Plain on purpose: a look tells how long he stood still, how soon he answered,
+/// and where the time went. Read when it opens; it does not follow the file while open.
 struct DrawnFigureStopwatchPage: View {
     let close: () -> Void
 
@@ -370,7 +381,10 @@ struct DrawnFigureStopwatchPage: View {
                 }
                 ForEach(widgets, id: \.self) { widget in
                     if let start = DrawnFigureStopwatch.latestStart(of: widget, in: record.events) {
-                        DrawnFigureStopwatchSequenceView(sequence: start)
+                        DrawnFigureStopwatchSequenceView(sequence: start, isTouch: false)
+                    }
+                    if let touch = DrawnFigureStopwatch.latestTouch(of: widget, in: record.events) {
+                        DrawnFigureStopwatchSequenceView(sequence: touch, isTouch: true)
                     }
                 }
             }
@@ -379,14 +393,19 @@ struct DrawnFigureStopwatchPage: View {
     }
 }
 
-/// One widget's latest start: its name and build, then a line a step.
+/// One widget's latest start, or the latest touch on it: its name and build, then a line a step.
 private struct DrawnFigureStopwatchSequenceView: View {
     let sequence: DrawnFigureStopwatch.Sequence
+    let isTouch: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Self.name(sequence.widget)
                 .notebookText(.sectionTitle)
+            if isTouch {
+                Text("settings.widgetStopwatch.latestTouch")
+                    .notebookText(.secondary)
+            }
             Text("settings.widgetStopwatch.build \(sequence.build)")
                 .notebookText(.secondary)
             ForEach(Array(sequence.steps.enumerated()), id: \.offset) { _, step in
@@ -399,7 +418,7 @@ private struct DrawnFigureStopwatchSequenceView: View {
     static func name(_ widget: String) -> Text {
         switch widget {
         case DrawnFigureStopwatchFile.prototypeKind: Text("settings.widgetStopwatch.prototype")
-        case DrawnFigureStopwatchFile.motionTestKind: Text("settings.widgetStopwatch.motionTest")
+        case DrawnFigureStopwatchFile.touchTestKind: Text("settings.widgetStopwatch.touchTest")
         default: Text(verbatim: widget)
         }
     }
@@ -429,8 +448,8 @@ private struct DrawnFigureStopwatchStepView: View {
                     Text(detail)
                         .notebookText(.secondary)
                 }
-                // The pack, where the entry showed one picked in "Widget clip (beta)" (28 November 2026; the day's own choice is
-                // never recorded): "Picked in Settings: Grown-up · Walk".
+                // What was picked in "Widget clip (beta)", where the entry showed that (the day's own choice is never recorded):
+                // "Picked in Settings: Grown-up · Walk".
                 if let clip = event.clip {
                     let words: String = DrawnFigureClipPreviewRow.words(clip) ?? clip
                     Text("settings.widgetStopwatch.clip \(words)")
@@ -447,6 +466,7 @@ private struct DrawnFigureStopwatchStepView: View {
         case .placeholder: "settings.widgetStopwatch.placeholder"
         case .snapshot: event.gallery == true ? "settings.widgetStopwatch.gallery" : "settings.widgetStopwatch.snapshot"
         case .timeline: "settings.widgetStopwatch.timeline"
+        case .touch: "settings.widgetStopwatch.touch"
         case .rendered:
             switch event.picture {
             case .firstFrame?: "settings.widgetStopwatch.firstFrame"
@@ -466,7 +486,7 @@ private struct DrawnFigureStopwatchStepView: View {
 
     static func detail(_ event: DrawnFigureStopwatch.Event) -> LocalizedStringKey? {
         switch event.kind {
-        case .launch:
+        case .launch, .touch:
             return nil
         case .placeholder, .snapshot:
             guard let took = event.tookMs else { return nil }
@@ -489,16 +509,14 @@ private struct DrawnFigureStopwatchStepView: View {
     }
 }
 
-/// The drawn-figure prototype's clip preview (28 November 2026; Roger asked to look at every new drawn loop on his phone, and
-/// that the packs stay open to more): nil follows the day (the default: the day's age and state choose the pack), or one of the
-/// packs the widget's table holds (`packs`: every age and action under its `ages`, and since 2 December 2026 its `cycles`, the
-/// minutes that rest and act, read from the widget extension's own copy of `drawn-loops.json`, so a pack or cycle baked later is
-/// offered with no change here), which the widget then plays whatever the day.
-/// Stored in the App Group as the pack's raw value, `<age>.<action>` (`middle.walk`: WidgetCore's `DrawnFigurePack.rawValue`;
-/// the app does not link WidgetCore), where the widget reads it (`DrawnFigureClipPreviewSwitch` in
-/// Widget/DrawnFigure/DrawnFigureWidget.swift, the same key). Never in a backup (it is not an `AppPreferences` field); Delete All
-/// Data clears it with the App Group's other defaults. Unlike the figure preview it does not lapse at the day's end: it is for
-/// looking at the packs, and the widget's line says when one is picked.
+/// What a tester sees him do on the Home Screen, whatever the day (28 November 2026; Roger asked to look at every new drawn loop on his phone):
+/// nil follows the day (the default); a posture he then stays in, or a scene he plays every three minutes, for one age (`middle.walk`,
+/// `middle.stretch`), both read from the widget extension's own table, so that what is drawn later is offered with no change here; or his
+/// day with one layer left out (`off.coast`), to see on a phone what it costs. Stored in the App Group in the words of WidgetCore's
+/// `DrawnFigureTesterPick`, which the app does not link; the widget reads the same key (`DrawnFigureClipPreviewSwitch` in
+/// Widget/DrawnFigure/DrawnFigureDiagnostic.swift). Never in a backup (it is not an `AppPreferences` field); Delete All Data clears it
+/// with the App Group's other defaults. Unlike the figure preview it does not lapse at the day's end, and the widget's line says when
+/// something is picked.
 @Observable @MainActor
 final class DrawnFigureClipPreviewSetting {
     /// The App Group key (the widget reads the same one). `tools/check-release-harness.sh` fails a Release build that contains it.
@@ -506,70 +524,64 @@ final class DrawnFigureClipPreviewSetting {
 
     static let shared = DrawnFigureClipPreviewSetting()
 
-    /// The packs the widget's table holds, youngest age first, the known actions first within an age (WidgetCore's
-    /// `DrawnFigureAction.known`), then any other by name; empty when the table cannot be read.
-    let packs: [String]
+    /// What can be picked: for each age, youngest first, the postures it is drawn in and the scenes it plays, then the layers.
+    let picks: [String]
 
-    /// The picked pack's raw value; nil follows the day.
+    /// What is picked; nil follows the day.
     private(set) var chosen: String?
 
     private init() {
-        packs = Self.readPacks()
+        picks = Self.readPicks()
         chosen = Self.defaults?.string(forKey: Self.key)
     }
 
     private static var defaults: UserDefaults? { UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) }
 
-    /// Picks `pack` (nil: follow the day) and asks the widgets to draw again (a person's tap in the Internal build).
-    func choose(_ pack: String?) {
-        if let pack {
-            Self.defaults?.set(pack, forKey: Self.key)
+    /// Picks `pick` (nil: follow the day) and asks the widgets to draw again (a person's tap in the Internal build).
+    func choose(_ pick: String?) {
+        if let pick {
+            Self.defaults?.set(pick, forKey: Self.key)
         } else {
             Self.defaults?.removeObject(forKey: Self.key)
         }
-        chosen = pack
+        chosen = pick
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    /// The ages in the order the row lists them, and the actions listed first (WidgetCore's `DrawnFigureAction.known`).
-    static let ageOrder: [String] = ["child", "middle", "old"]
-    static let actionOrder: [String] = [
-        "walk", "stand", "seat", "run", "tell", "tiredSeat", "recover", "idleSeat", "idleStand", "idleTiredSeat", "idleTiredStand",
-    ]
+    /// The ages, postures and layers in the order the row lists them.
+    static let ages: [String] = ["child", "middle", "old"]
+    static let postures: [String] = ["walk", "stand", "seat", "run", "knees", "sleep"]
+    static let layers: [String] = ["off.scenes", "off.blinks", "off.coast", "off.strokes"]
 
-    /// The packs under `ages` and the cycles under `cycles` in the widget extension's `drawn-loops.json` (the app bundles none
-    /// of its own).
-    static func readPacks() -> [String] {
-        let table: URL? = Bundle.main.builtInPlugInsURL?.appendingPathComponent("LongroadWidget.appex/drawn-loops.json")
+    /// From the widget extension's `drawn-clips.json` (the app bundles none of its own); empty when it cannot be read.
+    static func readPicks() -> [String] {
+        let table: URL? = Bundle.main.builtInPlugInsURL?.appendingPathComponent("LongroadWidget.appex/drawn-clips.json")
         guard let table, let data = try? Data(contentsOf: table) else { return [] }
-        return packs(inTable: data)
+        return picks(inTable: data)
     }
 
-    /// The packs a table's JSON holds under `ages` and the cycles under `cycles` (an age it knows, an action whose entry is an
-    /// object; a pack's and a cycle's names never meet), in the row's order: each age's, the known actions first.
-    static func packs(inTable data: Data) -> [String] {
+    /// The postures of `clips` (`<age>.<posture>`) and the scenes of `scenes` with their `ages`, in the row's order, and the layers.
+    static func picks(inTable data: Data) -> [String] {
         let object: [String: Any]? = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        let ages: [String: Any] = object?["ages"] as? [String: Any] ?? [:]
-        let cycles: [String: Any] = object?["cycles"] as? [String: Any] ?? [:]
+        let clips: [String: Any] = object?["clips"] as? [String: Any] ?? [:]
+        let scenes: [[String: Any]] = object?["scenes"] as? [[String: Any]] ?? []
         var found: [String] = []
-        for age in ageOrder {
-            let packs: [String: Any] = ages[age] as? [String: Any] ?? [:]
-            let minutes: [String: Any] = cycles[age] as? [String: Any] ?? [:]
-            var names: [String] = packs.keys.filter { !$0.isEmpty && packs[$0] is [String: Any] }
-            names += minutes.keys.filter { !$0.isEmpty && minutes[$0] is [String: Any] && !names.contains($0) }
-            let known: [String] = actionOrder.filter { names.contains($0) }
-            let others: [String] = names.filter { !actionOrder.contains($0) }.sorted()
-            found += (known + others).map { age + "." + $0 }
+        for age in ages {
+            found += postures.map { age + "." + $0 }.filter { clips[$0] != nil }
+            for scene in scenes {
+                guard let name = scene["name"] as? String, let drawn = scene["ages"] as? [String], drawn.contains(age) else { continue }
+                found.append(age + "." + name)
+            }
         }
-        return found
+        return found.isEmpty ? [] : found + layers
     }
 }
 
-/// "Widget clip (beta)": a tap steps through "Follow the day" and every pack the widget's table holds; the value shows the choice.
+/// "Widget clip (beta)": a tap steps through "Follow the day" and everything that can be picked; the value shows the choice.
 struct DrawnFigureClipPreviewRow: View {
     var body: some View {
         let setting: DrawnFigureClipPreviewSetting = DrawnFigureClipPreviewSetting.shared
-        let order: [String?] = [nil] + setting.packs.map { Optional($0) }
+        let order: [String?] = [nil] + setting.picks.map { Optional($0) }
         let chosen: String? = setting.chosen
         let value: Text = Self.value(chosen)
         RuledRow(
@@ -586,20 +598,29 @@ struct DrawnFigureClipPreviewRow: View {
         .accessibilityHint(Text("settings.widgetClip.hint"))
     }
 
-    /// The value's words: "Follow the day", or the pack's age and action ("Grown-up · Walk"); an age or an action without words
-    /// in the catalog by its name in the table (actions are open).
-    static func value(_ pack: String?) -> Text {
-        guard let pack, let label = words(pack) else { return Text("settings.widgetClip.day") }
+    static func value(_ pick: String?) -> Text {
+        guard let pick, let label = words(pick) else { return Text("settings.widgetClip.day") }
         return Text(verbatim: label)
     }
 
-    /// A pack's age and action in words ("Grown-up · Walk"): the row's value, and since 28 November 2026 the stopwatch page's
-    /// line for a picked pack; nil for a value with no dot.
-    static func words(_ pack: String) -> String? {
-        guard let dot = pack.firstIndex(of: ".") else { return nil }
-        let age: String = String(pack[..<dot])
-        let action: String = String(pack[pack.index(after: dot)...])
-        return (ageWords(age) ?? age) + " · " + (actionWords(action) ?? action)
+    /// A pick in words, "Grown-up · Walk" or "No scenes": the row's value, and the stopwatch page's line; a scene by its name in the table
+    /// (scenes are open); nil for a value with no dot.
+    static func words(_ pick: String) -> String? {
+        if let layer = layerWords(pick) { return layer }
+        guard let dot = pick.firstIndex(of: ".") else { return nil }
+        let age: String = String(pick[..<dot])
+        let action: String = String(pick[pick.index(after: dot)...])
+        return (ageWords(age) ?? age) + " · " + (postureWords(action) ?? action)
+    }
+
+    static func layerWords(_ pick: String) -> String? {
+        switch pick {
+        case "off.scenes": String(localized: "settings.widgetClip.noScenes")
+        case "off.blinks": String(localized: "settings.widgetClip.noBlinks")
+        case "off.coast": String(localized: "settings.widgetClip.noCoast")
+        case "off.strokes": String(localized: "settings.widgetClip.noStrokes")
+        default: nil
+        }
     }
 
     static func ageWords(_ age: String) -> String? {
@@ -611,19 +632,14 @@ struct DrawnFigureClipPreviewRow: View {
         }
     }
 
-    static func actionWords(_ action: String) -> String? {
-        switch action {
+    static func postureWords(_ posture: String) -> String? {
+        switch posture {
         case "walk": String(localized: "settings.widgetClip.walk")
         case "stand": String(localized: "settings.widgetClip.stand")
         case "seat": String(localized: "settings.widgetClip.seat")
         case "run": String(localized: "settings.widgetClip.run")
-        case "tell": String(localized: "settings.widgetClip.tell")
-        case "tiredSeat": String(localized: "settings.widgetClip.tiredSeat")
-        case "recover": String(localized: "settings.widgetClip.recover")
-        case "idleSeat": String(localized: "settings.widgetClip.idleSeat")
-        case "idleStand": String(localized: "settings.widgetClip.idleStand")
-        case "idleTiredSeat": String(localized: "settings.widgetClip.idleTiredSeat")
-        case "idleTiredStand": String(localized: "settings.widgetClip.idleTiredStand")
+        case "knees": String(localized: "settings.widgetClip.knees")
+        case "sleep": String(localized: "settings.widgetClip.sleep")
         default: nil
         }
     }

@@ -342,6 +342,23 @@
         }
       }
     },
+    "Tap Him" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Him"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点点他"
+          }
+        }
+      }
+    },
     "The focus button on the Home Screen widget: starts a session when none is running, and ends it otherwise." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -359,19 +376,19 @@
         }
       }
     },
-    "What the Picture Says" : {
+    "Widget" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What the Picture Says"
+            "value" : "Widget"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "画里说了什么"
+            "value" : "小组件"
           }
         }
       }
@@ -8682,6 +8699,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选 Longroad，再点「添加小组件」。"
+          }
+        }
+      }
+    },
+    "home.notebook.widget.step.tap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap him. He answers."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点点他，他会回应你。"
           }
         }
       }
@@ -19374,74 +19408,19 @@
         }
       }
     },
-    "settings.widgetClip.idleSeat" : {
-      "comment" : "Beta builds only: the widget clip row's period that rests and acts, sitting (a cycle).",
+    "settings.widgetClip.knees" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Idle seat (a cycle)"
+            "value" : "Hands on knees"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坐着歇（一轮动作）"
-          }
-        }
-      }
-    },
-    "settings.widgetClip.idleStand" : {
-      "comment" : "Beta builds only: the widget clip row's period that rests and acts, standing (a cycle).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Idle stand (a cycle)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "站着歇（一轮动作）"
-          }
-        }
-      }
-    },
-    "settings.widgetClip.idleTiredSeat" : {
-      "comment" : "Beta builds only: the widget clip row's period that rests and acts, sitting tired (a cycle).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tired idle seat (a cycle)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "累了坐着歇（一轮动作）"
-          }
-        }
-      }
-    },
-    "settings.widgetClip.idleTiredStand" : {
-      "comment" : "Beta builds only: the widget clip row's period that rests and acts, standing tired (a cycle).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tired idle stand (a cycle)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "累了站着歇（一轮动作）"
+            "value" : "扶着膝盖"
           }
         }
       }
@@ -19464,6 +19443,74 @@
         }
       }
     },
+    "settings.widgetClip.noBlinks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No blinks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不眨眼"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.noCoast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No coast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不画海边"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.noScenes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No scenes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不演小动作"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.noStrokes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No strokes on a tap"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击不画那三笔"
+          }
+        }
+      }
+    },
     "settings.widgetClip.old" : {
       "comment" : "Beta builds only: the widget clip row's age, an old-timer.",
       "extractionState" : "manual",
@@ -19478,24 +19525,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "老人"
-          }
-        }
-      }
-    },
-    "settings.widgetClip.recover" : {
-      "comment" : "Beta builds only: the widget clip row's action, recovering after a workout.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recovering"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缓一缓"
           }
         }
       }
@@ -19536,6 +19565,23 @@
         }
       }
     },
+    "settings.widgetClip.sleep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡着"
+          }
+        }
+      }
+    },
     "settings.widgetClip.stand" : {
       "comment" : "Beta builds only: the widget clip row's action, standing.",
       "extractionState" : "manual",
@@ -19550,42 +19596,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "站着"
-          }
-        }
-      }
-    },
-    "settings.widgetClip.tell" : {
-      "comment" : "Beta builds only: the widget clip row's action, the age's sign of tiredness.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tired tell"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "累的小动作"
-          }
-        }
-      }
-    },
-    "settings.widgetClip.tiredSeat" : {
-      "comment" : "Beta builds only: the widget clip row's action, sitting tired.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tired seat"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "累了坐着"
           }
         }
       }
@@ -19717,19 +19727,18 @@
       }
     },
     "settings.widgetStopwatch.footer" : {
-      "comment" : "Beta builds only: the footnote of the drawn widgets' stopwatch row.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How soon the drawn widgets moved after they were added, a restart or an update."
+            "value" : "How soon the drawn widgets moved after they were added, a restart or an update, and how soon he answered a tap."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手绘组件加上、重启或更新之后，多久开始动。"
+            "value" : "手绘组件加上、重启或更新之后多久开始动，点他之后多久有回应。"
           }
         }
       }
@@ -19770,6 +19779,23 @@
         }
       }
     },
+    "settings.widgetStopwatch.latestTouch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest tap"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近一次点击"
+          }
+        }
+      }
+    },
     "settings.widgetStopwatch.launch" : {
       "comment" : "Beta builds only: a stopwatch step, the widget extension's code first ran.",
       "extractionState" : "manual",
@@ -19789,19 +19815,18 @@
       }
     },
     "settings.widgetStopwatch.lead" : {
-      "comment" : "Beta builds only: the lead of the drawn widgets' stopwatch page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each drawn widget's latest start, every step in milliseconds from the first. Only times and the build are kept, nothing of yours."
+            "value" : "Each drawn widget's latest start and latest tap, every step in milliseconds from the first. Only times and the build are kept, nothing of yours."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每个手绘组件最近一次启动，每一步都从第一步算起，单位毫秒。只记时间和版本号，不记你的任何数据。"
+            "value" : "每个手绘组件最近一次启动和最近一次点击，每一步都从第一步算起，单位毫秒。只记时间和版本号，不记你的任何数据。"
           }
         }
       }
@@ -19820,24 +19845,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中"
-          }
-        }
-      }
-    },
-    "settings.widgetStopwatch.motionTest" : {
-      "comment" : "Beta builds only: the motion test widget, on the stopwatch page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Motion test"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "动画测试"
           }
         }
       }
@@ -20072,6 +20079,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用了 %lld 毫秒"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.touch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap on him"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点了他"
+          }
+        }
+      }
+    },
+    "settings.widgetStopwatch.touchTest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch test"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击测试"
           }
         }
       }

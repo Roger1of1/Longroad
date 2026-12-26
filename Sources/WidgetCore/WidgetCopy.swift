@@ -17,8 +17,8 @@ public enum WidgetCopy {
 
     // The Internal and Beta builds' drawn-figure widget shows this name too (18 December 2026; Roger: "只留会动的"): it is the
     // Hillside Walker's Home Screen widget there (`Widget/DrawnFigure/DrawnFigureWidget.swift`), with a sentence of its own since
-    // 25 December 2026 (`WidgetFacts.galleryDescription`), and `SceneWidget` keeps the Lock Screen sizes. Its motion test's name is
-    // with the test, in the Internal build only (`MotionTestCopy`), and the diagnostic line's words in
+    // 25 December 2026 (`WidgetFacts.galleryDescription`), and `SceneWidget` keeps the Lock Screen sizes. Its touch test's name is
+    // with the test, in the Internal build only (`TouchTestCopy`), and the tester's line's words in
     // `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (the outside review's W-2, 20 November 2026: none of them in the package,
     // which every build links).
 

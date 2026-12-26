@@ -167,7 +167,30 @@ struct DrawnFigureMinuteTests {
             // The ends of an act are named after its postures.
             let isEnd: Bool = clip.kind == .act && picture == 0
             #expect(drawn.number == (isEnd ? 0 : picture) && (isEnd || drawn.pack == pack), "\(tenth): \(drawn) for \(pack) \(picture)")
+            #expect(still.copies == (clip.kind == .rest ? 1 : 2), "as often as his lanes draw it")
         }
+    }
+
+    @Test("where he may not move he stands in his posture's first picture, never in the middle of a gesture; and every tile fits the one box of his age")
+    func posed() throws {
+        let made = try minute(at: 100, steps: [Self.act("stop"), Self.stay(12), Self.act("blink"), Self.stay(19), Self.act("start"), Self.stay(510)])
+        for tenth in 0..<600 {
+            let still = try #require(made.posed(at: tenth))
+            let drawn = try #require(Self.seen.pictures[still.font]?[still.value], "\(tenth)")
+            let posture = try #require(made.stretch(at: tenth)?.posture)
+            #expect(drawn.number == 0 && still.pack.action == posture.action, "\(tenth): \(drawn)")
+        }
+        for age in Set(Self.table.clips.keys.map(\.age)) {
+            let box = try #require(Self.table.box(age))
+            for (pack, clip) in Self.table.clips where pack.age == age {
+                let place: (x: Int, y: Int) = box.place(of: clip)
+                #expect(place.x >= 0 && place.y >= 0 && place.x + clip.widthPx <= box.widthPx && place.y + clip.heightPx <= box.heightPx, "\(pack)")
+            }
+        }
+        #expect(made.sampledFonts.count == 6, "of each of the five clips one, and a shutter: \(made.sampledFonts)")
+        #expect(made.doing(at: DrawnFigureMinute.date(tenths: made.begins)) == DrawnFigureAction(rawValue: "stop"))
+        #expect(made.mostly == .walk, "a touch finds him walking though he stands for some seconds")
+        #expect(DrawnFigureMinute.text(at: 7) == "0:07" && DrawnFigureMinute.text(at: 42) == "0:42")
     }
 
     @Test("the clock: a tenth of the minute is the same for every date in step with it")

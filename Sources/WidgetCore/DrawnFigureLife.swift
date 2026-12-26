@@ -19,6 +19,15 @@ public struct DrawnFigureLife: Sendable, Equatable {
     public struct Entry: Sendable, Equatable {
         public let scene: SceneWidgetEntry
         public let minute: DrawnFigureMinute
+        /// He stands still in the picture due at this tenth of the minute, the one the entry after it goes on from: the first second of a
+        /// timeline the widget has not drawn moving lately (`DrawnFigureTimeline.warmUp`). nil: he moves.
+        public let holds: Int?
+
+        public init(scene: SceneWidgetEntry, minute: DrawnFigureMinute, holds: Int? = nil) {
+            self.scene = scene
+            self.minute = minute
+            self.holds = holds
+        }
 
         public var date: Date { scene.date }
     }
@@ -50,6 +59,8 @@ public struct DrawnFigureLife: Sendable, Equatable {
     public let entries: [Entry]
     /// When the widget asks for its next timeline.
     public let reload: Date
+    /// Which touch in a row this timeline answers; nil: none.
+    public let answers: Int?
     public let record: DrawnFigureRecord
 
     /// - `timeline`: the pictures, as this widget shows them (`SceneWidgetTimeline.alone`).
@@ -69,10 +80,11 @@ public struct DrawnFigureLife: Sendable, Equatable {
         )
         let day = DrawnFigureDayClock(timeline: timeline, day: clips.day, calendar: calendar)
         func picture(at date: Date) -> SceneWidgetEntry { timeline.picture(at: date) ?? first }
-        /// While he waits for the day he stays who he was.
+        /// While he waits for the day he stays who he was; with no picture at all (a new install, everything deleted) nothing is known of him.
         func level(at date: Date) -> FigureAgeLevel {
             let shown: SceneWidgetEntry = picture(at: date)
             guard shown.placeholder != nil else { return age(shown) ?? .child }
+            guard shown.placeholder != .noScene else { return .child }
             let last: SceneWidgetEntry? = timeline.entries.last { $0.placeholder == nil && $0.date <= date }
             return last.map { age($0) ?? .child } ?? record?.age ?? .child
         }
@@ -91,13 +103,16 @@ public struct DrawnFigureLife: Sendable, Equatable {
         }
 
         var shown: DrawnFigureProgramme.Part? = record.flatMap { $0.build == build ? $0.part(at: start, clips: clips) : nil }
+        var answers: Int?
         let isNew: Bool = touch.map { $0.at <= now && now < $0.at.addingTimeInterval(Self.forgotten) } ?? false
         if let touch, isNew, record?.answered != DrawnFigureMinute.tenths(at: touch.at), let here = moments.first?.mood {
             let before: DrawnFigureProgramme.Part? = shown
                 ?? programme.course(from: start, until: start + 1, moments: moments, atMost: 1).parts.first
-            shown = before.flatMap { part in
+            let answer: DrawnFigureProgramme.Part? = before.flatMap { part in
                 programme.answer(row: touch.row, touched: DrawnFigureMinute.tenths(at: touch.at), now: start, shown: part, mood: here)
-            } ?? before
+            }
+            if answer != nil { answers = touch.row }
+            shown = answer ?? before
         }
         let course: DrawnFigureProgramme.Course = programme.course(
             from: start, until: DrawnFigureMinute.tenths(at: end), moments: moments, shown: shown, atMost: Self.partsAtMost
@@ -126,7 +141,18 @@ public struct DrawnFigureLife: Sendable, Equatable {
             guard let index = entries.lastIndex(where: { $0.date < anchor }), !entries.contains(where: { $0.date == anchor }) else { continue }
             entries.insert(entry(entries[index].minute, at: anchor, for: anchor), at: index + 1)
         }
+        // Nothing of it moved lately (just installed, just added): the picture he goes on from stands for a second.
+        if DrawnFigureTimeline.startsStill(last: record.map { ($0.build, $0.date) }, build: build, now: now), let first = entries.first {
+            let moving: Date? = DrawnFigureTimeline.movingFrom(first: first.date, next: entries.dropFirst().first?.date, now: now)
+            let from: Date = moving ?? entries.dropFirst().first?.date ?? now
+            entries[0] = Entry(scene: first.scene, minute: first.minute, holds: DrawnFigureMinute.tenth(at: from))
+            if let moving {
+                let scene: SceneWidgetEntry = first.scene.with(posture: first.scene.parameters.posture, at: moving, spoken: first.scene.spoken)
+                entries.insert(Entry(scene: scene, minute: first.minute), at: 1)
+            }
+        }
         self.entries = entries
+        self.answers = answers
         self.reload = DrawnFigureTimeline.reloadDate(
             timeline.policy, ends: DrawnFigureMinute.date(tenths: course.ends), placeholder: picture(at: now).placeholder != nil, now: now
         )

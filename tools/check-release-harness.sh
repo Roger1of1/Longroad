@@ -67,35 +67,32 @@
 #                             `com.longroad.app.widget.drawn-prototype` (`Widget/DrawnFigure/DrawnFigureWidget.swift`, compiled and
 #                             registered only under `#if LONGROAD_FREE`); found in Release, the public build would offer a
 #                             widget with AI-made drawings in the gallery, beside its own Hillside Walker and under the same name
-#      drawn-standing         the same prototype's table, `drawn-figure.json` (it names `drawn-standing.png`): project.yml leaves the
-#                             drawings and their table out of every configuration but Internal and Beta (EXCLUDED_SOURCE_FILE_NAMES)
-#      LRDrawn                the prototype's clip fonts (18 November 2026, `LRDrawnWalk0-Regular` ... and the pulse shutters
-#                             `LRDrawnPulse2-Regular` ..., tools/widget-bake/bake.sh --drawn): every one carries the prefix in its
-#                             name table, and so does its file name in an Info.plist's UIAppFonts; project.yml leaves the fonts out
-#                             of Release and gives only Internal and Beta the widget and app Info.plists that register them
+#      LRDrawn                the fonts he is drawn from (since 18 November 2026; `LRDrawnLife…-Regular`, written by
+#                             tools/widget-bake/clip_bake.py): every one carries the prefix in its name table, and so do their table,
+#                             `drawn-clips.json`, and their names in an Info.plist's UIAppFonts; project.yml leaves the fonts and the
+#                             table out of Release and gives only Internal and Beta the widget and app Info.plists that register them
+#      drawn-figure-life      the drawn widget's small files in the App Group container (26 December 2026, `drawn-figure-life.<widget>
+#                             .json`): what it gave the system last, which the widget writes (`DrawnFigureRecords`) and the app's Delete
+#                             All Data removes (`App/Home/DrawnFigure.swift`), both under the flag
 #      LongroadDrawnFigureStill  the drawn widgets' kill switch (20 November 2026, the review's W-4): the App Group key the app's
 #                             "Moving widget" row writes and the widget reads, both under the flag (`App/Home/DrawnFigure.swift`,
 #                             `Widget/DrawnFigure/DrawnFigureWidget.swift`)
 #      drawn-figure-stopwatch  the file of the drawn widgets' stopwatch (27 November 2026, `drawn-figure-stopwatch.json` in the App
 #                             Group container): the Internal build writes and reads it (its code is a needle for Release and Beta,
 #                             below), and the Beta, which did until 25 December 2026, still deletes it with everything else
-#    What stays in the package, in every build, is arithmetic and decisions (WidgetCore's `DrawnFigureLoops`, `DrawnFigureMotion`,
-#    `DrawnFigureSequenceLanes`, `DrawnFigureDrawing`, `DrawnFigurePack`, `DrawnFigurePlays`, `WidgetFacts`; SceneRendering's
-#    `DrawnFigureStopwatch`): their type names and the clips' raw names (`walkStopStretch`, `tiredYawn`) are in Release, unreachable,
-#    because the widget's decisions are tested there (WidgetCoreTests) and a package cannot see the flag.
+#    What stays in the package, in every build, is arithmetic and decisions (WidgetCore's `DrawnFigureClips`, `DrawnFigureMinute`,
+#    `DrawnFigureProgramme`, `DrawnFigureLife`, `DrawnFigureMotion`, `DrawnFigureTesterPick`, `WidgetTouch`, `WidgetFacts`;
+#    SceneRendering's `SceneTouchPlace`, `DrawnFigureStopwatch`): their type names are in Release, unreachable, because the widget's
+#    decisions are tested there (WidgetCoreTests) and a package cannot see the flag.
 #    Release and Beta (RELEASE_AND_BETA_NEEDLES): what the Internal build alone compiles in on purpose, and neither the public
 #    build nor the build testers get must contain (17 December 2026; Roger: "把多余的widget删掉就只剩下成品"):
-#      MotionTestWidget … (MVP)  the drawn prototype's motion test, a test widget (`Widget/DrawnFigure/MotionTestWidget.swift`,
-#                             compiled and registered only under `#if LONGROAD_FREE && LONGROAD_MOTION_TEST`, which project.yml
-#                             sets for Internal alone; the simulator check builds Internal and films it): its type name and a
-#                             word of its name in the gallery, "Longroad — motion test (MVP)" (`MotionTestCopy`, under the same
-#                             flags); found in Beta, the TestFlight build would offer the test widget in its gallery again.
-#                             tools/testflight-upload.sh runs this check on the archive, so such a build is not uploaded
-#      widget.motion-test     its kind, `com.longroad.app.widget.motion-test`. Until 25 December 2026 a needle for Release only: the
-#                             Beta's stopwatch page named the kind
-#      WordsTestWidget        the words test (25 December 2026, D-UI-25; `Widget/DrawnFigure/WordsTestWidget.swift`, under the same
-#                             flags): the drawn widget over a made-up morning, for the simulator check's touches; "(MVP)" is in its
-#                             gallery name too
+#      TouchTestWidget … (MVP)  the drawn widget's touch test, a test widget (`Widget/DrawnFigure/TouchTestWidget.swift`, compiled and
+#                             registered only under `#if LONGROAD_FREE && LONGROAD_MOTION_TEST`, which project.yml sets for Internal
+#                             alone; the simulator check builds Internal and films and touches it): its type name and a word of its name
+#                             in the gallery, "Longroad — touch test (MVP)"; found in Beta, the TestFlight build would offer a test
+#                             widget in its gallery. tools/testflight-upload.sh runs this check on the archive, so such a build is not
+#                             uploaded. Until 26 December 2026 two test widgets, the motion test and the words test
+#      widget.words-test      its kind, `com.longroad.app.widget.words-test` (the words test's before it)
 #    and, since 25 December 2026 (D-UI-25: the Beta is what people see, so nothing in it says "beta"), the testers' tools, until then
 #    needles for Release only:
 #      FigureAgePreview       the figure preview (the daily age's phase 2, 11 November 2026): the app's `FigureAgePreviewSetting` /
@@ -112,8 +109,8 @@
 #      DrawnFigureClipPreview, LongroadDrawnFigureClip  the drawn widget's clip preview (28 November 2026, docs/handoffs/
 #                             drawn-ages.md): the app's `DrawnFigureClipPreviewSetting` and row, the widget's
 #                             `DrawnFigureClipPreviewSwitch` and the App Group key they share (`App/Home/DrawnFigure.swift`,
-#                             `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`); found, the build would let a person pick the drawn
-#                             widget's clip
+#                             `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`); found, the build would let a person pick what he
+#                             does on the Home Screen
 #    Not a needle, on purpose: those rows' words in the strings catalog (`settings.homeStyle.*`, `settings.agePreview.*`,
 #    `settings.movingWidget`, `settings.widgetStopwatch.*`, `settings.widgetClip.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so
 #    those strings are in the Release bundle, unreachable (their rows are compiled only under the flags); taking them out needs a
@@ -126,19 +123,12 @@
 #    getattrlist and statfs and their relatives. Which reason codes fit is a review question; this checks only that no category is
 #    missing. A category the manifest declares but the executable no longer references is reported, not failed.
 #
-# 3. The drawn-figure prototype's drawings (17 November 2026, D-UI-21; `Widget/DrawnFigure/`). Internal and Beta: the widget
-#    extension (PlugIns/LongroadWidget.appex/) carries the table, drawn-figure.json, and every PNG the table names (its entries'
-#    "file"); without them the prototype widget would quietly draw the rig's figure (its code logs a fault, category
-#    drawn-figure). Release: no file of that name anywhere in the app (the table and the PNGs the repository's table names), on
-#    top of its needles in 1. above.
-#    Its clips (18 November 2026; tools/widget-bake/bake.sh --drawn): Internal and Beta: the widget carries the clips' table,
-#    drawn-loops.json, with a walk loop and (since 19 November 2026) the walkStopStretch and tiredYawn sequences, and every font
-#    file it names (LRDrawn*.ttf, the clips' lane fonts and their pulse shutters), each registered in the widget's Info.plist
-#    (UIAppFonts) and carrying the PostScript name its file is named after (a font whose name table says otherwise registers but
-#    never draws: the review's W-24); a font that is not registered would leave the prototype a still. A loop or sequence the table marks as a stand-in ("standIn": frames made from a still to
-#    try the pipeline, not drawn ones) fails, so a stand-in never reaches a TestFlight build; a sequence cut together from the
-#    drawn loops ("assembledFromLoops": drawn frames, hard cuts) passes, and the widget's line says so. Release: no
-#    drawn-loops.json and no LRDrawn* file anywhere in the app.
+# 3. What the drawn widget plays from (`Widget/DrawnFigure/`, written by tools/widget-bake/clip_bake.py; D-UI-21, D-UI-31). Internal and
+#    Beta: the widget extension (PlugIns/LongroadWidget.appex/) carries the table of his clips, drawn-clips.json, with each age's walk,
+#    and every font file it names (LRDrawn*.ttf, his pictures and the shutters), each registered in the widget's Info.plist (UIAppFonts)
+#    and carrying the PostScript name its file is named after (a font whose name table says otherwise registers but never draws: the
+#    review's W-24); without the table the widget would quietly draw the painted scene, and with a font that is not registered he would
+#    stand still. Release: no drawn-clips.json and no LRDrawn* file anywhere in the app, on top of its needles in 1. above.
 #    Since the night of 18 November 2026 the Internal and Beta app carries the same fonts at its root, each registered in the
 #    app's Info.plist (UIAppFonts), as the October MVP did (examples/widget-animation-mvp), so the system finds them whichever
 #    process draws the widget's timers: the check requires every font the widget's table names there too.
@@ -175,17 +165,14 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks DVTouchHint DVLink DVRequestMark DVHealthSheet)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(TouchHintStore LongroadTouchHint drawn-prototype drawn-standing LRDrawn LongroadDrawnFigureStill drawn-figure-stopwatch)
+RELEASE_ONLY_NEEDLES=(TouchHintStore LongroadTouchHint drawn-prototype LRDrawn LongroadDrawnFigureStill drawn-figure-stopwatch drawn-figure-life)
 # Searched in Release and in Beta (see 1. above): compiled into Internal alone on purpose.
-RELEASE_AND_BETA_NEEDLES=(MotionTestWidget '(MVP)' widget.motion-test WordsTestWidget FigureAgePreview DrawnFigureDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
+RELEASE_AND_BETA_NEEDLES=(TouchTestWidget '(MVP)' widget.words-test FigureAgePreview DrawnFigureDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
-# The drawn-figure prototype (see 3. above): its table, where the Internal and Beta builds carry it, and the repository's copy.
-DRAWN_FIGURE_TABLE=drawn-figure.json
+# The drawn widget (see 3. above): where the Internal and Beta builds carry it, the table of his clips and the file names of its fonts.
 DRAWN_FIGURE_WIDGET=PlugIns/LongroadWidget.appex
-DRAWN_FIGURE_SOURCE=Widget/DrawnFigure/drawn-figure.json
-# Its loops (see 3. above): their table and the file names of their fonts.
-DRAWN_LOOPS_TABLE=drawn-loops.json
-DRAWN_LOOPS_FONTS='LRDrawn*'
+DRAWN_CLIPS_TABLE=drawn-clips.json
+DRAWN_CLIPS_FONTS='LRDrawn*'
 # The drawn Home's frames (see 4. above): their table and the names of all their files.
 DRAWN_HOME_TABLE=drawn-home.json
 DRAWN_HOME_FILES='drawn-home*'
@@ -295,33 +282,18 @@ check_needles() {
   done
 }
 
-# Prints the file names a drawn-figure table (`$1`) gives its drawings (each entry's "file"), one per line; fails when it gives
-# none or cannot be read.
-drawn_figure_files() {
+# Prints the file names a table (`$1`) gives its pictures (each entry's "file"), one per line; fails when it gives none or cannot be read.
+picture_files() {
   grep -o -E '"file"[[:space:]]*:[[:space:]]*"[^"]+"' "$1" | sed -E 's/^.*"([^"]+)"$/\1/'
 }
 
 check_drawn_figure() {
-  local config=$1 app=$2 widget files name found file count status before
+  local config=$1 app=$2 widget found file
   if [ "${config}" = Release ]; then
-    status=0
-    files=$(drawn_figure_files "${DRAWN_FIGURE_SOURCE}") || status=$?
-    if [ "${status}" != 0 ]; then
-      fail "${config}: could not read the drawings' names from ${DRAWN_FIGURE_SOURCE}"
-      return 0
-    fi
-    while IFS= read -r name; do
-      found=$(find "${app}" -name "${name}" -print 2>/dev/null || true)
-      if [ -n "${found}" ]; then
-        while IFS= read -r file; do
-          fail "${config}: the drawn-figure prototype's ${name} in ${file#"$(dirname "${app}")"/}"
-        done <<<"${found}"
-      fi
-    done <<<"$(printf '%s\n%s\n' "${DRAWN_FIGURE_TABLE}" "${files}")"
-    found=$(find "${app}" \( -name "${DRAWN_LOOPS_TABLE}" -o -name "${DRAWN_LOOPS_FONTS}" \) -print 2>/dev/null || true)
+    found=$(find "${app}" \( -name "${DRAWN_CLIPS_TABLE}" -o -name "${DRAWN_CLIPS_FONTS}" \) -print 2>/dev/null || true)
     if [ -n "${found}" ]; then
       while IFS= read -r file; do
-        fail "${config}: the drawn-figure prototype's loop file ${file#"$(dirname "${app}")"/}"
+        fail "${config}: the drawn widget's file ${file#"$(dirname "${app}")"/}"
       done <<<"${found}"
     fi
     return 0
@@ -331,75 +303,40 @@ check_drawn_figure() {
     fail "${config}: no widget extension at ${DRAWN_FIGURE_WIDGET}"
     return 0
   fi
-  check_drawn_loops "${config}" "${widget}"
-  check_app_loop_fonts "${config}" "${app}" "${widget}"
-  if [ ! -f "${widget}/${DRAWN_FIGURE_TABLE}" ]; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${DRAWN_FIGURE_TABLE} (the drawn-figure prototype's table)"
-    return 0
-  fi
-  status=0
-  files=$(drawn_figure_files "${widget}/${DRAWN_FIGURE_TABLE}") || status=$?
-  if [ "${status}" != 0 ]; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_FIGURE_TABLE} names no drawing"
-    return 0
-  fi
-  count=0
-  before=${FINDINGS}
-  while IFS= read -r name; do
-    count=$((count + 1))
-    case "${name}" in
-      *.png) ;;
-      *) fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_FIGURE_TABLE} names ${name}, not a PNG" ;;
-    esac
-    if [ ! -f "${widget}/${name}" ]; then
-      fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${name} (named in its ${DRAWN_FIGURE_TABLE})"
-    fi
-  done <<<"${files}"
-  if [ "${FINDINGS}" = "${before}" ]; then
-    echo "   ${config}: $(basename "${widget}") carries ${DRAWN_FIGURE_TABLE} and the ${count} drawing(s) it names"
-  fi
+  check_drawn_clips "${config}" "${widget}"
+  check_app_clip_fonts "${config}" "${app}" "${widget}"
 }
 
-# Internal and Beta (see 3. above): the widget `$2` carries the loops' table with a walk loop, none of them a stand-in, and every
-# font file the table names, each registered in the widget's Info.plist.
-check_drawn_loops() {
-  local config=$1 widget=$2 table fonts registered name count before status
-  table="${widget}/${DRAWN_LOOPS_TABLE}"
+# Internal and Beta (see 3. above): the widget `$2` carries the table of his clips with each age's walk, and every font file the table
+# names, each registered in the widget's Info.plist.
+check_drawn_clips() {
+  local config=$1 widget=$2 table fonts registered name count before status age
+  table="${widget}/${DRAWN_CLIPS_TABLE}"
   before=${FINDINGS}
   if [ ! -f "${table}" ]; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${DRAWN_LOOPS_TABLE} (the drawn-figure prototype's loops: it would not move)"
+    fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${DRAWN_CLIPS_TABLE} (the table of his clips: the widget would draw the painted scene)"
     return 0
   fi
-  if ! grep -q -E '"walk"[[:space:]]*:' "${table}"; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} has no walk loop"
-  fi
-  if ! grep -q -E '"walkStopStretch"[[:space:]]*:' "${table}"; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} has no walkStopStretch sequence (sequence A: the motion test and the fine stand play it)"
-  fi
-  if ! grep -q -E '"tiredYawn"[[:space:]]*:' "${table}"; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} has no tiredYawn sequence (sequence B: the tired drawings play it)"
-  fi
-  if ! grep -q -E '"version"[[:space:]]*:[[:space:]]*2[,}[:space:]]' "${table}"; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} is not version 2 (the relay loops, 20 November 2026): the widget would refuse it"
-  fi
-  if grep -q -E '"standIn"[[:space:]]*:' "${table}"; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} holds a STAND-IN loop, not drawn frames: bake the drawn frames (tools/widget-bake/bake.sh --drawn <frames> --install) before a TestFlight build"
-  fi
+  for age in child middle old; do
+    if ! grep -q -E "\"${age}\.walk\"[[:space:]]*:" "${table}"; then
+      fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_CLIPS_TABLE} has no ${age}.walk"
+    fi
+  done
   status=0
   fonts=$(grep -o -E '"LRDrawn[A-Za-z0-9]+-Regular\.ttf"' "${table}" | tr -d '"' | sort -u) || status=$?
   if [ "${status}" != 0 ] || [ -z "${fonts}" ]; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} names no font"
+    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_CLIPS_TABLE} names no font"
     return 0
   fi
   if ! registered=$(plutil -extract UIAppFonts xml1 -o - "${widget}/Info.plist" 2>/dev/null); then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET}/Info.plist has no UIAppFonts (the drawn loops' fonts are not registered)"
+    fail "${config}: ${DRAWN_FIGURE_WIDGET}/Info.plist has no UIAppFonts (the drawn widget's fonts are not registered)"
     registered=""
   fi
   count=0
   while IFS= read -r name; do
     count=$((count + 1))
     if [ ! -f "${widget}/${name}" ]; then
-      fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${name} (named in its ${DRAWN_LOOPS_TABLE})"
+      fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${name} (named in its ${DRAWN_CLIPS_TABLE})"
     fi
     if ! grep -q -F "<string>${name}</string>" <<<"${registered}"; then
       fail "${config}: ${DRAWN_FIGURE_WIDGET}/Info.plist does not register ${name} (UIAppFonts)"
@@ -409,38 +346,38 @@ check_drawn_loops() {
     fi
   done <<<"${fonts}"
   if [ "${FINDINGS}" = "${before}" ]; then
-    echo "   ${config}: $(basename "${widget}") carries ${DRAWN_LOOPS_TABLE} and the ${count} font(s) it names, each registered and named as its file"
+    echo "   ${config}: $(basename "${widget}") carries ${DRAWN_CLIPS_TABLE} and the ${count} font(s) it names, each registered and named as its file"
   fi
 }
 
-# Internal and Beta (see 3. above): the app `$2` carries at its root every font file the widget `$3`'s loops table names, each
+# Internal and Beta (see 3. above): the app `$2` carries at its root every font file the widget `$3`'s table names, each
 # registered in the app's Info.plist.
-check_app_loop_fonts() {
+check_app_clip_fonts() {
   local config=$1 app=$2 widget=$3 table fonts registered name count before status
-  table="${widget}/${DRAWN_LOOPS_TABLE}"
-  [ -f "${table}" ] || return 0 # check_drawn_loops has failed it already
+  table="${widget}/${DRAWN_CLIPS_TABLE}"
+  [ -f "${table}" ] || return 0 # check_drawn_clips has failed it already
   before=${FINDINGS}
   status=0
   fonts=$(grep -o -E '"LRDrawn[A-Za-z0-9]+-Regular\.ttf"' "${table}" | tr -d '"' | sort -u) || status=$?
   if [ "${status}" != 0 ] || [ -z "${fonts}" ]; then
-    return 0 # check_drawn_loops has failed it already
+    return 0 # check_drawn_clips has failed it already
   fi
   if ! registered=$(plutil -extract UIAppFonts xml1 -o - "${app}/Info.plist" 2>/dev/null); then
-    fail "${config}: $(basename "${app}")/Info.plist has no UIAppFonts (the drawn loops' fonts are not registered in the app)"
+    fail "${config}: $(basename "${app}")/Info.plist has no UIAppFonts (the drawn widget's fonts are not registered in the app)"
     registered=""
   fi
   count=0
   while IFS= read -r name; do
     count=$((count + 1))
     if [ ! -f "${app}/${name}" ]; then
-      fail "${config}: $(basename "${app}") has no ${name} at its root (the widget's ${DRAWN_LOOPS_TABLE} names it)"
+      fail "${config}: $(basename "${app}") has no ${name} at its root (the widget's ${DRAWN_CLIPS_TABLE} names it)"
     fi
     if ! grep -q -F "<string>${name}</string>" <<<"${registered}"; then
       fail "${config}: $(basename "${app}")/Info.plist does not register ${name} (UIAppFonts)"
     fi
   done <<<"${fonts}"
   if [ "${FINDINGS}" = "${before}" ]; then
-    echo "   ${config}: $(basename "${app}") carries the ${count} loop font(s) too, each registered in its Info.plist"
+    echo "   ${config}: $(basename "${app}") carries the ${count} of the widget's fonts too, each registered in its Info.plist"
   fi
 }
 
@@ -496,7 +433,7 @@ check_home_pictures() {
     return 0
   fi
   status=0
-  files=$(drawn_figure_files "${app}/${table}") || status=$?
+  files=$(picture_files "${app}/${table}") || status=$?
   if [ "${status}" != 0 ]; then
     fail "${config}: $(basename "${app}")/${table} names no file"
     return 0

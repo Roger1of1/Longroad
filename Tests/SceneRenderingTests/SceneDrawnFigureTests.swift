@@ -23,6 +23,11 @@ struct SceneDrawnFigureTests {
     private static let pixelsPerUnit = 0.1
     private static let scale: CGFloat = 2
 
+    @Test("The place a touch finds him at measures the drawn people as the figures do: the child's height is one number in both")
+    func theChildsHeight() {
+        #expect(SceneTouchPlace.childUnits == FigurePartArt.figureHeight)
+    }
+
     private static func picture() throws -> CGImage {
         let width: Int = pictureSize.width, height: Int = pictureSize.height
         let context = try #require(CGContext(

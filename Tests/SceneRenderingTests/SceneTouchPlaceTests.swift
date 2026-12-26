@@ -8,7 +8,7 @@ import Testing
 @Suite("A touch on the living widget")
 struct SceneTouchPlaceTests {
 
-    /// One posture's drawing as the widget hands it over (`DrawnFigureClip.outline`).
+    /// One posture's drawing as the widget hands it over (`DrawnFigurePicture.outline`).
     private static func body(_ clip: HomeScreenWidgets.Clips.Clip, _ clips: HomeScreenWidgets.Clips) -> [SceneTouchPlace.Column] {
         clip.tops.heights.enumerated().map { index, height in
             let left: Double = Double(clip.tops.from + index * clip.tops.column)

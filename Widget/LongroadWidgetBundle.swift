@@ -10,13 +10,11 @@ import WidgetKit
 /// The Internal and Beta builds (`LONGROAD_FREE`) add the drawn-figure widget (`DrawnFigureWidget`, D-UI-21, 17 November 2026; a
 /// prototype until 18 December 2026, when Roger chose it as the finished one, "只留会动的": since then it is those builds'
 /// Hillside Walker on the Home Screen, under that name, and `SceneWidget` keeps the Lock Screen sizes there);
-/// the public Release build registers and compiles none of it. Its ungated motion test (`MotionTestWidget`, the night of 18
-/// November 2026) is a test widget: in Internal and Beta until 17 December 2026 (Roger: "把多余的widget删掉就只剩下成品"), since
-/// then registered and compiled in the Internal build alone (`LONGROAD_MOTION_TEST`, project.yml), where the simulator check
-/// films it beside the prototype (tools/widget-sim-check.sh); the gallery of the Beta, the build testers get, has no test
-/// widget. Beside it since 25 December 2026 the words test (`WordsTestWidget`, D-UI-25), the drawn widget over a made-up morning, for the
-/// touch. The Internal build also notes when the extension's code first runs (`init`), the zero of the drawn widgets' stopwatch
-/// (27 November 2026, `DrawnFigureStopwatchLog`; the Beta did too until 25 December 2026, D-UI-25).
+/// the public Release build registers and compiles none of it. Beside it the Internal build alone (`LONGROAD_MOTION_TEST`,
+/// project.yml) has the touch test (`TouchTestWidget`), the drawn widget over a made-up morning, which the simulator check
+/// touches (tools/widget-sim-check.sh); the gallery of the Beta, the build testers get, has no test widget (Roger, 17 December
+/// 2026: "把多余的widget删掉就只剩下成品"). The Internal build also notes when the extension's code first runs (`init`), the zero
+/// of the drawn widgets' stopwatch (27 November 2026, `DrawnFigureStopwatchLog`).
 @main
 struct LongroadWidgetBundle: WidgetBundle {
     init() {
@@ -31,8 +29,7 @@ struct LongroadWidgetBundle: WidgetBundle {
         DrawnFigureWidget()
         #endif
         #if LONGROAD_FREE && LONGROAD_MOTION_TEST
-        MotionTestWidget()
-        WordsTestWidget()
+        TouchTestWidget()
         #endif
         FocusLiveActivity()
     }

@@ -75,9 +75,16 @@ struct WidgetOfferCard: View {
         .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Notebook.widgetSteps))
     }
 
-    private static let stepKeys: [LocalizedStringKey] = [
-        "home.notebook.widget.step.hold", "home.notebook.widget.step.add", "home.notebook.widget.step.pick",
-    ]
+    /// The last is for the builds in which he lives there (D-UI-31): no word on the widget itself says that he answers a touch.
+    private static var stepKeys: [LocalizedStringKey] {
+        var keys: [LocalizedStringKey] = [
+            "home.notebook.widget.step.hold", "home.notebook.widget.step.add", "home.notebook.widget.step.pick",
+        ]
+        #if LONGROAD_FREE && !LONGROAD_STILL_WIDGET
+        keys.append("home.notebook.widget.step.tap")
+        #endif
+        return keys
+    }
 }
 
 /// Whether the card stands (`WidgetOfferCard`): not after its close mark, and not while one of Longroad's widgets is on a screen.
