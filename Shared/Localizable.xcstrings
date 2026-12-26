@@ -7062,7 +7062,7 @@
       }
     },
     "home.slope.wait.learning" : {
-      "comment" : "Recovery's title in the first weeks, in Details, on its page and on the classic Home. Home's cell says \"Learning\".",
+      "comment" : "Recovery's title in the first weeks, in Details, on its page and on the classic Home.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7080,7 +7080,7 @@
       }
     },
     "home.slope.wait.none" : {
-      "comment" : "Recovery's title on a day that gets no reading, in Details, on its page and on the classic Home. Home's cell says \"No reading\".",
+      "comment" : "Recovery's title on a day that gets no reading, in Details, on its page and on the classic Home.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9758,24 +9758,6 @@
         }
       }
     },
-    "onboarding.start.anotherDay" : {
-      "comment" : "The quiet button on the sample day once someone looks around: brings back the three sample days to choose from.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try another day"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "换一天看看"
-          }
-        }
-      }
-    },
     "onboarding.start.lookAround" : {
       "comment" : "The quiet button under the sample day: nothing is asked for, and the sample day stays as Home.",
       "extractionState" : "manual",
@@ -9795,7 +9777,7 @@
       }
     },
     "onboarding.start.useMyData" : {
-      "comment" : "The main button under the sample day: go on to Apple Health and see one's own day.",
+      "comment" : "The main button under the sample day, on the first screen and on Home until Apple Health has been asked for: go on to Apple Health and see one's own day.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -11913,7 +11895,7 @@
       }
     },
     "scene.answer.hint" : {
-      "comment" : "Home, one line under the headline until a part has been touched once.",
+      "comment" : "Home, on the ground of the picture under the grabber (alone on the first screen), until a part of the picture has been touched once: a touch opens the page that explains it. One line.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -11925,13 +11907,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点一下路、天空或小人"
+            "value" : "点一点路、天空或小人"
           }
         }
       }
     },
     "scene.answer.hint.noPerson" : {
-      "comment" : "The same line where body age is off and the person has no answer.",
+      "comment" : "The same line where body age is off and the person in the picture opens no page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -11943,7 +11925,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点一下路或天空"
+            "value" : "点一点路或天空"
           }
         }
       }
@@ -13005,546 +12987,6 @@
         }
       }
     },
-    "scene.key.hill %lld" : {
-      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld-night recovery"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "近 %lld 晚恢复"
-          }
-        }
-      }
-    },
-    "scene.key.hill.good" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Recovery.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Good"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "很好"
-          }
-        }
-      }
-    },
-    "scene.key.hill.learning" : {
-      "comment" : "Home's key row, recovery's reading in the first weeks: Longroad is still learning the person's usual. One or two words, on one line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Learning"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "了解中"
-          }
-        }
-      }
-    },
-    "scene.key.hill.low" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Recovery.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Low"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "偏低"
-          }
-        }
-      }
-    },
-    "scene.key.hill.none" : {
-      "comment" : "Home's key row, recovery's reading on a day that gets none (a trip, a night without a score). One or two words, on one line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No reading"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有读数"
-          }
-        }
-      }
-    },
-    "scene.key.hill.normal" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Recovery.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normal"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正常"
-          }
-        }
-      }
-    },
-    "scene.key.hill.short" : {
-      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when. Where the longer one does not fit.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recovery"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复"
-          }
-        }
-      }
-    },
-    "scene.key.hill.veryLow" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Recovery.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Very low"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "很低"
-          }
-        }
-      }
-    },
-    "scene.key.sky" : {
-      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Energy now"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在的精力"
-          }
-        }
-      }
-    },
-    "scene.key.sky.high" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Energy.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "High"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "充足"
-          }
-        }
-      }
-    },
-    "scene.key.sky.low" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Energy.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Low"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "偏低"
-          }
-        }
-      }
-    },
-    "scene.key.sky.medium" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Energy.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Medium"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一般"
-          }
-        }
-      }
-    },
-    "scene.key.waiting" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. No reading yet.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等数据"
-          }
-        }
-      }
-    },
-    "scene.key.you.asUsual" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "和平常一样"
-          }
-        }
-      }
-    },
-    "scene.key.you.better" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Better than the person's usual, no single reason.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A bit better"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "比平常好"
-          }
-        }
-      }
-    },
-    "scene.key.you.goodRest" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. The night's heart ran calmer than usual.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Good rest"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歇得好"
-          }
-        }
-      }
-    },
-    "scene.key.you.hardNights" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hard nights"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没歇好"
-          }
-        }
-      }
-    },
-    "scene.key.you.lastNight" : {
-      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when. The person's cell; his head is the mark.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last night"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "昨晚"
-          }
-        }
-      }
-    },
-    "scene.key.you.lateToBed" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Late to bed"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "睡得晚"
-          }
-        }
-      }
-    },
-    "scene.key.you.movedLess" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moved less"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "动得少"
-          }
-        }
-      }
-    },
-    "scene.key.you.movedMore" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moved more"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "动得多"
-          }
-        }
-      }
-    },
-    "scene.key.you.poorRest" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. The night's heart ran above usual.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Poor rest"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没歇好"
-          }
-        }
-      }
-    },
-    "scene.key.you.sleptLess" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slept less"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "睡得少"
-          }
-        }
-      }
-    },
-    "scene.key.you.sleptMore" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slept more"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "睡得多"
-          }
-        }
-      }
-    },
-    "scene.key.you.thisWeek" : {
-      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when. The person's cell; his head is the mark.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This week"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这几晚"
-          }
-        }
-      }
-    },
-    "scene.key.you.today" : {
-      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when. The person's cell; his head is the mark.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天"
-          }
-        }
-      }
-    },
-    "scene.key.you.travelling" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traveling"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在路上"
-          }
-        }
-      }
-    },
-    "scene.key.you.unwell" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unwell"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "身体不适"
-          }
-        }
-      }
-    },
-    "scene.key.you.worse" : {
-      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Worse than the person's usual, no single reason.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A bit worse"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "比平常差"
-          }
-        }
-      }
-    },
-    "scene.key.you.yesterday" : {
-      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when. The person's cell; his head is the mark.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yesterday"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "昨天"
-          }
-        }
-      }
-    },
     "scene.link.checkIn" : {
       "comment" : "Secondary button on Home that opens the check-in.",
       "extractionState" : "manual",
@@ -13960,7 +13402,7 @@
       }
     },
     "scene.sample.prompt" : {
-      "comment" : "Over the three days to try, before the person's own data is asked for",
+      "comment" : "How it works, in Settings: over the three sample days to try.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13973,24 +13415,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点一个，画面会跟着变"
-          }
-        }
-      }
-    },
-    "scene.sample.prompt.waiting" : {
-      "comment" : "Over the three days to try, while the person's own first picture is on its way: not a question about them",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Samples to look at while you wait"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等的时候，看看几个示例"
           }
         }
       }

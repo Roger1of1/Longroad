@@ -38,9 +38,6 @@ struct WatercolorBackdrop: View {
     /// The sky's piece alone, over the coast's bay (`WatercolorCoast`): no wash, no hill, no line.
     var drawsPieceAlone: Bool = false
 
-    /// The part whose answer stands on the scene Home (`SceneHighlight`); nil everywhere else, and the picture is as ever.
-    @Environment(\.sceneHighlight) private var highlight
-
     var body: some View {
         ZStack(alignment: .topLeading) {
             if !drawsPieceAlone { sky }
@@ -49,26 +46,12 @@ struct WatercolorBackdrop: View {
                 Canvas { context, _ in
                     Self.drawLines(in: &context, parameters: parameters, layout: layout, palette: palette, pencil: pencil)
                 }
-                if highlight == .hill {
-                    answeringLine
-                        .transition(.opacity)
-                }
             }
             if let weather = visibleWeather {
                 weatherArt(weather)
             }
         }
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
-        .animation(skyStart == nil ? nil : .easeOut(duration: SceneHighlight.duration), value: highlight)
-    }
-
-    /// The ground's line again, stronger, while the hill answers a touch (`SceneHighlight`): over the line, under the figure.
-    private var answeringLine: some View {
-        let line = Self.groundLine(parameters: parameters, palette: palette, pencil: pencil)
-        var style: StrokeStyle = line.style
-        style.lineWidth *= SceneHighlight.lineScale
-        return Self.groundPath(layout)
-            .stroke(line.color.color, style: style)
     }
 
     /// The appearance is dark (a sketch's pencil, the monochrome silhouettes' art).
@@ -249,15 +232,6 @@ struct WatercolorBackdrop: View {
             }
         }
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
-        .scaleEffect(highlight == .sky ? SceneHighlight.skyScale : 1, anchor: growth(of: pieces, side: side))
-    }
-
-    /// What the sky's piece grows about while it answers a touch (`SceneHighlight.skyAnchor`), as a share of the picture.
-    private func growth(of pieces: [SkyPiece], side: CGFloat) -> UnitPoint {
-        guard layout.size.width > 0, layout.size.height > 0 else { return .center }
-        let paint: CGRect = SceneGeometry.skyReach(pieces, weatherSize: layout.weatherSize)
-        let corner: CGPoint = SceneHighlight.skyAnchor(paint, side: side)
-        return UnitPoint(x: corner.x / layout.size.width, y: corner.y / layout.size.height)
     }
 
     /// How far the sky's cloud has swayed from its place (points) and how much of it shows (always all): none at rest and in a clear

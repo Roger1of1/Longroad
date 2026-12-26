@@ -67,16 +67,13 @@ public enum HomeLayout {
         public let showsSummary: Bool
         /// The "Notes" toggle, and the entries under it when it is open.
         public let showsNotes: Bool
-        /// The parts of the scene Home's picture that answer a touch (D-UI-25, 25 December 2026; `SceneAnswer`), in the key row's
-        /// order: the person not while body age is off, as their entry. A session changes nothing here.
+        /// The parts of the scene Home's picture whose page a touch opens (D-UI-29, 25 December 2026; `ScenePart.page`): the person not
+        /// while body age is off, as their entry. A session changes nothing here.
         public let parts: [ScenePart]
-        /// The key row over the scene Home's buttons, one cell for each of `parts`: not during a session, whose own entry stands
-        /// there.
-        public let showsKeyRow: Bool
 
         public init(
             entries: [Entry], showsValues: Bool, showsSessionEntry: Bool, primary: Primary?, focusMinutes: Int? = nil, showsCheckIn: Bool,
-            showsSummary: Bool, showsNotes: Bool, parts: [ScenePart] = [], showsKeyRow: Bool = false
+            showsSummary: Bool, showsNotes: Bool, parts: [ScenePart] = []
         ) {
             self.entries = entries
             self.showsValues = showsValues
@@ -87,7 +84,6 @@ public enum HomeLayout {
             self.showsSummary = showsSummary
             self.showsNotes = showsNotes
             self.parts = parts
-            self.showsKeyRow = showsKeyRow
         }
     }
 
@@ -149,7 +145,7 @@ public enum HomeLayout {
             return Layout(
                 entries: entries, showsValues: true, showsSessionEntry: inSession, primary: inSession ? .endFocus : .startFocus,
                 focusMinutes: focusMinutes, showsCheckIn: true, showsSummary: true, showsNotes: !entries.isEmpty,
-                parts: ScenePart.allCases.filter { $0 != .you || !bodyAgeOptOut }, showsKeyRow: !inSession
+                parts: ScenePart.allCases.filter { $0 != .you || !bodyAgeOptOut }
             )
         }
     }

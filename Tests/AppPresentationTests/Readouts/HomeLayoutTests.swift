@@ -14,14 +14,14 @@ struct HomeLayoutTests {
         let all = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: false, hidesAgeLine: false)
         #expect(all == HomeLayout.Layout(
             entries: [.slope, .weather, .energy, .figureAge, .road, .bodyAge], showsValues: true, showsSessionEntry: false,
-            primary: .startFocus, showsCheckIn: true, showsSummary: true, showsNotes: true, parts: [.sky, .hill, .you], showsKeyRow: true
+            primary: .startFocus, showsCheckIn: true, showsSummary: true, showsNotes: true, parts: [.sky, .hill, .you]
         ))
         #expect(HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: false, hidesAgeLine: true).entries
             == [.slope, .weather, .energy, .figureAge, .road])
         for hides in [false, true] {
             let optedOut = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: true, hidesAgeLine: hides)
             #expect(optedOut.entries == [.slope, .weather, .energy, .road], "one switch: no age entry while body age is off \(hides)")
-            #expect(optedOut.parts == [.sky, .hill] && optedOut.showsKeyRow, "and the person does not answer: two cells \(hides)")
+            #expect(optedOut.parts == [.sky, .hill], "and a touch on the person opens no page \(hides)")
         }
     }
 
@@ -51,7 +51,7 @@ struct HomeLayoutTests {
             #expect(layout.entries == entries, "\(stage)")
             #expect(layout.showsSessionEntry && layout.primary == .endFocus && layout.showsCheckIn, "\(stage)")
             #expect(layout.showsSummary && layout.showsNotes, "Summary and Notes stay during a session: \(stage)")
-            #expect(layout.parts == [.sky, .hill, .you] && !layout.showsKeyRow, "the picture answers, the key row is hidden: \(stage)")
+            #expect(layout.parts == [.sky, .hill, .you], "the picture opens its pages in a session too: \(stage)")
         }
     }
 

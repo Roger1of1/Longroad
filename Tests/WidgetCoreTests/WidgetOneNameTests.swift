@@ -49,14 +49,13 @@ struct WidgetOneNameTests {
         }
     }
 
-    /// The picture does not carry whether the person's usual is still being learned: on such a day Home's cell says "Learning" and the
-    /// widget only that there is no reading.
-    @Test("A dashed road: awaited or without a reading, in the words of Home's cell, its answer and Details' title")
+    /// The picture does not carry whether the person's usual is still being learned: on such a day Details says so and the widget only that
+    /// there is no reading. "Waiting" beside the hill is the widget's own word since Home's row of cells went (D-UI-29); Details' title says
+    /// what is waited for.
+    @Test("A dashed road: awaited or without a reading, in the words of Details' title and of the hill's sentence")
     func dashedRoad() throws {
         for language in CopyLanguage.allCases {
             #expect(WidgetFacts.Rest.nightAwaited.text(language) == (try AppCatalogue.value("home.slope.wait.lastNight", language)))
-            let waiting: String = try AppCatalogue.value("scene.key.waiting", language).lowercased()
-            #expect(WidgetFacts.Picture.recoveryWaiting.text(language).hasSuffix((language == .en ? ": " : "：") + waiting))
             let none: String = WidgetFacts.Picture.noRecovery.text(language)
             #expect(try AppCatalogue.value("scene.answer.hill.none", language).contains(none), "\(none)")
         }

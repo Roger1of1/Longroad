@@ -172,7 +172,7 @@ struct ExampleHomeTests {
         #expect(rain.series[.sleepDuration] == nil && rain.series[.steps] == nil)
     }
 
-    @Test("The report of every day carries the advice its sentence gives, so that a touch on the sentence finds the page behind it")
+    @Test("The report of every day carries the advice its sentence gives, so that the pages say the same and what stands behind it")
     func sentenceHasItsPage() async throws {
         let domain = try Domain()
         defer { domain.remove() }

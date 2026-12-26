@@ -27,7 +27,7 @@ public enum MethodsContent {
     )
 
     public static let sections: [MethodsSection] = [
-        // The two opening sections and the chapter names (`methods.chapter.*`) say what Home, its answers and Details say since D-UI-25: the
+        // The two opening sections and the chapter names (`methods.chapter.*`) say what Home, its pages and Details say since D-UI-25: the
         // hill is your recovery, the sky your energy, the person you.
         MethodsSection(topic: .readingTheScene, title: LocalizedCopy(en: "How to read the picture", zhHans: "画面怎么读"), paragraphs: [
             LocalizedCopy(

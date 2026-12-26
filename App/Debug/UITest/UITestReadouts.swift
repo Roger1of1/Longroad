@@ -62,7 +62,7 @@ enum UITestReadouts {
     /// 7 h 36 for the person's answer to give both (`NightHours.mostMinutesAsUsual`, 25 December 2026; 7 h 20 until then). Not a
     /// sample anyone sees: the screenshot tour's `home-oldTimer`, `detail-figureAge` and `notebook-week` stops (the ledger's four
     /// rows: these heads, and the calm day's recovery, sleep and steps, whose short night and low day fall on the first old-timer's
-    /// day), `AccessibilityAuditTests.testNotebookWeek`, `HomeTests` and `HomeAnswersTests` use it.
+    /// day), `AccessibilityAuditTests.testNotebookWeek`, `HomeTests` and `HomeTouchTests` use it.
     static var oldTimer: ExampleDay.Script {
         var script = ExampleDay.Script.calibrated
         script.figureAges = [.child, .middle, .middle, .old, .child, .middle, .old]
@@ -73,7 +73,7 @@ enum UITestReadouts {
 
     /// `oldTimer`'s day without its walk (25 December 2026): a settled picture with no sentence of its own, so that the person tells of
     /// the day on the scene Home (`SceneAnswer.speaker`), with a reason and two numbers behind it. Not a sample anyone sees: the
-    /// screenshot tour's `home-scene-noAdvice` stop, `HomeAnswersTests` and the smoke test use it.
+    /// screenshot tour's `home-scene-noAdvice` stop, `HomeTouchTests` and the smoke test use it.
     static var noAdvice: ExampleDay.Script {
         var script = oldTimer
         script.action = nil

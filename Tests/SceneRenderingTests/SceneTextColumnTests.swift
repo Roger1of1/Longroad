@@ -72,14 +72,15 @@ struct SceneTextColumnTests {
     /// The status bar's inset on each of `screens`.
     private static let statusBars: [CGFloat] = [62, 20, 47, 59, 62]
 
-    /// The column's height with an answer at the default text size, as `SceneHomeOverlay` sets it: the header (44), 8 pt, the headline's
-    /// lines (`NotebookFont.homeVerdict`, 30 pt, 36 a line), 4 pt and the pen line under it (14 pt, 17).
-    private static func answerHeight(lines: Int) -> CGFloat {
+    /// The column's height with a headline and one quieter line under it at the default text size, as `SceneHomeOverlay` sets it for a
+    /// focus session or the sample day: the header (44), 8 pt, the headline's lines (`NotebookFont.homeVerdict`, 30 pt, 36 a line), 4 pt
+    /// and the line (14 pt, 17).
+    private static func headlineHeight(lines: Int) -> CGFloat {
         44 + 8 + CGFloat(lines) * 36 + 4 + 17
     }
 
-    @Test("A two-line answer with its fact line stands on the picture on every screen but the smallest, where it scrolls above a figure high on a hill")
-    func twoLineAnswer() {
+    @Test("A two-line headline with a line under it stands on the picture on every screen but the smallest, where it scrolls above a figure high on a hill")
+    func twoLineHeadline() {
         var scrolled: Set<CGFloat> = []
         for (index, size) in Self.screens.enumerated() {
             for slope in SlopeTier.allCases {
@@ -87,14 +88,14 @@ struct SceneTextColumnTests {
                     for step in 0...20 {
                         for seated in [false, true] {
                             let geometry = Self.geometry(size, slope, u: Double(step) / 20, body: body, seated: seated)
-                            // The foot card with the key row: 62 pt of buttons, 52 of the row, the home indicator's inset less 6.
+                            // The foot card with a session's row: 62 pt of buttons, 52 of the row, the home indicator's inset less 6.
                             let stripTop: CGFloat = size.height - 114 - (size.height > 700 ? 28 : 0)
                             for lines in 1...2 {
-                                let bottom: CGFloat = Self.statusBars[index] + 2 + Self.answerHeight(lines: lines)
+                                let bottom: CGFloat = Self.statusBars[index] + 2 + Self.headlineHeight(lines: lines)
                                 let column = Column(geometry: geometry, textBottom: bottom, stripTop: stripTop)
                                 if column.placement == .scrolls {
                                     scrolled.insert(size.height)
-                                    #expect(lines == 2, "\(size) \(slope) \(body) \(step): one line and its fact fit everywhere")
+                                    #expect(lines == 2, "\(size) \(slope) \(body) \(step): one line and the one under it fit everywhere")
                                 }
                                 // Wherever it stands, its words end above him.
                                 let shown: CGFloat = column.placement == .scrolls ? column.scrollBottom : bottom

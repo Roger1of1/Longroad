@@ -43,8 +43,8 @@ enum ReadoutText {
     }
 
     /// A reading's plain name on its card in Details ("Energy", "Steps", "Last night", "Recovery", "Body age"). The person's card is
-    /// called by the time it speaks of; the page behind it is "You today" (`HomeLayout.Entry.labelKey`), and so is their cell on Home
-    /// for VoiceOver (`SceneKeyCell.spokenName`).
+    /// called by the time it speaks of; the page behind it is "You today" (`HomeLayout.Entry.labelKey`), and so is the action that opens
+    /// it from Home's picture (`ScenePart.pageName`).
     static func plainName(_ entry: HomeLayout.Entry) -> LocalizedStringKey {
         switch entry {
         case .energy, .weather: "home.notebook.name.energy"
@@ -67,7 +67,7 @@ enum ReadoutText {
         }
     }
 
-    /// 还没有坡度读数的标题。Home's cell says the same in a word (`SlopeReadout.Wait.kind`).
+    /// 还没有坡度读数的标题, chosen by what is missing (`SlopeReadout.Wait.kind`).
     static func slopeWaitTitle(_ wait: SlopeReadout.Wait) -> LocalizedStringKey {
         switch wait.kind {
         case .waiting: "home.slope.wait.lastNight"

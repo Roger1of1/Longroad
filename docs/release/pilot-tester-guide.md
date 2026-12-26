@@ -20,7 +20,7 @@ picture means?
 
 **Install**
 1. Open the link I sent you and install Longroad.
-2. The first screen is a sample day. Tap Rested, Usual and Worn out, and watch the picture change.
+2. The first screen is a sample day. Tap the road, the sky and the person: each opens a page that says what it means.
 3. Tap "Use my data" and let Longroad read your data in Apple Health.
 4. If last night is on record, your own picture comes the same day. If not, wear the watch tonight: it comes tomorrow. Until then you see the sample, with
    "Sample day" at the top.
@@ -39,7 +39,7 @@ picture means?
 - For about the first four weeks the hill may be a dashed line, and Recovery says "Learning": Longroad is still learning your usual. Nights your watch recorded in the last 90 days count.
 
 **What to look at in this build**
-- **Tap it.** Does each answer make sense to you? Is there one you don't believe?
+- **Tap it.** The road, the sky and the person each open a page. Do you understand it at first glance? Is there one you don't believe?
 - **Details** (the word at the top, or swipe up): every reading with a page behind it. Can you find what you look for?
 - **Body age:** one number, updated weekly, from our own formula. It needs a week of nights and a cardio fitness reading. If the page asks for one, take a few
   brisk outdoor walks with the watch.
@@ -91,7 +91,7 @@ The test lasts about 4 to 6 weeks. A test build works for up to 90 days; TestFli
 
 **安装**
 1. 点我发的链接，装上 Longroad。
-2. 第一屏是示例。点「歇够了」「和平常一样」「累着了」，看画面怎么变。
+2. 第一屏是示例。点一点路、天空和小人，每个都会打开一页，说明它是什么意思。
 3. 点「用我的数据」，允许 Longroad 读取「健康」里的数据。
 4. 昨晚有记录，今天就有你自己的画；没有的话，今晚戴着表睡，明早就有。在那之前看到的是示例。
 
@@ -109,7 +109,7 @@ The test lasts about 4 to 6 weeks. A test build works for up to 90 days; TestFli
 - 头四周左右，山坡可能是虚线：还在了解你平常什么样。
 
 **这一版重点看**
-- 点画面，每个回答你信不信？
+- 点路、天空和小人：打开的那一页，一眼看得懂吗？有没有你不信的？
 - 「详细数据」里，找不找得到你想看的？
 - 身体年龄：要戴着表睡一周，还要有心肺适能读数；没有的话，戴着表在户外快走几次。
 - 会动的小组件：长按主屏幕空白处 → 编辑 → 添加小组件 → 搜 Longroad → 选「山坡小人」。点一下小人，那行字会回答；再点一下，打开 app。

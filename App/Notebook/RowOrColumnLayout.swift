@@ -26,7 +26,8 @@ struct RowOrColumnLayout: Layout {
     enum Distribution: Sendable {
         /// Pieces at their ideal widths, `rowSpacing` apart, from the leading edge.
         case natural
-        /// The spare width shared out between the pieces (two pieces: the second at the trailing edge).
+        /// The spare width shared out between the pieces (two pieces: the second at the trailing edge). A piece alone is offered the whole
+        /// line: one that fills its width takes it, any other keeps its own.
         case spread
     }
 
@@ -75,8 +76,9 @@ struct RowOrColumnLayout: Layout {
         let gaps: CGFloat = CGFloat(max(subviews.count - 1, 1))
         let extra: CGFloat = distribution == .spread && subviews.count > 1 ? spare / gaps : 0
         var dimensions: [ViewDimensions] = []
+        let isAlone: Bool = distribution == .spread && subviews.count == 1
         for index in subviews.indices {
-            let offer = ProposedViewSize(width: ideals[index], height: nil)
+            let offer = ProposedViewSize(width: isAlone ? max(width, ideals[index]) : ideals[index], height: nil)
             arrangement.offers.append(offer)
             dimensions.append(subviews[index].dimensions(in: offer))
         }

@@ -304,8 +304,8 @@ enum DebugLaunchScreen: String {
     /// (`SceneGeometry.figureZones`, one element per zone, `AccessibilityID.Scene.figureReach`) and what takes a touch on it: the
     /// sky's piece, the figure, the hill (`.skyPiece`, `.figure`, `.hill`; `SceneTouchLayer` hears them) and the Notebook's handle
     /// (`.handleMark`), all of them hidden from VoiceOver. The UI tests that hold the words off the figure, touch the picture and use
-    /// the handle pass it (`HomeTests.testSceneWordsNeverCoverTheFigure`, `testTouchingThePictureAnswers`,
-    /// `testNotebookHandleOpensTheNotebook`); the marks are not for VoiceOver, so no audit or screenshot passes it.
+    /// the handle pass it (`HomeTests.testSceneWordsNeverCoverTheFigure`, `testNotebookHandleOpensTheNotebook`, `HomeTouchTests`); the
+    /// marks are not for VoiceOver, so no audit or screenshot passes it.
     ///
     ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene -DVSceneMarks YES
     static var marksScene: Bool {
@@ -329,13 +329,13 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
-    /// `-DVSampleDay rested|usual|wornOut` (DEBUG only, 25 December 2026): the scene Home's sample stands on this day from the start, as if
-    /// it had been touched (`SampleDays`): on the first screen its two sentences are up, after "Look around first" its readings.
+    /// `-DVLink "longroad://scene?answer=recovery"` (DEBUG only, 25 December 2026): the link reaches Home once Home is read, as if the
+    /// system had just handed it over (`SceneScreenContent.handle(_:)`), so that a UI test can follow the widget's link without the widget.
     ///
-    ///     xcrun simctl launch booted com.longroad.app -DVUITest fresh -DVHome scene -DVSampleDay wornOut
-    static var sampleDay: SampleDay? {
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene -DVLink "longroad://scene?answer=recovery"
+    static var link: URL? {
         #if DEBUG
-        UserDefaults.standard.string(forKey: "DVSampleDay").flatMap(SampleDay.init(rawValue:))
+        UserDefaults.standard.string(forKey: "DVLink").flatMap { URL(string: $0) }
         #else
         nil
         #endif

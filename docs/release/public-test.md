@@ -37,7 +37,7 @@ If the link ever has to go: invite people one by one by e-mail, or leave the lin
 
 ### Beta App Description
 
-TestFlight > Test Information. Apple requires it for outside testers. A length limit is not verified; the English text has 1,267 characters.
+TestFlight > Test Information. Apple requires it for outside testers. A length limit is not verified; the English text has 1,269 characters.
 
 > Longroad draws one picture of how your body is doing today, from what your Apple Watch records while you sleep.
 >
@@ -48,7 +48,7 @@ TestFlight > Test Information. Apple requires it for outside testers. A length l
 > - An Apple Watch that you wear to sleep
 >
 > HOW IT STARTS
-> You first see a sample day. Tap Rested, Usual or Worn out, and the picture changes. Then let Longroad read your data in Apple Health. If your watch recorded last night, your own picture comes the same day. If not, it comes after your first night with the watch. Longroad learns your usual in about four weeks.
+> You first see a sample day. Tap the road, the sky or the person to see what it means. Then let Longroad read your data in Apple Health. If your watch recorded last night, your own picture comes the same day. If not, it comes after your first night with the watch. Longroad learns your usual in about four weeks.
 >
 > THIS TEST
 > It is free, with nothing to buy. Things may change or break. A test build works for up to 90 days; TestFlight brings the next one.
@@ -66,7 +66,7 @@ Chinese (optional; choose Simplified Chinese as a second language there):
 >
 > 需要：iOS 26 或更新的 iPhone，睡觉时戴的 Apple Watch。
 >
-> 第一屏是示例，点一点，画面会变。允许 Longroad 读取「健康」里的数据后，昨晚有记录，当天就有你自己的画；没有的话，戴着表睡一晚就有。大约四周后，它就知道你平常什么样。
+> 第一屏是示例，点一点路、天空或小人，就知道它在说什么。允许 Longroad 读取「健康」里的数据后，昨晚有记录，当天就有你自己的画；没有的话，戴着表睡一晚就有。大约四周后，它就知道你平常什么样。
 >
 > 测试版免费，没有要买的东西，可能会改，也可能出错。没有账号，也没有服务器，读到的健康数据只留在你的 iPhone 上。Apple 的 TestFlight 会给开发者看你的 iPhone 型号和 iOS 版本、安装日期、打开次数、崩溃报告和你发的反馈；截图里有你的读数，发之前看一眼。
 >
@@ -83,12 +83,12 @@ Chinese (optional; choose Simplified Chinese as a second language there):
 
 ### What to Test
 
-Asked for with each build. A length limit is not verified (an old forum post says 4,000 characters); this has 1,016.
+Asked for with each build. A length limit is not verified (an old forum post says 4,000 characters); this has 1,028.
 
 > Please open the app before you read on. Then tell me in one sentence: what does the picture say?
 >
-> 1. The first minute. Tap Rested, Usual and Worn out, then "Use my data". Was there a step you didn't understand?
-> 2. Your own picture. Tap the road, the sky and the person. Is there an answer you don't believe?
+> 1. The first minute. Tap the road, the sky and the person, then "Use my data". Was there a step you didn't understand?
+> 2. Your own picture. Tap the same three again. Is there a page you don't understand, or don't believe?
 > 3. Details, then Body age. Is it clear where the number comes from?
 > 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: the line shows your number beside your usual, and two words name the sun and the hill. Tap again: the app opens. Does anything flicker, jump or go blank?
 > 5. After a few days, look at Settings > Battery. Is Longroad near the top?
@@ -101,8 +101,8 @@ Chinese (optional):
 
 > 先打开 app，再往下看。用一句话告诉我：这幅画在说什么？
 >
-> 1. 第一分钟：点「歇够了」「和平常一样」「累着了」，再点「用我的数据」。哪一步没看懂？
-> 2. 你自己的画：点路、天空和小人。哪个回答你不信？
+> 1. 第一分钟：点路、天空和小人，再点「用我的数据」。哪一步没看懂？
+> 2. 你自己的画：再点这三样。哪一页看不懂，或者你不信？
 > 3. 「详细数据」里的身体年龄：看得出这个数怎么来的吗？
 > 4. 小组件：长按主屏幕 → 编辑 → 添加小组件 → 搜 Longroad → 选「山坡小人」。点一下小人，那行字会回答；再点一下，打开 app。有没有闪、跳、空白？
 > 5. 用几天后，看看电池里 Longroad 排第几。
@@ -118,8 +118,8 @@ Chinese (optional):
 > Longroad is a general wellness app for iPhone. It turns the sleep and overnight readings of an Apple Watch worn to sleep into one picture of how the user is doing today. This is a free test version of an app planned for the App Store. It has no purchases, no account, no sign-in and no server. Everything is calculated and stored on the iPhone. Access to Apple Health is read-only.
 >
 > TO REVIEW IT WITHOUT AN APPLE WATCH OR HEALTH DATA
-> 1. The app opens on a sample day, marked "Sample day". Tap Rested, Usual or Worn out: the picture changes.
-> 2. Tap "Look around first". It asks for no permission. Tap the road, the sky or the person, and a sentence says what it means. "Details" at the top opens every page with sample readings.
+> 1. The app opens on a sample day, marked "Sample day". Tap the road, the sky or the person: a page says what it means.
+> 2. Tap "Look around first". It asks for no permission. "Details" at the top opens every page with sample readings. Settings > "How it works" shows three sample days: tap Rested, Usual or Worn out, and the picture changes.
 > 3. "Use my data" asks for Apple Health. With no nights recorded by an Apple Watch, the app stays on the sample and says what it needs.
 >
 > WHAT THE PICTURE SHOWS
@@ -132,7 +132,7 @@ Chinese (optional):
 > OTHER FEATURES
 > - Focus session (the button under the picture, "Focus 40 min"; the minutes follow the day): work or reading with walk breaks, also as a Live Activity. The first stretch lasts as long as the button says. After it a built-in personal experiment varies the breaks (5 or 10 minutes) and the later stretches (25 or 50 minutes); Settings turns it off.
 > - "How do you feel?": a short answer kept on the device.
-> - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. On the Home Screen widget the first tap on the person or on the line writes, for ten seconds, the person's own number beside their usual (for example "Slept 5 h 50, usually 7 h 36") and two words that name the sun and the hill. The next tap opens the app, as a tap beside the person always does.
+> - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. On the Home Screen widget the first tap on the person or on the line writes, for ten seconds, the person's own number beside their usual (for example "Slept 5 h 50, usually 7 h 36") and two words that name the sun and the hill. The next tap opens the app, on the page behind that line where it has one. A tap beside the person always opens the app.
 > - How that widget moves: SwiftUI timer text, with fonts in the app that hold the drawn frames. Public API only. It stands still with Reduce Motion and on the Always-On display, and a switch in Settings stops it.
 > - Notifications, all local: rare strain alerts, a weekly summary on Sunday evening, a nudge to walk during focus.
 > - Settings > Your data: encrypted backup export and import, a diagnostics report the user sees in full before sharing it, Delete all data.

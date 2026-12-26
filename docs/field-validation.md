@@ -1209,10 +1209,9 @@ Phase 2 draws the morning's recorded level on Home and the widgets and says it u
 old"; until then the screens said a child's, a grown-up's or an old-timer's day. Record levels and words only, never a heart-rate, HRV or sleep value.
 
 Steps (a Beta or Internal build of the branch, on Roger's iPhone, after a morning's settlement):
-1. Home: the person in the picture, the cell in the foot card ("Last night", with the cause: "Slept less", "As usual", "Slept more") and the answer to a touch on the
-   person tell one story ("You slept less, so you look old today", with the hours asleep under it).
-2. Open the page from that answer: the reason with its numbers, the parts in words, the strip of the last seven days (today ringed, last) and the folded method.
-   Days settled before this build show a level too once the page has been opened (written once, then fixed).
+1. Home: tap the person. The page "You today" opens, and its headline tells the same story as the drawing (why, and how you look: a kid, your usual self, or old).
+2. On that page: the hours asleep beside the usual where sleep is the reason, the last seven days, and the numbers behind the fold. Days settled before this build show
+   a level too once the page has been opened (written once, then fixed).
 3. The Home Screen widget draws the same person, and a tap on it gives the same reason. VoiceOver on the picture names the look.
 4. Internal builds only: Settings → Scene & focus → "How you look (beta)": tap through the three. Home's figure and the widgets (after a moment) change; the
    readings keep the recorded level. Leave it on the last one overnight: the next morning it reads "Today" and the figure is the day's own again.
@@ -1220,49 +1219,53 @@ Steps (a Beta or Internal build of the branch, on Roger's iPhone, after a mornin
 6. lr-inspect section 17 (item 82): the days the page backfilled show as b in the phone's line and are not compared.
 
 Record:
-- the picture, the cell, the answer and the page agree: □ yes　□ no ___
+- the picture, the page and Details' card agree: □ yes　□ no ___
 - the reason reads true for the night Roger remembers: □ yes　□ no ___
 - the week strip: ___ days with a level, ___ without; weekday letters under the heads: □ yes　□ no
 - (Internal) the preview changes Home ___ and the widgets ___ (□ at once　□ within a minute　□ not), and is back to Today the next day: □ yes　□ no
 - body age off: the person still follows the nights: □ yes　□ no ___
 
-## 84. The clear first minute on the phone (D-UI-25, 25 December 2026 UTC)
+## 84. The clear first minute on the phone (D-UI-25 and D-UI-29, 25 December 2026 UTC)
 
-What a stranger meets in the Beta build ([plan](plans/2026-12-24-clear-first-minute.md); 3.10 to 3.12 win over the sections before them). Do it once on a phone without
-Longroad (or after deleting it, with a backup exported first) and once on Roger's own phone, updated over the build before. What each lane wants looked at in its
-own part stands in its note (`docs/reviews/2026-12-25-clear-*.md`). Record words, dates and builds only, never a reading.
+What a stranger meets in the Beta build ([plan](plans/2026-12-24-clear-first-minute.md); 3.10 to 3.12 win over the sections before them, and since later that day
+[section 8 of the coast's plan](plans/2026-12-25-coast-and-pages.md#8-home-as-it-was-lane-claudecoast-home-roger-25-december-1916) over all of them where it speaks of Home and of the
+first screen). Do it once on a phone without Longroad (or after deleting it, with a backup exported first) and once on Roger's own phone, updated over the build before.
+What each lane wants looked at in its own part stands in its note (`docs/reviews/2026-12-25-clear-*.md`, `docs/handoffs/coast-*.md`). Record words, dates and builds
+only, never a reading.
 
 Build ___ (___.2)　iPhone ___　iOS ___　date ___
 
 First launch:
-- It opens on the sample: "One picture of how your body is doing", the stamp "Sample day", three choices, "Tap one. The picture changes.": □ yes　□ no ___
-- Rested, Usual and Worn out change the hill, the sky and the person at once, and the sentence with them: □ yes　□ no ___
-- "Look around first": no permission sheet appears, not now and not at the next launch: □ yes　□ asked for ___
-- "Use my data": one page, then Apple's Health sheet, and no other question. Home then says when the own picture comes, shows the three choices under "Samples to look
-  at while you wait" with none of them chosen, and no reading: □ yes　□ no ___
+- It opens on the sample: "One picture of how your body is doing", the stamp "Sample day", one day (a kid, a road downhill, sun), over the foot card "Tap the road, the sky
+  or the person", and two buttons; nothing to choose, no Details, no Settings, no grabber: □ yes　□ no ___
+- That line is read without help: □ yes　□ missed. It lies whole on the grass, beside the road and off the person: □ yes　□ no ___
+- A tap on the road, the sky or the person opens that page with "Sample day" at its head; closed, the first screen is back, without the line: □ yes　□ no ___
+- "Look around first": the same picture with the day's own sentence, Details, Settings and "Use my data" across the whole card. No permission sheet appears, not now and
+  not at the next launch: □ yes　□ asked for ___
+- "Use my data": one page, then Apple's Health sheet, and no other question. Home then says when the own picture comes, over the sample's picture and Home's two
+  buttons; a tap on the picture opens the sample's pages, stamped: □ yes　□ no ___
 - The first own picture takes the sample's place by itself, and "Sample day" gives way to the date: after ___ minutes　□ the next morning　□ no ___
 
 Home on an ordinary day:
-- Under the headline "Tap the road, the sky or the person" until the first touch, and never again: □ yes　□ no ___
-- The three cells name their time and their state ("Energy now", "7-night recovery", "Last night"), whole at the default and at the largest ordinary text size
-  (there the middle one says "Recovery"): □ yes　□ cut off: ___
-- A touch on the road, the sky, the person or their cell answers in the big sentence, at once with the tick, with a fact under it; the second touch opens the page;
-  after about 8 s the day's sentence is back: □ yes　□ late　□ no ___
-- A day that asks for nothing (most days of somebody's first six weeks; later some days, and an evening after 8 PM without a bedtime): the big sentence is what the person
-  says when tapped, such as "You slept less, so you look old today"; the first tap on it adds the fact, the second opens "You today": □ yes　□ no words at all　□ no ___
-- A dashed road says why, in the same words on Home, in Details and on the page: "Waiting" until last night's sleep has come in, "Learning" in the first weeks, "No reading"
-  on a day that gets none (a trip, a night without a score). The widget says "Waiting on sleep data" or "No recovery reading", the Lock Screen's one line "Hill not set yet":
+- On it stand the date, Details and Settings, the day's sentence, the picture, the grabber and two buttons, and nothing else: □ yes　□ also ___
+- Under the grabber "Tap the road, the sky or the person", for one day at most and until the picture has been touched once, and never again: □ yes　□ no ___
+- One tap on the road opens Recovery, on the sun or the clouds Energy, on the person "You today"; a tap on the empty sky or on the big sentence does nothing:
+  □ yes　□ opens the wrong one: ___　□ slow　□ no ___
+- A day that asks for nothing (most days of somebody's first six weeks; later some days, and an evening after 8 PM without a bedtime): the big sentence is the headline of
+  "You today": □ yes　□ no words at all　□ no ___
+- A dashed road says why, in the same words in Details and on the page: waiting until last night's sleep has come in, learning in the first weeks, no reading on a day
+  that gets none (a trip, a night without a score). The widget says "Waiting on sleep data" or "No recovery reading", the Lock Screen's one line "Hill not set yet":
   □ yes　□ not seen: ___　□ no ___
-- On a day that says "Take a 25-min walk", a tap on the words adds "That brings today to about 8,300 steps": the number the Steps page gives for bedtime plus 100 steps for each minute, so
-  in the evening it is never fewer than there are already: □ yes　□ not seen　□ no ___
-- On a day drawn old for hard nights ("This week"), "You today" says that a hard night can show for up to a week, and not that tomorrow starts fresh: □ yes　□ not seen　□ no ___
-- "How do you feel?" answered before last night's sleep has come in: "Energy now" says the word of the answer, the same as Energy in Details, and a tap says when it was
-  given: □ yes　□ not seen　□ no ___
-- At the largest text size (Settings > Accessibility > Display & Text Size), where the words scroll: a tap beside the words on the sun or the cloud answers, a tap on the
-  empty sky puts the answer away, and the words still scroll under a finger: □ yes　□ no ___
-- A pull up that begins on the road or on the cells opens Details: □ yes　□ no ___
-- VoiceOver: three buttons, "Energy", "Recovery" and "You today", each with its whole answer; a double tap opens the page, and no answer goes away by itself. With Voice
-  Control "Tap You today" works, and so does the word seen on the cell ("Tap Yesterday"): □ yes　□ no ___
+- On a day that says "Take a 25-min walk", the Steps page says the same with the steps it brings today to: the number it gives for bedtime plus 100 steps for each
+  minute, so in the evening it is never fewer than there are already: □ yes　□ not seen　□ no ___
+- On a day drawn old for hard nights, "You today" says that a hard night can show for up to a week, and not that tomorrow starts fresh: □ yes　□ not seen　□ no ___
+- "How do you feel?" answered before last night's sleep has come in: Energy says the word of the answer in Details and on its page, and there when it was given:
+  □ yes　□ not seen　□ no ___
+- At the largest text size (Settings > Accessibility > Display & Text Size), where the words scroll: a tap beside the words on the sun or the cloud opens Energy, a tap
+  on the empty sky does nothing, and the words still scroll under a finger: □ yes　□ no ___
+- A pull up that begins on the road or on the grabber opens Details, and no page: □ yes　□ no ___
+- VoiceOver: the picture is one element with three actions, "Recovery", "Energy" and "You today" (swipe up or down on it, then double-tap); each opens its page, and closing
+  it comes back to the picture: □ yes　□ no ___
 - The hill is one straight line from the left edge to the right edge of the picture: □ yes　□ no
 - "Details" opens the sheet; the words there, on the pages, on Home and on the widget are the same for the same reading: □ yes　□ differ: ___
 
@@ -1278,6 +1281,8 @@ The widget (small and medium, added from the gallery):
 - The first tap on the person or on the line changes the line at once to a number beside the usual, and two words appear, by the sun or cloud ("Medium energy") and in the
   hill ("7-night recovery: normal"), none of them over the person, the sun, the pencil line or each other; the next tap, anywhere on the widget, opens the app; untouched,
   the line is back after about 10 s; a tap beside the person opens the app: □ yes　□ slow (___ s)　□ no ___
+- That next tap opens the page of what the line was about by itself, half a second after Home is there: "You today" after a line about the night, Recovery after one about
+  the recovery, Energy after one about the energy; after the day's sentence plain Home. Also when the app was not running: □ yes　□ only Home　□ another page: ___
 - The numbers on the widget are Home's (hours, the usual night, the recovery's distance from usual, the usual day's steps): □ yes　□ differ: ___
 - By day the person walks also when the phone's owner sits; no flicker, no jump, no black box over ___ days: □ yes　□ no ___
 - Reduce Motion and Always-On: a still picture with the line. Low Power Mode and StandBy: the person keeps moving (Roger's decision W-3): □ yes　□ no ___

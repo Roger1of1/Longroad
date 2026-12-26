@@ -94,8 +94,8 @@ Three people who had never seen the app were shown the widget alone: "a sticker"
   line is the session's ("Focus until 10:22 AM"), and a touch leaves it.
 - **One touch, ten seconds.** On him or on the line: the line becomes the person's number beside their usual ("Slept 5 h 50, usually
   7 h 36"), "Medium energy" stands by the sky's piece, "7-night recovery: low" in the hill. A touch anywhere else opens the app. While
-  the answer stands there is no control, and a touch anywhere opens the app on what the line at rest was about
-  (`longroad://scene?answer=recovery`).
+  the answer stands there is no control, and a touch anywhere opens the app on the page of what the line at rest was about
+  (`longroad://scene?answer=recovery`; until D-UI-29, later on 25 December 2026, on Home's own answer).
 - **What says it.** `WidgetFacts` (pure; the words in `WidgetFacts+Copy.swift`) reads the entry's picture and nothing else: the numbers
   travel with it (`SceneParameters.readout`), so the widget can never name a state it does not draw. `SceneWidgetTimeline.withWords` puts
   the words into the entries and adds **at most two** (the end of the morning, the end of an answer), each only where the words change.

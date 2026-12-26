@@ -312,9 +312,9 @@ struct SceneStraightHillTests {
 
     // MARK: - What lies under it
 
-    @Test("On the scene Home the line's lowest point, at the screen's edge on the steepest hill, clears the foot card with its row of cells: 34 pt on 375 x 667, 33 on 390 x 844 and on 402 x 874, 50 on 440 x 956")
+    @Test("On the scene Home the line's lowest point, at the screen's edge on the steepest hill, clears the foot card with a focus session's row in it: 34 pt on 375 x 667, 33 on 390 x 844 and on 402 x 874, 50 on 440 x 956")
     func theFootCard() {
-        // The row on top of the strip whose reach `footTop` counts (the plan's 3.3).
+        // The session's row on top of the strip whose reach `footTop` counts (Home's row of cells until D-UI-29).
         let row: CGFloat = 52
         let expected: [(Picture, Double)] = [(.screen375, 34), (.screen390, 33), (.screen402, 33), (.screen440, 50)]
         for (picture, room) in expected {

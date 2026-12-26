@@ -96,21 +96,19 @@ a list, and on the picture nothing moved before the finger lifted 70 pt higher.
 With Reduce Motion the paper still follows the finger (the person moves it), but it fades where it stands instead of settling
 back, and it does not run on to the sheet's place: the sheet rises over it. In the still mode it goes at once.
 
-### The scene Home answers a touch (`NotebookMotion.Answer`, 25 December 2026)
+### A touch on the scene Home (25 December 2026)
 
-A touch on a part of the picture, on its cell in the key row or on the day's sentence is answered at the top (D-UI-25,
-[the plan](../plans/2026-12-24-clear-first-minute.md), sections 3.3 and 3.4). **The words come first**: they change in the same update as the light tick, and the
-picture's own response follows.
+A touch on the road, the sky's piece or the person opens the page that explains it (D-UI-29, [the plan](../plans/2026-12-25-coast-and-pages.md), section 8). What moves is
+the system's own sheet, which rises over the picture at once. Nothing on Home moves under the finger, and there is no tick: the page that comes is the answer. The line
+under the grabber that says the picture can be touched goes after the first touch, unseen, once the page covers it (`HomePictureCover.delay`, 0.6 s). The widget's link opens the
+page of what its line was about by the same clock, 0.6 s after Home is free, so that a sheet the link has closed is down first.
+
+For a part of that day the first touch was answered in the headline's place, for 8 s, and the picture showed which part had been touched (D-UI-25). One token of it is left, for
+the one place where words still change under a finger: "How it works" in Settings, when a day is taken.
 
 | Token | Value | Reason |
 |---|---|---|
-| `words` | ease-out, 0.12 s, a plain cross-fade | Under a finger the paper's fold (0.2 s and a slide) reads as slow. The day's sentence still changes as paper when it changes by itself. |
-| `hold` | 8 s | Then the day's sentence comes back. No limit under VoiceOver, under Switch Control and at the accessibility text sizes (`SceneTouch.hold`): whoever listens or reads very large needs a time of their own. The time does not run under a sheet, and leaving the app ends it. |
-
-The picture's response is SceneRendering's (`SceneHighlight`, 0.18 s ease-out, no overshoot) and stands as long as the answer: the sky's piece grows to 1.06, up
-and away from the figure; the road's line is drawn 1.7 times as wide at full strength, behind his feet; the figure keeps to his own life, and only his cell
-answers. With Reduce Motion the picture's response is there at once and the words keep their short fade. In the still mode everything changes at once and an answer
-has no time limit.
+| `Answer.words` | ease-out, 0.12 s, a plain cross-fade | Under a finger the paper's fold (0.2 s and a slide) reads as slow. The day's sentence changes as paper, because it changes by itself. |
 
 ### Stamps press (`NotebookMotion.Stamp`)
 

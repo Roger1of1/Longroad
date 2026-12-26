@@ -15,7 +15,7 @@ extension AppCoreConstants {
         /// 组件的唯一深链目标：app 屏（规格 10.6「全组件只放一个 `widgetURL`」）。与 `WidgetCoreConstants.sceneURLString` 同值，
         /// WidgetCoreTests 核对。
         public static let scene = "longroad://scene"
-        /// The query of the link above that asks for one part's answer, and the names the widget gives the parts (`AppLink.answer`).
+        /// The query of the link above that asks for one part's page, and the names the widget gives the parts (`AppLink.answer`).
         public static let answerQuery = "answer"
         public static let answerParts: [String: ScenePart] = ["person": .you, "recovery": .hill, "energy": .sky]
         /// Hosted privacy policy (GitHub Pages of the public repository `Roger1of1/longroad-privacy`, 23 October 2026; the page is

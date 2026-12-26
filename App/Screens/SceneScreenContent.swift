@@ -49,7 +49,7 @@ struct SceneScreenContent: View {
     @State private var detail: HomeDetailRoute?
     /// The Notebook hub is open over Home.
     @State private var showsNotebook = false
-    /// The part of the picture a link asked to have answered (`AppLink.answer`), until the scene Home has taken it.
+    /// The part of the picture a link is about (`AppLink.answer`), until its page is opened (`openAskedPage`).
     @State private var askedPart: ScenePart?
     /// Home's Notes section (D-UI-14): closed on every entry to Home; open, and whether its rows have been told to arrive
     /// (`HomeNotesUnfold`).
@@ -110,6 +110,9 @@ struct SceneScreenContent: View {
             // While the sample stands in for a picture that is on its way, its status follows the reading.
             .task(id: awaitsFirstPicture) {
                 if awaitsFirstPicture { await model.followFirstPicture() }
+            }
+            .task(id: linkAsk) { [ask = linkAsk] in
+                await openAskedPage(ask)
             }
             // The session-end sheet waits while another sheet is up (one sheet at a time); `onDismiss` (`sheets(over:)`) opens it after.
             // The openers tell the model at once (`openSheet`); this keeps it current as sheets close.
@@ -264,7 +267,7 @@ struct SceneScreenContent: View {
             case .own:
                 HomeScenePage(
                     model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                    mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, playsOpening: !hasShownSample, asked: $askedPart
+                    mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, playsOpening: !hasShownSample
                 )
                 .transition(.opacity)
                 .zIndex(1)
@@ -345,7 +348,7 @@ struct SceneScreenContent: View {
         shownPage = page
         guard page == .sample else { return }
         hasShownSample = true
-        // A part a link asked for belongs to the person's own Home.
+        // What a link is about belongs to the person's own Home.
         askedPart = nil
     }
 
@@ -598,9 +601,9 @@ struct SceneScreenContent: View {
     // MARK: - 链接
 
     /// 组件的唯一深链（`longroad://scene`）落在这一屏：收起叠在上面的设置页与详情页（方法页在设置页的导航栈里，一起收起），回到首页。
-    /// The example closes too: the link means the person's own Home. The widget's answer opens the app on the same answer
-    /// (`longroad://scene?answer=recovery`, D-UI-25): the scene Home gives it as if that part had been touched; the classic Home, which
-    /// has no answers, is simply there, and so is a sample day, whose answers are not the person's.
+    /// The example closes too: the link means the person's own Home. While the widget says a line of its own, its link names what the line
+    /// is about (`longroad://scene?answer=recovery`, D-UI-25), and over the scene Home the page that explains it opens (D-UI-29); the
+    /// classic Home is simply there, and so is a sample day, whose pages are not the person's.
     /// WHOOP 回调由 `ASWebAuthenticationSession` 在会话内截获，不在这里处理（`AppLink`）；其余链接记日志忽略。
     private func handle(_ url: URL) {
         switch AppLink.parse(url) {
@@ -615,6 +618,33 @@ struct SceneScreenContent: View {
         case .unknown:
             logger.notice("未知链接，忽略：scheme=\(url.scheme ?? "", privacy: .public) host=\(url.host() ?? "", privacy: .public)")
         }
+    }
+
+    /// What `openAskedPage` goes by.
+    private struct LinkAsk: Equatable {
+        let part: ScenePart?
+        /// Home's readings are read, and no sheet lies over it.
+        let isFree: Bool
+    }
+
+    private var linkAsk: LinkAsk {
+        LinkAsk(part: askedPart, isFree: readouts.isLoaded && !otherSheetPresented && model.endSheet == nil)
+    }
+
+    /// Opens the page of the part a link is about: what the widget's line said, explained. A part that has no page here (the person, with
+    /// body age off) leaves Home as it is, and so does a person who has opened something else before the page could come.
+    private func openAskedPage(_ ask: LinkAsk) async {
+        guard let part = ask.part, ask.isFree else { return }
+        do {
+            // A sheet the link has closed is still on its way down.
+            try await Task.sleep(for: HomePictureCover.delay)
+        } catch {
+            if askedPart == part { askedPart = nil }
+            return
+        }
+        askedPart = nil
+        guard standingPage == .own, homeLayout(at: environment.now()).parts.contains(part) else { return }
+        openSheet { detail = HomeDetailRoute(page: part.page) }
     }
 
     private func showHome() {
@@ -632,6 +662,7 @@ struct SceneScreenContent: View {
     /// `-DVScreen` 直达（`DebugLaunchScreen`）：设置页、「How do you feel?」与详情页直接弹出；专注中 / 结束弹层经会话的公开入口真开
     ///（并结束）一场。`example` / `exampleRain` open the example over Home (its day: `ExampleHomeScreen`).
     private func runDebugLaunch() async {
+        if let link = DebugLaunchScreen.link { handle(link) }
         switch DebugLaunchScreen.current {
         case let screen? where screen.opensSettings:
             openSheet { showsSettings = true }

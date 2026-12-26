@@ -1,5 +1,6 @@
 import AppPresentation
 import FocusSession
+import Insights
 import SceneEngine
 import SceneRendering
 import SwiftUI
@@ -12,12 +13,12 @@ import SwiftUI
 /// (`SceneNotebookHandleView`), and since 26 November 2026 a drag up from the grabber, the picture, its words or the strip pulls the
 /// Notebook's paper up under the finger (`NotebookPull`); only the text's scroll view keeps its own scrolling.
 ///
-/// **The picture explains itself** (D-UI-25, 25 December 2026; `docs/plans/2026-12-24-clear-first-minute.md`, 3.3, 3.4 and 3.10). The
-/// foot card's first row is the key to it (`SceneKeyRow`: Energy, Recovery, You today); while a focus session runs the session has that
-/// row (`SceneSessionRow`), and the words at the top are its own. A touch on a cell, or on the sky's piece, the
-/// hill or the person, is answered at the top in the words' place, with a light tick and nothing before it; the part then answers
-/// quietly in the picture (`sceneHighlight`). The second touch opens its page. What a touch does is `SceneTouch`'s, which this page
-/// keeps; how long an answer stands is `SceneAnswerClock`'s. `asked` lets a link from outside have a part answered.
+/// **Home is one picture and one sentence, and the picture opens its own explanations** (D-UI-29, 25 December 2026;
+/// `docs/plans/2026-12-25-coast-and-pages.md`, section 8). A touch on the road, the sky's piece or the person opens the page that explains
+/// it (Recovery, Energy, You today; `ScenePart.page`), and nothing on Home changes. Until the picture has been touched once, one quiet line
+/// under the grabber says that it can be (`SceneTouchHint`). The foot card holds Home's two buttons; only while a focus session runs has it
+/// a row over them (`SceneSessionRow`), and the words at the top are the session's. For a part of that day the card had a row with the
+/// day's three readings, and a first touch was answered in the headline's place (D-UI-25).
 ///
 /// Used in place of `HomePage` where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the public build never)
 /// and Home is not locked (`SceneScreenContent.scenePages`). Since UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it
@@ -27,8 +28,8 @@ import SwiftUI
 ///
 /// - The cold-launch opening (docs/specs/notebook-motion.md): the picture blooms, then the verdict, then the strip with the handle; the
 ///   still mode and Reduce Motion show everything at rest (`openingPart`).
-/// - VoiceOver reads the words, the picture's description, then the key row's three buttons, each with its whole answer, and the
-///   actions. A double tap on a cell opens its page.
+/// - VoiceOver reads the words, the picture's description and the two buttons. The picture has an action for each page a touch opens,
+///   named after the page (`ScenePictureActions`).
 /// - On a sample day (D-UI-25, 24 December 2026) the same page stands at one moment (`fixedTime`) and wears the sample's stamp,
 ///   words and foot (`sample`, `SceneSampleChrome`, which says how to build one). Both nil: the person's own Home.
 struct HomeScenePage: View {
@@ -48,28 +49,21 @@ struct HomeScenePage: View {
     var sample: SceneSampleChrome? = nil
     /// The cold launch's opening may play. False: the page is simply there (a sample day has just given way to it by a fade).
     var playsOpening: Bool = true
-    /// A part to have answered as if it had been touched, asked for from outside the page: the widget's answer opens the app on it
-    /// (`SceneScreenContent`). Taken, and set back to nil, once Home's readings are in.
-    var asked: Binding<ScenePart?> = .constant(nil)
 
     /// The cold-launch opening: begun when Home's first data is read or after `Opening.longestWait`, played once per run of the app.
     @State private var opening = HomeOpening()
-    /// The text column's measured height (`SceneHomeOverlay`) and the foot's, kept across the schedule's restarts.
+    /// The text column's measured height (`SceneHomeOverlay`), the size of the line under the grabber and the foot's height, kept across
+    /// the schedule's restarts.
     @State private var textBlockHeight: CGFloat?
+    @State private var captionSize: CGSize?
     @State private var footHeight: CGFloat?
     /// The Notebook pulled up by hand: its paper, and the drag that moves it from any part of the page but the text's scroll view.
     @State private var pull = NotebookPull()
-    /// What was touched last, on the picture, in the key row or on the words, and stands answered at the top.
-    @State private var touch = SceneTouch()
-    /// How many answers a finger has asked for: each new one is felt as a light tick.
-    @State private var ticks = 0
-    /// Whether the line that says the picture can be touched still stands (kept in `SceneHome.touchHint`).
+    /// Whether the line that says the picture can be touched still stands on this page (kept in `SceneHome.touchHint`).
     @State private var hint: SceneTouchHint = SceneHome.touchHint
-    /// Home's readings have been read once; before that nothing can answer.
-    @State private var isRead = false
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.sceneAnimationPaused) private var isHidden
     @Environment(\.notebookMotion) private var motion
+    @Environment(\.locale) private var locale
     /// Whether the picture painted when last drawn (nil: not drawn yet), for the first paint's bloom (`paintedPicture`).
     @State private var lastPaints: Bool?
     /// Since when the app has been active (nil: it is not).
@@ -100,20 +94,6 @@ struct HomeScenePage: View {
         }
         // The container's insets only (the status bar, the home indicator), never a keyboard's.
         .ignoresSafeArea(.keyboard)
-        .modifier(SceneAnswerClock(touch: $touch, inSight: isRead && !isCovered))
-        .choiceFeedback(ticks)
-        .onChange(of: OutsideAsk(part: asked.wrappedValue, isRead: isRead), initial: true) { _, ask in
-            answerFromOutside(ask)
-        }
-        // Another sample day: what was asked of the one before is put away.
-        .onChange(of: sample?.day) { touch.putAway() }
-        // A focus session starts or ends: its words, or the day's, are what is said now. An answer has no limit of its own under
-        // VoiceOver, under Switch Control and at the accessibility text sizes (`SceneTouch.hold`), so it would stand in their place.
-        .onChange(of: model.isSessionActive) { touch.putAway() }
-        // A sample day opened over Home may have taught what the hint says.
-        .onChange(of: isCovered) { _, covered in
-            if !covered { hint = SceneHome.touchHint }
-        }
         .onChange(of: scenePhase) { _, phase in
             // A pull the system interrupted (a call, the app switcher) settles back.
             if phase != .active { pull.touchEnded(motion: motion) }
@@ -150,8 +130,9 @@ struct HomeScenePage: View {
                 let date: Date = fixedTime ?? scheduled
                 SceneHomeOverlay(
                     model: model, frame: homeFrame(date), date: date, size: size, insets: insets, mentionsWhoop: mentionsWhoop,
-                    actions: actions, opening: openingForParts, onDataRead: readingsAreIn,
-                    textBlockHeight: $textBlockHeight, footHeight: footHeight, touch: touch, touches: touches, pull: pull, sample: sample
+                    parts: parts(at: date), actions: actions, opening: openingForParts, onDataRead: { opening.begin() },
+                    textBlockHeight: $textBlockHeight, captionSize: $captionSize, footHeight: footHeight, touches: touches, pull: pull,
+                    sample: sample
                 )
             }
             // The footer keeps its own schedule and its place across the session starting (Start focus becomes End focus).
@@ -193,7 +174,7 @@ struct HomeScenePage: View {
             NotebookPaper(.page, pattern: .grid(offset: NotebookMetrics.homeGridOffset), showsMarginRule: false)
             ZStack {
                 SceneHomePicture(model: model, size: size, bottomInset: bottomInset, fixedTime: fixedTime)
-                    .environment(\.sceneHighlight, touch.part)
+                    .environment(\.scenePictureActions, pictureActions(at: shown))
                     .id(PictureIdentity(paints: paints, day: sample?.day))
                     .transition(transition)
                     .zIndex(sampleLayers.layer(of: sample?.day))
@@ -248,24 +229,20 @@ struct HomeScenePage: View {
             }
     }
 
-    /// Home's actions with the key row or the running session over them, or the sample day's own card.
+    /// Home's two actions, under the running session's row while there is one, or the sample day's own card.
     @ViewBuilder
     private var strip: some View {
         if let sample {
             HomeTextTimeline(model: model, restarts: false) { scheduled in
-                let date: Date = fixedTime ?? scheduled
-                SceneSampleFoot(sample: sample, layout: homeLayout(date), actions: actions) { keyRow(at: date) }
+                SceneSampleFoot(sample: sample, layout: homeLayout(fixedTime ?? scheduled), actions: actions)
             }
         } else {
             HomeTextTimeline(model: model, restarts: false) { date in
                 let plan: SceneHomeSketch.Plan = SceneHomePicture.plan(model: model, at: date)
                 let layout: HomeLayout.Layout = homeLayout(date)
                 HomeFooter(layout: layout, actions: actions) {
-                    // A session has the row on every day; the key row not before the first picture, when there is nothing to read yet.
                     if layout.showsSessionEntry {
                         sessionRow(homeFrame(date))
-                    } else if layout.showsKeyRow, plan.pictureOpensPages {
-                        SceneFootRow { keyRow(at: date) }
                     }
                 }
                 // While the entitlement is pending (a few seconds, never in the purchase-free builds) nothing to act on
@@ -275,14 +252,6 @@ struct HomeScenePage: View {
                 .accessibilityHidden(!plan.showsStrip)
             }
         }
-    }
-
-    private func keyRow(at date: Date) -> SceneKeyRow {
-        SceneKeyRow(
-            cells: homeFrame(date).keyCells(calendar: .autoupdatingCurrent),
-            daylight: SceneDaylight(at: date, calendar: .autoupdatingCurrent), family: model.figureFamily, answering: touch.part,
-            touched: { part in touched(.part(part)) }, open: { part in open(.page(part.page)) }
-        )
     }
 
     @ViewBuilder
@@ -297,59 +266,39 @@ struct HomeScenePage: View {
 
     // MARK: - Touches
 
-    /// A sheet lies over the page, or is on its way: Home's own (`SceneScreenModel`), or whatever hides a sample's picture.
-    private var isCovered: Bool {
-        isHidden || model.otherSheetPresented || model.endSheet != nil
+    /// The picture's parts that open their pages at `date`: on a settled morning (`SceneHomeSketch.Plan.pictureOpensPages`), once Home's
+    /// readings are read, and not while a sample's days to try are up.
+    private func parts(at date: Date) -> [ScenePart] {
+        guard sample?.choices == nil, SceneHomePicture.plan(model: model, at: date).pictureOpensPages else { return [] }
+        return homeFrame(date).readParts
+    }
+
+    /// The same pages for whoever does not tap the picture (VoiceOver, Voice Control, Switch Control).
+    private func pictureActions(at date: Date) -> ScenePictureActions {
+        let parts: [ScenePart] = parts(at: date)
+        return ScenePictureActions(names: parts.map { $0.pageName.words(locale) }) { index in open(parts[index]) }
     }
 
     private var touches: SceneTouches {
-        SceneTouches(
-            hint: hint, touched: { target, day in touched(target, day: day) }, open: open,
-            hintShown: { today in remember(hint.shown(on: today)) }
-        )
+        SceneTouches(hint: hint, open: open, captionShown: captionShown)
     }
 
-    /// Every touch comes through here: a cell's, the picture's, the words'. The words change with this very update, the tick with them;
-    /// the picture's own answer runs after (`sceneHighlight`). `day`: what stands behind the day's sentence, where the words were touched.
-    private func touched(_ target: SceneTouch.Target, day: SceneDayAdvice? = nil) {
-        let before: SceneTouch.Asked? = touch.asked
-        let opening: SceneTouch.Opening? = touch.touch(target, day: day)
-        if touch.asked != before, touch.asked != nil { ticks += 1 }
-        if case .part = target { remember(.learned) }
-        if let opening { open(opening) }
-    }
-
-    private func open(_ opening: SceneTouch.Opening) {
-        switch opening {
-        case .page(let page): actions.openDetail(page)
-        case .details: actions.openNotebook()
+    /// A touch on one of the picture's parts opens its page. The line that says so has then done its work; it goes once the page covers
+    /// it, so that nothing under the finger moves.
+    private func open(_ part: ScenePart) {
+        actions.openDetail(part.page)
+        guard hint != .learned else { return }
+        SceneHome.touchHint = .learned
+        Task {
+            try? await Task.sleep(for: HomePictureCover.delay)
+            hint = .learned
         }
     }
 
-    private func remember(_ newHint: SceneTouchHint) {
-        guard newHint != hint else { return }
-        hint = newHint
-        SceneHome.touchHint = newHint
-    }
-
-    private func readingsAreIn() {
-        opening.begin()
-        isRead = true
-    }
-
-    /// A part asked for from outside, and whether it can be answered yet.
-    private struct OutsideAsk: Equatable {
-        let part: ScenePart?
-        let isRead: Bool
-    }
-
-    /// Answers the part a link asked for, without a tick: no finger is on the page. A part that does not answer here (the person, with
-    /// body age off) leaves the day's words.
-    private func answerFromOutside(_ ask: OutsideAsk) {
-        guard let part = ask.part, ask.isRead else { return }
-        asked.wrappedValue = nil
-        guard homeLayout(fixedTime ?? AppClock.shown(Date())).parts.contains(part) else { return }
-        touch = SceneTouch(asked: .part(part))
+    /// The line stands on the person's own Home: from its first day there it has that day alone.
+    private func captionShown(on today: LocalDay) {
+        SceneHome.touchHint = SceneHome.touchHint.shown(on: today)
+        hint = SceneHome.touchHint
     }
 }
 

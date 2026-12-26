@@ -148,12 +148,12 @@ public enum WidgetFacts {
         }
     }
 
-    /// The nights the hill is read over, in words; the same number as Home's key row (`InsightsConstants.Series.rolling7Days`).
+    /// The nights the hill is read over, in words; the same number as on the Recovery page (`InsightsConstants.Series.rolling7Days`).
     static let hillNights = 7
 
-    /// What the hill says, or its dashed road, in the words of Home's cell: waiting while last night is on its way, which the picture shows
-    /// by its empty sky too; else no reading. nil under a word about the system ("Waiting on sleep data"): it says why already. The picture
-    /// does not carry whether the person's usual is still being learned; Home's cell says "Learning" then, and this "No recovery reading".
+    /// What the hill says, or its dashed road: waiting while last night is on its way, which the picture shows by its empty sky too; else no
+    /// reading. nil under a word about the system ("Waiting on sleep data"): it says why already. The picture does not carry whether the
+    /// person's usual is still being learned; Details says so then, and this "No recovery reading".
     private static func hillWord(_ parameters: SceneParameters, language: CopyLanguage) -> String? {
         let nights: [String: String] = [Name.nights: String(hillNights)]
         if let recovery = Recovery(parameters) { return Picture.recovery(recovery).text(language, nights) }

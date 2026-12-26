@@ -43,8 +43,8 @@
 #                             (`DebugLaunchScreen.marksScene`, `-DVSceneMarks YES`; `DVFigureReach` until 1 December 2026; the
 #                             UI tests only): a shipping build that read it would give VoiceOver empty elements over the picture
 #      DVTouchHint            the scene Home's hint as on a new phone (`DebugLaunchScreen.showsTouchHint`, `-DVTouchHint YES`)
-#      DVSampleDay            the sample day already touched (`DebugLaunchScreen.sampleDay`, `-DVSampleDay wornOut`; D-UI-25): a shipping
-#                             build that read it would open a new phone on another day than the one it is designed to open on
+#      DVLink                 a link handed to Home at launch (`DebugLaunchScreen.link`, `-DVLink "longroad://scene?answer=recovery"`; the UI
+#                             tests only): a shipping build that read it would open a page nobody asked for at every launch
 #      DVRequestMark          the count of what the system was asked for (`DebugLaunchScreen.marksRequests`, `-DVRequestMark YES`; the UI
 #                             tests only): a shipping build that read it would put an element over the app that says nothing to anyone
 #      DVHealthSheet          Apple's sheet that ends without an answer (`DebugLaunchScreen.dismissesHealthSheet`, `-DVHealthSheet
@@ -171,7 +171,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks DVTouchHint DVSampleDay DVRequestMark DVHealthSheet)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks DVTouchHint DVLink DVRequestMark DVHealthSheet)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
 RELEASE_ONLY_NEEDLES=(TouchHintStore LongroadTouchHint drawn-prototype drawn-standing LRDrawn LongroadDrawnFigureStill drawn-figure-stopwatch)
 # Searched in Release and in Beta (see 1. above): compiled into Internal alone on purpose.
