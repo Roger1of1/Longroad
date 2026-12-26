@@ -33,7 +33,7 @@ public enum NightCardLine: Sendable, Equatable {
     }
 
     private static func beside(_ sleep: SleepAgainstUsual) -> NightCardLine {
-        if abs(sleep.difference) <= NightHours.mostMinutesAsUsual { return .about(sleep.usual) }
+        if sleep.isAsUsual { return .about(sleep.usual) }
         return sleep.difference < 0 ? .less(sleep.usual) : .more(sleep.usual)
     }
 }

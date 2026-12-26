@@ -78,6 +78,10 @@ struct PlaceholderLayout: Sendable, Equatable {
             self = PlaceholderLayout(fullScreen: size, slope: slope, bottomInset: screenBottomInset)
             return
         }
+        if canvas == .appScreen, let closeUp = SceneLayoutMetrics.closeUp(composition, slope: slope) {
+            self = PlaceholderLayout(closeUp: closeUp, composition: composition, size: size, slope: slope, insets: insets)
+            return
+        }
         let whole = CGSize(width: max(size.width, 0), height: max(size.height, 0))
         let frame: CGRect = insets.frame(in: whole)
         let originX: CGFloat = frame.minX
@@ -178,12 +182,47 @@ struct PlaceholderLayout: Sendable, Equatable {
         self.figureTo = max(share(walkTo), from)
     }
 
-    /// The y the hill wash begins at: 0 (the whole canvas) in every composition but the full-screen one, where it is the highest
-    /// point of the ground line (its high end, at the picture's edge) less a little room, so the wash keeps its proportions (the
-    /// hill is a band, not the whole screen).
+    /// A page's header (`SceneLayoutMetrics.CloseUp`): he stands at one place whatever the hour, in the middle of a road that runs from
+    /// one edge past the other, so the line and everything that reads it are as in every other picture.
+    private init(closeUp metrics: SceneLayoutMetrics.CloseUp, composition: SceneComposition, size: CGSize, slope: SlopeTier, insets: SceneLayoutInsets) {
+        let width: CGFloat = max(size.width, 0)
+        let height: CGFloat = max(size.height, 0)
+        // The sky's close-up has no road, so nothing in it leans.
+        let radians: Double = metrics.hasPiece ? 0 : slope.degrees * .pi / 180
+        let scale: CGFloat = width / CGFloat(SceneLayoutMetrics.CloseUp.width)
+        let child = CGFloat(metrics.child)
+        let foot = CGPoint(x: CGFloat(metrics.x) * scale, y: CGFloat(metrics.ground))
+        let rise: CGFloat = width / 2 * CGFloat(tan(radians))
+        let scene: CGRect = insets.frame(in: CGSize(width: width, height: height))
+
+        self.size = CGSize(width: width, height: height)
+        self.canvas = .appScreen
+        self.composition = composition
+        self.slopeRadians = radians
+        self.groundStart = CGPoint(x: foot.x - width / 2, y: foot.y + rise)
+        self.groundEnd = CGPoint(x: foot.x + width / 2, y: foot.y - rise)
+        self.figureSize = child / CGFloat(SceneLayoutMetrics.figureHeight)
+        self.figureHeight = child
+        self.sceneMidX = scene.midX
+        // The piece never changes sides: there is one place for it, or none.
+        self.sideChangeX = .greatestFiniteMagnitude
+        self.weatherCenter = CGPoint(x: scene.midX, y: CGFloat(metrics.piece?.y ?? 0))
+        self.weatherSize = CGFloat(metrics.piece?.size ?? 0)
+        self.figureCenter = CGPoint(x: width / 2, y: height / 2)
+        self.figureFrom = 0.5
+        self.figureTo = 0.5
+    }
+
+    /// Whether the sky's piece stands in this picture: in all but the close-ups of the road and of him, where the sky is only what he
+    /// stands before (the first people who read the pages took the sun over Recovery for the weather, 25 December 2026).
+    var showsSkyPiece: Bool { weatherSize > 0 }
+
+    /// The y the hill wash begins at: 0 (the whole canvas) in the framed picture and the widgets; in the full-screen one and the
+    /// close-ups the highest point of the ground line (its high end, at the picture's edge) less a little room, so the wash keeps its
+    /// proportions (the hill is a band, not the whole screen). Never under the picture's foot, where a close-up's ground can lie.
     var hillTop: CGFloat {
-        guard composition == .fullScreen else { return 0 }
-        return max(min(groundY(at: 0), groundY(at: size.width)) - 24, 0)
+        guard composition != .framed else { return 0 }
+        return min(max(min(groundY(at: 0), groundY(at: size.width)) - 24, 0), size.height)
     }
 
     /// 圆形族只画小人与天气，不画坡（规格 10.6「accessoryCircular：小人头像 + 天气符号」）。

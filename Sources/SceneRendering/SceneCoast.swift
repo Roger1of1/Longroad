@@ -174,8 +174,8 @@ extension EnvironmentValues {
         set { self[SceneCoastKey.self] = newValue }
     }
 
-    /// Where across the picture the coast's lighthouse stands before the road has moved, a share of the width (0.84 on Home); nil,
-    /// Home's place.
+    /// Where across the picture the coast's lighthouse stands before the road has moved, a share of the width; nil, Home's place: 0.84,
+    /// or further on where he stands near it (`SceneCoastLayout.towerAhead`).
     public var sceneCoastTower: Double? {
         get { self[SceneCoastTowerKey.self] }
         set { self[SceneCoastTowerKey.self] = newValue }

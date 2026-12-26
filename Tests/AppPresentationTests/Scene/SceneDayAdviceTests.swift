@@ -66,6 +66,24 @@ struct SceneDayAdviceTests {
         }
     }
 
+    @Test("Only the sentences that keep yesterday's walk up are read as that, in either language", arguments: CopyLanguage.allCases)
+    func keepsUpTheWalk(language: CopyLanguage) throws {
+        let walks = try #require(ActionConstants.Copy.consolidation[.walk])
+        #expect(!walks.isEmpty)
+        for sentence in walks {
+            #expect(SceneDayAdvice.keepsUpTheWalk(sentence.text(language)), "\(sentence.text(language))")
+        }
+        for (action, sentences) in ActionConstants.Copy.consolidation where action != .walk {
+            for sentence in sentences {
+                #expect(!SceneDayAdvice.keepsUpTheWalk(sentence.text(language)), "\(sentence.text(language))")
+            }
+        }
+        let walk: String = try Self.sentence(Self.action(.walk, parameter: 25), language)
+        for sentence in [walk, "", "Last night isn't in yet"] {
+            #expect(!SceneDayAdvice.keepsUpTheWalk(sentence), "\(sentence)")
+        }
+    }
+
     @Test("A page Home does not offer today is not opened: body age off takes You today with it")
     func missingPage() throws {
         let fact: ActionLineFact = Self.action(.bedtime, parameter: 1_350)
@@ -113,6 +131,14 @@ struct SceneDayAdviceTests {
         #expect(Self.advice(sentence, fact, road: Self.today(9_400, heading: nil), typical: 5_800).fact == about(11_900), "late at night")
         #expect(Self.advice(sentence, fact, road: .waiting, typical: nil) == SceneDayAdvice(fact: nil, page: .road))
         #expect(Self.advice(sentence, fact, road: Self.today(520, heading: nil), typical: nil).fact == nil, "520 so far is no day's number")
+    }
+
+    /// The Steps page says it with the walk ("Take a 25-min walk. That brings today to about 8,300 steps.").
+    @Test("The sum by itself, from the same rule")
+    func stepsWithTheWalk() {
+        #expect(SceneDayAdvice.stepsWithWalk(minutes: 25, road: Self.today(2_610, heading: 5_800), typicalSteps: nil) == 8_300)
+        #expect(SceneDayAdvice.stepsWithWalk(minutes: 25, road: .waiting, typicalSteps: nil) == nil)
+        #expect(SceneDayAdvice.stepsWithWalk(minutes: .nan, road: Self.today(2_610, heading: 5_800), typicalSteps: nil) == nil)
     }
 
     @Test("The first months' walk is as long for everyone; its sum is today's all the same")

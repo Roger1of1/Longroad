@@ -54,6 +54,8 @@ struct WatercolorSceneView: View {
     @Environment(\.sceneCoast) private var sceneCoast
     @Environment(\.sceneCoastTower) private var coastTower
 
+    private var player: SceneFigurePlayer { givenPlayer ?? ownPlayer }
+
     var body: some View {
         GeometryReader { proxy in
             let layout = PlaceholderLayout(
@@ -111,7 +113,7 @@ struct WatercolorSceneView: View {
                             theme: picture,
                             silhouette: context.drawsMonochrome ? palette.figure : nil,
                             poseSource: poseSource,
-                            player: givenPlayer ?? ownPlayer,
+                            player: player,
                             coast: coast,
                             // The figure drawn alone (a widget's second view, a test's figure layer) leaves the pool to the backdrop.
                             life: context.layers.contains(.backdrop) ? life : WatercolorPictureLife(light: life.light)
@@ -135,7 +137,10 @@ struct WatercolorSceneView: View {
         let weather: Weather? = parameters.sketch.contains(.emptySky) ? nil : parameters.weather
         let knowsRoad: Bool = !parameters.sketch.contains(.dashedGround)
         let light = SceneCoastLight(weather: weather, knowsRoad: knowsRoad, night: daylight.night)
-        let place = SceneCoastLayout(table: sceneCoast.table, layout: layout, position: parameters.position, tower: coastTower)
+        let place = SceneCoastLayout(
+            table: sceneCoast.table, layout: layout, position: parameters.position, began: player.began(at: parameters.position),
+            tower: coastTower
+        )
         guard let pictures = sceneCoast.pictures(in: light, of: place, changes: daylight.isTwilight) else { return nil }
         let chalk: SceneColor = WatercolorArt.pencil(dark: true)
         return WatercolorCoast(

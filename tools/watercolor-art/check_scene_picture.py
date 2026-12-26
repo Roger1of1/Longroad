@@ -5,16 +5,16 @@ Usage (standard library, and Pillow for the art's own pixels; run with -I):
     tools/figure-rig/app-probe/run.sh export-layout /tmp/layout.json     # SceneRendering's own layout, from Swift
     python3 -I tools/watercolor-art/check_scene_picture.py --layout /tmp/layout.json
 
-The export holds, for every size family at its reference size, Home's frame and the onboarding example's, and the scene Home's
-full-screen picture on five screens (375 x 667 to 440 x 956 pt), on every slope tier: the layout's numbers (`PlaceholderLayout`),
-and at every twentieth of the road the ground point, the weather place and each sky's pieces (`WatercolorSky.pieces`). This script
-computes the same with scene_picture.py and fails on any value that differs by more than 1e-9 pt, so the review renders cannot
-drift from the app's picture unnoticed.
+The export holds, for every size family at its reference size, Home's frame and the onboarding example's, the scene Home's
+full-screen picture on five screens (375 x 667 to 440 x 956 pt), and the close-ups at the top of the pages behind it on three
+widths, on every slope tier: the layout's numbers (`PlaceholderLayout`), and at every twentieth of the road the ground point, the
+weather place and each sky's pieces (`WatercolorSky.pieces`). This script computes the same with scene_picture.py and fails on any
+value that differs by more than 1e-9 pt, so the review renders cannot drift from the app's picture unnoticed.
 
 It holds the ground line itself too (25 December 2026, D-UI-26; `check_line`): in every picture with a ground one straight line
 from the canvas's left edge to its right edge, through the road, at the tier's own angle (0.55 of it in the flat Lock Screen
-family); the sky's piece keeps its clearance from it wherever the figure stands; and on the full screen its lowest point keeps
-`FOOT_CARD_ROOM` pt over the foot card with its row of cells.
+family, level in the sky's close-up); the sky's piece keeps its clearance from it wherever the figure stands; and on the full
+screen its lowest point keeps `FOOT_CARD_ROOM` pt over the foot card with its row of cells.
 
 With Pillow it also holds the composition against the art itself:
 - every sky sheet has the size `SkyPiece.Art.sheet` says, and its paint lies inside `SkyPiece.Art.paint` (the sun's and the
@@ -127,7 +127,10 @@ def check_line(document: dict, failures: list[str]) -> tuple[int, float, float]:
             continue
         (ax, ay), (bx, by) = line
         degrees = math.degrees(math.atan2(ay - by, bx - ax))
-        drawn = entry["slopeDegrees"] * (0.55 if entry["canvas"] == "accessoryRectangular" else 1)
+        composition = entry.get("composition", "framed")
+        # The flat Lock Screen family draws every tier flatter, and the sky's close-up leans with none.
+        share = 0.55 if entry["canvas"] == "accessoryRectangular" else 0 if composition == "closeSky" else 1
+        drawn = entry["slopeDegrees"] * share
         if abs(degrees - drawn) > TOLERANCE:
             failures.append(f"{what}: the ground line is drawn at {degrees} degrees, not {drawn}")
 
@@ -139,12 +142,13 @@ def check_line(document: dict, failures: list[str]) -> tuple[int, float, float]:
             if abs(over(entry[name])) > TOLERANCE:
                 failures.append(f"{what}: the road's {name} lies {over(entry[name])} pt off the ground line")
         clearance = 0.95 * entry["weatherSize"] + 4
-        for place in entry["road"]:
+        # The close-ups of the road and of him have no piece in their sky.
+        for place in entry["road"] if entry["weatherSize"] > 0 else []:
             room = over(place["weather"]) - clearance
             spare = min(spare, room)
             if room < -TOLERANCE:
                 failures.append(f"{what} u={place['u']}: the sky's piece comes {-room:.2f} pt too near the ground line")
-        if entry.get("composition") == "fullScreen":
+        if composition == "fullScreen":
             room = scene_picture.foot_top(height, entry.get("bottomInset", 0.0)) - FOOT_ROW - max(ay, by)
             card = min(card, room)
             if room < FOOT_CARD_ROOM:

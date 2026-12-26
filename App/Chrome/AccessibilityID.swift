@@ -191,15 +191,22 @@ enum AccessibilityID {
     enum Detail {
         static let sheet = "detail.sheet"
         static let close = "detail.close"
+        /// What a page says first (`PageHead`, D-UI-28): the answer, and the blue box with what to do today.
+        static let headline = "detail.headline"
+        static let advice = "detail.advice"
+        /// "See the numbers", the closed row every page ends with (`NumbersFold`).
+        static let numbers = "detail.numbers"
         /// The body-age page's number (D-UI-25): there in the first frame; the sign that the page has loaded.
         static let bodyAgeValue = "detail.bodyAgeValue"
 
         /// 一页（`detail.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）。
         static func page(_ rawValue: String) -> String { "detail." + rawValue }
-        /// The "You today" page's week strip, and one of its days (`detail.figureAgeDay.<n>`, 0 the oldest, 6 today).
+        /// The seven nights of You today, and one of them (`detail.figureAgeDay.<n>`, 0 the oldest, 6 today).
         static let figureAgeWeek = "detail.figureAgeWeek"
         static func figureAgeDay(_ index: Int) -> String { "detail.figureAgeDay." + String(index) }
-        /// The line under the strip that says why the touched day looked as it did (D-UI-25).
+        /// The line under them: the picture's rule, or what the touched night was (D-UI-28).
+        static let figureAgeLine = "detail.figureAgeLine"
+        /// The line in Details' week that says why the touched day looked as it did (D-UI-25).
         static let figureAgeDayReason = "detail.figureAgeDayReason"
         /// The Recovery chart's range choice (7 / 28 / 90 nights): the group, and one choice (`detail.slopeRange.<nights>`).
         static let slopeRangeGroup = "detail.slopeRange"

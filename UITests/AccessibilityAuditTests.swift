@@ -211,7 +211,8 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeFirstRun, screen: "example").publicBuild(), anchor: AccessibilityID.Example.marker)
     }
 
-    /// 一个详情页（坡度：四档的铅笔圈、大读数、事实行、28 夜的图、数据来源与「Data by WHOOP」），浅色与深色。
+    /// 一个详情页（Recovery, as it opens since D-UI-28: the road close up, the answer, the blue box, the road that gets steeper, "See the
+    /// numbers" closed），浅色与深色。
     @MainActor
     func testHomeDetail() throws {
         try audit(LaunchScenario(.homeCalibrated, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
@@ -222,12 +223,7 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
     }
 
-    /// The weather detail page, light. It bisects the slope page's "Hit area is too small" issue without an element (Mac close-out
-    /// of 22 October 2026, light and dark): weather shares the sheet frame (header, title, close button), the hero figure, the fact
-    /// cells, the detail sections, "How it's figured" and the data-source rows with the slope page, but has no tier scale, nights
-    /// chart or confidence marks. If weather reports the same issue, the culprit is a shared block (the data-source rows' links
-    /// only if the audit also checks below the fold: they are off screen in the slope page's evidence shot); if not, it is one of
-    /// the slope-only blocks.
+    /// The Energy page, light: the page whose picture has words on it, the rest of the day over its own skies (`EnergySky`).
     @MainActor
     func testHomeDetailWeather() throws {
         try audit(LaunchScenario(.homeCalibrated, screen: "detailWeather"), anchor: AccessibilityID.Detail.page("weather"))

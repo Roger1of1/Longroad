@@ -2,13 +2,14 @@
 the Swift so the review renders are the app's picture.
 
 It mirrors, value for value:
-- `SceneLayoutMetrics` (`METRICS`, `FULL_SCREEN`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the focus track's
-  lengths);
+- `SceneLayoutMetrics` (`METRICS`, `FULL_SCREEN`, `CLOSE_UP`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the focus
+  track's lengths);
 - `PlaceholderLayout` (`Layout`): the road at its tier's angle inside the scene's rect (flatter in the flat Lock Screen family),
   shortened at that angle where the drawn figure would not fit under the top margin; the ground line, one straight line through
   the road from the canvas's left edge to its right edge (`ground_y`, 25 December 2026, D-UI-26); the ground point at u; the
   weather place, clear of the line and mirrored once the figure has passed the middle (`weather_place`); and, for the scene Home
-  (product v3, 13 November 2026), the picture over the whole screen (`composition="fullScreen"`, `SceneLayoutMetrics.FullScreen`);
+  (product v3, 13 November 2026), the picture over the whole screen (`composition="fullScreen"`, `SceneLayoutMetrics.FullScreen`),
+  and the close-ups at the top of the pages behind it (`composition="closeRoad"` and its neighbours, `SceneLayoutMetrics.closeUp`);
 - `WatercolorSky` (`sky_pieces`): which pieces a weather's sky is painted with and where each sheet is drawn;
 - `FigureGroundShadow` (`shadow_cover`, `shadow_pool`, `shadow_lit`): the pool of ground pigment under the figure, from the
   pose's contact with the ground and the light.
@@ -44,6 +45,15 @@ FULL_SCREEN = dict(groundY=0.75, roadStartX=86.0 / 402, roadEndX=316.0 / 402, ch
                    weatherX=0.79, weatherY=0.364, sunWidthOfWidth=92.0 / 402, topClearY=0.29, sideMargin=16.0, bottomFree=150.0,
                    groundRoom=112.0, footReach=78.0, footInsetOverlap=6.0,
                    reachAhead=0.62, reachBehind=0.47, headroom=1.49, sideChangeX=0.48)
+
+# SceneLayoutMetrics.CloseUp (D-UI-28, 25 December 2026): the top of a page, 196 pt high across a sheet 402 pt wide (x scales with the
+# width, the heights stay): the child's height, where he stands and how low the ground is there, by composition; the road's by slope, in
+# degrees. The sky's piece, its middle's height and its size, stands in the sky's own close-up only.
+CLOSE_UP_HEIGHT, CLOSE_UP_WIDTH = 196.0, 402.0
+CLOSE_UP = dict(closeRoad={-6.0: (104, 112, 138), 0.0: (104, 112, 152), 11.0: (104, 112, 168), 18.0: (104, 92, 176)},
+                closeChild=(196, 196, 226), closeMiddle=(196, 196, 262), closeOld=(196, 196, 252), closeSeated=(170, 186, 186),
+                closeSky=(112, 201, 268))
+CLOSE_UP_PIECE = dict(closeSky=(84.0, 38.0))
 
 
 def foot_top(height: float, bottom_inset: float) -> float:
@@ -127,6 +137,9 @@ class Layout:
         if canvas == "appScreen" and composition == "fullScreen":
             self._full_screen(size, slope_degrees, bottom_inset)
             return
+        if canvas == "appScreen" and composition in CLOSE_UP:
+            self._close_up(composition, size, slope_degrees, insets)
+            return
         top, leading, bottom, trailing = insets
         whole = (max(size[0], 0), max(size[1], 0))
         x0, y0 = leading, top
@@ -209,6 +222,41 @@ class Layout:
         self.figure_from = share(walk_from)
         self.figure_to = max(share(walk_to), self.figure_from)
 
+    def _close_up(self, composition: str, size, slope_degrees: float, insets) -> None:
+        """`PlaceholderLayout(closeUp:composition:size:slope:insets:)`: a page's header. `insets` in points, as everywhere here."""
+        numbers = CLOSE_UP[composition]
+        child, x, ground = numbers[slope_degrees] if isinstance(numbers, dict) else numbers
+        piece = CLOSE_UP_PIECE.get(composition)
+        width, height = max(size[0], 0), max(size[1], 0)
+        drawn = 0.0 if piece else slope_degrees
+        radians = math.radians(drawn)
+        foot = (x * width / CLOSE_UP_WIDTH, float(ground))
+        rise = width / 2 * math.tan(radians)
+        middle = insets[1] + max(width - insets[1] - insets[3], 0) / 2
+
+        self.size = (width, height)
+        self.canvas = "appScreen"
+        self.composition = composition
+        self.picture = 2
+        self.rect = (0, 0, width, height)
+        self.slope_degrees = drawn
+        self.slope_radians = radians
+        self.ground_start = (foot[0] - width / 2, foot[1] + rise)
+        self.ground_end = (foot[0] + width / 2, foot[1] - rise)
+        self.figure_size = child / FIGURE_HEIGHT
+        self.figure_height = float(child)
+        self.scene_mid_x = middle
+        self.side_change_x = float("inf")
+        self.weather_center = (middle, piece[0] if piece else 0.0)
+        self.weather_size = piece[1] if piece else 0.0
+        self.figure_center = (width / 2, height / 2)
+        self.figure_from = self.figure_to = 0.5
+
+    @property
+    def shows_sky_piece(self) -> bool:
+        """`showsSkyPiece`: the close-ups of the road and of him have none."""
+        return self.weather_size > 0
+
     @property
     def shows_ground(self) -> bool:
         return self.canvas != "accessoryCircular"
@@ -272,10 +320,11 @@ class Layout:
 
     @property
     def hill_top(self) -> float:
-        """`hillTop`: where the hill's wash begins: 0, or in the full-screen composition a little over the line's highest point."""
-        if self.composition != "fullScreen":
+        """`hillTop`: where the hill's wash begins: 0, or in the full-screen composition and the close-ups a little over the line's highest
+        point, never under the picture's foot."""
+        if self.composition == "framed":
             return 0.0
-        return max(min(y for _, y in self.ground_polyline) - HILL_TOP_ROOM, 0.0)
+        return min(max(min(y for _, y in self.ground_polyline) - HILL_TOP_ROOM, 0.0), self.size[1])
 
     @property
     def slope_direction(self):

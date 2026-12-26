@@ -320,6 +320,13 @@ public struct LinearGradient: View, ShapeStyle {
     public var body: Never { fatalError() }
 }
 
+public struct EllipticalGradient: View, ShapeStyle {
+    nonisolated public init(
+        stops: [Gradient.Stop], center: UnitPoint = .center, startRadiusFraction: CGFloat = 0, endRadiusFraction: CGFloat = 0.5
+    ) {}
+    public var body: Never { fatalError() }
+}
+
 public struct LocalizedStringKey: ExpressibleByStringInterpolation, Equatable, Sendable {
     nonisolated public init(_ value: String) {}
     nonisolated public init(stringLiteral value: String) {}

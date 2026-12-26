@@ -41,6 +41,11 @@ public struct SceneDayAdvice: Sendable, Equatable {
         return SceneDayAdvice(fact: page == nil ? nil : fact, page: page)
     }
 
+    /// Home's `sentence` keeps yesterday's walk up ("Good walk. Same today"). The day's report names no action then, so only the words say it.
+    public static func keepsUpTheWalk(_ sentence: String) -> Bool {
+        advised(sentence, nil).map { $0.action == .walk && $0.isKeptUp } ?? false
+    }
+
     /// The page an action's advice comes from: Steps for a walk, Recovery for an easy day, You today for the evening's two.
     private static func page(of action: ActionID) -> HomeLayout.Entry? {
         switch action {
@@ -82,9 +87,15 @@ public struct SceneDayAdvice: Sendable, Equatable {
     /// steps of the walk alone). It is a sum about today, so it is true whatever gave the walk its length, in the first months too.
     /// Until later on 25 December 2026 it was a typical day's sum said as today's: with 9,400 steps by the evening it named fewer.
     private static func walkFact(_ action: ActionLineFact?, road: RoadReadout.State, typicalSteps: Double?) -> CatalogLine? {
-        guard let minutes = action?.parameter, let today = withoutTheWalk(road, typicalSteps: typicalSteps) else { return nil }
-        let total: Double = today + minutes * ActionConstants.Parameters.walkStepsPerMinute
-        return CatalogLine("scene.answer.fact.steps \(CatalogLine.text)", .count(StepsCurve.estimate(total)))
+        guard let minutes = action?.parameter, let total = stepsWithWalk(minutes: minutes, road: road, typicalSteps: typicalSteps) else { return nil }
+        return CatalogLine("scene.answer.fact.steps \(CatalogLine.text)", .count(total))
+    }
+
+    /// Where today comes to with a walk of `minutes`, which the Steps page says with it (`StepsPage`); nil where nothing says where today
+    /// comes to by itself.
+    public static func stepsWithWalk(minutes: Double, road: RoadReadout.State, typicalSteps: Double?) -> Int? {
+        guard minutes.isFinite, let today = withoutTheWalk(road, typicalSteps: typicalSteps) else { return nil }
+        return StepsCurve.estimate(today + minutes * ActionConstants.Parameters.walkStepsPerMinute)
     }
 
     /// Where today comes to by itself: the number the Steps page gives for bedtime (`RoadReadout.heading`). Where there is none (no

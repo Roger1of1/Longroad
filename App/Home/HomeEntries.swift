@@ -21,6 +21,10 @@ struct HomeReadouts {
     let slept: DurationParts?
     let sleep: SleepAgainstUsual?
     let action: ActionLineFact?
+    /// What Home's sentence asks for now (`SceneParameters.advice`), and whether it is yesterday's walk that it keeps up. The pages' own
+    /// advice stands back where the day asks for something else (`call(calendar:)`).
+    let advice: DayAdvice?
+    let walkIsKeptUp: Bool
     let typicalSteps: Double?
     let actualAge: Int?
     /// Body age: a number, an early number, or what it waits for (`.notRead` while it is turned off: then nothing draws it).
@@ -34,6 +38,11 @@ struct HomeReadouts {
     /// 不先说首跑或「昨晚还没进来」。
     let isLoaded: Bool
     let now: Date
+
+    /// What the day asks for, against what a page would say by itself: Home's advice wins on every page (`DayCall`).
+    func call(calendar: Calendar) -> DayCall {
+        DayCall.make(advice: advice, action: action, person: figureAge, slope: slope, at: now, calendar: calendar)
+    }
 }
 
 /// 首页的读数条目（样稿 `ul.entries`）：固定顺序坡度、天气、今天的路、身体年龄（哪几条由 `HomeLayout` 定），每条自己画下面那条横线。

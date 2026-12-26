@@ -4,9 +4,10 @@ import SceneEngine
 import VitalsCore
 
 /// What the scene Home says when a part of its picture, or that part's cell in the key row, is touched (D-UI-25, 25 December 2026;
-/// `docs/plans/2026-12-24-clear-first-minute.md`, sections 3.4 and 3.10 b). The answer stands in the headline's place and says
-/// what is drawn and what it means in one breath ("Uphill: your recovery is low this week"); under it, in pen, the fact behind it,
-/// which opens the page.
+/// `docs/plans/2026-12-24-clear-first-minute.md`, sections 3.4 and 3.10 b; the words of `docs/plans/2026-12-25-coast-and-pages.md`, 4.2). The
+/// answer stands in the headline's place and says what is drawn and what it means in one breath ("Uphill: your body needs more rest");
+/// under it, in pen, the fact behind it, which opens the page. The page begins with the same words and the same fact (`RecoveryPage`,
+/// `EnergyPage`, `YouPage`).
 ///
 /// Pure: from the readouts Home already has, so an answer can never say something else than the picture shows. A part that still
 /// waits for last night says so; it never gives yesterday's reading.
@@ -127,7 +128,7 @@ extension SceneAnswer {
             case .care: "scene.answer.hill.low"
             case .recover: "scene.answer.hill.veryLow"
             }
-            return SceneAnswer(part: .hill, sentence: CatalogLine(key), fact: week(reading, percent: percent))
+            return SceneAnswer(part: .hill, sentence: CatalogLine(key), fact: week(reading, percent: percent) ?? heartbeat)
         case .waiting(let wait):
             let key: String = switch wait.kind {
             case .waiting: "scene.answer.hill.waiting"
@@ -138,13 +139,15 @@ extension SceneAnswer {
         }
     }
 
-    /// "12% below your usual over the last 7 nights", where the number says what the hill says. A hill can be held for some days, or
-    /// be steep because of one bad night, while the week is back at its usual; then the line only says what the hill reads. On a
-    /// flat road a number inside the usual range still says "normal", and stands.
-    private static func week(_ reading: SlopeReadout, percent: Int?) -> CatalogLine {
+    /// What the hill reads, where its number would say something else than the hill.
+    static let heartbeat = CatalogLine("scene.answer.fact.heart \(CatalogLine.number)", .count(hillNights))
+
+    /// "Recovery 12% below your usual, last 7 nights", where the number says what the hill says; nil where it does not. A hill can be held
+    /// for some days, or be steep because of one bad night, while the week is back at its usual. On a flat road a number inside the usual
+    /// range still says "normal", and stands.
+    static func week(_ reading: SlopeReadout, percent: Int?) -> CatalogLine? {
+        guard let percent else { return nil }
         let nights: CatalogLine.Value = .count(hillNights)
-        let heartbeat = CatalogLine("scene.answer.fact.heart \(CatalogLine.number)", nights)
-        guard let percent else { return heartbeat }
         let leastPercent: Int = ReadinessSummary.leastPercentOffUsual
         let isUsual: Bool = abs(percent) < leastPercent
         let bearsOut: Bool = switch reading.tier {
@@ -152,7 +155,7 @@ extension SceneAnswer {
         case .steady: isUsual || reading.bandWord == .within
         case .care, .recover: percent <= -leastPercent
         }
-        guard bearsOut else { return heartbeat }
+        guard bearsOut else { return nil }
         if isUsual { return CatalogLine("scene.answer.fact.week.usual \(CatalogLine.number)", nights) }
         let key: String = percent < 0
             ? "scene.answer.fact.week.below \(CatalogLine.number) \(CatalogLine.number)"
@@ -177,6 +180,8 @@ extension SceneAnswer {
         case (.child, .movement): "scene.answer.you.child.movedMore"
         case (.child, _): "scene.answer.you.child"
         case (.middle, .travel): "scene.answer.you.travelling"
+        // "As usual" is said of the night only where its length was: the look comes from the heart and the steps too.
+        case (.middle, _) where sleep?.isAsUsual == true: "scene.answer.you.usual.slept"
         case (.middle, _): "scene.answer.you.usual"
         case (.old, .sleepLength): "scene.answer.you.old.sleptLess"
         case (.old, .nightHeart): "scene.answer.you.old.nightHeart"
@@ -186,13 +191,14 @@ extension SceneAnswer {
         case (.old, .unwell): "scene.answer.you.old.unwell"
         case (.old, _): "scene.answer.you.old"
         }
-        return SceneAnswer(part: .you, sentence: CatalogLine(key), fact: sleep.flatMap { slept(today, $0) })
+        return SceneAnswer(part: .you, sentence: CatalogLine(key), fact: slept(today, sleep))
     }
 
     /// "5 h 50 asleep, usually 7 h 36", where it bears the answer out. The record judges a night against its own baseline and the
     /// usual here is the last weeks' mean; on the rare morning the two disagree, "you slept less" does not stand over a night that is
     /// longer, or as long as usual in the words of every other morning (`NightHours.mostMinutesAsUsual`, the widget's rule too).
-    private static func slept(_ today: FigureAgeReadout, _ sleep: SleepAgainstUsual) -> CatalogLine? {
+    static func slept(_ today: FigureAgeReadout, _ sleep: SleepAgainstUsual?) -> CatalogLine? {
+        guard let sleep else { return nil }
         let bearsOut: Bool = switch (today.level, today.shownReason) {
         case (.child, .sleepLength): sleep.difference > NightHours.mostMinutesAsUsual
         case (.old, .sleepLength): sleep.difference < -NightHours.mostMinutesAsUsual

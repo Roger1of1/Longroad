@@ -240,21 +240,21 @@ struct ExampleSampleDayTests {
     static let partsSay: [SampleDay: [String]] = [
         .rested: [
             "Clear sky: high energy until about 2:45 PM", "Then medium until about 8:30 PM",
-            "Downhill: you have recovered well this week", "9% above your usual over the last 7 nights",
-            "You slept longer, so you're like a kid today", "8 h 20 asleep, usually 7 h 36",
+            "Downhill: your body is well rested", "Recovery 9% above your usual, last 7 nights",
+            "You slept longer. You may feel like a kid today", "8 h 20 asleep, usually 7 h 36",
             "That brings today to about 8,300 steps",
         ],
         .usual: [
             "Clouds: medium energy until about 11:30 AM", "Then high until about 8:30 PM",
-            "Flat road: your recovery is normal", "As usual over the last 7 nights",
-            "You're your usual self today", "7 h 30 asleep, usually 7 h 36",
+            "Flat road: your body is rested as usual", "Recovery about your usual, last 7 nights",
+            "You slept as usual. You're your usual self", "7 h 30 asleep, usually 7 h 36",
             "That brings today to about 8,300 steps",
         ],
         .wornOut: [
             "Rain: low energy until about 12:15 PM", "Then medium for the rest of the day",
-            "Steep hill: your recovery is very low", "21% below your usual over the last 7 nights",
-            "You slept less, so you look old today", "5 h 50 asleep, usually 7 h 36",
-            "Steep hill: your recovery is very low",
+            "Steep hill: your body needs a real rest", "Recovery 21% below your usual, last 7 nights",
+            "You slept less. You may feel old today", "5 h 50 asleep, usually 7 h 36",
+            "Steep hill: your body needs a real rest",
         ],
     ]
 

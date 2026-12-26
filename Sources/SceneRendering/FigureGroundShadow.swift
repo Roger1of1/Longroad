@@ -28,6 +28,9 @@ import SceneEngine
 /// The light then moves it (`lit(by:)`): away from the sky's piece by day, longer and softer in the twilight's glow, almost
 /// gone at night, lighter and without a direction under cloud and rain.
 ///
+/// On the hill it hangs under the line he walks on, where the painted ground begins. The coast's path goes on above that line, so there
+/// it lies flat on the path instead, round his shoes (`onPath`, 25 December 2026).
+///
 /// Pure arithmetic in figure space (the pose's units, PSD pixels; x the way the figure walks, y down), so it is checked off the
 /// Mac and `tools/watercolor-art/scene_picture.py` copies it for the review renders, operation for operation
 /// (`tools/figure-rig/app-probe/run.sh check` holds the two together): change both together.
@@ -88,6 +91,12 @@ struct FigureGroundShadow: Sendable, Equatable {
         static let rainStrength: Double = 0.65
         /// Without a forecast the sky is blank: no direction.
         static let blankStrength: Double = 0.9
+        /// Lying on a path (`onPath`): this much longer, because its ends fade away; this share of its length deep, half of it on
+        /// either side of the line; and only this share of its way from his ground point, so that it stays under the shoe he stands on
+        /// from the heel's touch to the toe's.
+        static let pathReach: Double = 1.15
+        static let pathDepth: Double = 0.12
+        static let pathShift: Double = 0.5
     }
 
     /// The light the pool is seen in.
@@ -290,6 +299,15 @@ struct FigureGroundShadow: Sendable, Equatable {
             length: stretched,
             depth: depth,
             strength: strength * weatherStrength * (1 - Rule.glowSoftening * glow) * (1 - (1 - Rule.nightStrength) * night)
+        )
+    }
+
+    /// The same pool lying on a path that is seen a little from above, as the coast's is (`WatercolorPathShadow`): `depth` is then its
+    /// whole depth, across the line he walks on.
+    var onPath: FigureGroundShadow {
+        FigureGroundShadow(
+            center: center * Rule.pathShift, length: length * Rule.pathReach, depth: length * Rule.pathReach * Rule.pathDepth,
+            strength: strength
         )
     }
 

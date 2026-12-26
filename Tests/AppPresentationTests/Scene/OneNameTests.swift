@@ -47,10 +47,13 @@ struct OneNameTests {
         #expect(try Self.value("scene.summary.recovery.\(hill.line)", .english) == "\(hill.english) recovery")
         #expect(try Self.value("scene.summary.recovery.\(hill.line)", .chinese) == "恢复\(hill.chinese)")
 
-        // The answer says the same, inside a sentence. "Good" is said as "recovered well".
-        let answer: String = Self.text.words(SceneAnswerTests.hill(hill.tier).sentence, .english)
-        #expect(answer.contains(hill.tier == .go ? "recovered well" : Self.inside(hill.english)), "\(answer)")
-        #expect(Self.text.words(SceneAnswerTests.hill(hill.tier).sentence, .chinese).contains(hill.chinese))
+        // What the word means is one sentence too (D-UI-28): the road's own answer ends with the page's headline. Until then the answer had
+        // the word in it ("your recovery is low"), and the page began with the word alone.
+        for language in CatalogText.Language.allCases {
+            let headline: String = Self.text.words(RecoveryPage.headline(hill.tier), language)
+            let answer: String = Self.text.words(SceneAnswerTests.hill(hill.tier).sentence, language)
+            #expect(Self.inside(answer).hasSuffix(Self.inside(headline)), "\(answer) / \(headline)")
+        }
     }
 
     struct Dashed: Sendable, CustomTestStringConvertible {
@@ -118,20 +121,20 @@ struct OneNameTests {
 
     // MARK: The person
 
-    @Test("How the person looks has one phrase: the card, the page, the answer and the classic Home's entry", arguments: [
-        (FigureAgeLevel.child, "child"), (.middle, "middle"), (.old, "old"),
+    /// The answer says how the person may feel, and the pictures and the lists how they look: another verb, the same look (D-UI-28). Until then
+    /// the answer said the look itself ("You look old today").
+    @Test("How the person looks is named alike: the classic Home's entry, the week's days and the answer", arguments: [
+        (FigureAgeLevel.child, "child", "like a kid", "像个小孩"), (.middle, "middle", "your usual self", "和平常一样"), (.old, "old", "old", "老"),
     ])
-    func person(level: FigureAgeLevel, name: String) throws {
-        let look: String = try Self.value("home.figureAge.look.\(name)", .english)
-        let chinese: String = try Self.value("home.figureAge.look.\(name)", .chinese)
-        #expect(try Self.value("home.figureAge.\(name)", .english) == "\(look) today")
-        #expect(try Self.value("home.figureAge.\(name)", .chinese) == "今天\(chinese)")
-
+    func person(level: FigureAgeLevel, name: String, english: String, chinese: String) throws {
         let answer: SceneAnswer = SceneAnswerTests.you(level, .usual)
-        let said: String = Self.text.words(answer.sentence, .english)
-        // "Looking old" is a verb in the sentence: "You look old today".
-        #expect(said.contains(level == .old ? "look old" : Self.inside(look)), "\(said)")
-        #expect(Self.text.words(answer.sentence, .chinese) == "今天的你\(chinese)")
+        for (language, word) in [(CatalogText.Language.english, english), (.chinese, chinese)] {
+            let look: String = try Self.value("home.figureAge.look.\(name)", language)
+            #expect(Self.inside(look).contains(word), "\(look)")
+            #expect(try Self.value("home.figureAge.\(name)", language) == (language == .english ? "\(look) today" : "今天\(look)"))
+            let said: String = Self.inside(Self.text.words(answer.sentence, language))
+            #expect(said.contains(word), "\(said)")
+        }
     }
 
     // MARK: The names

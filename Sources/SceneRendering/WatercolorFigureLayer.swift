@@ -176,7 +176,7 @@ struct WatercolorFigureLayer: View {
         return ZStack(alignment: .topLeading) {
             coast?.behind(gone: gone)
             if let shot = shotted {
-                life.shadow(under: pool, at: position, layout: layout, body: figureBody?.body)
+                life.shadow(under: pool, at: position, layout: layout, body: figureBody?.body, onPath: coast != nil)
                 if let previous = shot.previous {
                     framesPicture(previous, placement: placement, style: style, isAnchor: false)
                         .opacity(1 - shot.mix)

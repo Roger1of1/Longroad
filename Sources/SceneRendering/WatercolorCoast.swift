@@ -31,6 +31,11 @@ struct WatercolorCoast {
     /// A focus session's track.
     let track: PlaceholderTimerTrack?
 
+    /// How far under the horizon, a share of the way to the picture's foot, the evening's gold on the water has turned to the rose of the
+    /// sky's middle; further down it goes over to the zenith's violet, so that the sea stays water. At the horizon's gold down to the
+    /// dunes it looked like sand.
+    static let sea: Double = 0.35
+
     /// The same coast under the sky's piece of `backdrop`.
     func under(_ backdrop: WatercolorBackdrop) -> WatercolorCoast {
         var coast: WatercolorCoast = self
@@ -81,7 +86,7 @@ struct WatercolorCoast {
             }
         }
         if glow > 0 {
-            WatercolorSkyGlow(daylight: daylight, strength: glow, horizon: place.horizon)
+            WatercolorSkyGlow(daylight: daylight, strength: glow, horizon: place.horizon, sea: Self.sea)
         }
     }
 
