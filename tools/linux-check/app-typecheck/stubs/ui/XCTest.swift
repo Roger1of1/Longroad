@@ -118,6 +118,7 @@ public struct XCUIAccessibilityAuditType: OptionSet, Sendable {
 @MainActor open class XCUIApplication: XCUIElement {
     /// The SDK's (UITests/WidgetSimCheckTests: whether a touch on a widget brings the app to the front).
     public enum State: UInt { case unknown = 0, notRunning, runningBackgroundSuspended, runningBackground, runningForeground }
+    public var state: XCUIApplication.State { .unknown }
     public func wait(for state: XCUIApplication.State, timeout: TimeInterval) -> Bool { false }
     public override init() {}
     public init(bundleIdentifier: String) {}
