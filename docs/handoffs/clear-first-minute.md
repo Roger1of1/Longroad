@@ -162,8 +162,8 @@ On 25 December 2026, about 11:14, to the three questions sent with the pictures:
 2. **The focus button says "Focus 40 min"** with a timer. It is built (table above). What it costs, and he has been told: the comparison of reading lengths now learns from a session's
    second stretch on, so more slowly, and nothing from somebody who reads one stretch at a time.
 3. **A public TestFlight link, at most 200 people.** Yours to set up from [public-test.md](../release/public-test.md): a build uploaded with `--external`, Beta App Review, then the link. The policy
-   has its section "Test Versions" in the app and in the page's source; the hosted page has to be updated from `docs/privacy-site/index.html` before the first build goes to App Review (3 January),
-   and the one sentence on TestFlight in the hosted `support.html` (the email addresses filled in there by hand stay). Two pages on one image service's terms are to be
+   has its section "Test Versions" in the app and on the hosted page, which was replaced on 25 December at 17:04 (`Roger1of1/longroad-privacy`, `aa8b602`): nothing is left to do there for the test link. A
+   change of the policy after this goes to both again. The support page is not hosted yet; the App Store needs it, the test link does not. Two pages on one image service's terms are to be
    opened by hand first ([progress.md](../progress.md), "Owner to-dos", item 17); the sessions on this branch could not reach them.
 
 **What still waits for him:** his yes to the merge, after the green round.

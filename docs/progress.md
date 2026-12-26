@@ -627,14 +627,16 @@ hand-over says what it has to show.
      and test, and the SIL pass without an error or a warning; no release word where it must not be; the Python suites pass, and the pictures' probe did on `a830b75b` (no drawing code has
      changed since). Nothing has run on a Mac or on a phone.
 3. **A public TestFlight link, for at most 200 people.** [release/public-test.md](release/public-test.md) is brought up to the yes. The privacy policy has a new section, "Test Versions", in the app, in
-   `docs/privacy-policy.md` and in the hosted page's source; the hosted page itself is still the old one. Two pages on one image service's terms are left to open by hand (to-do 17).
+   `docs/privacy-policy.md` and on the hosted page (since 17:04 that day; below). Two pages on one image service's terms are left to open by hand (to-do 17).
 
 **Next.**
 1. The main line's Mac round on `claude/clear-first-minute`, by 27 or 28 December, and the first Beta on Roger's phone by 30 December
    ([the hand-over](handoffs/clear-first-minute.md)).
 2. The public TestFlight link: its page, the notes for App Review and the group of at most 200 people are set up from [release/public-test.md](release/public-test.md) by 28 December, by the
-   main line in App Store Connect. The hosted privacy page (`Roger1of1/longroad-privacy`) takes the new section from `docs/privacy-site/index.html` before the first build goes to App Review (3 January); its
-   support page takes the one sentence on TestFlight from `support.html` (the email addresses filled in there by hand stay).
+   main line in App Store Connect. **The hosted privacy policy is the new one** since 25 December, 17:04, on Roger's word ("更新隐私网页"): `Roger1of1/longroad-privacy`, `aa8b602`. The page before it was
+   the first one, of 23 October, and still said that the app reads blood pressure. The support page has never been put up there: it needs an address people may write to, which is Roger's to choose, and
+   goes up with the build that shows its words. A test link does not need it, the App Store does. Until then the hosted policy leaves out the link to it, its only difference from
+   `docs/privacy-site/index.html`.
 3. Ten seconds with strangers on the phone on 5 or 6 January, the freeze on 8 January, the videos from 12 to 14 January.
 4. After that, the character's own animation, from the drawings there are first.
 Nothing is merged into the work branch or `main` before his yes.

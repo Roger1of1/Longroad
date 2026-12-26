@@ -16,7 +16,7 @@
 > **Update, 2 November 2026.** Body age no longer uses blood pressure (Roger; AgeEngine 3.7.0): the app no longer requests the
 > systolic blood pressure and hypertension notification types; the HealthKit purpose string (section 9.2) and the privacy policy
 > (dated November 2, 2026) drop them, so Roger copies the updated `docs/privacy-site/index.html` into `Roger1of1/longroad-privacy`
-> again; device check 52 is no longer a must-pass item (section 8, item 8; section 9.5).
+> again (done on 25 December 2026, with that day's text); device check 52 is no longer a must-pass item (section 8, item 8; section 9.5).
 >
 > **Update, 25 December 2026** (UTC; the evening of 24 December in Seattle). The clear first minute (D-UI-25,
 > [plan](../plans/2026-12-24-clear-first-minute.md)): every reading has one plain name, body age opens at once as one number without a range, and the
@@ -127,7 +127,7 @@ Limits from Apple's "App information" and "Platform version information" pages (
 **A later WHOOP release** uses the same text with two changes: the promotional text ends "Drawn on your iPhone from your WHOOP or Apple Watch data.", and the first WHAT IT NEEDS bullet becomes "WHOOP, or an Apple Watch worn to sleep. With the watch, Longroad reads your sleep and your overnight heart rate, heart rate variability, breathing rate and wrist temperature from Apple Health." Attach WHOOP's written permission then (section 8, item 5).
 
 **URLs (owner):**
-- **Privacy Policy URL:** `https://roger1of1.github.io/longroad-privacy/`, hosted since 23 October 2026 from `Roger1of1/longroad-privacy` (the page is `docs/privacy-site/index.html`); the same URL is in `AppCoreConstants.Links.privacyPolicy`.
+- **Privacy Policy URL:** `https://roger1of1.github.io/longroad-privacy/`, hosted since 23 October 2026 from `Roger1of1/longroad-privacy` (the page is `docs/privacy-site/index.html`; replaced on 25 December 2026 with that day's text, `aa8b602`, without the link to the support page until that one is there); the same URL is in `AppCoreConstants.Links.privacyPolicy`.
 - **Support URL (required):** `https://roger1of1.github.io/longroad-privacy/support.html`. Roger copies `docs/privacy-site/support.html` (31 October 2026) into `Roger1of1/longroad-privacy` next to `index.html` (which now links to it), replaces its two `<support email — Roger fills>` placeholders with the address as a `mailto:` link, and enters the URL in App Store Connect. Apple: the Support URL "must lead to actual contact information (legal address, email address, telephone number), as may be required by local law"; guideline 1.5: "Make sure your app and its Support URL include an easy way to contact you". Whether the page also needs the trader address and phone for the EU storefronts is Roger's call (section 9.7).
 - **Marketing URL:** optional; leave empty.
 
@@ -308,8 +308,8 @@ Apple's five categories and the APIs in each were compared with a search of the 
 ### 9.7 Support URL
 
 - [x] **Fixed.** `docs/privacy-site/support.html`: what Longroad is, contact, a sketch without Apple Watch sleep data, the trial and the one-time unlock, restoring purchases, a new iPhone and backups, deleting data, diagnostics, privacy in short, the wellness note; a short Chinese section. No scripts, tracking or external assets; linked from `index.html`.
-  - **25 December 2026:** the page explains the hill, the sky and the person in the app's plain names, says when a body age appears and what a missing one needs, and says that the TestFlight version has nothing to buy. It has to be copied to `Roger1of1/longroad-privacy` again, after the build that shows these words is out.
-- [ ] **owner.** Copy both files into `Roger1of1/longroad-privacy`, replace the two email placeholders, and enter `https://roger1of1.github.io/longroad-privacy/support.html` as the Support URL (section 8, item 2).
+  - **25 December 2026:** the page explains the hill, the sky and the person in the app's plain names, says when a body age appears and what a missing one needs, and says that the TestFlight version has nothing to buy. It goes to `Roger1of1/longroad-privacy` with the build that shows these words.
+- [ ] **owner.** The policy is up to date there since 25 December 2026; the support page has never been put up. Copy both files into `Roger1of1/longroad-privacy` (the policy again for its link to the support page), replace the two email placeholders, and enter `https://roger1of1.github.io/longroad-privacy/support.html` as the Support URL (section 8, item 2).
 - [ ] **Roger.** Apple says the Support URL "must lead to actual contact information (legal address, email address, telephone number), as may be required by local law". For the US an email address is the usual minimum (our reading). For the EU storefronts, a trader's address, phone and email already appear on the product page (section 1); whether to repeat them on the page is Roger's call. Recommendation: email only, unless Roger's trader declaration makes the address public anyway.
 - Not linked: Apple's refund page. support.apple.com could not be reached to confirm its current address, so the page says only that Apple handles payments and refunds.
 

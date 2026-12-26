@@ -27,8 +27,8 @@ If the link ever has to go: invite people one by one by e-mail, or leave the lin
       "TestFlight Internal Only" unticked. **A build uploaded as internal only can never go to an outside group** (Apple), and every upload on record since 1446.2 was one.
 - [ ] Its number is above the last row of [builds.md](builds.md) (2258.2 when this was written), and it gets a row of its own.
 - [ ] An internal group exists. Apple asks for one before the first outside group. `myself` and `team` do ([builds.md](builds.md), 1567.2).
-- [ ] The privacy policy fits a test build (below). The app's text and the page's source have the paragraph; **the hosted page still has to be updated from
-      `docs/privacy-site/index.html`** (`Roger1of1/longroad-privacy`).
+- [x] The privacy policy fits a test build (below): the app's text, and since 25 December 2026, 17:04, the hosted page (`Roger1of1/longroad-privacy`, `aa8b602`). Open
+      <https://roger1of1.github.io/longroad-privacy/> once and see that it says December 25, 2026: the session that replaced it could not reach the live address.
 - [ ] The open point on one image service's terms is closed ([progress.md](../progress.md), "Owner to-dos", item 17): two pages to open by hand, two minutes. Nothing found so far
       speaks against it. A public link is the first time strangers get those drawings.
 - [ ] A build without the moving widget can be made within a day, in case App Review refuses it (below): `LONGROAD_STILL_WIDGET`, four steps in [widget-animation.md](../handoffs/widget-animation.md). The switch in Settings is the person's own.
@@ -225,8 +225,8 @@ So the policy has one more section since 25 December 2026, in both languages, an
 > **测试版。** 从 Apple 的 TestFlight 装的测试版没有任何要买的东西。TestFlight 会把你的 iPhone 型号和 iOS 版本、安装日期、打开次数、崩溃报告和你发的反馈分享给我们。
 
 It is in the app's own text and in `docs/privacy-policy.md` (`PrivacyPolicyContentTests` compares the two), and in the hosted page's source, `docs/privacy-site/index.html`; all three are dated
-December 25, 2026. **What is left for the main line or the owner:** copy that file over the one in `Roger1of1/longroad-privacy`, before the first build goes to review. The support page there
-names what TestFlight shows as well: take that sentence, in both languages, from `docs/privacy-site/support.html`, and leave the email addresses that were filled in by hand.
+December 25, 2026. The hosted page is that file since the same day (17:04, on the owner's word), without the link to the support page, which is not hosted yet: it needs an address people may write to,
+and goes up with the build that shows its words ([app-store-submission.md](app-store-submission.md), section 9.7). A test link does not need it.
 
 ## Sources
 
