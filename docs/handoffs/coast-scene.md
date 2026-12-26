@@ -107,10 +107,12 @@ opposite order, between 5:33 and 5:57.
   or the length of the words takes them more than 190 pt under the status bar, down to the figure's head at the most. There the evening
   stays light the longest, and in the sentence's own turn chalk stood under 3:1 for a quarter of an hour, at 2:1 at the worst. They turn
   later, and the date right over them turns with them, on one veil behind both: on two, of opposite tones, its last line stood at 2.2:1
-  in the largest type. Their quieter words are in the main ink at every hour, because the rainy sea behind them is darker than the sky.
-- **The veils of the date and of the sentence reach each other**: the sentence's is drawn later and lies over the date's lower edge, light
-  on dark between 18:34 and 18:42. In rain that took the date to 3.97:1, so its own veil is deeper just after it turns. `ink.py` lays
-  both.
+  in the largest type. Set large, it is in their ink over a landing card too (in the sky top's own turn its third line stood at 2.2:1).
+  Their quieter words are in the main ink at every hour, because the rainy sea behind them is darker than the sky.
+- **The veils of the date and of the sentence reach each other**: the sentence's is drawn later and lies over the date's lower edge,
+  light on dark between 18:34 and 18:42. In rain that took the date to 3.97:1, so its own veil is deeper just after it turns. `ink.py`
+  lays both. Left as it is: a date on two lines at the usual text size, which only a 320 pt wide screen gives it (a small phone,
+  zoomed). In rain its second line stands at 3.6:1 for those minutes.
 - **While the night falls or lifts** the quieter words (the date, the line under the verdict) are in the main ink: the quieter one
   needed a veil so strong that it stood as a cloud of its own.
 - **Chalk on the grass by day too**: a dark ink there would need a light veil, and a light patch on dark grass looks like fog. The
@@ -196,15 +198,15 @@ whose shoe slips further than it does today (`MAX_SLIP`).
 
 | check | result |
 | --- | --- |
-| `tools/coast/bake.py check` (libwebp 1.6.0) | clean: 28 pictures, 3.30 MB, as their sources |
-| `tools/coast/tests/test_bake.py`, `test_ink.py` | 18 and 7 tests, OK |
-| `tools/coast/ink.py` | every word holds 4.5:1, every dash 3:1 (the table above) |
+| `tools/coast/bake.py check` (libwebp 1.6.0) | clean, as their sources: Home's 28 pictures, 3.30 MB, and the widget's 26 |
+| `tools/coast/tests/test_bake.py`, `test_ink.py` | 26 and 13 tests, OK |
+| `tools/coast/ink.py` | every word holds 4.5:1, the dashes and a focus session's line 3:1 (the table above) |
 | `tools/coast/probe.py check` | 163 pictures, each with a layer's join in its middle: nothing behind the coast shows anywhere, and no join changes more than 0.77 times what the art does elsewhere |
 | `tools/watercolor-art/check_scene_ink.py` (the painted sky and hill) | every word holds, as before |
 | `tools/drawn-home/pack.py check` | 28 clips checked, 29.57 MB |
 | `tools/drawn-home/tests/test_pack.py`, `test_road.py` | 31 and 9 tests, OK |
-| `tools/linux-check/run.sh --filter "SceneInkTable\|SceneCoastLayout\|SceneDaylight\|CloseUpLayout\|SceneFrame\|SceneRoad"` | 67 tests passed |
-| `tools/linux-check/run.sh --filter BuildVariantGuardTests` | 20 tests passed |
+| `tools/linux-check/run.sh --filter "Guard\|SceneCoast\|SceneFrame\|SceneFigure\|SceneInkTable\|SceneTextColumn\|SceneRoad\|SceneDaylight\|SceneMoves\|CloseUpLayout"` | 188 tests passed |
+| `tools/linux-check/app-typecheck`: `build-real.sh`, `build-sys.sh`, `build-upper.sh`, `build-ui.sh`, `typecheck.sh`, `silcheck.sh` | the app's and the widget's Debug, Release, Internal and Beta: no error, no warning |
 
 ## For the Mac round and the phone
 
@@ -218,6 +220,9 @@ Look at, on the Mac's screenshots:
    grass in front of the path, the lighthouse clear of him.
 2. The pages' tops at 18:45 and by night: name, stamp and close button; the whole lighthouse.
 3. The line "Tap the road, the sky or the person" on the grass by day, in the regular and in the largest text size it stands in.
+4. Home at dusk (18:45) in a large text size: the date and the words in one ink, on one soft veil, no cloud with an edge. The same with a
+   landing card between them, each on a veil of its own.
+5. A focus session's line by day (ink) and by night (chalk).
 
 On the phone:
 
@@ -229,3 +234,5 @@ On the phone:
    is the phone warm, and does the battery drop faster than on the last build?
 5. A Home opened from the background after some hours: does the lighthouse jump?
 6. Reduce Motion: he and the road stand still. Increase Contrast and Reduce Transparency: the line on the grass.
+7. Open the app cold: is the coast there in Home's first picture, never the old painted hill? Leave the Energy page open between 16:30 and
+   18:00, and send the app to the background and back.

@@ -77,7 +77,9 @@ class CopyTests(unittest.TestCase):
         table = (SOURCES / "AppPresentation" / "Scene" / "SceneInkTable.swift").read_text()
         above = int(re.search(r"let columnTop: CGFloat = (\d+)", overlay).group(1))
         column = re.search(r"private func column\(.*?\n    }\n", overlay, re.S).group(0)
-        self.assertIn("SceneInkTable.sentence(on: ink.picture, reach: Double(reach), isLarge: dynamicTypeSize > .large)", column)
+        self.assertIn("let isLarge: Bool = dynamicTypeSize > .large", column)
+        self.assertIn("SceneInkTable.sentence(on: ink.picture, reach: Double(reach), isLarge: isLarge)", column)
+        self.assertIn("let dated: SceneInk.Words = isLarge ? said : inkWords(ink, .skyTop, plan)", column)
         self.assertIn(".sceneVeil(isOneBlock ? said : said.unveiled)", column)
         air = int(re.search(r"VStack\(alignment: \.leading, spacing: (\d+)\)", column).group(1))
         self.assertEqual(ink.DATE_ROW, (above, above + 44))
@@ -126,6 +128,17 @@ class MeasureTests(unittest.TestCase):
                                          for inks, tone, strength in (ink.ink_for(zone, dawn["night"]) for zone in ("sentence low", "sentence")))
         self.assertGreaterEqual(with_turn, 4.5)
         self.assertLess(with_the_sentences, 2.5)
+
+    def test_a_date_set_large_needs_the_low_words_ink(self):
+        # Over a landing card it is no block with the words, and in the largest type it comes down three lines, 157 pt.
+        size, (top, bottom) = (320, 568), ink.SCREENS[(320, 568)]
+        row = (0, top + 2, size[0], top + 162)
+        date = ink.on_the_sky(ink.home_layouts(size, bottom)["gentle"], None, (22, top + 126, 260, top + 162), "home: date", "", row)
+        dusk = ink.sky_times.daylight(1115)
+        inks, tone, strength = ink.ink_for("sentence low", dusk["night"])
+        self.assertGreaterEqual(date.least(dusk, date.lit(dusk), inks[0], tone, strength), 4.5)
+        inks, tone, strength = ink.ink_for("sky top", dusk["night"])
+        self.assertLess(date.least(dusk, date.lit(dusk), inks[0], tone, strength), 3)
 
     def test_the_words_veil_lies_over_the_date(self):
         size, (top, bottom) = (402, 874), ink.SCREENS[(402, 874)]

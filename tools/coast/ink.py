@@ -26,7 +26,7 @@ them (`SceneCoastLight.dashes`), and a focus session's line against half of what
 (`SceneCoastLight.track`).
 
 The scale of the layers comes from Python's copy of the app's layout (`scene_picture.Layout`), so no Swift is needed. Python with numpy
-and Pillow; about four minutes.
+and Pillow; about three minutes.
 """
 from __future__ import annotations
 
