@@ -31,7 +31,7 @@ public enum MethodsContent {
         // hill is your recovery, the sky your energy, the person you.
         MethodsSection(topic: .readingTheScene, title: LocalizedCopy(en: "How to read the picture", zhHans: "画面怎么读"), paragraphs: [
             LocalizedCopy(
-                en: "Home is one picture of how your body is doing today: a hill, a sky and a person. The hill is your recovery. Downhill means you've recovered well and can push, a flat road is an ordinary day, and the steeper it gets, the more you'll want to take it easy. It compares your last 7 nights with your own usual, is set once each morning and stays the same all day. It only changes after a clear, lasting shift.",
+                en: "Home is one picture of how your body is doing today: a hill, a sky and a person. The hill is your recovery. Downhill means you've recovered well and can push, a flat road is an ordinary day, and the steeper it gets, the more you'll want to take it easy. It compares your last 7 nights with what's normal for you, is set once each morning and stays the same all day. It only changes after a clear, lasting shift.",
                 zhHans: "首页是一幅画，画的是你的身体今天怎么样：一道坡、一片天空、一个人。坡是你的恢复：下坡说明恢复得好、可以冲一冲，平路是平常的一天，越陡越该轻松点。它拿你最近 7 晚和你自己的平常比，每天早上定一次，当天不变；只有明显而持续的变化才会改。"
             ),
             LocalizedCopy(
@@ -47,13 +47,13 @@ public enum MethodsContent {
                 zhHans: "小人就是你，带着三样东西。年龄：小孩、大人或老人，是今天和你自己最近的日子比（见下一节）。精力：你此刻有多少精力，最近一次「感觉怎样？」的回答最多管三小时，没有回答时和天空是同一个估计；恢复很低的那天，最多按一般来画。姿态：你此刻在做什么。坡不跟着精力变：它按天变，不按小时变。"
             ),
             LocalizedCopy(
-                en: "When the road is dashed or the picture is an unfinished sketch, data is missing or the app is still learning your usual. The app never passes off old values as today's.",
+                en: "When the road is dashed or the picture is an unfinished sketch, data is missing or the app is still learning what's normal for you. The app never passes off old values as today's.",
                 zhHans: "路画成虚线、或者画面像没描完的线稿，说明数据不全，或者还在了解你的平常：app 绝不用旧值冒充今天的值。"
             ),
         ]),
         MethodsSection(topic: .figureAge, title: LocalizedCopy(en: "How old you look each morning", zhHans: "每天早上，画里的你几岁"), paragraphs: [
             LocalizedCopy(
-                en: "Each morning, once last night is in, you're drawn as a kid, a grown-up or an old person. It reads three things you already have: your heart while you slept (sleeping heart rate, overnight HRV where your watch records it, and breathing when it runs above usual), last night's sleep (how long, and a later bedtime than usual), and yesterday's steps. Each is compared only with your own usual, never with your birthday, your body age or other people.",
+                en: "Each morning, once last night is in, you're drawn as a kid, a grown-up or an old person. It reads three things you already have: your heart while you slept (sleeping heart rate, overnight HRV where your watch records it, and breathing when it runs above usual), last night's sleep (how long, and a later bedtime than usual), and yesterday's steps. Each is compared only with what's normal for you, never with your birthday, your body age or other people.",
                 zhHans: "每天早上，昨晚的数据进来之后，你会被画成小孩、大人或老人。它读你已经有的三样东西：睡着时的心跳（睡眠心率、手表记录时的夜间 HRV、比平常高时的呼吸）、昨晚的睡眠（睡了多久、是不是比平常睡得晚）和昨天的步数。每一样只和你自己的平常比，不看生日、不看身体年龄，也不和别人比。"
             ),
             LocalizedCopy(
