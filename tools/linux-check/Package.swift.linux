@@ -76,22 +76,18 @@ let pureSceneRenderingTests = [
 /// timelines it makes (`SceneWidget…`, whose light and session line are in SceneRendering's pure files), with their tests. The same
 /// day also what the Live Activity says (`FocusActivityPresentation`, D-UI-28) and the Lock Screen's line, with theirs.
 let pureWidgetCore = [
-    "DrawnFigureLoops.swift", "DrawnFigurePrototype.swift", "DrawnFigureTimeline.swift", "DrawnFigureStartFrame.swift",
-    "DrawnFigureAges.swift", "DrawnFigurePlays.swift", "DrawnFigureCycle.swift", "DrawnFigurePrototype+Scene.swift",
-    "DrawnFigureClips.swift", "DrawnFigureMinute.swift", "DrawnFigureProgramme.swift",
+    "DrawnFigureClips.swift", "DrawnFigureLife.swift", "DrawnFigureMinute.swift", "DrawnFigureMotion.swift", "DrawnFigurePack.swift",
+    "DrawnFigureProgramme.swift", "DrawnFigureTimeline.swift", "WidgetTouch.swift",
     "SceneWidgetEntry.swift", "SceneWidgetPlaceholder.swift", "SceneWidgetCaption.swift", "SceneWidgetFocus.swift",
-    "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+DrawnFigure.swift", "SceneWidgetTimeline+Words.swift",
+    "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+Alone.swift",
     "SceneWidgetTimeline+Entitlement.swift", "SceneWidgetRelevance.swift", "EntitlementAccess.swift", "WidgetCopy.swift",
-    "WidgetCoreConstants.swift", "WidgetFacts.swift", "WidgetFacts+Copy.swift", "WidgetTap.swift", "WidgetLine.swift",
+    "WidgetCoreConstants.swift", "WidgetFacts.swift", "WidgetFacts+Copy.swift",
     "FocusActivityPresentation.swift", "FocusActivityWeather.swift", "SceneWidgetInline.swift", "WidgetLocale.swift",
 ]
 let pureWidgetCoreTests = [
-    "DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift", "DrawnFigureAgesTests.swift", "DrawnFigurePrototypeTests.swift",
-    "DrawnFigureCycleTests.swift", "DrawnFigureAgesSceneTests.swift", "DrawnFigurePrototypeSceneTests.swift", "TestSupport.swift",
-    "DrawnFigureLanesSeen.swift", "DrawnFigureMinuteTests.swift", "DrawnFigureProgrammeTests.swift",
-    "DrawnFigureTimelineTests.swift", "SceneWidgetPlannerTests.swift", "EveningSubtitleCopyTests.swift", "WidgetFactsTests.swift",
-    "WidgetTapTests.swift", "WidgetLineTests.swift", "WidgetWordsWidthTests.swift", "DrawnFigurePlaysTests.swift", "WidgetOneNameTests.swift",
-    "FocusActivityPresentationTests.swift", "WidgetCopyTests.swift",
+    "TestSupport.swift", "DrawnFigureLanesSeen.swift", "DrawnFigureMinuteTests.swift", "DrawnFigureProgrammeTests.swift",
+    "DrawnFigureLifeTests.swift", "DrawnFigureTimelineTests.swift", "SceneWidgetPlannerTests.swift", "EveningSubtitleCopyTests.swift",
+    "WidgetFactsTests.swift", "WidgetOneNameTests.swift", "FocusActivityPresentationTests.swift", "WidgetCopyTests.swift",
 ]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its

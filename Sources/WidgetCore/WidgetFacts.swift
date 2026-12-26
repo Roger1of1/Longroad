@@ -2,25 +2,22 @@ import Foundation
 import SceneEngine
 import VitalsCore
 
-/// The words over the Home Screen widget's picture (25 December 2026, D-UI-25; `docs/plans/2026-12-24-clear-first-minute.md`, section
-/// 3.13, and 3.10 (h) for the lines Home has no sentence for). Pure: what the widget says is read from one entry of its timeline and
-/// nothing else.
+/// What the Home Screen widget's picture says, in words for VoiceOver (26 December 2026, D-UI-31: no word stands on the picture itself; from the
+/// day before, D-UI-25, they stood in its sky). Pure: read from one entry of the widget's timeline and nothing else
+/// (`docs/plans/2026-12-24-clear-first-minute.md`, section 3.13, and 3.10 (h) for the lines Home has no sentence for).
 ///
-/// - **At rest** there is one line. In the morning it is last night, with the hours where they are known: "Slept 5h 50m, so you look
+/// - **First** one line. In the morning it is last night, with the hours where they are known: "Slept 5h 50m, so you look
 ///   old", "Slept 7h 30m, as usual". After that it is the day's sentence, in Home's own words.
-/// - **One touch answers it** and names the whole picture: the line turns into the person's number beside their usual, for what the
-///   line was about (on an easy day the hill asks for, into the Recovery page's headline), and a word stands by the sky's piece and one
-///   in the hill. `WidgetTap` knows for how long, `WidgetLine` puts both together for the view.
-/// - **While a focus session runs** the line is the session's, at any hour: nobody who sits and reads is told to walk. A touch leaves it
-///   and names the sky and the hill.
+/// - **Then** the whole picture by its names: the person's number beside their usual, for what the line was about (on an easy day the hill asks
+///   for, the Recovery page's headline), what the sky says and what the hill says.
+/// - **While a focus session runs** the line is the session's, at any hour: nobody who sits and reads is told to walk.
 ///
 /// One reading has one name and one set of states everywhere: energy is high, medium or low, recovery good, normal, low or very low,
 /// as on Home and in Details. A number is said only where it agrees with the line it answers: two readings of one night never
 /// contradict each other.
 public enum WidgetFacts {
 
-    /// What a line is about, by the part of Home's picture that says more about it. The raw values are the names the link into the app
-    /// carries (`WidgetCoreConstants.sceneURL(answering:)`, `AppLink` in the app).
+    /// What a line is about, by the part of Home's picture that says more about it.
     public enum Part: String, Sendable, CaseIterable {
         case person, recovery, energy
     }
@@ -57,12 +54,20 @@ public enum WidgetFacts {
 
     /// What one entry says.
     public struct Saying: Sendable, Equatable {
-        /// The line while nobody has touched it.
+        /// The line.
         public let rest: Words
         /// What that line is about; nil: the day, which Home says in its headline.
         public let about: Part?
-        /// The words after a touch; nil where they would say nothing the picture does not say already.
+        /// The whole picture by its names; nil where that would say nothing the line does not say already.
         public let answer: Words?
+
+        /// All of it as one text. The line once, where the whole picture begins with it.
+        public func spoken(_ language: CopyLanguage) -> String {
+            let line: String = rest.spoken(language)
+            guard let answer else { return line }
+            let whole: String = answer.spoken(language)
+            return answer.line == rest.line ? whole : line + WidgetFacts.stop.text(language) + whole
+        }
     }
 
     /// The words of `parameters`' picture at `now`, the date of its entry.
@@ -110,11 +115,6 @@ public enum WidgetFacts {
         case .walking(let end): Focus.walkUntil.text(language, [Name.clock: clock(end, calendar: calendar, language: language)])
         case .exercising: WidgetCopy.exercising.text(language)
         }
-    }
-
-    /// The gallery's line: an ordinary good day's, over the sample's picture; no one's data.
-    public static func sample(_ language: CopyLanguage) -> String {
-        Rest.sampleWalk.text(language, [Name.minutes: "25"])
     }
 
     // MARK: - What the picture says

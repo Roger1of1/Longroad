@@ -40,9 +40,10 @@ public struct DrawnFigureLife: Sendable, Equatable {
         }
     }
 
-    /// The most entries that move: his parts of the day, one picture that waits, and the starts of two UTC days.
+    /// The most entries that move: his parts of the day, one picture that waits for the next, and the starts of the UTC days, one before that
+    /// picture and two after it.
     public static let entriesAtMost = 12
-    static let partsAtMost: Int = entriesAtMost - 1 - DrawnFigureTimeline.anchorDays
+    static let partsAtMost: Int = entriesAtMost - 1 - 1 - DrawnFigureTimeline.anchorDays
     /// A touch older than this (seconds) is not answered any more: he would wave at nobody.
     static let forgotten: TimeInterval = 30
 
@@ -52,28 +53,32 @@ public struct DrawnFigureLife: Sendable, Equatable {
     public let record: DrawnFigureRecord
 
     /// - `timeline`: the pictures, as this widget shows them (`SceneWidgetTimeline.alone`).
-    /// - `age`: how old he looks in a picture; nil: the body Home draws without an age, the child.
+    /// - `age`: how old he looks in a picture; nil: the body Home draws without an age, the child. A picture that waits has none.
     /// - `record`: what the widget gave the system last, if it was this build.
     /// - `touch`: the last touch on the widget of this size.
     /// nil: he cannot be drawn at all.
     public init?(
-        _ timeline: SceneWidgetTimeline, clips table: DrawnFigureClips, calendar: Calendar, now: Date, build: String,
+        _ timeline: SceneWidgetTimeline, clips table: DrawnFigureClips, calendar: Calendar, language: CopyLanguage, now: Date, build: String,
         record: DrawnFigureRecord? = nil, touch: WidgetTouch? = nil, choice: Choice = Choice(),
         age: (SceneWidgetEntry) -> FigureAgeLevel?
     ) {
-        guard !timeline.entries.isEmpty else { return nil }
+        guard let first = timeline.entries.first else { return nil }
         let clips: DrawnFigureClips = table.playing(choice)
         let programme = DrawnFigureProgramme(
             clips: clips, calendar: calendar, quarter: choice.scene == nil ? DrawnFigureProgramme.quarter : Self.testersQuarter
         )
         let day = DrawnFigureDayClock(timeline: timeline, day: clips.day, calendar: calendar)
-        func picture(at date: Date) -> SceneWidgetEntry {
-            timeline.entries.last { $0.date <= date } ?? timeline.entries[0]
+        func picture(at date: Date) -> SceneWidgetEntry { timeline.picture(at: date) ?? first }
+        /// While he waits for the day he stays who he was.
+        func level(at date: Date) -> FigureAgeLevel {
+            let shown: SceneWidgetEntry = picture(at: date)
+            guard shown.placeholder != nil else { return age(shown) ?? .child }
+            let last: SceneWidgetEntry? = timeline.entries.last { $0.placeholder == nil && $0.date <= date }
+            return last.map { age($0) ?? .child } ?? record?.age ?? .child
         }
         func mood(at date: Date) -> DrawnFigureMood {
-            let shown: SceneWidgetEntry = picture(at: date)
-            return choice.mood ?? DrawnFigureMood(
-                shown, age: age(shown) ?? .child, isEvening: day.isEvening(date), isAsleep: day.isAsleep(date), clips: clips
+            choice.mood ?? DrawnFigureMood(
+                picture(at: date), age: level(at: date), isEvening: day.isEvening(date), isAsleep: day.isAsleep(date), clips: clips
             )
         }
 
@@ -99,27 +104,27 @@ public struct DrawnFigureLife: Sendable, Equatable {
         )
         guard !course.parts.isEmpty else { return nil }
 
-        /// `picture` from `date` on, with him in the posture the minute has him in there.
-        func entry(_ picture: SceneWidgetEntry, _ minute: DrawnFigureMinute, at date: Date) -> Entry {
+        /// The picture that stands at `moment` from `date` on, with him in the posture the minute has him in there.
+        func entry(_ minute: DrawnFigureMinute, at date: Date, for moment: Date) -> Entry {
             let posture: DrawnFigurePosture = minute.posture(at: DrawnFigureMinute.tenths(at: date))
-            return Entry(scene: picture.with(posture: posture.onHome, at: date), minute: minute)
+            let words: String = timeline.spoken(at: moment, calendar: calendar, language: language)
+            return Entry(scene: picture(at: moment).with(posture: posture.onHome, at: date, spoken: words), minute: minute)
         }
         // A part begins a second before the moment it is for.
         let lead: TimeInterval = Double(DrawnFigureProgramme.lead) / 10
-        var entries: [Entry] = course.parts.map { part in
-            entry(picture(at: part.date.addingTimeInterval(lead)), part.minute, at: part.date)
-        }
+        var entries: [Entry] = course.parts.map { entry($0.minute, at: $0.date, for: $0.date.addingTimeInterval(lead)) }
+        let part: Date = entries.last?.date ?? now
         // The app's picture ends some day: he then waits for the new one, whether the system has asked again or not.
-        if let last = entries.last, let waiting = timeline.entries.first(where: { $0.placeholder != nil && $0.date > last.date }) {
+        if let waiting = timeline.entries.first(where: { $0.placeholder != nil && $0.date > part }) {
             let at: Int = DrawnFigureMinute.tenths(at: waiting.date)
             let moment = DrawnFigureProgramme.Moment(at: at, mood: mood(at: waiting.date))
             if let part = programme.course(from: at, until: at + 1, moments: [moment], atMost: 1).parts.first, part.minute.isRound {
-                entries.append(entry(waiting, part.minute, at: waiting.date))
+                entries.append(entry(part.minute, at: waiting.date, for: waiting.date))
             }
         }
-        for anchor in DrawnFigureTimeline.anchorDates(for: entries.map(\.date)) {
-            guard let last = entries.last, anchor > last.date else { continue }
-            entries.append(entry(last.scene, last.minute, at: anchor))
+        for anchor in DrawnFigureTimeline.anchorDates(after: part, last: entries.last?.date ?? part) {
+            guard let index = entries.lastIndex(where: { $0.date < anchor }), !entries.contains(where: { $0.date == anchor }) else { continue }
+            entries.insert(entry(entries[index].minute, at: anchor, for: anchor), at: index + 1)
         }
         self.entries = entries
         self.reload = DrawnFigureTimeline.reloadDate(
@@ -213,20 +218,28 @@ struct DrawnFigureDayClock {
     /// is earlier (from the hour on at which the old one ends).
     func isAsleep(_ date: Date) -> Bool {
         let hour: Int = calendar.component(.hour, from: date)
-        guard hour < day.morning else {
-            guard let bedtime else { return hour >= day.night }
-            return bedtime <= date && date < bedtime.addingTimeInterval(86_400 / 2)
-        }
-        if let settled, settled <= date, calendar.isDate(settled, inSameDayAs: date),
+        if hour < day.morning, let settled, settled <= date, calendar.isDate(settled, inSameDayAs: date),
            calendar.component(.hour, from: settled) >= WidgetCoreConstants.horizonHour {
             return false
         }
-        return bedtime.map { $0 <= date } ?? true
+        guard let bedtime else { return hour >= day.night || hour < day.morning }
+        // The last of the evenings' bedtimes, and he has not got up since.
+        let since: TimeInterval = date.timeIntervalSince(bedtime)
+        let last: Date = date.addingTimeInterval((since / Self.day).rounded(.down) * Self.day - since)
+        guard let morning = calendar.date(bySettingHour: day.morning, minute: 0, second: 0, of: date) else { return false }
+        let woke: Date = hour < day.morning ? morning.addingTimeInterval(-Self.day) : morning
+        return last > woke
     }
+
+    private static let day: TimeInterval = 86_400
 
     /// The moments between the two dates at which one of these may change.
     func changes(from start: Date, until end: Date) -> [Date] {
-        var found: [Date] = [bedtime].compactMap { $0 }
+        var found: [Date] = []
+        if let bedtime {
+            let days: Double = (start.timeIntervalSince(bedtime) / Self.day).rounded(.up)
+            found = [bedtime.addingTimeInterval(days * Self.day)]
+        }
         var midnight: Date = calendar.startOfDay(for: start)
         while midnight < end {
             for hour in [day.morning, day.evening, day.night] {
@@ -289,6 +302,8 @@ public struct DrawnFigureRecord: Codable, Sendable, Equatable {
     }
 
     public var date: Date { DrawnFigureMinute.date(tenths: at) }
+    /// How old he looked last.
+    var age: FigureAgeLevel? { shown.last?.age }
 
     /// The part on the screen at `now`; nil before the first one, or where the table cannot play it any more.
     func part(at now: Int, clips: DrawnFigureClips) -> DrawnFigureProgramme.Part? {

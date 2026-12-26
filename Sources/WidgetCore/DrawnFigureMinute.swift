@@ -215,7 +215,7 @@ public struct DrawnFigureMinute: Sendable, Equatable {
     /// The picture due during the tenth `tenth` of the minute: which of a clip's pictures 0 ... N.
     public func due(at tenth: Int) -> (pack: DrawnFigurePack, picture: Int) {
         let now: Int = Self.inMinute(tenth)
-        guard let stretch = stretch(at: now) else { return (DrawnFigurePack(age, .stand), 0) }
+        guard let stretch = stretch(at: now) else { return (DrawnFigurePack(age, DrawnFigurePosture.stand.action), 0) }
         if let act = stretch.act { return (DrawnFigurePack(age, act), Self.inMinute(now - stretch.begins)) }
         let pack = DrawnFigurePack(age, stretch.posture.action)
         let round: Int = clips[pack]?.frames ?? 0

@@ -90,9 +90,48 @@ public enum SceneWidgetPlanner {
         if !capped {
             entries.append(.placeholder(.stale, at: horizon, focusActive: focus?.isActive(at: horizon) ?? false))
         }
-        // D-UI-25: the morning in which the Home Screen widget's line is last night, while it lasts.
+        // D-UI-25: the morning in which what is said over the Home Screen widget is last night, while it lasts.
         let morningEnds: Date? = snapshot.figureAgeSetAt.map { WidgetFacts.morningEnds(setAt: $0, calendar: calendar) }
-        return SceneWidgetTimeline(entries: entries, policy: .atEnd, morningEnds: morningEnds.flatMap { $0 > now ? $0 : nil })
+        return SceneWidgetTimeline(
+            entries: entries, policy: .atEnd, morningEnds: morningEnds.flatMap { $0 > now ? $0 : nil },
+            bedtime: bedtime(of: snapshot, calendar: calendar), settledAt: snapshot.figureAgeSetAt
+        )
+    }
+
+    /// The person's usual bedtime on the snapshot's day (26 December 2026, D-UI-31: he sleeps from then on in the Home Screen widget). The snapshot
+    /// does not name it, but its posture does: from half an hour before it a person who sits rests (`BasePostureSchedule`, `PostureMapper`).
+    /// Where that says nothing, the hour the day's advice asks for; nil: neither, or not at night.
+    ///
+    /// Two other reasons to rest are no bedtime: a very low morning, which rests all day, and the time after a workout. A snapshot made later than
+    /// half an hour before bedtime rests already: bedtime is then no later than half an hour after it was made.
+    static func bedtime(of snapshot: SceneSnapshot, calendar: Calendar) -> Date? {
+        let base: SceneParameters = snapshot.base
+        var resting: Date?
+        if base.slopeTier != .recover {
+            resting = snapshot.basePostureTimeline?.last { $0.posture == .resting }?.start
+            if resting == nil, base.posture == .resting, !base.recovering { resting = snapshot.generatedAt }
+        }
+        let before: TimeInterval = SceneConstants.Activity.PostureRule.restingBeforeBedtime
+        let evening: Date? = resting?.addingTimeInterval(before)
+        if let evening, isAtNight(evening, calendar: calendar) { return evening }
+        for advice in [snapshot.eveningAdvice, base.advice] {
+            guard case .bedtime(let minuteOfDay)? = advice else { continue }
+            let hours: Int = WidgetCoreConstants.horizonHour
+            let day: Date = calendar.startOfDay(for: snapshot.generatedAt.addingTimeInterval(-Double(hours) * 3_600))
+            let isPastMidnight: Bool = minuteOfDay < hours * 60
+            guard let date = calendar.date(byAdding: .day, value: isPastMidnight ? 1 : 0, to: day),
+                  let asked = calendar.date(bySettingHour: minuteOfDay / 60, minute: minuteOfDay % 60, second: 0, of: date),
+                  isAtNight(asked, calendar: calendar)
+            else { continue }
+            return asked
+        }
+        return nil
+    }
+
+    /// From seven in the evening until four, when the picture's day ends: a bedtime at another hour is not taken for his night.
+    private static func isAtNight(_ date: Date, calendar: Calendar) -> Bool {
+        let hour: Int = calendar.component(.hour, from: date)
+        return hour >= 19 || hour < WidgetCoreConstants.horizonHour
     }
 
     /// 库里还没有场景快照（还没结算过）、却有进行中的会话：线稿态参数（与占位同一张），姿态取会话此刻的姿态（读段坐着读书、
@@ -194,7 +233,7 @@ public enum SceneWidgetPlanner {
     }
 
     /// 除时刻外全部相同（WidgetKit 重画同一张画没有意义，与展开器的去重同一口径，外加按钮与计时两项）, and drawn in the same
-    /// light (D-UI-17: every daytime moment has the same light, so by day this is the rule as before). `withWords` asks the same
+    /// light (D-UI-17: every daytime moment has the same light, so by day this is the rule as before). `alone` asks the same
     /// of the pictures it changed.
     static func sameContent(_ lhs: SceneWidgetEntry, _ rhs: SceneWidgetEntry, calendar: Calendar) -> Bool {
         lhs.parameters == rhs.parameters

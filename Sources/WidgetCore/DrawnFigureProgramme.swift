@@ -83,6 +83,8 @@ public struct DrawnFigureProgramme {
     ]
     /// How long after he has come back to what he does on the whole the next part may follow.
     static let settled = 30
+    /// The least he stays in it before the minute that brought him there is cut.
+    static let stays: Int = settled + quiet + lead
 
     public let clips: DrawnFigureClips
     public let calendar: Calendar
@@ -132,13 +134,16 @@ public struct DrawnFigureProgramme {
         let moments: [Moment] = Array(moments.suffix(from: moments.lastIndex { $0.at <= now } ?? 0))
         guard let mood = Self.mood(at: now, in: moments) else { return Course(parts: [], ends: end) }
         let begins: Int = self.begins(quarter: quarter(at: now + Self.lead))
-        let day: Course = flow(from: begins, posture: mood.posture, until: end, moments: moments, atMost: atMost + 4)
+        // From the quarter's beginning, so more parts than are asked for.
+        let day: Course = flow(from: begins, posture: mood.posture, until: end, moments: moments, atMost: atMost + 16)
         guard let current = day.parts.last(where: { $0.at <= now }) else { return Course(parts: [], ends: end) }
-        if let shown, shown.minute != current.minute, shown.minute.age == mood.age, let free = calm(in: shown, after: now) {
+        if let shown, shown.minute != current.minute, shown.minute.age == mood.age {
+            // (He always comes to rest: `stays`. If he did not, he would be cut where the minute that brought him there ends.)
+            let free: Int = calm(in: shown, after: now) ?? cut(of: shown.minute, after: now)
             let rest: Course = flow(
-                from: free, posture: shown.minute.posture(at: free), until: end, moments: moments, atMost: atMost - 1
+                from: free, posture: shown.minute.posture(at: free), until: end, moments: moments, atMost: free > now ? atMost - 1 : atMost
             )
-            return Course(parts: [Part(at: now, minute: shown.minute)] + rest.parts, ends: rest.ends)
+            return Course(parts: (free > now ? [Part(at: now, minute: shown.minute)] : []) + rest.parts, ends: rest.ends)
         }
         let later: [Part] = day.parts.filter { $0.at > now }
         return Self.whole([Part(at: now, minute: current.minute)] + later, ends: day.ends, atMost: atMost)
@@ -236,7 +241,7 @@ public struct DrawnFigureProgramme {
             if let quietAt {
                 let since: Int = DrawnFigureMinute.inMinute(start - quietAt)
                 let until: Int = DrawnFigureMinute.inMinute(quietAt - start)
-                if since < Self.quiet || until <= length + Self.lead { continue }
+                if since < Self.quiet || until < length + Self.lead { continue }
             }
             steps.append(.stay(start - passed...start - passed))
             steps += scene.steps
@@ -264,13 +269,15 @@ public struct DrawnFigureProgramme {
         }
     }
 
-    /// `steps` as a minute from `begins` on, blinking wherever he rests, or with open eyes where that would be more than the phone draws.
+    /// `steps` as a minute from `begins` on, blinking wherever he rests, or where that would be more than the phone draws in his last rest alone,
+    /// from which the next part follows. nil where that is too much still.
     private func laid(_ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at begins: Int, age: FigureAgeLevel) -> DrawnFigureMinute? {
-        let alive: [DrawnFigureStep] = blinking(steps, from: posture, at: begins, age: age)
-        let minute = try? DrawnFigureMinute(clips: clips, age: age, posture: posture, begins: begins, steps: alive)
-        if let minute, minute.isWithinBudget { return minute }
-        let still = try? DrawnFigureMinute(clips: clips, age: age, posture: posture, begins: begins, steps: steps)
-        return still?.isWithinBudget == true ? still : nil
+        for last in [steps.startIndex, steps.endIndex - 1] {
+            let alive: [DrawnFigureStep] = blinking(steps, from: posture, at: begins, age: age, since: last)
+            let minute = try? DrawnFigureMinute(clips: clips, age: age, posture: posture, begins: begins, steps: alive)
+            if let minute, minute.isWithinBudget { return minute }
+        }
+        return nil
     }
 
     // MARK: - From one posture to another
@@ -298,12 +305,12 @@ public struct DrawnFigureProgramme {
     private func change(
         at now: Int, from posture: DrawnFigurePosture, by steps: [DrawnFigureStep], age: FigureAgeLevel
     ) -> (minute: DrawnFigureMinute, free: Int)? {
-        let begins: Int = now - Self.lead
+        let begins: Int = open(before: now - Self.lead, age, posture)
         let start: Int = onStep(now + Self.quiet, DrawnFigureMood(age: age, posture: posture))
-        guard let scene = settled(steps, from: posture, at: start, age: age, pick: \.lowerBound) else { return nil }
+        guard let scene = settledFromHere(steps, from: posture, at: start, age: age) else { return nil }
         let over: Int = start + frames(scene, age)
         let left: Int = begins + DrawnFigureMinute.frames - over
-        guard left >= Self.settled + Self.quiet else { return nil }
+        guard left >= Self.stays else { return nil }
         let whole: [DrawnFigureStep] = [.stay(start - begins...start - begins)] + scene + [.stay(left...left)]
         guard let minute = laid(whole, from: posture, at: begins, age: age) else { return nil }
         return (minute, over + Self.settled)
@@ -501,19 +508,46 @@ public struct DrawnFigureProgramme {
         return found
     }
 
+    /// The same with every stay as short as it may be, and where he has to wait for the loop's round before he sets off, he waits first.
+    private func settledFromHere(
+        _ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at start: Int, age: FigureAgeLevel
+    ) -> [DrawnFigureStep]? {
+        if let found = settled(steps, from: posture, at: start, age: age, pick: \.lowerBound) { return found }
+        return settled([.stay(0...0)] + steps, from: posture, at: start, age: age, pick: \.lowerBound)?.filter { $0 != .stay(0...0) }
+    }
+
     // MARK: - Blinking
 
     /// The tenths of every half minute at which he blinks in `posture`: at most four places of the six seconds after which a blink's font repeats,
-    /// each at most twice, so that however long he sits, blinking takes four sets of lanes.
+    /// each at most twice, so that however long he sits, blinking takes four sets of lanes. None at the turn of a minute, where it is cut.
     func blinks(_ age: FigureAgeLevel, _ posture: DrawnFigurePosture) -> [Int] {
         let key = Memory.Rest(age: age, posture: posture)
         if let known = memory.blinks[key] { return known }
         var found: [Int] = []
         if let rest = clips.rests[posture], let clip = clips.clip(age, rest.blink), clip.isOver, clip.from == posture, clip.to == posture {
-            found = Self.pattern(gaps: rest.every, every: 10 * clip.every, seed: Self.seed(age, posture))
+            let half: Int = DrawnFigureMinute.frames / 2
+            let turn: Int = Self.turn % half
+            found = Self.pattern(
+                gaps: rest.every, every: 10 * clip.every, seed: Self.seed(age, posture),
+                without: turn - clip.frames - Self.awake + 1...turn + Self.awake - 1
+            )
         }
         memory.blinks[key] = found
         return found
+    }
+
+    /// The last tenth up to `tenth` at which a minute that begins in `posture` can be cut without cutting a blink in two.
+    private func open(before tenth: Int, _ age: FigureAgeLevel, _ posture: DrawnFigurePosture) -> Int {
+        let moments: [Int] = blinks(age, posture)
+        guard !moments.isEmpty, let blink = clips.rests[posture]?.blink, let frames = clips.clip(age, blink)?.frames else { return tenth }
+        let half: Int = DrawnFigureMinute.frames / 2
+        func isOpen(_ cut: Int) -> Bool {
+            moments.allSatisfy { moment in
+                let since: Int = (((cut - moment) % half) + half) % half
+                return since >= frames + Self.awake && half - since >= Self.awake
+            }
+        }
+        return (tenth - half + 1...tenth).last { isOpen($0) } ?? tenth
     }
 
     private static func seed(_ age: FigureAgeLevel, _ posture: DrawnFigurePosture) -> UInt64 {
@@ -523,8 +557,8 @@ public struct DrawnFigureProgramme {
     }
 
     /// Eight moments of half a minute (fewer where the gaps are long), each `gaps` after the one before it, the first after the last; no more than
-    /// four remainders of `every` among them.
-    static func pattern(gaps: ClosedRange<Int>, every: Int, seed: UInt64) -> [Int] {
+    /// four remainders of `every` among them, and none in `without`.
+    static func pattern(gaps: ClosedRange<Int>, every: Int, seed: UInt64, without: ClosedRange<Int>) -> [Int] {
         let half: Int = DrawnFigureMinute.frames / 2
         let places = 4
         let count: Int = min(max(2 * half / (gaps.lowerBound + gaps.upperBound), 1), 2 * places)
@@ -541,7 +575,7 @@ public struct DrawnFigureProgramme {
             guard from <= to else { return nil }
             let used: [Int: Int] = Dictionary(found.map { ($0 % every, 1) }, uniquingKeysWith: +)
             for next in dice.shuffled(Array(from...to)) {
-                guard used.count < places || used[next % every] != nil, used[next % every] ?? 0 < 2 else { continue }
+                guard !without.contains(next), used.count < places || used[next % every] != nil, used[next % every] ?? 0 < 2 else { continue }
                 if let all = search(found + [next]) { return all }
             }
             return nil
@@ -549,12 +583,14 @@ public struct DrawnFigureProgramme {
         return search([]) ?? [half / 2]
     }
 
-    /// `steps` with a blink at each of the rest's moments that lies inside a stay.
-    private func blinking(_ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at begins: Int, age: FigureAgeLevel) -> [DrawnFigureStep] {
+    /// `steps` with a blink at each of the rest's moments that lies inside a stay, from the step number `first` on.
+    private func blinking(
+        _ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at begins: Int, age: FigureAgeLevel, since first: Int
+    ) -> [DrawnFigureStep] {
         var found: [DrawnFigureStep] = []
         var now: DrawnFigurePosture = posture
         var passed: Int = begins
-        for step in steps {
+        for (index, step) in steps.enumerated() {
             guard case .stay(let tenths) = step else {
                 found.append(step)
                 if case .act(let action) = step, let clip = clips.clip(age, action) {
@@ -564,7 +600,7 @@ public struct DrawnFigureProgramme {
                 continue
             }
             let ends: Int = passed + tenths.lowerBound
-            let moments: [Int] = blinks(age, now)
+            let moments: [Int] = index < first ? [] : blinks(age, now)
             guard !moments.isEmpty, let blink = clips.rests[now]?.blink, let clip = clips.clip(age, blink) else {
                 found.append(step)
                 passed = ends
@@ -572,7 +608,7 @@ public struct DrawnFigureProgramme {
             }
             let half: Int = DrawnFigureMinute.frames / 2
             var open: Int = passed
-            for tenth in passed + Self.awake..<max(ends - clip.frames - Self.awake, passed + Self.awake) {
+            for tenth in passed + Self.awake..<max(ends - clip.frames - Self.awake + 1, passed + Self.awake) {
                 guard moments.contains(((tenth % half) + half) % half), tenth >= open else { continue }
                 if tenth > open { found.append(.stay(tenth - open...tenth - open)) }
                 found.append(.act(blink))
@@ -589,19 +625,35 @@ public struct DrawnFigureProgramme {
 
     // MARK: - What is on the screen
 
-    /// The next tenth from `now` on at which he does nothing in `shown` but what he does on the whole: for `quiet` tenths after it and, where
-    /// it is not now, for a second before it.
+    /// The next tenth from `now` on at which he does nothing in `shown` but keep a posture, and blink as every minute of it does: for `quiet`
+    /// tenths after it and, where it is not now, for a second before it. Now only where no answer can be about to begin, which waits for the
+    /// loop's next round.
     private func calm(in shown: Part, after now: Int) -> Int? {
         let minute: DrawnFigureMinute = shown.minute
-        let last: Int = minute.isRound ? now + DrawnFigureMinute.frames : cut(of: minute, after: now) - Self.quiet
-        guard now <= last else { return nil }
-        if minute.calm(from: now) >= Self.quiet { return now }
-        return (now...last).first { $0 - Self.lead >= now && minute.calm(from: $0 - Self.lead) >= Self.quiet + Self.lead }
+        let end: Int = minute.isRound ? now + 2 * DrawnFigureMinute.frames : cut(of: minute, after: now)
+        var since: Int = now
+        var resting: (posture: DrawnFigurePosture, minute: DrawnFigureMinute)?
+        let round: Int = clips.held(minute.age, minute.posture(at: now))?.frames ?? 0
+        let unspoken: Int = max(Self.quiet, clips.touch.soonest + round + 1)
+        for tenth in now..<end {
+            let posture: DrawnFigurePosture = minute.posture(at: tenth)
+            if resting?.posture != posture {
+                since = tenth
+                resting = self.minute(DrawnFigureMood(age: minute.age, posture: posture), Choice(), quietAt: nil).map { (posture, $0) }
+            }
+            guard let there = resting?.minute.due(at: tenth), there == minute.due(at: tenth) else {
+                since = tenth + 1
+                continue
+            }
+            if since == now, tenth + 1 - since >= unspoken { return now }
+            if tenth + 1 - since >= Self.lead + Self.quiet { return since + Self.lead }
+        }
+        return nil
     }
 
     /// The next moment at which a minute that is not round begins again.
     private func cut(of minute: DrawnFigureMinute, after now: Int) -> Int {
-        now + DrawnFigureMinute.inMinute(minute.begins - now)
+        now + 1 + DrawnFigureMinute.inMinute(minute.begins - now - 1)
     }
 }
 
@@ -625,8 +677,8 @@ extension DrawnFigureProgramme {
         let round: Int = clips.held(mood.age, here.posture)?.frames ?? 0
         var begins: Int = now - since
         if here.act == nil {
-            let moment: Int = min(since, Self.lead)
-            begins = round > 0 ? now - DrawnFigureMinute.inMinute(now) % round - (since >= 2 * round ? round : 0) : now - moment
+            begins = round > 0 ? now - DrawnFigureMinute.inMinute(now) % round - (since >= 2 * round ? round : 0)
+                : max(open(before: now - Self.lead, mood.age, here.posture), now - since)
         }
         guard let join = Self.join(in: minute, clips: clips, atLeast: max(touched + rule.soonest, now)) else { return nil }
         let posture: DrawnFigurePosture = join.posture
@@ -638,7 +690,7 @@ extension DrawnFigureProgramme {
         guard let touch, let answer = rows.first(where: { $0.touch == touch }) else { return nil }
 
         var steps: [DrawnFigureStep] = Self.steps(of: minute, from: begins, to: join.at)
-        guard let said = settled(answer.steps, from: posture, at: join.at, age: mood.age, pick: \.lowerBound) else { return nil }
+        guard let said = settledFromHere(answer.steps, from: posture, at: join.at, age: mood.age) else { return nil }
         steps += said
         var over: Int = join.at + frames(said, mood.age)
         var end: DrawnFigurePosture = posture
@@ -653,7 +705,7 @@ extension DrawnFigureProgramme {
         }
         for (steps, over) in [(steps, over), (alone, spoken)] {
             let left: Int = begins + DrawnFigureMinute.frames - over
-            guard left >= Self.settled + Self.quiet else { continue }
+            guard left >= Self.stays else { continue }
             if let minute = laid(steps + [.stay(left...left)], from: here.posture, at: begins, age: mood.age) {
                 return Part(at: now, minute: minute)
             }
@@ -707,16 +759,6 @@ extension DrawnFigureScene {
 extension DrawnFigureMinute {
     /// The posture he is in at the tenth `tenth`, or the one the clip he is in begins in.
     func posture(at tenth: Int) -> DrawnFigurePosture { stretch(at: tenth)?.posture ?? .stand }
-
-    /// How long from the tenth `tenth` on he only stays in his posture; blinking is staying.
-    func calm(from tenth: Int) -> Int {
-        var at: Int = tenth
-        while at < tenth + Self.frames, let stretch = stretch(at: at) {
-            if let act = stretch.act, let clip = clip(act), !clip.isOver || clip.from != clip.to { break }
-            at += stretch.frames - Self.inMinute(at - stretch.begins)
-        }
-        return min(at - tenth, Self.frames)
-    }
 }
 
 /// Numbers that look thrown and are the same on every phone (SplitMix64).

@@ -175,7 +175,7 @@ struct DrawnFigureMinuteTests {
         let date = Date(timeIntervalSince1970: 1_798_300_800 + 754.3)
         #expect(DrawnFigureMinute.tenth(at: date) == 343)
         #expect(DrawnFigureMinute.date(tenths: DrawnFigureMinute.tenths(at: date)) == date)
-        let day: Date = DrawnFigureSequenceLanes.reference(for: date)
+        let day: Date = DrawnFigureMinute.reference(for: date)
         #expect(DrawnFigureMinute.tenth(at: day) == 0, "every timer counts from a whole minute")
     }
 
@@ -195,7 +195,7 @@ struct DrawnFigureMinuteTests {
             try minute(at: 0, steps: [Self.act("stop"), Self.stay(30), Self.act("start"), Self.stay(515)])
         }
         #expect(throws: DrawnFigureMinute.Fault.lasts(599)) { try minute(steps: [Self.stay(599)]) }
-        #expect(throws: DrawnFigureMinute.Fault.notDrawn(DrawnFigurePack(child, .run))) { try minute(.child, .run, steps: [Self.stay(600)]) }
+        #expect(throws: DrawnFigureMinute.Fault.notDrawn(DrawnFigurePack(child, DrawnFigureAction(rawValue: "run")))) { try minute(.child, .run, steps: [Self.stay(600)]) }
     }
 
     @Test("the check itself: a lane that is taken away, and a shutter a tenth off, are found")

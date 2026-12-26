@@ -3,33 +3,221 @@ import Testing
 import VitalsCore
 @testable import WidgetCore
 
-@Suite struct DrawnFigureProgrammeTests {
-    @Test func look() throws {
-        let data = try Data(contentsOf: URL(fileURLWithPath: "/tmp/claude-0/s/738872949850/scratchpad/lanes/living-widget/run-base/drawn-clips.json"))
-        let table = try DrawnFigureClips(json: data)
+/// His day (26 December 2026, D-UI-31; docs/handoffs/living-widget.md, "The day"), on the table that is in the widget: whatever his age, his
+/// state and the hour, every part of it can be drawn, nothing jumps where one part follows another, and a touch is answered at once.
+@Suite("The living widget: his day")
+struct DrawnFigureProgrammeTests {
+
+    /// The widget's own table (another one: LONGROAD_DRAWN_CLIPS).
+    static let table: DrawnFigureClips = {
+        let root = (0..<3).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
+        let other: URL? = ProcessInfo.processInfo.environment["LONGROAD_DRAWN_CLIPS"].map { URL(fileURLWithPath: $0) }
+        let file: URL = other ?? root.appendingPathComponent("Widget/DrawnFigure/drawn-clips.json")
+        // swiftlint:disable:next force_try
+        return try! DrawnFigureClips(json: Data(contentsOf: file))
+    }()
+    private static let seen = DrawnFigureLanesSeen(table)
+    private static let seattle: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
-        let programme = DrawnFigureProgramme(clips: table, calendar: calendar)
-        let begin = calendar.date(from: DateComponents(year: 2026, month: 12, day: 26, hour: 7))!
-        let clock = Date()
-        for age in FigureAgeLevel.allCases {
-            for tired in [false, true] {
-                let now = DrawnFigureMinute.tenths(at: begin)
-                let moments = [
-                    DrawnFigureProgramme.Moment(at: now, mood: DrawnFigureMood(age: age, posture: .walk, isTired: tired)),
-                    DrawnFigureProgramme.Moment(at: now + 13 * 36_000, mood: DrawnFigureMood(age: age, posture: .seat, isTired: tired)),
-                    DrawnFigureProgramme.Moment(at: now + 16 * 36_000, mood: DrawnFigureMood(age: age, posture: .sleep, isTired: tired)),
-                ]
-                let course = programme.course(from: now, until: now + 18 * 36_000, moments: moments, atMost: 400)
-                print("PRINT \(age) tired \(tired): \(course.parts.count) parts, blinks \(programme.blinks(age, .stand)) \(programme.blinks(age, .seat))")
-                for part in course.parts {
-                    let minutes = Double(part.at - now) / 600
-                    let what = part.minute.stretches.compactMap { $0.act.map { "\($0.rawValue)" } ?? "\($0.posture.rawValue)(\($0.frames))" }
-                        .filter { !$0.contains("link") }.joined(separator: " ")
-                    print("PRINT   \(String(format: "%7.2f", minutes)) texts \(part.minute.texts) MB \(part.minute.bytes / 1_000_000) \(what)")
+        return calendar
+    }()
+    /// The start of a quarter of an hour, a second before it: 26 December 2026, midnight in Seattle.
+    private static let midnight: Int = 17_982_720_000 + 8 * 36_000
+
+    private typealias Moment = DrawnFigureProgramme.Moment
+    private typealias Part = DrawnFigureProgramme.Part
+
+    private static func programme(_ clips: DrawnFigureClips = table) -> DrawnFigureProgramme {
+        DrawnFigureProgramme(clips: clips, calendar: seattle)
+    }
+
+    /// Everything he can be like with what is drawn.
+    private static let moods: [DrawnFigureMood] = FigureAgeLevel.allCases.flatMap { age in
+        DrawnFigurePosture.allCases.filter { table.held(age, $0) != nil }.flatMap { posture in
+            [false, true].map { DrawnFigureMood(age: age, posture: posture, isTired: $0) }
+        }
+    }
+
+    /// What is wrong with the parts: over the budget, or another picture on either side of a change, from a second before it to ten after it.
+    private func faults(_ parts: [Part], _ what: String) -> [String] {
+        var found: [String] = parts.filter { !$0.minute.isWithinBudget }.map { "\(what): \($0.minute.texts) texts, \($0.minute.bytes) bytes at \($0.at)" }
+        for (one, next) in zip(parts, parts.dropFirst()) {
+            if next.at <= one.at { found.append("\(what): \(next.at) after \(one.at)") }
+            for tenth in next.at - 10...next.at + 100 {
+                let (before, after) = (one.minute.due(at: tenth), next.minute.due(at: tenth))
+                guard before.pack != after.pack || before.picture != after.picture else { continue }
+                found.append("\(what): at \(tenth - next.at) from the change at \(next.at) \(before) and \(after)")
+                break
+            }
+        }
+        return found
+    }
+
+    @Test("every age and state, days through the year with the clocks' changes among them: each part within what the phone draws, each change unseen")
+    func wholeDays() {
+        #expect(!Self.moods.isEmpty)
+        var laid: [DrawnFigureMinute] = []
+        // Days 7 weeks apart, and the two on which Seattle's clocks change in 2027.
+        let days: [Int] = stride(from: 0, to: 365, by: 49).map { $0 } + [78, 316]
+        for (index, mood) in Self.moods.enumerated() {
+            let programme = Self.programme()
+            for day in [days[index % days.count], days[(index + 4) % days.count]] {
+                let start: Int = Self.midnight + day * 864_000
+                var now: Int = start
+                while now < start + 864_000 {
+                    let course = programme.course(from: now, until: now + 72_000, moments: [Moment(at: now, mood: mood)], atMost: 8)
+                    #expect(faults(course.parts, "\(mood), day \(day)") == [])
+                    #expect(course.parts.count <= 8 && course.parts.last?.minute.isRound == true && course.ends > now)
+                    laid += course.parts.map(\.minute)
+                    guard course.ends > now else { Issue.record("PRINT \(mood) \(day) \(now - start) ends \(course.ends - now) parts \(course.parts.count) \(course.parts.first?.minute.stretches ?? []) \(programme.course(from: now - 9_000, until: now + 72_000, moments: [Moment(at: 0, mood: mood)], atMost: 40).parts.map { $0.at - now })"); return }
+                    now = course.ends
                 }
             }
         }
-        print("PRINT took \(Date().timeIntervalSince(clock))")
+        // And on their lanes, every timer late by itself: of every hundredth.
+        for minute in stride(from: 0, to: laid.count, by: 97).map({ laid[$0] }) {
+            #expect(Self.seen.faults(minute) == [], "\(minute.age) \(minute.stretches)")
+        }
+    }
+
+    /// A day as the widget has it: he wakes at six, walks, sits from eight on, sleeps from eleven on.
+    private func day(_ age: FigureAgeLevel, isTired: Bool = false) -> [Moment] {
+        func mood(_ posture: DrawnFigurePosture) -> DrawnFigureMood {
+            DrawnFigureMood(age: age, posture: Self.table.held(age, posture) == nil ? .seat : posture, isTired: isTired)
+        }
+        return [(0, DrawnFigurePosture.sleep), (6, .walk), (20, .seat), (23, .sleep), (30, .walk)].map { hour, posture in
+            Moment(at: Self.midnight + hour * 36_000, mood: mood(posture))
+        }
+    }
+
+    @Test("asleep, up, walking, sitting, asleep: he goes from one to the next by himself wherever it is drawn, and nothing jumps")
+    func fromOneToTheNext() {
+        for age in [FigureAgeLevel.middle, .old] {
+            let programme = Self.programme()
+            let course = programme.course(from: Self.midnight, until: Self.midnight + 30 * 36_000 + 6_000, moments: day(age), atMost: 400)
+            #expect(faults(course.parts, "\(age)") == [])
+            let acts: [String] = course.parts.flatMap { $0.minute.stretches.compactMap { $0.act?.rawValue } }
+            for name in ["wake", "rise", "start", "stop", "sit", "doze"] { #expect(acts.contains(name), "\(age) \(name)") }
+            for (hour, posture) in [(3, DrawnFigurePosture.sleep), (12, .walk), (21, .seat), (24, .sleep)] {
+                let shown = course.parts.last { $0.at <= Self.midnight + hour * 36_000 + 4_000 }
+                #expect(shown?.minute.stretches.first?.posture == posture, "\(age) at \(hour)")
+            }
+        }
+        // The child gets up and sits down only when that is drawn: until then the picture changes between two entries.
+        let child = Self.programme().course(from: Self.midnight, until: Self.midnight + 24 * 36_000, moments: day(.child), atMost: 400)
+        #expect(child.parts.allSatisfy { $0.minute.isWithinBudget })
+    }
+
+    @Test("whenever the widget is asked, the same moment shows the same: the day does not depend on when a timeline was made")
+    func theSameDay() {
+        let moments: [Moment] = day(.middle)
+        let whole = Self.programme().course(from: Self.midnight + 60_000, until: Self.midnight + 864_000, moments: moments, atMost: 300)
+        for begins in stride(from: Self.midnight + 100_000, to: Self.midnight + 760_000, by: 47_171) {
+            let part = Self.programme().course(from: begins, until: begins + 72_000, moments: moments, atMost: 8)
+            for tenth in stride(from: begins + 700, to: part.ends, by: 997) {
+                let (one, other) = (whole.parts.last { $0.at <= tenth }, part.parts.last { $0.at <= tenth })
+                #expect(one?.minute.due(at: tenth).pack == other?.minute.due(at: tenth).pack, "\(tenth) from \(begins)")
+                #expect(one?.minute.due(at: tenth).picture == other?.minute.due(at: tenth).picture, "\(tenth) from \(begins)")
+            }
+        }
+    }
+
+    @Test("scenes: only his own, in their hours, a tired one on a tired day alone, not again before their time, and never twice in a row while there is another")
+    func scenes() {
+        for mood in Self.moods {
+            let programme = Self.programme()
+            let may: [DrawnFigureScene] = Self.table.scenes.filter { $0.on == mood.posture && $0.ages.contains(mood.age) }
+            var last: [String: Int] = [:]
+            var before: String?
+            for quarter in 0..<96 {
+                let index: Int = Self.midnight / 9_000 + quarter
+                let choice = programme.choice(quarter: index, mood: mood)
+                let hour: Int = Self.seattle.component(.hour, from: Date(timeIntervalSince1970: Double(index) * 900))
+                for laid in [choice.first, choice.second, choice.own].compactMap({ $0 }) {
+                    guard let scene = may.first(where: { $0.name == laid.name }) else {
+                        Issue.record("\(mood): \(laid.name) is not theirs")
+                        continue
+                    }
+                    #expect(scene.days.contains(mood.isTired ? .tired : .fine) && scene.hours[0] <= hour && hour < scene.hours[1], "\(laid.name)")
+                    // A new chain begins with the UTC day.
+                    if let used = last[laid.name], index % 96 > used % 96 { #expect((index - used) * 15 > scene.cooldown, "\(laid.name)") }
+                    last[laid.name] = index
+                }
+                #expect(choice.first == nil || choice.first?.name != choice.second?.name)
+                if may.filter({ $0.weight > 0 && $0.cooldown == 0 && !$0.comesOnce && $0.hours[0] <= hour && hour < $0.hours[1] }).count > 2, index % 96 > 0 {
+                    #expect(choice.first == nil || choice.first?.name != before, "\(mood) quarter \(quarter): \(before ?? "")")
+                }
+                before = choice.second?.name ?? choice.first?.name
+            }
+        }
+    }
+
+    @Test("a touch: he answers at the first join at least 0.6 s after it, in one breath with what is on the screen, and goes back to his day; four in a row grow")
+    func answers() {
+        var dice = SplitMix(seed: 31)
+        for mood in Self.moods where !Self.table.answers.filter({ $0.on == mood.posture && $0.ages.contains(mood.age) }).isEmpty {
+            let programme = Self.programme()
+            for touch in 0..<12 {
+                let start: Int = Self.midnight + 400_000 + dice.next(200_000)
+                let moments: [Moment] = [Moment(at: 0, mood: mood)]
+                var shown: Part = programme.course(from: start, until: start + 1, moments: moments, atMost: 1).parts[0]
+                var said: [String] = []
+                var touched: Int = start
+                for row in 1...4 {
+                    let now: Int = touched + 1 + dice.next(6)
+                    guard let answer = programme.answer(row: row, touched: touched, now: now, shown: shown, mood: mood) else {
+                        let doing: [String] = shown.minute.stretches.map { "\($0.begins)+\($0.frames) \($0.posture) \($0.act?.rawValue ?? "-")" }
+                        Issue.record("\(mood), touch \(row) at \(touched % 600): no answer over \(doing)")
+                        break
+                    }
+                    let what = "\(mood), touch \(row) of \(touch) at \(touched)"
+                    #expect(answer.at == now && answer.minute.isWithinBudget, "\(what)")
+                    // Until the answer begins he goes on with what he did.
+                    let join: Int = DrawnFigureProgramme.join(in: shown.minute, clips: Self.table, atLeast: max(touched + 6, now))?.at ?? 0
+                    for tenth in now..<join {
+                        #expect(answer.minute.due(at: tenth).pack == shown.minute.due(at: tenth).pack, "\(what)")
+                        #expect(answer.minute.due(at: tenth).picture == shown.minute.due(at: tenth).picture, "\(what)")
+                    }
+                    if let act = answer.minute.stretch(at: join)?.act { said.append(act.rawValue) }
+                    // Then the day goes on by itself.
+                    let after = programme.course(from: now, until: now + 72_000, moments: moments, shown: answer, atMost: 8)
+                    // (A stand-in's one look can fall on his own blink: the same pictures, another minute.)
+                    let kept: Bool = (now..<join + 20).allSatisfy { tenth in
+                        let part: Part? = after.parts.last { $0.at <= tenth }
+                        return part.map { $0.minute.due(at: tenth) == answer.minute.due(at: tenth) } ?? false
+                    }
+                    #expect(kept && after.parts.count > 1, "\(what)")
+                    #expect(faults(after.parts, what) == [])
+                    if touch == 0 { #expect(Self.seen.faults(answer.minute) == [], "\(what)") }
+                    shown = answer
+                    touched = now + 20 + dice.next(90)
+                }
+                #expect(said.count == 4 || mood.posture == .run || mood.posture == .knees, "\(mood): \(said)")
+            }
+        }
+    }
+
+    @Test("every age is answered walking and sitting, and asleep where he can open his eyes")
+    func everyoneAnswers() {
+        for age in FigureAgeLevel.allCases {
+            for posture in [DrawnFigurePosture.walk, .seat] {
+                #expect(Self.table.answers.contains { $0.on == posture && $0.ages.contains(age) }, "\(age) \(posture)")
+            }
+            if Self.table.held(age, .sleep) != nil { #expect(Self.table.answers.contains { $0.on == .sleep && $0.ages.contains(age) }, "\(age)") }
+        }
+    }
+
+    @Test("a rest blinks at the same tenths in every minute, so the parts of a day agree: every two to five seconds, on four sets of lanes at most")
+    func blinks() {
+        for age in FigureAgeLevel.allCases {
+            for posture in [DrawnFigurePosture.stand, .seat] {
+                let moments: [Int] = Self.programme().blinks(age, posture)
+                guard !moments.isEmpty else { continue }
+                #expect(Set(moments.map { $0 % 60 }).count <= 4)
+                let gaps: [Int] = zip(moments, moments.dropFirst() + [moments[0] + 300]).map { $1 - $0 }
+                #expect(gaps.allSatisfy { (20...55).contains($0) }, "\(age) \(posture): \(gaps)")
+            }
+        }
     }
 }

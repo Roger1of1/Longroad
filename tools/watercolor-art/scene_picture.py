@@ -49,7 +49,7 @@ LIVING = {
 # `LivingSky`: the room each piece of the sky keeps from the grass along the path (the light, the fair cloud, the rain cloud, the rain): how
 # far its paint reaches toward the picture's middle, toward its edge and under the piece's place, how round its lower corners are (all in
 # weather sizes), and its air over the grass (pt); and how high the grass stands over the line (x the child's height).
-LIVING_ROOMS = ((0.893, 0.893, 0.893, 0.893, 3), (0.86, 1.28, 0.73, 0.47, 3), (0.91, 1.33, 0.33, 0, 3), (0.70, 0.77, 0.82, 0, 0))
+LIVING_ROOMS = ((0.893, 0.893, 0.893, 0.893, 3), (0.86, 1.28, 0.73, 0.33, 3), (0.91, 1.33, 0.33, 0, 3), (0.70, 0.77, 0.82, 0, 0))
 LIVING_GRASS = 0.176
 LIVING_ARM = 1.56              # `livingArm`: how far over his ground point a raised arm reaches (x the child's height)
 # SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height). Since

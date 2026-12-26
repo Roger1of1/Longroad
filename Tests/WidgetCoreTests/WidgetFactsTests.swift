@@ -100,26 +100,23 @@ struct WidgetFactsTests {
         ], morning: true)
     }
 
-    /// tools/widget-sim-check.sh touches the Internal build's words test (`Widget/DrawnFigure/WordsTestWidget.swift`) and looks for two
-    /// sentences on the simulator's Home Screen. Neither the widget nor the UI test can be imported here, so their text is read: the made-up
-    /// morning is this one, and the sentences are what it says.
-    @Test("The simulator check looks for what the words test's made-up morning says")
-    func theWordsTestsMorning() throws {
+    /// tools/widget-sim-check.sh finds the Internal build's touch test (`Widget/DrawnFigure/TouchTestWidget.swift`) by what VoiceOver says over
+    /// it. Neither the widget nor the UI test can be imported here, so their text is read: the made-up morning is this one, and the words are
+    /// what it says.
+    @Test("The simulator check looks for what the touch test's made-up morning says; the line comes once, then the whole picture by its names")
+    func theTouchTestsMorning() throws {
         let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let widget = try String(contentsOf: root.appendingPathComponent("Widget/DrawnFigure/WordsTestWidget.swift"), encoding: .utf8)
+        let widget = try String(contentsOf: root.appendingPathComponent("Widget/DrawnFigure/TouchTestWidget.swift"), encoding: .utf8)
         #expect(widget.contains("figureAge: .old, figureAgeCause: .sleepLength"))
         #expect(widget.contains("readout: DayReadout(night: NightHours(asleepHours: 5 + 50.0 / 60, usualHours: 7.6))"))
         let morning = Self.said(Self.picture(age: .old, cause: .sleepLength, readout: Self.readout()), morning: true)
         let answer: WidgetFacts.Words = try #require(morning.answer)
-        let answered: String = answer.line
         let check = try String(contentsOf: root.appendingPathComponent("UITests/WidgetSimCheckTests.swift"), encoding: .utf8)
-        #expect(check.contains("static let lineAtRest = \"\(morning.rest.line)\""))
-        #expect(check.contains("static let lineAnswered = \"\(answered)\""))
-        // At rest the control's value has the answer too, so the check may not take the answer's sentence alone for a touch that worked.
-        let atRest: String = WidgetLine(words: morning.rest, answer: answer).spoken(.en)
-        #expect(atRest.contains(morning.rest.line) && atRest.contains(answered))
-        #expect(!WidgetLine(words: answer).spoken(.en).contains(morning.rest.line))
-        #expect(check.contains("says.contains(lineAnswered) && !says.contains(lineAtRest)"))
+        #expect(check.contains("static let touchTestLabel = \"\(morning.rest.line)\""))
+        #expect(morning.spoken(.en) == morning.rest.line + ". " + answer.spoken(.en))
+        let once = WidgetFacts.Saying(rest: morning.rest, about: nil, answer: WidgetFacts.Words(line: morning.rest.line, energy: "High energy"))
+        #expect(once.spoken(.en) == morning.rest.line + ". High energy")
+        #expect(WidgetFacts.Saying(rest: morning.rest, about: nil, answer: nil).spoken(.zhHans) == morning.rest.line)
     }
 
     @Test("Another reason is said without hours, and a touch does not claim the hours explain it; the same without the two numbers")
@@ -483,24 +480,17 @@ struct WidgetFactsTests {
         }
     }
 
-    @Test("The gallery's line is the one of an ordinary good day")
+    @Test("The gallery's sample is a walk by day, no one's, and nothing is said over it")
     func theGallery() {
-        #expect(WidgetFacts.sample(.en) == "Take a 25-min walk")
-        #expect(WidgetFacts.sample(.zhHans) == "出门走 25 分钟")
-        let entry = SceneWidgetEntry.gallerySample(at: Fixture.at(hour: 10), language: .en)
-        #expect(entry.line == WidgetLine(words: WidgetFacts.Words(line: "Take a 25-min walk")), "no control and no hint in the gallery")
-        #expect(entry.parameters.projectedPosition == nil && entry.parameters.posture == .walking)
-        // What WidgetKit shows on the Home Screen before the first timeline: the same picture, and no sentence that would be read as
-        // the person's own.
-        let placeholder = SceneWidgetEntry.gallerySamplePicture(at: Fixture.at(hour: 10))
-        #expect(placeholder.line == nil && placeholder.parameters == entry.parameters)
+        let entry = SceneWidgetEntry.gallerySamplePicture(at: Fixture.at(hour: 10))
+        #expect(entry.spoken == nil && entry.parameters.projectedPosition == nil && entry.parameters.posture == .walking)
     }
 
-    @Test("The gallery says what the widget is, and says that it moves only where it does")
+    @Test("The gallery says that he lives there and answers a touch, and only where he does")
     func theGallerysSentence() {
-        for (copy, moves) in [(WidgetFacts.galleryDescription, true), (WidgetFacts.stillGalleryDescription, false)] {
-            #expect(copy.en.contains("moving") == moves && copy.zhHans.contains("会动") == moves)
-            #expect(copy.en.hasSuffix(WidgetFacts.tapHint.en + ".") && copy.zhHans.hasSuffix(WidgetFacts.tapHint.zhHans + "。"))
+        for (copy, lives) in [(WidgetFacts.galleryDescription, true), (WidgetFacts.stillGalleryDescription, false)] {
+            #expect(copy.en.contains("He lives") == lives && copy.zhHans.contains("他住") == lives)
+            #expect(copy.en.contains("Tap him") == lives && copy.zhHans.contains("点点他") == lives)
         }
     }
 }

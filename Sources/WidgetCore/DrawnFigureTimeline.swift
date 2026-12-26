@@ -31,13 +31,13 @@ public enum DrawnFigureTimeline {
         return max(date, now.addingTimeInterval(minimumWait))
     }
 
-    /// The start of each UTC day (where the timers' reference turns over, `DrawnFigureMinute.reference(for:)`) after the last of `dates` and no
-    /// later than `anchorDays` days after it: where a timeline adds a copy of its last entry, so that no timer counts past a day and a
+    /// The start of each UTC day (where the timers' reference turns over, `DrawnFigureMinute.reference(for:)`) after `first` and no later than
+    /// `anchorDays` days after `last`: where a timeline adds a copy of the entry that stands there, so that no timer counts past a day and a
     /// minute.
-    public static func anchorDates(for dates: [Date]) -> [Date] {
-        guard let last = dates.last else { return [] }
-        let start: Double = (last.timeIntervalSince1970 / day).rounded(.down) * day
-        return (1...anchorDays).map { Date(timeIntervalSince1970: start + Double($0) * day) }
+    public static func anchorDates(after first: Date, last: Date) -> [Date] {
+        func number(_ date: Date) -> Int { Int((date.timeIntervalSince1970 / day).rounded(.down)) }
+        guard first <= last else { return [] }
+        return (number(first) + 1...number(last) + anchorDays).map { Date(timeIntervalSince1970: Double($0) * day) }
     }
 
     // MARK: - The first second (23 November 2026; Roger, TestFlight 2062.2: "一开始下载进去会黑屏，卡住好几秒才正常")
