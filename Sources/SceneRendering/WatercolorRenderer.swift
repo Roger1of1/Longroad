@@ -135,13 +135,13 @@ struct WatercolorSceneView: View {
         else { return nil }
         let daylight: SceneDaylight = context.daylight
         let weather: Weather? = parameters.sketch.contains(.emptySky) ? nil : parameters.weather
-        let knowsRoad: Bool = !parameters.sketch.contains(.dashedGround)
-        let light = SceneCoastLight(weather: weather, knowsRoad: knowsRoad, night: daylight.night)
+        let light = SceneCoastLight(parameters, daylight: daylight)
         let place = SceneCoastLayout(
             table: sceneCoast.table, layout: layout, position: parameters.position, began: player.began(at: parameters.position),
             tower: coastTower
         )
-        guard let pictures = sceneCoast.pictures(in: light, of: place, changes: daylight.isTwilight) else { return nil }
+        let isHome: Bool = context.composition == .fullScreen
+        guard let pictures = sceneCoast.pictures(in: light, of: place, isHome: isHome) else { return nil }
         return WatercolorCoast(
             place: place,
             pictures: pictures,

@@ -609,6 +609,8 @@ import SwiftUI
 /// bay stands low enough to show the whole lighthouse, the night dims the whole low picture at once, and the evening's gold lies on a strip
 /// of the sea (`SceneCoastLayout.Twilight`). `SceneCoastRoad` is the Recovery page's one road in the same paint. Only the scene Home of the
 /// Debug, Internal and Beta builds and its pages name a coast; every other picture, and Release, is as in 3.41.0 (`release-poses` unchanged).
+/// A drawn change of posture cuts only into the clip it ends on; what the day asks for meanwhile dissolves in at its end, and two changes
+/// within one dissolve no longer take a drawing away at once (26 December 2026, `SceneFramePlayhead`).
 /// The close-ups (4.3): the picture 196 pt high, for the top of the pages behind Home's picture (`SceneComposition.closeRoad`, `closeChild`,
 /// `closeMiddle`, `closeOld`, `closeSeated`, `closeSky`; `SceneLayoutMetrics.CloseUp`, `SceneRenderContext.closeUp`). He stands at one place
 /// at every hour, and the sky's piece stands in the sky's own close-up only (`PlaceholderLayout.showsSkyPiece`). Every build has them.

@@ -111,9 +111,9 @@ public enum SceneFrameReels {
 /// state's move, `SceneIdleTimeline`, 2 December 2026), from its first frame, its last held after it ends. Where no in-between
 /// is drawn from one clip to another, a change is a dissolve of `dissolve` seconds (Roger's plan page, item 1, 1 December 2026);
 /// a move starts and ends at its rest, so its dissolves join like drawings. A transition of posture (Three Ages v4, 16 December
-/// 2026, `SceneFrameTransitions`) starts and ends on the pictures it joins, so a change into or out of it cuts where its reel
-/// says so (`Reel.cuts`: on level ground). A change after a gap longer than `recent` (the app was away, the picture hidden)
-/// cuts: nobody watched the old clip.
+/// 2026, `SceneFrameTransitions`) starts and ends on the pictures it joins, so a change into it cuts, and one out of it into the
+/// clip it ends on, where its reel says so (`Reel.joins`: on level ground). A change after a gap longer than `recent` (the app was
+/// away, the picture hidden) cuts: nobody watched the old clip.
 ///
 /// It also adds up the ground that passes under him (25 December 2026, `travelled`): for every drawing that gives way to the next,
 /// what `Reel.road` says it covers, so the coast's road moves back exactly when and as far as his planted shoe does, and stands
@@ -151,19 +151,20 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         public let clip: String
         public let fps: Int
         public let kind: Kind
-        /// Whether a change into it, or out of it once it has played to its end, cuts instead of dissolving (16 December 2026):
-        /// a transition of posture, whose first and last frames are the pictures it joins (`SceneFrameTransitions`).
-        public let cuts: Bool
+        /// For a transition of posture, whose first and last frames are the pictures it joins (`SceneFrameTransitions`): the clip its
+        /// last frame is the picture of. A change into it cuts instead of dissolving, and so does one out of it into that clip once it
+        /// has played to its end (16 December 2026). Nil: every change dissolves.
+        public let joins: String?
         /// The ground each frame of `clip` covers until the next, in the clip's pixels (`SceneFrameTable.Clip.road`); empty where
         /// he stays where he is.
         public let road: [Double]
 
-        public init(name: String, clip: String, fps: Int, kind: Kind, cuts: Bool = false, road: [Double] = []) {
+        public init(name: String, clip: String, fps: Int, kind: Kind, joins: String? = nil, road: [Double] = []) {
             self.name = name
             self.clip = clip
             self.fps = fps
             self.kind = kind
-            self.cuts = cuts
+            self.joins = joins
             self.road = road
         }
 
@@ -180,8 +181,10 @@ public struct SceneFramePlayhead: Sendable, Equatable {
 
         /// A transition of posture as it plays (`SceneFrameChanges`), named after its clip and start; `cuts` at its joins.
         public static func transition(_ play: SceneFrameChanges.Play, cuts: Bool, road: [Double] = []) -> Reel {
-            let kind: Kind = .run(frames: play.frames, start: play.start)
-            return Reel(name: "\(play.clip)@\(play.start)", clip: play.clip, fps: play.fps, kind: kind, cuts: cuts, road: road)
+            Reel(
+                name: "\(play.clip)@\(play.start)", clip: play.clip, fps: play.fps, kind: .run(frames: play.frames, start: play.start),
+                joins: cuts ? play.joins : nil, road: road
+            )
         }
 
         /// When a run's last frame ends; nil for a loop.
@@ -280,7 +283,7 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         let left: Double = self.reel?.name == reel.name ? 0 : change(to: reel, at: time, after: gap)
         self.reel = reel
         lastTime = time
-        let mix: Double = outgoing == nil ? 1 : min(1, max(0, (time - changedAt) / Self.dissolve))
+        let mix: Double = mix(at: time)
         let gone: Double = left + goOn(to: time, mix: mix)
         if gap <= Self.stride { travelled += gone }
         if mix >= 1 { outgoing = nil }
@@ -289,18 +292,26 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         return Shot(current: current, previous: outgoing.frame(at: time), mix: mix)
     }
 
+    /// How far the dissolve under way has come at `time` (0 to 1); 1 without one.
+    private func mix(at time: TimeInterval) -> Double {
+        outgoing == nil ? 1 : min(1, max(0, (time - changedAt) / Self.dissolve))
+    }
+
     /// Another reel takes over at `time`, `gap` seconds after the last frame: whether the one before dissolves out, and from which
     /// of their drawings the road goes on. Returns the ground the one before still covered.
     private mutating func change(to reel: Reel, at time: TimeInterval, after gap: TimeInterval) -> Double {
-        // Into a transition it cuts (its first frame is the picture it leaves); out of one only once it has played to its
-        // end (its last frame is the picture it joins): one left part-way dissolves, as any undrawn change.
+        // Into a transition it cuts (its first frame is the picture it leaves), and out of one that has played to its end into the
+        // clip it joins (its last frame is that clip's picture): the same picture goes on, and with it a dissolve under way. Every
+        // other change dissolves: out of a transition left part-way, and out of one at whose end the day asks for something else
+        // (until 26 December 2026 he then went from sitting to running in one frame). In the first half of a dissolve the new clip
+        // takes the place of the one coming in: what fades out still shows more, and it would go in one frame.
         let old: Reel? = self.reel
         let ended: TimeInterval? = old?.end.flatMap { time >= $0 ? $0 : nil }
-        if let old, gap <= Self.recent, !reel.cuts, !(old.cuts && ended != nil) {
-            outgoing = old
+        let cuts: Bool = reel.joins != nil || (ended != nil && old?.joins == reel.clip)
+        let goesOn: Bool = cuts || (gap <= Self.recent && mix(at: time) < 0.5)
+        if !goesOn {
+            outgoing = gap <= Self.recent ? old : nil
             changedAt = time
-        } else {
-            outgoing = nil
         }
         // The moment the one gave way to the other: where the old run ended or the new one began, a little before `time`; an undrawn
         // change, now.
@@ -309,12 +320,12 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         let from: Int = tick
         tick = reel.tick(at: join ?? time, joining: join != nil)
         guard let old else { return 0 }
-        if ended != nil, case .run(let frames, _) = old.kind {
-            outgoingTick = frames.count
-        } else {
-            outgoingTick = max(old.tick(at: join ?? time, joining: join != nil), from)
-        }
-        return old.ground(from: from, to: outgoingTick)
+        var last: Int = max(old.tick(at: join ?? time, joining: join != nil), from)
+        if ended != nil, case .run(let frames, _) = old.kind { last = frames.count }
+        let left: Double = old.ground(from: from, to: last)
+        guard !goesOn else { return mix(at: time) * left }
+        outgoingTick = last
+        return left
     }
 
     /// The ground the reel on screen covers until `time`; while another dissolves out, the mix of both.

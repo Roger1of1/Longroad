@@ -119,10 +119,11 @@ tall. "Slip" is the farthest a flat shoe lies from the place on the road where i
 | grown-up's walk | 167 pt/s | 0.03 |
 | older man's walk | 79 pt/s | 0.52 |
 | the runs | | at most 0.7, but the child's: 2.65 at its loop's seam, 1.47 in one step |
-| stops and starts | the older man's start 32 pt/s | at most 1.3, but one drawing of his stop (3.3) |
+| stops and starts | the older man's start 32 pt/s | at most 1.63 (the grown-up's start), but the child's before his stretch (2.1) and one drawing of the older man's stop (3.3) |
 
 The older man's cane is not on the road's measure: its tip slides 4.7 pt in his walk, 5.2 to 5.4 in his stop, 8.8 in his start.
-Every walk holds the plan's 1 pt; the child's run and some drawings of the stops and the starts miss it.
+Every walk holds the plan's 1 pt; the child's run and some drawings of the stops and the starts miss it. `pack.py check` refuses any clip
+whose shoe slips further than it does today (`MAX_SLIP`).
 
 ## Decisions
 
@@ -153,11 +154,21 @@ Every walk holds the plan's 1 pt; the child's run and some drawings of the stops
 - **A focus session's track** lies on the grass in chalk; on the pale grass of an unknown road in ink by day.
 - **Each picture has a player of its own** (`SceneFigurePlayer`); Home's host keeps it, so a redrawn Home goes on where it was. A picture
   of the backdrop alone draws the coast at rest. Only the layers in sight are decoded.
-- **Memory**: his frames 64 MB, the coast 40 MB at most (two lights of 19 MB while the night falls or lifts; one light otherwise).
+- **Memory**: his frames 64 MB at most. The coast's decoded pictures (`SceneCoastStore`) 40 MB, and 70 while both the day's and the
+  night's show and in the five minutes before (`SceneCoastLight.room`, `SceneDaylight.changesSoon`): what can be on screen at once is
+  Home (18 MB in one light) and over it the Energy page's three skies, together 37 MB and 69. In the background and when the system wants
+  memory back only what was asked for last stays, of both (`PictureMemory`).
+- **When it is decoded**: Home's light while the app starts (`HomeCoast.decodeAhead`), the light to come in the last five minutes before
+  the night falls or lifts, both off the main thread; anything else where it is asked for, on the main thread. What was found decoded is
+  given as found: until 26 December a picture let go meanwhile left the old painted hill on screen for up to a minute, mostly between
+  16:30 and 18:00 with the Energy page open.
 - **The bay's soft gradients are encoded finer** (WebP 98 by night and pale, 93 for the rest): at 90 a night sky stood in blocks.
 - **The stops and starts stay at 15 drawings a second**; the road moves with them, drawing by drawing. At 30 they exist on
   `claude/v4-motion` only (`docs/specs/ui-mocks/v4-motion-2026-12-15/round2/`): 238 more frames, about 7 MB more in the app and 38 MB
   more of sources in the repository. Whether he looks jerky as he sets off or stops is for the phone to say.
+- **No picture gives way in one frame** (26 December). A drawn change of posture cuts only into the clip it ends on. Where the day asked
+  for something else while he sat down or stopped (two changes within seconds), he went from sitting to running in one frame: 267 times in
+  900 random days (75 hours at 30 pictures a second), now never.
 - **The older man sets off at 32 pt a second and walks on at 79**: his start is drawn at less than half his walk's pace, and the road
   goes by the shoe. Before, on a road that stood still, it did not show. Look at it on the phone; the cure would be to play his start
   faster, a change of the figure's own motion.
@@ -176,7 +187,7 @@ Every walk holds the plan's 1 pt; the child's run and some drawings of the stops
 | `tools/coast/probe.py check` | 163 pictures, each with a layer's join in its middle: nothing behind the coast shows anywhere, and no join changes more than 0.77 times what the art does elsewhere |
 | `tools/watercolor-art/check_scene_ink.py` (the painted sky and hill) | every word holds, as before |
 | `tools/drawn-home/pack.py check` | 28 clips checked, 29.57 MB |
-| `tools/drawn-home/tests/test_pack.py`, `test_road.py` | 31 and 8 tests, OK |
+| `tools/drawn-home/tests/test_pack.py`, `test_road.py` | 31 and 9 tests, OK |
 | `tools/linux-check/run.sh --filter "SceneInkTable\|SceneCoastLayout\|SceneDaylight\|CloseUpLayout\|SceneFrame\|SceneRoad"` | 67 tests passed |
 | `tools/linux-check/run.sh --filter BuildVariantGuardTests` | 20 tests passed |
 

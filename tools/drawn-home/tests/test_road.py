@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for tools/drawn-home/road.py on shoes whose road is known: two patterned shoes that land, stand on a road moving at a given
 speed and leave again, as a walk, a stop, a start and a run; and the repository's own walks, whose planted shoes keep their place
-on the road the table gives (App/DrawnHome/drawn-home.json) to `MAX_SLIP` points.
+on the road the table gives (App/DrawnHome/drawn-home.json) to `MAX_SLIP` points; and what `slipping` finds in any other clip.
 
     python3 -I tools/drawn-home/tests/test_road.py
 """
@@ -138,9 +138,20 @@ class RepositoryTests(unittest.TestCase):
                 shoes = [s for s in held if s.shoe]
                 self.assertEqual(len(shoes), 2, "one stance for each shoe")
                 self.assertGreaterEqual(min(len(s.slips) for s in shoes), 8)
-                self.assertLessEqual(max(s.slip() for s in shoes) * road.POINTS, pack.MAX_SLIP)
+                self.assertLessEqual(max(s.slip() for s in shoes) * road.POINTS, pack.MAX_SLIP[name])
+                self.assertLessEqual(pack.MAX_SLIP[name], 1)
                 self.assertEqual([s.first for s in shoes], [s.first for s in stood if s.shoe])
                 self.assertGreater(min(clips[name]["road"]), 0, "a walk never stands")
+
+    def test_a_shoe_that_slides_is_found_in_every_clip(self):
+        """Until 26 December 2026 only the walks had a limit: a run, a stop or a start could slide as far as it liked."""
+        self.assertEqual(set(pack.MAX_SLIP), set(pack.GAITS))
+        for name, most in pack.MAX_SLIP.items():
+            for share, problems in ((0.95, 0), (1.05, 1)):
+                stood = [road.Stance(12, [60] * 5, [0, 0, 0, 0, most * share / road.POINTS])]
+                self.assertEqual(len(pack.slipping(name, stood)), problems, f"{name} at {share} of its limit")
+            # A cane's tip is set down before the road is there.
+            self.assertEqual(pack.slipping(name, [road.Stance(12, [15] * 5, [0, 0, 0, 0, 40])]), [])
 
     def test_every_clip_that_walks_has_a_road_and_no_other(self):
         clips = pack.read_table(pack.OUT)["clips"]
