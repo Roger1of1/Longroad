@@ -125,6 +125,7 @@
   {"name": "standStretch", "on": "stand", "ages": ["child", "middle"], "days": ["fine"], "hours": [0, 24], "weight": 2, "cooldown": 15, "steps": ["stretch"], "what": "stretches"},
   {"name": "standYawn", "on": "stand", "ages": ["child", "middle", "old"], "days": ["tired"], "hours": [0, 24], "weight": 2, "cooldown": 15, "steps": ["yawn"], "what": "yawns"},
   {"name": "standLookFar", "on": "stand", "ages": ["child", "middle", "old"], "days": ["fine", "tired"], "hours": [6, 20], "weight": 2, "cooldown": 15, "steps": ["lookFar"], "what": "looks far out, a hand over the eyes"},
+  {"name": "restAWhile", "on": "stand", "ages": ["child", "middle", "old"], "days": ["tired"], "hours": [7, 22], "weight": 2, "cooldown": 30, "steps": ["sit", [600, 1200], "rise"], "what": "sits down by the road for a minute or two"},
   {"name": "peek", "on": "sleep", "ages": ["child", "middle", "old"], "days": ["fine", "tired"], "hours": [0, 24], "weight": 1, "cooldown": 0, "steps": ["wake", [15, 30], "doze"], "what": "opens his eyes, looks, and sleeps again"}
  ],
  "answers": [
@@ -152,6 +153,7 @@
   {"touch": 2, "on": "seat", "ages": ["child", "middle", "old"], "steps": ["seatLaugh"], "what": "laughs where he sits"},
   {"touch": 2, "on": "seat", "ages": ["middle", "old"], "steps": ["rise", 15, "sit"], "what": "gets up and sits down again (until the laugh is drawn)"},
   {"touch": 2, "on": "seat", "ages": ["child"], "steps": ["seatBlink", 8, "seatBlink"], "what": "looks (until the laugh is drawn)"},
+  {"touch": 3, "on": "seat", "ages": ["child", "middle", "old"], "steps": ["rise", 4, "trick"], "what": "gets up and does his best trick"},
   {"touch": 1, "on": "sleep", "ages": ["child", "middle", "old"], "steps": ["wake", 20, "seatBlink", 8, "doze"], "what": "opens his eyes, looks round, and sleeps again"}
  ]
 }

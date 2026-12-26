@@ -340,12 +340,13 @@ class Bake:
         self._palettes: dict[str, np.ndarray] = {}
 
     def palette(self, age: str) -> np.ndarray | None:
-        """The age's 255 colours: of its loops and its rests, whatever acts there are."""
+        """The age's 255 colours: of its loops and its rests, whatever acts there are; not of him asleep, whose shut eyes are a drawing of
+        their own for the child and must not change every other font."""
         if self.true_colour:
             return None
         if age not in self._palettes:
             colours = []
-            for clip in (c for c in self.life.clips.values() if c.age == age and c.kind != "act"):
+            for clip in (c for c in self.life.clips.values() if c.age == age and c.kind != "act" and c.action != "sleep"):
                 tile = tile_of(clip, self.drawings)
                 for picture in dict.fromkeys(clip.pictures):
                     colour, ink = paint(self.drawings.frame(picture), self.drawings.ground(picture), tile)
