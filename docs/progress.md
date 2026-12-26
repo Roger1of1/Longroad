@@ -511,6 +511,18 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Home as clear as it was, and pages in plain words first (25 December 2026, 19:16 to about 19:50, Seattle; branch `claude/coast-and-pages`)
+
+**Roger, 19:16:** the three buttons Rested, Usual and Worn out are not needed; Home has to stay as clear as it was; what opens after a tap has to be easy to read, in plain words, with the scientific numbers only for whoever looks further ("然后复杂的信息除非用户想看，不然的话大多数时候是放在最后优先级的"). Decisions D-UI-28 (amended) and D-UI-29 in [ui-design-decisions.md](specs/ui-design-decisions.md); the plan's sections 4.5 and 8 say
+how, and win over what the plan said before.
+
+- **Taken back from the clarity pass of 24 December:** the three choices, the row of three cells over the buttons, the line under the headline, the answer in the headline with its second touch. A touch on the road, the sky or the person opens its page.
+  "How it works" in Settings keeps the three days.
+- **The pages:** picture, one sentence, one line, what to do today, at most one picture-like card. Every ms, bpm, per cent, range and chart is behind one closed row, "See the numbers".
+- **The sample page** Roger can tap shows both since 19:38, with pictures of before and after. Six AI-played first-time readers in two rounds; what they stumbled over is changed (the plan's 4.5). One question for Roger: "You may feel old today" or "tired".
+- **Being built** in a third lane, `claude/coast-home`, beside `claude/coast-scene` and `claude/coast-pages`. **No Beta should be uploaded from `5d9c5b53`:** it shows the Home he has taken back. A Mac round on it does no harm. A new head follows when the three
+  lanes are joined.
+
 ## The coast that moves with his steps, and pages that answer first: Roger's yes (25 December 2026, 18:09 to about 19:20, Seattle; branch `claude/coast-and-pages`)
 
 **Why.** Roger, about 18:09, on the sample page: what he wants changed is how well people understand after they tap into the UI, not Home; and the refined background he had made before, which moves
