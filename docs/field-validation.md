@@ -1269,6 +1269,28 @@ Home on an ordinary day:
 - The hill is one straight line from the left edge to the right edge of the picture: □ yes　□ no
 - "Details" opens the sheet; the words there, on the pages, on Home and on the widget are the same for the same reading: □ yes　□ differ: ___
 
+The coast on Home and at the head of the pages (D-UI-27; Internal and Beta):
+- Behind the person lie a sea with a lighthouse, dunes and a path in the grass, the same art on Home and at the head of Recovery, Energy, "You today" and Steps:
+  □ yes　□ no ___
+- The ground goes back under the person as they walk: a planted foot keeps its place on the path. The kid: □ yes　□ slides; the grown-up: □ yes　□ slides; the old
+  person: □ yes　□ slides ___
+- They set off, stop or sit down, and the ground starts and stops with them (15 drawings a second there, 30 in the walk): □ yes　□ jerks when ___
+- The nearer, the faster: the path with the step, the dunes slower, the sea hardly at all, and its horizon level on every road: □ yes　□ no ___
+- Home left open for five minutes: no gap, no seam and no jump where a layer begins again: □ yes　□ no ___
+- The words at the top and the line under the grabber are read at once by day, half an hour after sunset and at night: □ yes　□ no, at ___
+- Opening the app, and the first tap on the sun after it: the picture is there at once: □ yes　□ after ___ s
+- A day without a recovery reading: the road pale, level and dashed; without an energy reading: the sea and its sky pale: □ yes　□ not seen　□ no ___
+- Reduce Motion: the person and the ground both stand still: □ yes　□ no ___
+- Home left open for ten minutes: the phone is no warmer than with another app: □ yes　□ no ___
+
+The pages behind a touch (D-UI-28):
+- Each opens with the part that was touched, close up, one sentence, at most one short line and a blue box with what to do today. No ms, no bpm, no per cent and no range
+  before "See the numbers": □ yes　□ also ___
+- "See the numbers" is closed every time a page opens; behind it the numbers, the ranges and the charts are all there: □ yes　□ no ___
+- The blue box never asks for more than Home does on the same day: □ yes　□ no ___
+- Somebody who has never seen the page says in their own words what the sentence means and what they would do today: □ yes　□ stumbled over ___
+- Over the sky of the Energy page every stretch of the day has its words whole and beside its own part of the sky: □ yes　□ cut off or on each other: ___
+
 Body age:
 - One number, open at once, with the years younger or older than the real age beside it, on the card in Details and on its page; on the page one quiet line says that it
   moves over months and the picture shows last night: □ yes　□ no ___
