@@ -1987,6 +1987,24 @@
         }
       }
     },
+    "detail.figureAge.action.walk.tomorrow" : {
+      "comment" : "The blue box of You today from eight in the evening, when the person looks old after a day of few steps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take an easy walk tomorrow."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天出去走走。"
+          }
+        }
+      }
+    },
     "detail.figureAge.answer.better" : {
       "comment" : "The headline of You today once the person has taken back \"not feeling well\" and last night still counts as unwell.",
       "extractionState" : "manual",

@@ -8,14 +8,17 @@ import VitalsCore
 public enum YouPage {
 
     /// `mark`: the person's own "not feeling well" (`UnwellMark`; nil: not read); `sleep`: last night's hours beside the usual night's;
-    /// `bedtime`: the two clocks of a late night; `steps`: yesterday's beside a usual day's. The headline is the person's own answer in the
-    /// picture (`SceneAnswer.you`), so the two can never differ, but for what the person has said since the morning.
+    /// `bedtime`: the two clocks of a late night; `steps`: yesterday's beside a usual day's; `call` and `isEvening` (`DayCall`): what the day
+    /// asks for, and whether it is over. The headline is the person's own answer in the picture (`SceneAnswer.you`), so the two can never
+    /// differ, but for what the person has said since the morning.
     public static func answer(
         person: FigureAgeReadout.State, mark: UnwellMark?, sleep: SleepAgainstUsual?, bedtime: BedtimeAgainstUsual?, steps: AgainstUsual?,
-        call: DayCall
+        call: DayCall, isEvening: Bool
     ) -> PageAnswer {
         if feelsBetter(person, mark) {
-            return PageAnswer(headline: CatalogLine("detail.figureAge.answer.better"), advice: CatalogLine("detail.figureAge.action.strain"))
+            // Behind them lie hard nights, and what they ask for is the same.
+            let advice: CatalogLine = FigureAgeAdvice.make(FigureAgeReadout(level: .old, reason: .strain), call: call, isEvening: isEvening)
+            return PageAnswer(headline: CatalogLine("detail.figureAge.answer.better"), advice: advice)
         }
         let person: FigureAgeReadout.State = asMarked(person, mark)
         let headline: CatalogLine = SceneAnswer.you(person, sleep: sleep).sentence
@@ -23,7 +26,8 @@ public enum YouPage {
             return PageAnswer(headline: headline, line: CatalogLine("detail.figureAge.line.waiting"), advice: CatalogLine("detail.advice.comes"))
         }
         return PageAnswer(
-            headline: headline, line: line(today, sleep: sleep, bedtime: bedtime, steps: steps), advice: FigureAgeAdvice.make(today, call: call)
+            headline: headline, line: line(today, sleep: sleep, bedtime: bedtime, steps: steps),
+            advice: FigureAgeAdvice.make(today, call: call, isEvening: isEvening)
         )
     }
 
