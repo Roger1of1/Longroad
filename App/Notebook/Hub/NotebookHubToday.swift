@@ -148,7 +148,9 @@ struct NotebookHubToday: View {
     }
 
     private var lastNight: Card {
-        let line: Text? = words(YouPage.cardLine(person: readouts.figureAge, mark: readouts.unwellMark, sleep: readouts.sleep))
+        let line: Text? = words(YouPage.cardLine(
+            person: readouts.figureAge, mark: readouts.unwellMark, slept: readouts.slept, sleep: readouts.sleep
+        ))
         let mark: Mark = person.map { level in Mark.head(level) } ?? .icon(.person)
         let name: Text = HomeLayout.Entry.figureAge.cardName
         if let slept = readouts.slept {

@@ -104,7 +104,7 @@ struct YouPageTests {
     func card(_ day: Day) throws {
         let sleep: SleepAgainstUsual? = SleepAgainstUsual.make(sleptHours: 7.5, usualHours: 7.6)
         let person: FigureAgeReadout.State = .reading(FigureAgeReadout(level: day.level, reason: day.reason))
-        let line: CatalogLine = try #require(YouPage.cardLine(person: person, mark: .off, sleep: sleep))
+        let line: CatalogLine = try #require(YouPage.cardLine(person: person, mark: .off, slept: DurationParts.make(hours: 7.5), sleep: sleep))
         let headline: CatalogLine = Self.answer(day.level, day.reason, short: day.level == .old).headline
         #expect(CatalogText.shared.words(line, .english) == day.card)
         guard day.reason != .sleepLength else { return }
@@ -114,15 +114,19 @@ struct YouPageTests {
         #expect(CatalogText.shared.words(headline, .chinese).contains(chinese), "\(chinese)")
     }
 
-    @Test("The card on an ordinary day, and before the morning's record: the hours beside the usual, as far as both are known")
+    /// "9h 30m asleep, About as usual" stood on the card of somebody whose usual night was not known yet, until the night of 25 December 2026.
+    @Test("The card on an ordinary day, and before the morning's record: the hours beside the usual, and nothing under hours without one")
     func cardOfHours() {
-        func words(_ person: FigureAgeReadout.State, _ slept: Double?) -> String? {
-            YouPage.cardLine(person: person, mark: nil, sleep: SleepAgainstUsual.make(sleptHours: slept, usualHours: 7.6))
-                .map { CatalogText.shared.words($0, .english) }
+        func words(_ person: FigureAgeReadout.State, _ slept: Double?, usual: Double? = 7.6) -> String? {
+            YouPage.cardLine(
+                person: person, mark: nil, slept: slept.flatMap(DurationParts.make(hours:)),
+                sleep: SleepAgainstUsual.make(sleptHours: slept, usualHours: usual)
+            ).map { CatalogText.shared.words($0, .english) }
         }
         let ordinary: FigureAgeReadout.State = .reading(FigureAgeReadout(level: .middle, reason: .usual))
         for person in [ordinary, .waiting] {
             #expect(words(person, 7.5) == "About as usual" && words(person, 6.9) == "Less than usual" && words(person, 8.4) == "More than usual")
+            #expect(words(person, 9.5, usual: nil) == nil)
         }
         #expect(words(ordinary, nil) == "About as usual" && words(.waiting, nil) == nil)
     }
@@ -184,7 +188,9 @@ struct YouPageTests {
     // MARK: The person's own mark
 
     private static func card(_ person: FigureAgeReadout.State, _ mark: UnwellMark?) -> String? {
-        YouPage.cardLine(person: person, mark: mark, sleep: SleepAgainstUsual.make(sleptHours: 8.4, usualHours: 7.6))
+        YouPage.cardLine(
+            person: person, mark: mark, slept: DurationParts.make(hours: 8.4), sleep: SleepAgainstUsual.make(sleptHours: 8.4, usualHours: 7.6)
+        )
             .map { CatalogText.shared.words($0, .english) }
     }
 

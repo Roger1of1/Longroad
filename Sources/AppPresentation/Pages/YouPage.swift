@@ -78,8 +78,11 @@ public enum YouPage {
 
     /// What stands under last night's hours on their card, in a few words: the hours beside the usual on a day that is about them and on an
     /// ordinary one, else what the headline begins with ("You went to bed late"). The card says neither "old" nor "kid": his head shows it.
-    /// Nil: nothing to say (no usual to compare with, before the morning's record).
-    public static func cardLine(person: FigureAgeReadout.State, mark: UnwellMark?, sleep: SleepAgainstUsual?) -> CatalogLine? {
+    /// `slept`: the hours the card gives. On an ordinary day "About as usual" under hours that no usual is known for would read as said of
+    /// them, so nothing stands there; without hours it is the card's own word for the day. Nil: nothing to say.
+    public static func cardLine(
+        person: FigureAgeReadout.State, mark: UnwellMark?, slept: DurationParts?, sleep: SleepAgainstUsual?
+    ) -> CatalogLine? {
         if feelsBetter(person, mark) { return CatalogLine("home.notebook.night.feelsBetter") }
         guard case .reading(let today) = asMarked(person, mark) else { return sleep.map(besideTheUsual) }
         let isOld: Bool = today.level == .old
@@ -94,7 +97,7 @@ public enum YouPage {
         case .usual:
             switch today.level {
             case .child: return CatalogLine("home.notebook.night.better")
-            case .middle: return sleep.map(besideTheUsual) ?? CatalogLine("detail.figureAge.compare.about")
+            case .middle: return sleep.map(besideTheUsual) ?? (slept == nil ? CatalogLine("detail.figureAge.compare.about") : nil)
             case .old: return CatalogLine("home.notebook.night.worse")
             }
         }

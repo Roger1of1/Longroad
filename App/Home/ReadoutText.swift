@@ -81,8 +81,8 @@ enum ReadoutText {
         }
     }
 
-    /// Why there is no reading today, in a few words, under that title (`RecoveryPage.why`; the full sentences are `ReportCopy`'s). Nil while
-    /// one is on its way and in the first weeks: those titles say it all.
+    /// Why there is no reading today, under that title: the page's own headline (`RecoveryPage.why`). Nil while one is on its way and in the
+    /// first weeks: those titles say it all.
     static func slopeWaitReason(_ wait: SlopeReadout.Wait) -> LocalizedStringKey? {
         guard wait.kind == .noReading, case .notAssessed(let reason) = wait else { return nil }
         return LocalizedStringKey(RecoveryPage.why(reason).key)

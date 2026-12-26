@@ -184,4 +184,13 @@ struct RecoveryPageTests {
         let unwell = RecoveryPage.answer(slope: .waiting(state.wait), percent: nil, call: .easy(.unwell))
         #expect(PageWords(unwell, .english) == PageWords(state.words.headline, state.words.line, "You said you're not feeling well. Rest today."))
     }
+
+    /// "Paused while traveling" on the card and "You changed time zones" on the page, or "Last night couldn't be scored" and "Your watch caught
+    /// too little of last night", were two reasons for one thing until the night of 25 December 2026.
+    @Test("Why there is no reading: the card in Details and the classic entry give the page's own reason", arguments: HazeReason.allCases)
+    func why(reason: HazeReason) {
+        let page = RecoveryPage.answer(slope: .waiting(.notAssessed(reason)), percent: nil, call: .open)
+        #expect(RecoveryPage.why(reason) == page.headline)
+        #expect(page.headline.values.isEmpty, "the classic entry shows the key alone (`ReadoutText.slopeWaitReason`)")
+    }
 }

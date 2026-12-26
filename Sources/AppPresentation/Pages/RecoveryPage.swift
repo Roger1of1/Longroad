@@ -143,15 +143,10 @@ public enum RecoveryPage {
         PageAnswer(headline: CatalogLine(headline), line: CatalogLine(lead), advice: CatalogLine("detail.advice.wear"))
     }
 
-    /// Why there is no reading today, in a few words: the second line of its card in Details.
+    /// Why there is no reading today: the page's own headline, which is also the second line of its card in Details and of the classic Home's
+    /// entry. Until the night of 25 December 2026 those two had words of their own ("Last night couldn't be scored"), and the page behind them
+    /// gave another reason ("Your watch caught too little of last night").
     public static func why(_ reason: HazeReason) -> CatalogLine {
-        switch reason {
-        case .unscorable: CatalogLine("home.slope.reason.unscorable")
-        case .travelNotAssessed: CatalogLine("home.slope.reason.travel")
-        case .weekWindowThin: CatalogLine("home.slope.reason.thinWeek")
-        case .stale: CatalogLine("home.slope.reason.stale")
-        case .awaitingScore, .noSleepRecord, .bandNotEstablished, .watchWearLow, .appleDataUnavailable, .bodyAgeCalibrating:
-            CatalogLine("home.slope.reason.other")
-        }
+        waiting(.notAssessed(reason)).headline
     }
 }
