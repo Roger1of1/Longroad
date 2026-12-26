@@ -1,29 +1,36 @@
-# The coast behind him in the moving Home Screen widget
+# The coast behind him in the Home Screen widget in which he lives
 
-Lane `claude/coast-widget`, 25 December 2026 (Seattle), section 5 of [the plan](../plans/2026-12-25-coast-and-pages.md). The coast itself: [coast-scene.md](coast-scene.md). What the moving widget
-can and cannot hold on a phone: [widget-animation.md](widget-animation.md).
+Lanes `claude/coast-widget` (25 December 2026, Seattle; section 5 of [the plan](../plans/2026-12-25-coast-and-pages.md)) and `claude/coast-ground` (26 December; section 4.6 of
+[the living widget's plan](../plans/2026-12-26-picture-alone-and-living-widget.md)). The coast itself: [coast-scene.md](coast-scene.md). The widget that draws it: [living-widget.md](living-widget.md). What a moving
+widget can and cannot hold on a phone: [widget-animation.md](widget-animation.md).
 
-## What this lane builds
+## What these lanes build
 
 1. **The coast as a still picture behind him** in the widget that moves (Internal and Beta), small and medium, in every weather, by day and by night, on every road, and pale where the road or the sky
-   is not known. He, the words, the touch and the timeline stay as they are. Release, the Lock Screen and the painted scene's widget draw as before.
-2. **A proof that the ground can move back under him**: a written design with measured numbers, one walk built as a pick of the Internal build, a video. Whether it goes further is decided after the
+   is not known. Since 26 December in **Home's own composition**, for the picture without a word (D-UI-31): sea in sight, the path at its full width under his feet, grass only along the lower edge. Release, the
+   Lock Screen and the painted scene's widget draw as before.
+2. **A proof that the ground can move back under him**: a written design with measured numbers, fonts for two walks, and a film played from them. Whether it goes further is decided when Roger has seen the film and a
    phone has shown it.
 
 ## State
 
-- Done: 1, the still coast, both sizes, every state, with its checks and pictures. SceneRendering 3.43.0. Not yet seen on a Mac or a phone.
-- In progress: 2, the proof (branch `claude/coast-ground`, 26 December 2026): the fonts are baked and checked, and a film is made from them; the widget's own view of it is being built.
+- Done: 1, the still coast in Home's composition, both sizes, every state, with its checks and pictures. Not yet seen on a Mac or a phone.
+- **It has to be merged together with the lane that lays the widget out** (`claude/living-widget`: `SceneRenderContext(composition: .living)`, and no words). The small pictures are cut for that composition alone, so in any other
+  one `SceneDrawnLightCoast` draws nothing and the painted sky and hill are there, as before 25 December; on this branch by itself the moving widget still is in that state.
+- Done: 2, the proof: `tools/widget-bake/ground_bake.py` makes and checks the fonts of the ground under the grown-up's walk and under the child's, `ground_film.py` plays them in a film.
+- **Not built: the play in the Internal build** ("Widget clip (beta)"). The widget's engine is being replaced in `claude/living-widget`; its last step takes the strip. What it needs is in "For the engine" below.
 - Open: the Mac round and the phone (below).
 
 ## How it is drawn
 
-`SceneDrawnLightView` draws the coast where its environment carries one (`sceneCoast`); the widget sets its own small set on the backdrop's view alone (`DrawnFigureCoast`, `DrawnFigureLightScene`). Back
-to front: the bay with its own sky, the sky's piece, the dunes, the path, the dashes of a road not known or the soft pool of shadow, the grass; then his clip; then the words.
+`SceneDrawnLightView` draws the coast where its environment carries one (`sceneCoast`) and its picture is laid out as `SceneComposition.living`; the widget sets its own small set on the backdrop's view alone
+(`DrawnFigureCoast`, `DrawnFigureLightScene`). Back to front: the bay with its own sky, the sky's piece, the dunes, the path, the dashes of a road not known or the soft pool of shadow, the grass; then his clip.
 
+- **Home's composition.** Every layer lies where Home has it (`App/Coast/coast.json`), as much smaller as he is: the bay hangs 737 units over the line he walks on, so on a level road the sea meets the sky at 0.46 of the picture's height;
+  the dunes begin 168 units over that line, the path 61, the grass with its painted tufts 18 (a unit is 0.365 pt on a widget 170 pt high). On a level road the grass is the lowest 6 to 8 per cent of the picture. On the other roads the bay stays level and
+  the rest leans, as on Home.
 - **Each piece is a picture (or the colours that run on under it) under one transform**: no blend, no mask, no opacity, no group, and nothing over the clip (`SceneDrawnLightCoast`; `WidgetWordsGuardTests`).
-- **So the grass is behind him**, where Home has it before his feet. The widget's grass begins softly under his soles: 4 units under the walking line, whole from 9 to 17. Every drawn frame's soles are held over
-  it (`tools/widget-bake/tests/test_drawn_clear_of_sky.py`).
+- **So the grass is behind him**, where Home has it before his feet. Where the lowest of his soles comes there is sand and not the tip of a blade (`tools/widget-bake/tests/test_drawn_clear_of_sky.py`, every drawn frame).
 - **Every still is the same picture** (Reduce Motion, Always-On in colour, the first second, "Moving widget" off, `LONGROAD_STILL_WIDGET`): they are drawn by the same view, so nothing switches when he sets
   off.
 - **One light.** The day's art until the middle of dusk, then the night's, as the light picture's art has turned since 4 December. The evening's glow is a blend, so the widget has none. The widget draws anew
@@ -32,107 +39,112 @@ to front: the bay with its own sky, the sky's piece, the dunes, the path, the da
 
 ## Decisions
 
-- **A small set of its own** (`Widget/Coast/`, `tools/coast/bake.py`): 26 pictures, 0.47 MB, at 3 pixels a point of a widget 170 pt high. Decoded, one light takes at most 3.98 MB with the sky's piece (a cloudy
-  day; the limit is 4). The widget keeps no light but the one it draws (`keepsOneLight`).
-- **Home's whole sky in a low picture.** Over the lighthouse's cap the bay's sky is drawn together, so that both the blue of its top and the warm air over the hills show; from there down it is as painted.
-- **Three touches to the art, in the widget's set only.** The near dunes run on under the source's lower edge until they meet (a widget shows what lies there). A cloudy day's dunes are 7% lighter, or the word by the sky's piece
-  would hold 4.2:1 on the medium widget's hills. The grass's edge is flatter and its light rim thinner than Home's.
-- **The lighthouse stands at one of two or three places a road** (`SceneCoastLighthouse`): the first at which it touches neither him, nor the sky's piece (the sinking sun's whole way), nor a word's room. Few places, so that it stays
-  where it is while the day's steps move him on. At the worst (158 x 158, the steepest road, at 0.85 of it) the dunes leave 59% of it in sight, and there is never a second one. Held at forty places on the road on
-  every size and slope (`SceneCoastWidgetTests`).
-- **On the medium widget's two climbing roads the sky's piece makes room for the grass** (the lead's word on the first pictures). The grass along the path stands higher than the old hill's edge, 12.9 pt of a widget 170 pt high, and the
-  cloud's foot stood in it. The piece now keeps at least 3 pt of sky over the grass (`weatherPlaceOverGrass`): on 364 x 170 it stands 18 pt nearer to the middle on the steepest road and 29 pt on the other. On the steepest it can go no
-  nearer: it is 3 pt from him in his widest pose at the road's end. (In the last twentieth of that road the far dunes behind the path come nearer than the grass, to 2.1 pt of the sun's lowest ray on 321 x 148 and 2.8 on 364 x 170; that is
-  left so.) The words keep the same 3 pt over the grass at every text size. "Medium energy" goes with the piece: on the two largest sizes beside it, in a row of its own under the line's end; on the
-  others at the line's end, as before. The line's own room ends before the grass on the steepest road, so that "Tap for more", which stood in it too, is 13 to 35 pt nearer to the middle there. The small widget and the two other roads had
-  the room and keep their places. The painted scene (Release, the Lock Screen, and this widget where no clip is found) has no such grass, and its sky's piece stands where it stood.
-- **The word in the ground is chalk by day too**: the grass is dark green. Its room begins 0.06 of his height under the line (3.7 pt on a widget 170 pt high; 3 on every size before), which keeps the word its size and gives it 4.66:1 at the least.
-- **The lighthouse and the layers are placed in Swift that builds on Linux**, and the Python that draws and measures the picture copies it. `render_widget_words.py layout` holds the copy against the Swift's own numbers.
+- **A small set of its own** (`Widget/Coast/`, `tools/coast/bake.py`): 26 pictures, 0.64 MB, from the same art as Home's. Of every layer it holds what the largest widget shows on any road at any place on it, and little more; the strips at 3
+  pixels a point of a widget 170 pt high, the bay pixel for pixel as painted (a widget draws it 1.3 times as large). Decoded, one light takes at most 4.51 MB with the sky's piece (a cloudy day). The limit is 4.6 MB since 26 December, 4 before: he
+  and the coast stand 1.34 times as large now, and the sea and the whole width of the path are in sight. The widget keeps no light but the one it draws (`keepsOneLight`).
+- **One touch to the art, in the widget's set only.** The near dunes run on under the source's lower edge until they meet (a widget shows what lies there). The three others of 25 December (the sky drawn together, lighter dunes under
+  cloud, a flatter dark edge of the grass) were made for the words and went with them.
+- **The lighthouse stands on the medium widget at 0.6 of the width** (`SceneCoastLighthouse`), in the clear between him and the sky's piece; at 0.35 once he stands before it or is past it, on the level road and the one down; on the steepest road, where the
+  sky's piece is in the middle, at 0.3, and at 0.4 at that road's end. It is whole in sight wherever it stands, touches neither him in his widest pose nor the sky's piece wherever the sun sinks to, and changes its place once along a road at the
+  most. **The small widget has none**: between him and the cloud there is no room for it.
+- **The layers and the lighthouse are placed in Swift that builds on Linux**, and the Python that draws and measures the picture copies it (`tools/watercolor-art/widget_coast.py`). `render_living_widget.py layout` holds the copy against the Swift's own numbers.
+- **The words' contrast is measured on the painted picture alone** (`render_widget_words.py check`): the widget in which he lives has none.
 
 ## The ground that moves
 
-Lane `claude/coast-ground`, 26 December 2026 (Seattle). Roger, 25 December 2026: the background has to move back so that "不会显得人在原地踏步" (he does not look as if he were marching on the spot). **A proof for one walk
-(the grown-up's) in one light (a clear day)**, small and medium: a play picked in the Internal build's "Widget clip (beta)" row, never the day's own. The Beta, the public build and every other play stay as they are.
+Roger, 25 December 2026: the background has to move back so that "不会显得人在原地踏步" (he does not look as if he were marching on the spot). **A proof, for two walks in one light**: the grown-up's and the child's, on a clear day, small and
+medium. No build carries it; the film shows it, played from its fonts.
 
-It is made at the size Roger has decided on since for "a pet on the desktop": he is 0.6 of the widget's height (102 pt instead of 76), and no word is written in the picture. The day's own plays are still drawn at the old size.
+**What moves.** One strip, the path with the grass beside it, goes back under him at one pace. The dunes, the bay, the lighthouse and the sky stand still: they are far away. Under the strip the still picture has the dunes, and from the line he walks
+on down only the soft colours that run on below the grass (`below` in the table), so that nothing stands still while the ground goes by.
 
-**What moves.** One strip, the path with the grass beside it, goes back under him at one pace. The dunes, the bay, the lighthouse and the sky stand still: they are far away. Under the strip the still picture has only the dunes and
-the one colour that runs on below.
-
-**How.** One font holds the strip once. In a timer's text the seconds pair becomes a place of the strip: blank, strip, blank, always 2,016 px wide, the blanks telling how far he has come at that second. Twenty relay lanes show it, dated as
+**How.** One font holds the strip once. In a timer's text the seconds pair becomes a place of the strip: blank, strip, blank, always as wide, the blanks telling how far he has come at that second. Twenty relay lanes show it, dated as
 the lanes that play him; each lane lies a frame's step further on by a plain offset. So the ground runs on for a whole minute, and its last frame joins its first. The step is even, and he sways: each of his frames is moved by what the
-even pace is ahead of his own (0 to 2.71 pt), in the tiles of this play alone (`LRGroundWalk0` ... `19`; the shipped walk is not touched).
+even pace is ahead of his own.
 
-**Numbers** (3 pixels a point on a widget 170 pt high):
+**Numbers** (3 pixels a point on a widget 170 pt high, he at 0.6 of its height):
 
-| | |
-| --- | --- |
-| step a frame, at 10 frames a second | 21 px (7 pt): 70 pt a second |
-| the strip | 1,260 x 144 px (420 x 48 pt) = 60 frames = 6 seconds, 10 a minute, drawn as five pieces of 252 px |
-| texts on screen | 120: his 60 and the ground's 60 |
-| the strip as a PNG | 177,780 bytes in true colour; **62,981 with a palette of 256** (a mean error of 0.81 of 255; no difference seen at true size); 82,243 at 2 pixels a point, which blurs the stones |
-| fonts | 1,897,172 bytes: his 1,790,896, the ground's 106,276. With the widget's 20,129,856 that is 22,027,028 of the 25,000,000 allowed |
-| layers of the 60 texts, as wide as the shutters show | small 17.6 MB, medium 37.7 MB; the widget's longest sequence, A, has 38.1. If the phone keeps every line whole: 35.3 and 49.7 against A's 114 to 190 |
+| | the grown-up's walk | the child's walk |
+| --- | --- | --- |
+| step a frame, at 10 frames a second | 21 px (7 pt): 70 pt a second | 23 px (7.7 pt): 77 pt a second |
+| the strip | 1,260 x 144 px (420 x 48 pt) | 1,380 x 144 px (460 x 48 pt) |
+| it repeats after | 60 frames, 6 seconds, 10 times a minute | the same |
+| texts on screen | 120: his 60 and the ground's 60 | the same |
+| his sway | 0 to 2.7 pt | -0.6 to 0.9 pt |
+| the strip as a PNG: true colour / **a palette of 256** / 2 pixels a point | 188,364 / **65,043** / 85,347 bytes | 205,356 / **70,847** / 91,769 bytes |
+| fonts: the ground's (with its two shutters) and his | 109,184 and 1,791,936 bytes | 117,652 and 1,358,384 bytes |
+| layers of the 60 texts, as wide as the shutters show | small 17.6 MB, medium 37.7 MB | the same |
+| the same, if the phone keeps every line whole | 35.3 and 49.7 MB | 37.5 and 51.9 MB |
 
-**One number sets the size**: `PX_PER_UNIT` in `tools/widget-bake/ground_bake.py`. The step, the strip and its pieces, the heights, the shutters and his tiles follow from it; the widget reads them all from the table. At another size these
-fonts are baked anew (`ground_bake.py bake --out RUN`, then `install RUN`): the strip's, its two shutters' and his twenty.
+The palette (a mean error of 0.87 of 255) shows no difference at true size; at 2 pixels a point the stones blur. The yardstick for the layers is the longest sequence today's widget plays, A: 38.1 MB, or 114 to 190 if every line is kept whole.
+
+**One number sets the size**: `PX_PER_UNIT` in `tools/widget-bake/ground_bake.py`. The step, the strip and its pieces, the heights, the shutters and his tiles follow from it.
 
 **Where this differs from the lead's design, and why:**
 
-- **The step is a whole number of pixels**, so he is 0.05% larger than asked for. At a broken step the strip would lie between two pixels in most frames and its hard edge would be blurred in each; two lanes rounded apart would show it twice.
-- **Neither the path nor the grass was cut and joined anew.** Both close on themselves as they are painted (503 pt and 564 pt at this size), so each is drawn 420 pt long: the path 16.5% narrower, the grass 25.5%. The other way, a strip
-  true to its shapes but painted smaller, was made and looked at too: both look right, and this one keeps the path as high against the dunes as the still coast has it.
-- **Five pieces, not one picture**, so that a line of text is 2,016 px long and not 3,780. Every side bearing is positive.
+- **The step is a whole number of pixels**, so the grown-up is 0.05 per cent larger than asked for, the child 0.32 per cent smaller. At a broken step the strip would lie between two pixels in most frames and its hard edge would be blurred in
+  each; two lanes rounded apart would show it twice.
+- **The strip takes a whole number of the lanes' rounds of two seconds.** The child's could close after 5 seconds; it takes 6, or a pause of one strip would swap the lanes' even and odd seconds.
+- **Neither the path nor the grass was cut and joined anew.** Both close on themselves as they are painted (503 pt and 564 pt long at this size), so each is drawn as long as the strip: the path 17 per cent narrower for the grown-up and 9 for the
+  child, the grass 26 and 18.
+- **Five pieces, not one picture**, so that a line of text is 2,016 px long and not 3,780 (the child's 2,208 and not 4,140). Every side bearing is positive.
 - **Only a text's last two digits become a place**, so that "10:07" shows the ground once.
-- **The picture is a clear noon whatever the hour and the weather** while this play is picked: the strip exists in that light alone.
 
-**What all walks and lights would cost** (measured with the same tool, base64 in the fonts, clear / cloudy / rain / night):
+**What all walks and lights would cost** (measured with the same tool, base64 in the fonts):
 
-| | pace | strip | bytes |
-| --- | --- | --- | --- |
-| the child's walk | 77 pt/s | 1,150 px, 5 s | 89,444 / 95,864 / 99,368 / 87,056 |
-| the child's run | 145 | 1,290 px, 3 s | 99,396 / 103,608 / 108,704 / 97,776 |
-| the grown-up's walk | 70 | 1,260 px, 6 s | 97,080 / 101,416 / 107,464 / 94,076 |
-| the grown-up's run | 119 | 1,440 px, 4 s | 109,316 / 113,588 / 122,232 / 107,952 |
-| the older man's walk | 33 | 1,200 px, 12 s | 92,328 / 97,808 / 100,440 / 92,204 |
+| | pace | strip | clear | cloudy | rain | night |
+| --- | --- | --- | --- | --- | --- | --- |
+| the child's walk | 77 pt/s | 1,380 px, 6 s | 108,376 | 116,012 | 123,376 | 107,588 |
+| the child's run | 143 | 1,720 px, 4 s | 132,744 | 140,416 | 152,804 | 129,884 |
+| the grown-up's walk | 70 | 1,260 px, 6 s | 99,900 | 108,684 | 116,944 | 99,856 |
+| the grown-up's run | 120 | 1,440 px, 4 s | 113,680 | 121,808 | 128,808 | 114,004 |
+| the older man's walk | 33 | 1,200 px, 12 s | 95,752 | 103,380 | 106,780 | 95,272 |
 
-The twenty strips are 2.0 MB. The dear part is he: this walk's fonts are 1.638 times today's (larger, and every frame dithered at its own place). By that ratio the five walks, 6.1 MB today, would be about 10.0 MB, and the widget's fonts about 26.1 MB
-in the place of today's 20.1: over the 25 MB cap. All of today's fonts at the larger size would be about 33 MB by the same ratio. Both are estimates; a smaller cast of clips or a new cap is a decision to take before the engine.
+The twenty strips are 2,316,068 bytes. The pale coast, of a road or a sky not known, stands still.
 
-**A pause (not built).** While he stands, the ground's shutters are "train" fonts (a square at the even seconds values 0 to 2(n - 1), nothing for the rest of the minute), and between two trains one plain text of the strip's font, held by window
-shutters as a cycle's hold lane is, shows the place where they stopped. The lanes run by the clock, so a pause lasts a whole number of the strip's six seconds, and the ground goes on where it stood.
-
-**Seen and measured** (`ground_bake.py bake` runs the checks; `check` runs them on what is installed):
+**Seen and measured** (`ground_bake.py bake` runs the checks, `check RUN` runs them on a bake; the same for both walks unless told):
 
 | check | result |
 | --- | --- |
-| his planted shoe on the ground, the back of the heel read from the paint, on each road | it slips at most 0.17 pt (0.4 allowed); without the sway more than 1 |
-| every value in every lane (1,200 windows) | the strip at its frame, no line but 2,016 px long |
+| his planted shoe on the ground, the back of the heel read from the paint, on each road | it slips at most 0.17 pt (the grown-up's) and 0.35 pt (the child's); 0.4 allowed; without the sway more than 1 |
+| every value in every lane (1,200 windows) | the strip at its frame, every line equally long |
 | the minute's 600 frames | each one step on, the last to the first too |
 | HarfBuzz on 38,402 timer texts, for the strip and each shutter | as meant |
 | the lanes at 1 ms, on time, over two minutes | always two, always the frame due |
 | the same, every timer up to 100 ms late on its own (11 runs of 62 s) | never without ground, never a place but the one due or the one before it; one to three lanes |
 | the same, 150 ms late | fails, as his own lanes do |
-| `tools/widget-bake/tests/test_ground_bake.py` | 12 tests, OK |
-| the film (`tools/widget-bake/ground_film.py`), played from the baked glyphs at their dates | the ground goes on 21 px at each of its 79 steps, over the end of a minute too; his heel stays on one spot of the path, on a level road and on a climbing one |
+| `tools/widget-bake/tests/test_ground_bake.py` | 13 tests, OK |
+| the film (`tools/widget-bake/ground_film.py`), 12 seconds over the end of a minute, read back from the encoded pictures | the ground goes back 21 px (the child's 23) at each of its 119 steps, on all four widgets |
+
+### For the engine that takes it
+
+What `claude/living-widget` needs for its last step, beside the strip's fonts and the table (`drawn-ground.json`):
+
+- **The order**, back to front: the bay, the sky's piece, the dunes; the still colours from the walking line down, leaning with the road; the strip's lanes; the pool of shadow; his lanes. The still path and grass are not drawn then. The strip and
+  he are bent about the same point, the one he stands on.
+- **His sway can be laid in whole pixels by each glyph's own place**, so that the pictures stay shared between clips: for the grown-up's ten frames 0, 1, 4, 6, 3, 3, 6, 8, 6, 2 px further on, for the child's 0, 2, 2, 0, -2, 0, 2, 3, 0, -1. His
+  shoe slips at most 0.17 pt then, the child's 0.47.
+- **A pause.** While he stands, the ground's shutters are "train" fonts (a square at the even seconds values 0 to 2(n - 1), nothing for the rest of the minute), and between two trains one plain text of the strip's font, held by window
+  shutters as a cycle's hold lane is, shows the place where they stopped. The lanes run by the clock, so a pause lasts a whole number of the strip's periods (`lengthPx` by `stepPx`, in frames: 6 seconds for both walks), and the ground goes on where it stood.
 
 ## Checks
 
 | check | result |
 | --- | --- |
-| `tools/coast/bake.py check` | clean, as their sources: Home's 28 pictures, 3.30 MB; the widget's 26, 0.47 MB of 1.2, at most 3.98 MB decoded for one light |
-| `tools/coast/tests/test_bake.py` | 26 tests, OK |
+| `tools/coast/bake.py check` | clean, as their sources: Home's 28 pictures, 3.30 MB; the widget's 26, 0.64 MB of 1.2, at most 4.51 MB decoded for one light |
+| `tools/coast/tests/test_bake.py` | 25 tests, OK |
+| `tools/watercolor-art/render_living_widget.py check` (14 sizes, 4 roads, 41 places, walking and running, 3 weathers and none) | the lighthouse 100 per cent in sight at the least and never a second one; sea along 48 per cent of the width at the least (348 x 157, the steepest road's start); 5.9 pt of sky over the grass (1.3 pt with the sky lane's wider clouds, to the tip of one tuft on the steepest road); the dashes 3.82:1 |
+| `render_living_widget.py layout`, `render_widget_words.py layout`, `check_scene_picture.py` | match the Swift: 7,056 pictures and 197,568 values; 7,056 and 119,952; 156 layouts and 143,736 values |
+| `tools/watercolor-art/render_widget_words.py check` (the painted picture of the public build) | least 4.95:1 |
 | `tools/widget-bake/tests/test_drawn_clear_of_sky.py` | 5 tests, OK |
-| `tools/watercolor-art/render_widget_words.py check` (14 sizes, 4 slopes, 41 places, 14 lights, walking and running) | least 4.66:1 (the word in the ground, a clear day, the level road, 169 x 169); by the sky's piece 5.18:1; the line 5.45:1; on the steepest road at least 3.0 pt of sky between the grass and the sky's piece (321 x 148), 3.4 pt to the word by it and 3.8 pt to the line, both at the largest text size |
-| `render_widget_words.py layout` | matches the Swift: 7,056 pictures, 317,520 values |
-| `tools/linux-check/run.sh --filter "SceneCoast\|SceneLine\|SceneSky\|SceneRenderingPackage\|SceneDrawn\|WidgetWords\|Guard\|UIStringCatalog"` | 135 tests in 29 suites, passed |
-| `tools/linux-check/app-typecheck`: `build-ui.sh`, then the widget in debug, release, internal and beta | SceneRendering, its tests and the widget: 0 errors, 0 warnings. The other packages and the app: the same on the merge with the lead (`e81546a1`), before the sky's piece was moved |
-| `tools/strings.py check`, `tools/repo-check` | clean; the links repo-check misses lead into folders this lane's sparse checkout leaves out |
+| `tools/linux-check/run.sh --filter "SceneCoast\|SceneLiving\|SceneLine\|SceneSkyClearance\|Guard"` | 135 tests in 31 suites, passed |
 
 ## For the Mac round and the phone
 
 - **The Mac:** the widget's build with no warnings, SceneRendering's tests (`SceneDrawnFigureTests` draws the light picture), the release harness (Release: no `coast*` file in the widget; Internal and Beta: `coast-widget.json` and
   the 26 files it names), and the memory step of `tools/widget-sim-check.sh`: the coast replaces a sky and a hill of about 3.8 MB, so the reading should not move by much.
-- **The phone,** by day and at night: he moves over the coast and nothing flickers or shows as a box round him; no line between two copies of a strip; his shoes on the path with the grass under them; the lighthouse clear of him, of the sun and of the
-  words; the picture the same before and after he sets off.
-- **To take the coast out** of a build whose widget misbehaves: remove `.environment(\.sceneCoast, DrawnFigureCoast.coast)` from `DrawnFigureLightScene` and pass `isOnCoast: false` to `DrawnFigureWords`; the wash and the hill are back.
+- **The phone,** by day and at night: he moves over the coast and nothing flickers or shows as a box round him; no line between two copies of a strip; his shoes on the sand, the grass under them; the lighthouse whole, clear of him and of the sun; the picture
+  the same before and after he sets off.
+- **The ground that moves, when a build plays it:** (1) the text of a timer gets its glyphs from a chain rule and a multiple substitution: if the system shapes it otherwise, the ground jumps or is not there; (2) no seam between two pieces of the strip,
+  and none where its foot goes over into the still ground on a road that climbs or falls; (3) the pool of shadow is a still picture over timers: it must not show as a box; (4) the memory with 120 texts of these sizes.
+- **To take the coast out** of a build whose widget misbehaves: remove `.environment(\.sceneCoast, DrawnFigureCoast.coast)` from `DrawnFigureLightScene`; the wash and the hill are back.

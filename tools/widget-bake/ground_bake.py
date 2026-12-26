@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """The ground that moves back under him in the Home Screen widget (26 December 2026; docs/handoffs/coast-widget.md, "The ground that
-moves"; Roger: he must not look "在原地踏步", marching on the spot): a proof for one walk, the grown-up's, in one light, a clear
-day, in the Internal build alone.
+moves"; Roger: he must not look "在原地踏步", marching on the spot): a proof, in fonts that no build carries yet.
 
 **The ground.** The path with the grass beside it is one strip, and one font holds it once, in five pieces. The font's rules turn
 the last seconds pair of a timer's text into a place of the strip: a blank, some pieces, a blank, together always as wide. So the
@@ -10,17 +9,17 @@ that play him (lanes.py): lane i draws the same font i steps further on, by an o
 value is the one of the frame a lane shows at it, so the ground runs on for a whole minute, in which the strip passes a whole
 number of times, and the minute's last frame leads to its first.
 
-**He** is baked again, in fonts of his own (the widget's other plays keep theirs): his second of walking is exactly the ground's ten
-steps, and each frame is laid where the evenly moving ground needs it. His drawn steps are not even, the ground is, so he sways a
-little forward and back and his planted shoe keeps its place on the ground (`slip`).
+**He** is baked again, in fonts of his own: his second of walking is exactly the ground's ten steps, and each frame is laid where the
+evenly moving ground needs it. His drawn steps are not even, the ground is, so he sways a little forward and back and his planted shoe
+keeps its place on the ground (`slip`).
 
-**One number sets the size of it all** (`PX_PER_UNIT`): his tiles, the ground's step, the strip's length and height. To change it,
-change that line, then `bake` and `install`; the widget reads the rest from the table.
+**One number sets the size of it all** (`PX_PER_UNIT`): his tiles, the ground's step, the strip's length and height.
 
     P=<bake.sh's python>
-    $P -I -B tools/widget-bake/ground_bake.py bake --out RUN   # the fonts, the table, the checks and report.json; exit 1 on a breach
-    $P -I -B tools/widget-bake/ground_bake.py install RUN      # into Widget/DrawnGround/, with the Internal build's two Info.plists
-    $P -I -B tools/widget-bake/ground_bake.py check            # what is installed, read back as a phone reads it
+    $P -I -B tools/widget-bake/ground_bake.py bake --out RUN [--walk child.walk] [--light rain]
+                                                               # the fonts, the table, the checks and report.json; exit 1 on a breach
+    $P -I -B tools/widget-bake/ground_bake.py check RUN        # a bake's fonts read back as a phone reads them
+    $P -I -B tools/widget-bake/ground_bake.py weigh            # what every walk's strip weighs in every light
 
 `check` needs no pinned versions: it reads the fonts, it makes none. ground_film.py beside this file draws the video of it.
 """
@@ -42,79 +41,120 @@ from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path[:0] = [str(HERE), str(ROOT / "tools" / "coast"), str(ROOT / "tools" / "drawn-home")]
+sys.path[:0] = [str(HERE), str(ROOT / "tools" / "coast"), str(ROOT / "tools" / "drawn-home"), str(ROOT / "tools" / "watercolor-art")]
 import drawn_bake as db  # noqa: E402  (sets SOURCE_DATE_EPOCH before fontTools reads it)
 import bake as coast  # noqa: E402  (tools/coast: the still coast's strips)
 import lanes  # noqa: E402
 import road  # noqa: E402  (tools/drawn-home: how far the ground passes under his steps)
+import scene_picture as sp  # noqa: E402  (tools/watercolor-art: how a widget's picture is laid out)
 
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 FPS, SECONDS = db.SEQUENCE_FPS, db.LOOP_SECONDS
 LANES, MINUTE = FPS * SECONDS, 60 * FPS             # MINUTE: in frames
-WALK, WALK_GAIT = "middle.walk", road.Gait(near=14, pace=15.6)      # as tools/drawn-home/pack.py measures it
+# The walks it is proven with, clips as the scene Home names them, and how the road under them is measured (tools/drawn-home/pack.py's own
+# numbers); the other clips a strip is weighed for, and the lights it can be drawn in. (A pale road, one not known, stands still.)
+GAITS = {"middle.walk": road.Gait(near=14, pace=15.6), "child.walk": road.Gait(near=17, pace=17.4)}
+CLIPS = ("child.walk", "child.run", "middle.walk", "middle.run", "old.walk")
+STRIP_LIGHTS = ("clear", "cloudy", "rain", "night")
 
-
-def walk_entry() -> dict:
-    """The grown-up's walk as `drawn-ages/ages.json` names it: its drawings, their pixels a figure unit, their ground point."""
-    return db.read_ages(db.AGE_FRAMES)[0][WALK]
-
-
-def walk_road() -> list[float]:
-    """How far the ground passes under each of its drawings (their pixels), as the scene Home plays it."""
-    return json.loads(db.APP_TABLE.read_text(encoding="utf-8"))["clips"][WALK]["road"]
-
-
-# How large he is drawn, in pixels a figure unit, three pixels to a point on a widget 170 pt high: 0.6 of its height (the lead,
-# 26 December 2026). LARGER: against the widget's other plays; the coast behind him is as much larger.
+# How large they are drawn, in pixels a figure unit, three pixels to a point on a widget 170 pt high: as `SceneComposition.living` lays
+# them out (its figureSize 0.401 makes the grown-up 0.6 of its height). The coast behind them is baked for the same size.
 PX_PER_UNIT = 0.21
-LARGER = PX_PER_UNIT / db.reference_px_per_unit(db.SCALE)
-# The ground's step a frame. Whole pixels, so that every frame lies on whole pixels and the strip's hard edge stays hard.
-STEP = round(sum(walk_road()) / walk_entry()["pxPerUnit"] * PX_PER_UNIT / FPS)
-# The strip is cut into pieces, so that a line of text need not hold it twice over. Its length: the least that is wider than the
-# widest medium widget (348 x 157 pt), so that nothing is in sight twice, whole steps to a piece, and goes into a minute's way.
+COAST = coast.WIDGET_PIXELS                         # pixels a unit of the coast
+# The strip is cut into pieces, so that a line of text need not hold it twice over.
 PIECES = 5
-WIDEST = math.ceil(348 / 157 * 170 * db.SCALE)
-ROUND = next(steps for steps in range(PIECES, MINUTE + 1, PIECES) if MINUTE % steps == 0 and steps * STEP >= WIDEST)
-LENGTH, PIECE = STEP * ROUND, STEP * ROUND // PIECES
-# The pieces of a line: as many as cover the widest widget at every place and in every lane's window (`widest`).
-SHOWN = math.ceil((WIDEST + PIECE - STEP + (LANES - 1) * STEP) / PIECE)
-# Rows. The walking line lies LINE under the strip's top, where it lies in the still path; UNDER is what is left of the medium
-# widget under that line on a level road, and as much as keeps its 60 texts within the layers of the widget's longest sequence.
-COAST = coast.WIDGET_PIXELS * LARGER                # pixels a unit of the coast
-LINE = -coast.WIDGET_LAYERS["path"]["edge"] * COAST
+WIDEST = math.ceil(348 / 157 * 170 * db.SCALE)      # the widest medium widget
+# Rows. The walking line lies LINE under the strip's top, where it lies in the path, and the grass begins GRASS under it; UNDER is a little
+# more than the widget has under that line on a level road.
+LINE, GRASS = ((sign * coast.LAYERS[name]["edge"] + coast.WIDGET_LAYERS[name]["cut"]) * COAST for name, sign in (("path", -1), ("bank", 1)))
 UNDER = 77
 HEIGHT = round(LINE) + UNDER
-# From FOOT's first row to its last the grass goes over to the one colour that runs on below, and within AWAY the strip itself ends,
-# dithered, over that same colour. Above EDGE the alpha is drawn together about its middle first (FIRM): the thin blades stay lines,
+# From FOOT's first row to its last the grass goes over to the colours of the still ground under it, and within AWAY the strip itself ends,
+# dithered, over those same colours. Above EDGE the alpha is drawn together about its middle first (FIRM): the thin blades stay lines,
 # and the paint's faint stains do not turn into single dots.
-FOOT, AWAY, EDGE, FIRM = (HEIGHT - 40, HEIGHT - 4), (HEIGHT - 12, HEIGHT), round(LINE) + 10, (0.35, 0.65)
+FOOT, AWAY, EDGE, FIRM = (HEIGHT - 40, HEIGHT - 8), (HEIGHT - 12, HEIGHT), round(LINE) + 10, (0.35, 0.65)
+# The still ground is told in rows: from the strip's, every so many.
+STOP = 14
 # A lane is cut to its two frames by shutters as wide as the widget: one for the small size, one for the medium.
 SHUTTERS = {"small": 516, "medium": 1140}
 SIZES = {"small": (170, 170), "medium": (364, 170)}
 
-NAME = ("middle", "walkGround")
 PREFIX = "LRGround"
 TABLE = "drawn-ground.json"
-FOLDER = ROOT / "Widget" / "DrawnGround"
-PLIST = "Info-Internal.plist"
 # His lanes' shutter is the one his other plays have.
 PULSE = db.WIDGET / f"{db.pulse_family(SECONDS)}-Regular.ttf"
 SLOPES = ("go", "steady", "care", "recover")
 MOST_SLIP = 0.4                                     # pt: what his planted shoe may move on the ground
 
 
+# MARK: - A walk's ground
+
+class Ground(NamedTuple):
+    """The ground of one walk, its sizes in pixels."""
+
+    clip: str
+    step: int                                       # how far it goes back in a frame
+    round: int                                      # the frames until it looks the same again
+
+    @property
+    def length(self) -> int:
+        return self.step * self.round
+
+    @property
+    def piece(self) -> int:
+        return self.length // PIECES
+
+    @property
+    def shown(self) -> int:
+        """The pieces of a line: as many as cover the widest widget at every place and in every lane's window."""
+        return math.ceil((WIDEST + self.piece - self.step + (LANES - 1) * self.step) / self.piece)
+
+    @property
+    def widest(self) -> int:
+        """The widest window every lane covers at every seconds value."""
+        return self.shown * self.piece - (self.piece - self.step) - (LANES - 1) * self.step
+
+    def window(self, lane: int) -> int:
+        """Where lane `lane`'s window begins in a line of the ground, from its left end."""
+        return self.piece + self.step * lane
+
+    @property
+    def name(self) -> str:
+        """The clip's name in a font's: "MiddleWalk"."""
+        return "".join(part[0].upper() + part[1:] for part in self.clip.split("."))
+
+
+def way_of(clip: str) -> list[float]:
+    """How far the ground passes under each drawing of a clip (their pixels), as the scene Home plays it."""
+    return json.loads(db.APP_TABLE.read_text(encoding="utf-8"))["clips"][clip]["road"]
+
+
+def drawings_of(clip: str) -> dict:
+    """The clip's drawings: their paths, frames a second, pixels a figure unit and ground point."""
+    return db.cycle_sources(db.LOOP_FRAMES, db.AGE_FRAMES)[db.move_source(clip)]
+
+
+def ground_of(clip: str) -> Ground:
+    """The step is a whole number of pixels, so that every frame lies on whole pixels and the strip's hard edge stays hard. The strip is the
+    shortest that is longer than the widest widget, so that nothing is in sight twice; that passes a whole number of times a minute; and
+    that takes a whole number of the lanes' rounds, so that the lanes can go on where they stood after a pause as long."""
+    way, drawn = way_of(clip), drawings_of(clip)
+    step = round(sum(way) / len(way) * drawn["fps"] / drawn["pxPerUnit"] * PX_PER_UNIT / FPS)
+    return Ground(clip, step, next(frames for frames in range(LANES, MINUTE + 1, LANES) if MINUTE % frames == 0 and frames * step >= WIDEST))
+
+
 # MARK: - The strip
 
 class Strip(NamedTuple):
-    """The path and the grass as one picture: its pixels (RGBA, every alpha 0 or 255), the same as numbers of one palette, and the
-    colour that runs on below."""
+    """The path and the grass as one picture: its pixels (RGBA, every alpha 0 or 255), the same as numbers of one palette, and the still
+    ground under it: a colour every `STOP` rows, from the strip's row AWAY[0] on, straight between them, the last one running on."""
 
     pixels: np.ndarray
     numbers: np.ndarray
     palette: list[int]
-    below: tuple[int, int, int]
+    below: list[tuple[int, int, int]]
 
 
 def eased(first: float, last: float) -> np.ndarray:
@@ -123,19 +163,28 @@ def eased(first: float, last: float) -> np.ndarray:
     return (share * share * (3 - 2 * share))[:, None, None]
 
 
-def painted_strip() -> tuple[np.ndarray, np.ndarray]:
-    """The strip before its alpha is made hard, straight colours and alpha (0..1), and the colour below. The still coast's own path
-    and grass of a clear day (tools/coast/bake.py), each drawn as long as the strip, so each still joins itself."""
-    path, _ = coast.widget_strip("path", coast.lights_of("path")["clear"], COAST, LENGTH)
-    grass, deep = coast.widget_strip("bank", coast.lights_of("bank", coast.widget_grass(coast.painted("bank")))["clear"], COAST, LENGTH)
-    below = np.round(deep.mean(axis=0) * 255) / 255
-    down = round(LINE + coast.WIDGET_LAYERS["bank"]["edge"] * COAST)
-    art = np.zeros((HEIGHT, LENGTH, 4))
+def under(below: list[tuple[int, int, int]], rows: np.ndarray) -> np.ndarray:
+    """The colour (0..1) of the still ground at rows of the strip, those above its first stop in that stop's."""
+    at = AWAY[0] + STOP * np.arange(len(below))
+    return np.stack([np.interp(rows + 0.5, at, np.array(below)[:, c]) for c in range(3)], axis=-1) / 255
+
+
+def painted_strip(ground: Ground, light: str) -> tuple[np.ndarray, list[tuple[int, int, int]]]:
+    """The strip before its alpha is made hard, straight colours and alpha (0..1), and the still ground under it. The still coast's own path
+    and grass (tools/coast/bake.py), each drawn as long as the strip, so each still joins itself; what the strip has no room for is the
+    mean of each row, so that nothing under it stands still while it goes by."""
+    path, _ = coast.widget_strip("path", coast.lights_of("path")[light], width=ground.length)
+    grass, _ = coast.widget_strip("bank", coast.lights_of("bank")[light], width=ground.length)
+    down = round(LINE + GRASS)
+    art = np.zeros((down + len(grass), ground.length, 4))
     art[:len(path)] = path
-    under, over = coast.premultiplied(art[down:]), coast.premultiplied(grass[:HEIGHT - down])
-    art[down:] = coast.straight(over + under * (1 - over[..., 3:]))
+    behind, over = coast.premultiplied(art[down:]), coast.premultiplied(grass)
+    art[down:] = coast.straight(over + behind * (1 - over[..., 3:]))
+    means = coast.smooth_rows(art[AWAY[0]:, :, :3].mean(axis=1), STOP // 2)
+    below = [tuple(int(round(value * 255)) for value in means[min(row, len(means) - 1)]) for row in range(0, len(means) + STOP, STOP)]
+    art = art[:HEIGHT]
     low = eased(*FOOT)
-    art[..., :3] = art[..., :3] * (1 - low) + below * low
+    art[..., :3] = art[..., :3] * (1 - low) + under(below, np.arange(HEIGHT))[:, None] * low
     art[:EDGE, :, 3] = np.clip((art[:EDGE, :, 3] - FIRM[0]) / (FIRM[1] - FIRM[0]), 0, 1)
     art[..., 3:] *= 1 - eased(*AWAY)
     return art, below
@@ -147,26 +196,26 @@ def hard(art: np.ndarray) -> np.ndarray:
     return np.concatenate([np.rint(np.clip(art[..., :3], 0, 1) * 255) * drawn, drawn * 255], axis=-1).astype(np.uint8)
 
 
-def in_colours(pixels: np.ndarray, below: tuple[int, int, int]) -> tuple[np.ndarray, list[int]]:
-    """The strip in 256 numbers: 0 nothing, 255 exactly the colour below, and 254 chosen over its own colours (Pillow's maximum
-    coverage, which holds the grass's few light tips as well as the sand)."""
+def in_colours(pixels: np.ndarray) -> tuple[np.ndarray, list[int]]:
+    """The strip in 256 numbers: 0 nothing, the others chosen over its own colours (Pillow's maximum coverage, which holds the grass's few
+    light tips as well as the sand)."""
     drawn = pixels[..., 3] > 0
-    chosen = Image.fromarray(pixels[..., :3][drawn][None], "RGB").quantize(254, method=Image.Quantize.MAXCOVERAGE, kmeans=3)
-    colours = np.array(chosen.getpalette()[:254 * 3] + list(below)).reshape(-1, 3)
+    chosen = Image.fromarray(pixels[..., :3][drawn][None], "RGB").quantize(255, method=Image.Quantize.MAXCOVERAGE, kmeans=3)
+    palette = chosen.getpalette()[:255 * 3]
+    colours = np.array(palette).reshape(-1, 3)
     numbers = np.zeros(pixels.shape[:2], np.uint8)
     for row in range(len(pixels)):
         apart = ((pixels[row, :, None, :3].astype(int) - colours[None]) ** 2).sum(axis=-1)
         numbers[row] = np.where(drawn[row], apart.argmin(axis=-1) + 1, 0)
-    return numbers, [0, 0, 0] + [int(value) for value in colours.ravel()]
+    return numbers, [0, 0, 0, *palette] + [0] * (256 * 3 - 3 - len(palette))
 
 
-def make_strip() -> Strip:
-    art, below = painted_strip()
-    plain = tuple(int(round(value * 255)) for value in below)
+def make_strip(ground: Ground, light: str = "clear") -> Strip:
+    art, below = painted_strip(ground, light)
     pixels = hard(art)
-    numbers, palette = in_colours(pixels, plain)
+    numbers, palette = in_colours(pixels)
     drawn = np.array(palette).reshape(-1, 3)[numbers]
-    return Strip(np.concatenate([drawn, pixels[..., 3:]], axis=-1).astype(np.uint8), numbers, palette, plain)
+    return Strip(np.concatenate([drawn, pixels[..., 3:]], axis=-1).astype(np.uint8), numbers, palette, below)
 
 
 def png(image: Image.Image, **more) -> bytes:
@@ -182,17 +231,18 @@ def numbered(numbers: np.ndarray, palette: list[int]) -> bytes:
     return png(image, transparency=0)
 
 
-def pieces(strip: Strip) -> list[bytes]:
+def pieces(ground: Ground, strip: Strip) -> list[bytes]:
     """The strip's pieces, left to right, each a pixel wider than its place: where the widget is not drawn pixel for pixel, no seam
     shows between two of them."""
-    return [numbered(strip.numbers.take(range(at, at + PIECE + 1), axis=1, mode="wrap"), strip.palette) for at in range(0, LENGTH, PIECE)]
+    return [numbered(strip.numbers.take(range(at, at + ground.piece + 1), axis=1, mode="wrap"), strip.palette)
+            for at in range(0, ground.length, ground.piece)]
 
 
-def measured(strip: Strip) -> dict:
+def measured(ground: Ground, strip: Strip, light: str) -> dict:
     """What the strip weighs as one PNG: in true colour, in its palette, and at two pixels a point (bytes)."""
-    art, _ = painted_strip()
+    art, _ = painted_strip(ground, light)
     small = coast.straight(np.stack([
-        np.asarray(Image.fromarray(plane.astype(np.float32), "F").resize((LENGTH * 2 // 3, HEIGHT * 2 // 3), Image.BOX), float)
+        np.asarray(Image.fromarray(plane.astype(np.float32), "F").resize((ground.length * 2 // 3, HEIGHT * 2 // 3), Image.BOX), float)
         for plane in np.moveaxis(coast.premultiplied(art), -1, 0)], -1))
     drawn = strip.pixels[..., 3] > 0
     return {"trueColour": len(png(Image.fromarray(hard(art), "RGBA"))), "palette256": len(numbered(strip.numbers, strip.palette)),
@@ -202,18 +252,18 @@ def measured(strip: Strip) -> dict:
 
 # MARK: - The fonts
 
-def place(value: int) -> int:
+def place(ground: Ground, value: int) -> int:
     """The strip's place at the left edge of lane 0's window while its timer shows the seconds `value`, in steps. An even value is
     shown at the start of its second, by the frame that begins there; an odd one at its end, by the frame before the next even one."""
     frame = value * FPS + (FPS - 1 if value % SECONDS else 0)
-    return frame % ROUND
+    return frame % ground.round
 
 
-def glyphs_of(value: int) -> list[str]:
+def glyphs_of(ground: Ground, value: int) -> list[str]:
     """The glyphs a seconds value is drawn with: a blank, the pieces from the one its place lies in, a blank (none of width 0)."""
-    first, into = divmod(place(value) * STEP, PIECE)
-    shown = [f"p{(first + n) % PIECES}" for n in range(SHOWN)]
-    return [f"b{PIECE - into}", *shown] + ([f"b{into}"] if into else [])
+    first, into = divmod(place(ground, value) * ground.step, ground.piece)
+    shown = [f"p{(first + n) % PIECES}" for n in range(ground.shown)]
+    return [f"b{ground.piece - into}", *shown] + ([f"b{into}"] if into else [])
 
 
 def rules(drawn: dict[int, list[str]]) -> str:
@@ -276,13 +326,13 @@ def build(family: str, widths: dict[str, int], drawn: dict[int, list[str]], path
     return {"file": path.name, "font": f"{family}-Regular", "bytes": path.stat().st_size}
 
 
-def build_ground(strip: Strip, folder: Path) -> dict:
+def build_ground(ground: Ground, strip: Strip, folder: Path, light: str = "clear") -> dict:
     """The strip's font."""
-    blanks = {f"b{width}": width for width in range(STEP, PIECE + 1, STEP)}
-    pictures = {f"p{n}": data for n, data in enumerate(pieces(strip))}
-    drawn = {value: glyphs_of(value) for value in range(60)}
-    family = f"{PREFIX}Strip"
-    return build(family, blanks | {name: PIECE for name in pictures}, drawn, folder / f"{family}-Regular.ttf", pictures)
+    blanks = {f"b{width}": width for width in range(ground.step, ground.piece + 1, ground.step)}
+    pictures = {f"p{n}": data for n, data in enumerate(pieces(ground, strip))}
+    drawn = {value: glyphs_of(ground, value) for value in range(60)}
+    family = f"{PREFIX}{ground.name}{light.capitalize()}"
+    return build(family, blanks | {name: ground.piece for name in pictures}, drawn, folder / f"{family}-Regular.ttf", pictures)
 
 
 def build_shutter(size: str, folder: Path) -> dict:
@@ -308,15 +358,15 @@ class Walk(NamedTuple):
     paths: list[Path]
 
 
-def make_walk(sways: bool = True) -> Walk:
+def make_walk(ground: Ground, sways: bool = True) -> Walk:
     """`sways`: laid for the ground that moves; else each frame where it is drawn, as over a ground that stands still."""
-    entry, way = walk_entry(), walk_road()
+    entry, way = drawings_of(ground.clip), way_of(ground.clip)
     every = len(entry["paths"]) // FPS
     paths = entry["paths"][::every]
     frames = [Image.open(path).convert("RGBA") for path in paths]
     # His drawn second is ten steps of the ground.
-    factor = STEP * FPS / sum(way)
-    ahead = [sum(way[:every * n]) * factor - STEP * n if sways else 0.0 for n in range(FPS)]
+    factor = ground.step * FPS / sum(way)
+    ahead = [sum(way[:every * n]) * factor - ground.step * n if sways else 0.0 for n in range(FPS)]
     boxes = [frame.getchannel("A").getbbox() for frame in frames]
     left = min(box[0] + on / factor for box, on in zip(boxes, ahead))
     right = max(box[2] + on / factor for box, on in zip(boxes, ahead))
@@ -343,13 +393,13 @@ def leaning(tile: Image.Image, fall: float, pivot: float, room: int) -> np.ndarr
     return np.asarray(sheet.transform(sheet.size, Image.AFFINE, (1, 0, 0, -fall, 1, fall * (pivot + room)), Image.BILINEAR), float) / 255
 
 
-def planted(walk: Walk) -> tuple[list[list[int]], list[float]]:
+def planted(ground: Ground, walk: Walk) -> tuple[list[list[int]], list[float]]:
     """The frames in which each of his shoes stands flat on the ground, and how far it moves on it meanwhile by the drawings (pixels):
     each stance's places against the road they were measured with (tools/drawn-home/road.py), at the frames played."""
-    entry = walk_entry()
+    entry = drawings_of(ground.clip)
     drawings = [np.asarray(Image.open(path).convert("RGBA"), np.float32) for path in entry["paths"]]
     every, factor = len(drawings) // FPS, walk.scale / entry["pxPerUnit"]
-    _, stances = road.measure(drawings, entry["originPx"][1], WALK_GAIT)
+    _, stances = road.measure(drawings, entry["originPx"][1], GAITS[ground.clip])
     frames, slips = [], []
     for stance in (one for one in stances if one.shoe):
         flat = [(stance.first + n, at) for n, (width, at) in enumerate(zip(stance.widths, stance.slips))
@@ -374,17 +424,17 @@ def heel(alpha: np.ndarray, line: float, fall: float, pivot: float, at: int, fac
 
 def falls() -> dict[str, float]:
     """How far the road falls to the right on each slope of the widget (down a unit across): what bends him and the ground."""
-    sys.path.insert(0, str(ROOT / "tools" / "watercolor-art"))
-    import render_widget_words as words
-    return {slope: words.Widget("systemSmall", slope, 0.35, "sun", "grown").layout.figure_shear for slope in SLOPES}
+    return {slope: sp.Layout(sp.REFERENCE_SIZE["systemMedium"], "systemMedium", sp.SLOPE_DEGREES[sp.TIER_SLOPE[slope]], composition="living")
+            .figure_shear for slope in SLOPES}
 
 
-def slip(walk: Walk) -> dict:
+def slip(ground: Ground, walk: Walk) -> dict:
     """How far his planted shoe moves along the ground (points on a widget 170 pt high) while its sole is flat: by the drawings
     (`planted`), and by the baked tiles, the back of its heel at every frame against the ground's even steps, on every slope as the
     widget bends him. (The bend moves nothing across, so the slopes differ by the reading alone.)"""
-    stances, drawn = planted(walk)
-    factor, line, room = STEP * FPS / sum(walk_road()), round(walk.origin[1]), 40
+    stances, drawn = planted(ground, walk)
+    step = ground.step
+    factor, line, room = step * FPS / sum(way_of(ground.clip)), round(walk.origin[1]), 40
     alphas = [np.asarray(tile.getchannel("A"), float) / 255 for tile in walk.tiles]
     places, most = {}, {}
     for name, fall in falls().items():
@@ -392,11 +442,11 @@ def slip(walk: Walk) -> dict:
         places[name] = []
         for frames in stances:
             # Of the soles near the ground, the one that the next frame has a step further back.
-            soles = [road.shoes(alphas[n], line, round(WALK_GAIT.near * factor)) for n in frames[:2]]
-            back = min((abs((a[0] + a[1]) / 2 - STEP - (b[0] + b[1]) / 2), a[0]) for a in soles[0] for b in soles[1])[1]
-            places[name].append([round((heel(sheets[n], line + room, fall, walk.origin[0] + room, room + back - STEP * k, factor)
-                                        + STEP * k - room) / db.SCALE, 3) for k, n in enumerate(frames)])
-        most[name] = round(max(max(stance) - min(stance) for stance in places[name]), 3)
+            soles = [road.shoes(alphas[n], line, round(GAITS[ground.clip].near * factor)) for n in frames[:2]]
+            back = min((abs((a[0] + a[1]) / 2 - step - (b[0] + b[1]) / 2), a[0]) for a in soles[0] for b in soles[1])[1]
+            places[name].append([round((heel(sheets[n], line + room, fall, walk.origin[0] + room, room + back - step * k, factor)
+                                        + step * k - room) / db.SCALE, 3) for k, n in enumerate(frames)])
+        most[name] = round(float(np.max([np.ptp(stance) for stance in places[name]])), 3)  # not a number where a heel is not found
     by_drawings = [round(value / db.SCALE, 3) for value in drawn]
     return {"byTheDrawingsPt": by_drawings, "byTheTilesPt": most, "allowedPt": MOST_SLIP, "plantedFrames": stances, "placesPt": places,
             "ok": len(stances) == 2 and all(value <= MOST_SLIP for value in [*by_drawings, *most.values()])}
@@ -436,7 +486,7 @@ class Reading:
 
     def picture(self, value: int) -> np.ndarray:
         """What a seconds value draws, a pixel a unit, from the left end of its first glyph to the right end of its last."""
-        sheet = np.zeros((self.em, self.width(value) + PIECE, 4), np.uint8)
+        sheet = np.zeros((self.em, self.width(value) + max(self.advance.values()), 4), np.uint8)
         at = 0
         for name in self.drawn[value]:
             if name in self.pictures:
@@ -447,20 +497,10 @@ class Reading:
         return sheet[:, :at]
 
 
-def window(lane: int) -> int:
-    """Where lane `lane`'s window begins in a line of the ground (pixels from its left end)."""
-    return PIECE + STEP * lane
-
-
-def widest() -> int:
-    """The widest window every lane covers at every seconds value (pixels)."""
-    return SHOWN * PIECE - (PIECE - STEP) - (LANES - 1) * STEP
-
-
-def check_places(font: Reading, strip: np.ndarray) -> dict:
+def check_places(ground: Ground, font: Reading, strip: np.ndarray) -> dict:
     """The font's 60 seconds values against the strip: each line as wide as every other, and in each lane's window at each value exactly
     the strip as it lies at that lane's frame."""
-    problems = []
+    problems, widest = [], ground.widest
     widths = {font.width(value) for value in range(60)}
     if len(widths) != 1:
         problems.append(f"lines of {sorted(widths)} pixels: the strip would jump")
@@ -468,20 +508,20 @@ def check_places(font: Reading, strip: np.ndarray) -> dict:
         problems.append(f"the line {font.line} is not one em of {HEIGHT} high")
     if min(font.advance.values()) < 0:
         problems.append("a glyph runs backwards")
-    if widest() < WIDEST:
-        problems.append(f"the lanes cover {widest()} pixels, the widest widget has {WIDEST}")
-    twice = np.concatenate([strip] * (2 + widest() // LENGTH), axis=1)
+    if widest < WIDEST:
+        problems.append(f"the lanes cover {widest} pixels, the widest widget has {WIDEST}")
+    twice = np.concatenate([strip] * (2 + widest // ground.length), axis=1)
     wrong = []
     for value in range(60):
         shown = font.picture(value)
         for lane in range(LANES):
             frame = value * FPS + lane + (FPS - 1 if value % SECONDS else 0)
-            at = frame * STEP % LENGTH
-            if not np.array_equal(shown[:, window(lane):window(lane) + widest()], twice[:, at:at + widest()]):
+            at, left = frame * ground.step % ground.length, ground.window(lane)
+            if not np.array_equal(shown[:, left:left + widest], twice[:, at:at + widest]):
                 wrong.append((value, lane))
     if wrong:
         problems.append(f"{len(wrong)} of {60 * LANES} windows do not show the strip at their frame, the first {wrong[:3]} (value, lane)")
-    return {"windows": 60 * LANES, "linePx": sorted(widths), "widestWindowPx": widest(), "problems": problems, "ok": not problems}
+    return {"windows": 60 * LANES, "linePx": sorted(widths), "widestWindowPx": widest, "problems": problems, "ok": not problems}
 
 
 def check_square(font: Reading, width: int) -> dict:
@@ -553,28 +593,30 @@ def check_shaping(font: Reading) -> dict:
     return {"shaper": "HarfBuzz", "texts": len(texts), "problems": problems, "ok": not problems}
 
 
-def ground_lanes(font: Reading, shutter: Reading, strip: np.ndarray, **more) -> dict:
+def ground_lanes(ground: Ground, font: Reading, shutter: Reading, strip: np.ndarray, **more) -> dict:
     """The ground's twenty lanes played on its fonts at 1 ms steps as the bake plays a cycle's (`lanes.simulate_cycle`): two minutes on
     time, a minute with every change of every timer late by up to a frame, each on its own, and once more at half as much again."""
-    starts = {strip.take(range(at * STEP, at * STEP + STEP), axis=1).tobytes(): at for at in range(ROUND)}
-    steps = {value: starts[font.picture(value)[:, window(0):window(0) + STEP].tobytes()] for value in range(60)}
-    names = [f"place {at}" for at in range(ROUND)]
-    tables = [{"seconds": [names[(steps[value] + lane) % ROUND] for value in range(60)]} for lane in range(LANES)]
-    plan = {"fps": FPS, "seconds": 60, "frames": MINUTE, "score": [frame % ROUND for frame in range(MINUTE)], "holds": [],
+    step, left = ground.step, ground.window(0)
+    starts = {strip.take(range(at * step, at * step + step), axis=1).tobytes(): at for at in range(ground.round)}
+    steps = {value: starts[font.picture(value)[:, left:left + step].tobytes()] for value in range(60)}
+    names = [f"place {at}" for at in range(ground.round)]
+    tables = [{"seconds": [names[(steps[value] + lane) % ground.round] for value in range(60)]} for lane in range(LANES)]
+    plan = {"fps": FPS, "seconds": 60, "frames": MINUTE, "score": [frame % ground.round for frame in range(MINUTE)], "holds": [],
             "relays": [{"frame": lane, "font": lane, "value": 0} for lane in range(LANES)]}
     pulse = [any(name in shutter.squares for name in shutter.drawn[value]) for value in range(60)]
     return lanes.simulate_cycle(plan, tables, names, pulse, [False] * 60, **more)
 
 
-def check_minute(strip: np.ndarray, width: int) -> dict:
+def check_minute(ground: Ground, strip: np.ndarray) -> dict:
     """Every frame of a minute against the one before it, the first against the last among them: the same ground, a step further on."""
-    laid = np.concatenate([strip] * (2 + width // LENGTH), axis=1)
+    step, width = ground.step, ground.widest
+    laid = np.concatenate([strip] * (2 + width // ground.length), axis=1)
 
     def shown(frame: int) -> np.ndarray:
-        at = frame % MINUTE * STEP % LENGTH
+        at = frame % MINUTE * step % ground.length
         return laid[:, at:at + width]
-    wrong = [frame for frame in range(MINUTE) if not np.array_equal(shown(frame)[:, STEP:], shown(frame + 1)[:, :-STEP])]
-    return {"frames": MINUTE, "stepPx": STEP, "stripsAMinute": MINUTE * STEP / LENGTH, "notAStepOn": wrong[:4], "ok": not wrong}
+    wrong = [frame for frame in range(MINUTE) if not np.array_equal(shown(frame)[:, step:], shown(frame + 1)[:, :-step])]
+    return {"frames": MINUTE, "stepPx": step, "stripsAMinute": MINUTE / ground.round, "notAStepOn": wrong[:4], "ok": not wrong}
 
 
 def check_strip(strip: np.ndarray) -> dict:
@@ -591,12 +633,12 @@ def check_strip(strip: np.ndarray) -> dict:
                        and whole[0] < LINE and whole[-1] >= AWAY[0] - 1)}
 
 
-def layers() -> dict:
+def layers(ground: Ground) -> dict:
     """What the 60 texts of the ground take as layers, if the phone keeps each as large as its window (width x height x 9 pixels x 4 bytes
     x 60), and if it keeps whole lines of text, beside the same sums for the widget's longest sequence, which a phone has played (300
     texts of 130 x 244 pixels, their lines three to five ems long)."""
     found = {}
-    line = (SHOWN + 1) * PIECE + 6
+    line = (ground.shown + 1) * ground.piece + 6
     for size, (wide, _) in SIZES.items():
         found[size] = {"windows": wide * db.SCALE * HEIGHT * 4 * 3 * LANES, "wholeLines": LANES * HEIGHT * 4 * (line + 2 * (SHUTTERS[size] + 6))}
     found["sequenceA"] = {"windows": 300 * 130 * 244 * 4, "wholeLines": [300 * ems * 130 * 244 * 4 for ems in (3, 5)]}
@@ -605,9 +647,10 @@ def layers() -> dict:
 
 # MARK: - The bake
 
-def table_of(walk: Walk, fonts: list[dict], digests: list[str], ground: dict, shutters: dict, strip: Strip) -> dict:
-    """The widget's table: a play like any other of `drawn-loops.json`'s ages (WidgetCore's `DrawnFigureLoops`), with its ground."""
+def table_of(ground: Ground, walk: Walk, fonts: list[dict], digests: list[str], made: dict, shutters: dict, strip: Strip, light: str) -> dict:
+    """What a widget needs to play it: him, a relay loop as `drawn-loops.json`'s ages are, and his ground."""
     pulse = f"{db.pulse_family(SECONDS)}-Regular"
+    age, action = ground.clip.split(".")
     clip = {
         "fps": FPS, "seconds": SECONDS, "lanes": LANES, "frames": LANES, "sourceFps": db.FPS, "resampling": "drawn frames",
         "alpha": db.ALPHA, "scale": db.SCALE, "widthPx": walk.tiles[0].width, "heightPx": walk.tiles[0].height,
@@ -617,40 +660,46 @@ def table_of(walk: Walk, fonts: list[dict], digests: list[str], ground: dict, sh
         "framesDigest": hashlib.sha256("".join(digests).encode()).hexdigest()[:16],
         "inputDigest": db.input_digest(walk.paths),
         "ground": {
-            "font": ground["font"], "file": ground["file"],
+            "light": light, "font": made["font"], "file": made["file"],
             "shutters": [{"font": one["font"], "file": one["file"], "widthPx": one["widthPx"]} for one in shutters.values()],
-            "heightPx": HEIGHT, "linePx": round(LINE, 4), "stepPx": STEP, "lengthPx": LENGTH, "piecePx": PIECE, "pieces": SHOWN,
-            "below": "#%02x%02x%02x" % strip.below, "larger": round(LARGER, 6),
-            "fontBytes": ground["bytes"] + sum(one["bytes"] for one in shutters.values()),
+            "heightPx": HEIGHT, "linePx": round(LINE, 4), "stepPx": ground.step, "lengthPx": ground.length, "piecePx": ground.piece,
+            "pieces": ground.shown, "below": [[AWAY[0] + STOP * n, "#%02x%02x%02x" % one] for n, one in enumerate(strip.below)],
+            "fontBytes": made["bytes"] + sum(one["bytes"] for one in shutters.values()),
         },
     }
-    age, action = NAME
-    note = ("The ground that moves back under him, a proof (tools/widget-bake/ground_bake.py; docs/handoffs/coast-widget.md): one play for "
-            "the Internal build's clip preview, never the day's own. Read as drawn-loops.json is and added to it.")
+    note = "The ground that moves back under him, a proof (tools/widget-bake/ground_bake.py; docs/handoffs/coast-widget.md)."
     return {"format": db.FORMAT, "version": db.VERSION, "note": note, "loops": {}, "ages": {age: {action: clip}}}
 
 
+def clip_of(table: dict) -> tuple[Ground, dict]:
+    """The one walk a table holds, and its ground."""
+    (age, actions), = table["ages"].items()
+    (action, clip), = actions.items()
+    step = clip["ground"]["stepPx"]
+    return Ground(f"{age}.{action}", step, clip["ground"]["lengthPx"] // step), clip
+
+
 def files_of(table: dict) -> list[str]:
-    """The fonts the table brings: his, the strip's and its shutters'. The pulse of his lanes is the other plays', in their table."""
-    clip = table["ages"][NAME[0]][NAME[1]]
+    """The fonts the table brings: his, the strip's and its shutters'. The pulse of his lanes is the widget's own, `Widget/DrawnFigure`'s."""
+    clip = clip_of(table)[1]
     return [*clip["files"], clip["ground"]["file"], *(one["file"] for one in clip["ground"]["shutters"])]
 
 
 def read_back(folder: Path, table: dict) -> dict:
     """Everything that can be said of the fonts alone: the ground's places, shaping and lanes, his lanes, the bytes. The ground's lanes
     and his are both held to the frame of the same clock, so on time they show the same one at every moment."""
-    clip = table["ages"][NAME[0]][NAME[1]]
-    ground = clip["ground"]
-    font = Reading(folder / ground["file"])
-    shutters = {one["file"]: Reading(folder / one["file"]) for one in ground["shutters"]}
-    strip = np.concatenate([font.pictures[f"p{n}"][:, :PIECE] for n in range(PIECES)], axis=1)
-    checks = {"strip": check_strip(strip), "places": check_places(font, strip), "minute": check_minute(strip, widest()),
+    ground, clip = clip_of(table)
+    of = clip["ground"]
+    font = Reading(folder / of["file"])
+    shutters = {one["file"]: Reading(folder / one["file"]) for one in of["shutters"]}
+    strip = np.concatenate([font.pictures[f"p{n}"][:, :ground.piece] for n in range(PIECES)], axis=1)
+    checks = {"strip": check_strip(strip), "places": check_places(ground, font, strip), "minute": check_minute(ground, strip),
               "shaping": check_shaping(font)}
-    for one in ground["shutters"]:
+    for one in of["shutters"]:
         size, shutter = f"{one['widthPx']}", shutters[one["file"]]
         checks[f"shutter {size}"] = check_square(shutter, one["widthPx"])
         checks[f"shutter {size} shaping"] = check_shaping(shutter)
-        checks[f"lanes {size}"] = ground_lanes(font, shutter, strip)
+        checks[f"lanes {size}"] = ground_lanes(ground, font, shutter, strip)
     his = [lanes.read_font(folder / name) for name in clip["files"]]
     pictures = {digest: picture for name in clip["files"] for digest, picture in lanes.read_pictures(folder / name).items()}
     frames = [read["seconds"][0] for read in his]
@@ -662,10 +711,6 @@ def read_back(folder: Path, table: dict) -> dict:
     if frames[:FPS] != frames[FPS:] or len(set(frames)) != FPS:
         problems.append("his two seconds are not the same ten frames twice")
     checks["his fonts"] = {"fonts": len(his), "problems": problems, "ok": not problems}
-    total = sum((folder / name).stat().st_size for name in files_of(table))
-    shipped = sum(path.stat().st_size for path in db.WIDGET.glob(f"{db.PREFIX}*.ttf"))
-    checks["bytes"] = {"fonts": len(files_of(table)), "fontBytes": total, "hisBytes": clip["fontBytes"], "groundBytes": ground["fontBytes"],
-                       "withTheWidgets": total + shipped, "cap": db.TOTAL_FONT_BYTES_CAP, "ok": total + shipped <= db.TOTAL_FONT_BYTES_CAP}
     return checks
 
 
@@ -700,18 +745,20 @@ def emptied(out: Path) -> Path:
 
 def cmd_bake(args) -> int:
     out = emptied(Path(args.out))
-    folder = out / "Fonts"
-    strip, walk = make_strip(), make_walk()
-    fonts = db.pack_sequence(walk.tiles * SECONDS, FPS, SECONDS, f"{PREFIX}Walk", folder)
-    ground, shutters = build_ground(strip, folder), {size: build_shutter(size, folder) for size in SHUTTERS}
-    table = table_of(walk, fonts, db.sequence_digests(walk.tiles), ground, shutters, strip)
+    folder, ground = out / "Fonts", ground_of(args.walk)
+    strip, walk = make_strip(ground, args.light), make_walk(ground)
+    fonts = db.pack_sequence(walk.tiles * SECONDS, FPS, SECONDS, f"{PREFIX}{ground.name}", folder)
+    made, shutters = build_ground(ground, strip, folder, args.light), {size: build_shutter(size, folder) for size in SHUTTERS}
+    table = table_of(ground, walk, fonts, db.sequence_digests(walk.tiles), made, shutters, strip, args.light)
     (out / TABLE).write_text(json.dumps(table, indent=1) + "\n", encoding="utf-8")
-    checks = {"border": db.check_border(walk.tiles), "dither": db.check_dither(walk.smooth, walk.tiles), "slip": slip(walk)}
+    checks = {"border": db.check_border(walk.tiles), "dither": db.check_dither(walk.smooth, walk.tiles), "slip": slip(ground, walk)}
     checks |= read_back(folder, table)
-    report = {"environment": db.environment(), "pxPerUnit": PX_PER_UNIT, "larger": round(LARGER, 4),
-              "drawnPxPerUnit": round(walk.scale, 6), "stripPx": [LENGTH, HEIGHT], "stepPx": STEP, "roundSeconds": ROUND / FPS,
-              "tilePx": list(walk.tiles[0].size), "swayPt": [round(on / db.SCALE, 2) for on in walk.ahead],
-              "stripBytes": measured(strip), "layerBytes": layers(), "checks": checks, "ok": all(c["ok"] for c in checks.values())}
+    clip = clip_of(table)[1]
+    report = {"environment": db.environment(), "walk": args.walk, "light": args.light, "pxPerUnit": PX_PER_UNIT,
+              "drawnPxPerUnit": round(walk.scale, 6), "stripPx": [ground.length, HEIGHT], "stepPx": ground.step,
+              "roundSeconds": ground.round / FPS, "tilePx": list(walk.tiles[0].size), "swayPt": [round(on / db.SCALE, 2) for on in walk.ahead],
+              "stripBytes": measured(ground, strip, args.light), "hisFontBytes": clip["fontBytes"], "groundFontBytes": clip["ground"]["fontBytes"],
+              "layerBytes": layers(ground), "checks": checks, "ok": all(c["ok"] for c in checks.values())}
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     for key, value in report.items():
         if key not in ("checks", "ok"):
@@ -721,51 +768,39 @@ def cmd_bake(args) -> int:
     return 0 if report["ok"] else 1
 
 
-def cmd_install(args) -> int:
-    run, folder = Path(args.run), Path(args.folder)
-    if not json.loads((run / "report.json").read_text(encoding="utf-8"))["ok"]:
-        print(f"ground-bake install: {run} has a breach; nothing installed")
-        return 1
-    table = json.loads((run / TABLE).read_text(encoding="utf-8"))
-    folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.glob(f"{PREFIX}*.ttf"):
-        old.unlink()
-    for name in files_of(table):
-        (folder / name).write_bytes((run / "Fonts" / name).read_bytes())
-    (folder / TABLE).write_bytes((run / TABLE).read_bytes())
-    # The Internal build's Info.plists: the Beta's (`Info-Prototype.plist`) with these fonts added.
-    for base, made in ((db.WIDGET / db.PLIST, folder / PLIST), (db.APP / db.PLIST, Path(args.app) / PLIST)):
-        made.write_bytes(db.prototype_plist(base, files_of(table)))
-    print(f"ground-bake: {len(files_of(table))} fonts, {TABLE} and {PLIST} in {folder}, {PLIST} in {args.app}")
-    return 0
-
-
 def cmd_check(args) -> int:
-    folder = Path(args.folder)
-    checks = read_back(folder, json.loads((folder / TABLE).read_text(encoding="utf-8")))
+    run = Path(args.run)
+    checks = read_back(run / "Fonts", json.loads((run / TABLE).read_text(encoding="utf-8")))
     print("\n".join(said(checks)))
     ok = all(check["ok"] for check in checks.values())
     print(f"ground-bake check: {'clean' if ok else 'BREACH'}")
     return 0 if ok else 1
 
 
+def cmd_weigh(_) -> int:
+    """A line a clip: its pace, its strip, and the strip's bytes in a font (base64) in each light."""
+    total = 0
+    for clip in CLIPS:
+        ground = ground_of(clip)
+        weights = {light: sum(len(base64.b64encode(piece)) for piece in pieces(ground, make_strip(ground, light))) for light in STRIP_LIGHTS}
+        total += sum(weights.values())
+        print(f"  {clip:12} {ground.step * FPS / db.SCALE:5.1f} pt/s  {ground.length:5} px, {ground.round // FPS:2} s  "
+              + "  ".join(f"{light} {weight:,}" for light, weight in weights.items()), flush=True)
+    print(f"ground-bake weigh: {len(CLIPS) * len(STRIP_LIGHTS)} strips, {total:,} bytes")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, run, about in (("bake", cmd_bake, "make the fonts and their table, with every check"),
-                             ("install", cmd_install, "a run's fonts into the widget's folder, and the Internal build's Info.plists"),
-                             ("check", cmd_check, "read the installed fonts back")):
-        command = commands.add_parser(name, help=about)
-        if name == "bake":
-            command.add_argument("--out", required=True)
-        if name == "install":
-            command.add_argument("run")
-            command.add_argument("--app", default=str(db.APP), help="where the app's Info.plist goes")
-        if name != "bake":
-            command.add_argument("--folder", default=str(FOLDER))
-        command.set_defaults(run_command=run)
+    bake = commands.add_parser("bake", help="make the fonts and their table, with every check")
+    bake.add_argument("--out", required=True)
+    bake.add_argument("--walk", choices=GAITS, default="middle.walk")
+    bake.add_argument("--light", choices=STRIP_LIGHTS, default="clear")
+    commands.add_parser("check", help="read a bake's fonts back").add_argument("run")
+    commands.add_parser("weigh", help="what every walk's strip weighs in every light")
     args = parser.parse_args(argv)
-    return args.run_command(args)
+    return dict(bake=cmd_bake, check=cmd_check, weigh=cmd_weigh)[args.command](args)
 
 
 if __name__ == "__main__":

@@ -1,20 +1,22 @@
-"""The coast behind him in the moving Home Screen widget, drawn off the Mac (a module, not a script; 25 December 2026,
-docs/handoffs/coast-widget.md): what render_widget_words.py lays its words on.
+"""The coast behind him in the Home Screen widget in which he lives, drawn off the Mac (a module, not a script; 25 December 2026, in
+Home's composition since 26 December; docs/handoffs/coast-widget.md). render_living_widget.py makes the whole picture with it.
 
 It mirrors, value for value:
 - `SceneCoastLayout` for a widget's picture at rest (`rows`): where the bay, the dunes, the path and the grass lie;
-- `SceneCoastLighthouse` (`lighthouse`): where the lighthouse stands;
-- `PlaceholderLayout.weatherPlaceOverGrass(figureAt:)` (`Layout`): where the sky's piece stands on a hill, clear of the path's grass;
+- `SceneCoastLighthouse` (`lighthouse`): where the lighthouse stands, clear of him (`Him`, `SceneFigureRoom`) and of the sky's paint
+  (`sky_boxes`, `SkyPiece.paint`);
 - `SceneDrawnLightCoast` (`draw`): the copies of each picture that are in sight, and the colours that run on under a strip;
 - `SceneCoastLight` with the widget's one step between day and night (`lights`).
 
-The pictures and their table are the ones the widget carries (`Widget/Coast/`, tools/coast/bake.py). Change both sides together:
-`render_widget_words.py layout` holds `rows` and `lighthouse` against the Swift's own numbers.
+The layout they lie in is scene_picture.py's `Layout` with `composition="living"`. The pictures and their table are the ones the widget
+carries (`Widget/Coast/`, tools/coast/bake.py). Change both sides together: `render_living_widget.py layout` holds `rows`, `lighthouse` and
+the sky's piece against the Swift's own numbers.
 """
 from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -31,18 +33,11 @@ COAST = ROOT / "Widget" / "Coast"
 OVERLAP, OVER_LANTERN = 0.5, 8.0
 LAYERS = ("bay", "dunes", "path", "bank")
 # `SceneCoastLighthouse`: its paint from its own column and the sea's horizon (units: left, top, right, bottom), what it keeps from the
-# sky's piece and a word (points), its place where it has none, and by family and road its places, each a share of the width and how far
-# up the road he may be with it there.
+# sky's piece (points), its place where it has none, and by family and road its places, each a share of the width.
 TOWER, AIR, OUT_OF_SIGHT = (-17.8, -97.1, 16.6, -34.9), 2.0, 1.1
-PLACES = dict(
-    systemSmall=dict(go=((0.92, 1), (0.65, 1)), steady=((0.92, 1), (0.65, 1)), care=((0.92, 1), (0.65, 1)),
-                     recover=((0.92, 0.85), (0.65, 1), (0.42, 1))),
-    systemMedium=dict(go=((0.96, 1), (0.975, 1)), steady=((0.96, 1), (0.975, 1)), care=((0.58, 0.8), (0.35, 1)),
-                      recover=((0.38, 0.9), (0.2, 1))))
-# `SceneLinePlaces.grass`, `SceneFigureRoom.widestReach`: how high the grass along the path stands over the line he walks on, and how far
-# ahead of his foot his widest clip reaches (shares of his height). `SceneLinePlaces.gap`: the sky left between either of them and a word or
-# the sky's piece; and how much higher the piece stands where the grass moves it (points).
-GRASS, REACH, GAP, LIFT = 0.21, 0.407, 3.0, 0.1
+PLACES = dict(systemSmall={}, systemMedium=dict(go=(0.6, 0.35), steady=(0.6, 0.35), care=(0.6,), recover=(0.3, 0.4)))
+# `SceneGeometry.sunDrop`: how far the sun sinks at dusk, in weather sizes.
+SUN_DROP = 0.35
 
 
 @lru_cache(1)
@@ -55,25 +50,52 @@ def unit(layout: sp.Layout) -> float:
     return layout.figure_height * (table()["unit"] / table()["child"])
 
 
-class Layout(sp.Layout):
-    """The moving widget's composition: the painted one's, but that the sky's piece keeps clear of the grass on a hill."""
+def outlines() -> dict[str, tuple[float, list[float]]]:
+    """`SceneFigureRoom.Outline`: his outline walking and running, read from the Swift: where it starts, and how high each column is."""
+    source = (ROOT / "Sources" / "SceneRendering" / "SceneLinePlaces.swift").read_text(encoding="utf-8")
+    found = re.findall(r"static let (walker|runner) = Outline\(start: (-?[\d.]+), tops: \[([^\]]*)\]\)", source)
+    return {name: (float(start), [float(top) for top in tops.split(",") if top.strip()]) for name, start, tops in found}
 
-    def weather_place(self, u: float):
-        """`weatherPlaceOverGrass(figureAt:)`."""
-        (x, y), side = super().weather_place(u)
-        room = sp.SUN_WIDTH * sp.LIGHT_REACH * self.weather_size + GAP
-        by_grass = self.ground_stays_under(y + room / math.cos(self.slope_radians) + GRASS * self.figure_height)
-        by_him = self.ground_point(1)[0] + REACH * self.figure_height + room
-        nearer = max(by_grass, by_him)
-        return ((nearer, y - LIFT) if nearer < x else (x, y)), side
 
-    def ground_stays_under(self, y: float) -> float:
-        """`groundStaysUnder(_:)`: how far to the right the ground line stays at the height `y` or lower."""
-        return self.ground_start[0] + (y - self.ground_start[1]) / self.figure_shear if self.figure_shear < 0 else math.inf
+class Him:
+    """`SceneFigureRoom`: his outline on the picture, each column from its top down to the ground."""
+    COLUMN, AIR = 0.04, 2.0
+    OUTLINES = outlines()
 
-    def grass_top(self, left: float, right: float) -> float:
-        """`grassTop(from:to:)`: the height up to which the grass along the path reaches between `left` and `right`."""
-        return min(self.ground_y(left), self.ground_y(right)) - GRASS * self.figure_height
+    def __init__(self, layout: sp.Layout, u: float, runs: bool):
+        x, _ = layout.ground_point(u)
+        height = layout.figure_height
+        start, tops = self.OUTLINES["runner" if runs else "walker"]
+        self.columns = []
+        for index, top in enumerate(tops):
+            left = x + (start + index * self.COLUMN) * height
+            right = left + self.COLUMN * height
+            ground = min(layout.ground_y(left), layout.ground_y(right))
+            self.columns.append((left, ground - top * height, right, ground))
+        self.top = min(column[1] for column in self.columns)
+
+    def head(self, y: float):
+        """What he takes of a room that ends at the height `y`; None: he does not come up into it."""
+        over = [column for column in self.columns if column[1] < y]
+        return (min(c[0] for c in over) - self.AIR, max(c[2] for c in over) + self.AIR) if over else None
+
+    def meets(self, room) -> bool:
+        left, top, right, bottom = room[0] - self.AIR, room[1] - self.AIR, room[2] + self.AIR, room[3] + self.AIR
+        return any(a < right and left < c and b < bottom and top < d for a, b, c, d in self.columns)
+
+
+def sky_boxes(weather: str | None, layout: sp.Layout, u: float, sunk: bool = False) -> list:
+    """`SkyPiece.paint`: the box of each piece's paint; `sunk`: the sun's down to where it sinks at dusk."""
+    boxes = []
+    for name, (x, y, w, h), *turned in sp.sky_pieces(weather, layout, u) if weather else ():
+        left, top, wide, high = sp.PAINT[name]
+        if name in ("sun", "moon"):
+            reach, drop = sp.LIGHT_REACH * wide * w, SUN_DROP * layout.weather_size if sunk and name == "sun" else 0
+            boxes.append((x + w / 2 - reach, y + h / 2 - reach, x + w / 2 + reach, y + h / 2 + reach + drop))
+        else:
+            left = 1 - left - wide if any(turned) else left
+            boxes.append((x + left * w, y + top * h, x + (left + wide) * w, y + (top + high) * h))
+    return boxes
 
 
 @dataclass(frozen=True)
@@ -117,21 +139,24 @@ def rows(layout: sp.Layout, u: float, tower: float) -> dict[str, Row]:
     return laid
 
 
-def tower_box(layout: sp.Layout, x: float) -> tuple[float, float, float, float]:
+def tower_box(layout: sp.Layout, u: float, x: float) -> tuple[float, float, float, float]:
     """`SceneCoastLighthouse.box`: the lighthouse's paint with its column at `x` points: left, top, right, bottom."""
     points = unit(layout)
-    sea = table()["layers"]["bay"]["horizon"] * points
+    sea = rows(layout, u, 0)["bay"].top + table()["layers"]["bay"]["horizon"] * points
     return x + TOWER[0] * points, sea + TOWER[1] * points, x + TOWER[2] * points, sea + TOWER[3] * points
 
 
-def lighthouse(layout: sp.Layout, slope: str, u: float, him, taken) -> float:
-    """`SceneCoastLighthouse.place`: the first of its places clear of him (`meets(box)`) and of the boxes in `taken`, the words' rooms
-    and the sky's paint."""
-    for share, until in PLACES[layout.canvas][slope]:
-        box = tower_box(layout, layout.size[0] * share)
+def lighthouse(layout: sp.Layout, slope: str, weather: str | None, u: float, runs: bool = False) -> float:
+    """`SceneCoastLighthouse.place`: the first of its places clear of him and of the sky's paint, wherever the sun sinks to; the first
+    place no more once he is past it."""
+    him, taken = Him(layout, u, runs), sky_boxes(weather, layout, u, sunk=True)
+    places = PLACES[layout.canvas].get(slope, ())
+    if len(places) > 1 and layout.ground_point(u)[0] > layout.size[0] * places[0]:
+        places = places[1:]
+    for share in places:
+        box = tower_box(layout, u, layout.size[0] * share)
         near = (box[0] - AIR, box[1] - AIR, box[2] + AIR, box[3] + AIR)
-        if u <= until and not him.meets(box) and not any(
-                a < near[2] and near[0] < c and b < near[3] and near[1] < d for a, b, c, d in taken):
+        if not him.meets(box) and not any(a < near[2] and near[0] < c and b < near[3] and near[1] < d for a, b, c, d in taken):
             return share
     return OUT_OF_SIGHT
 
@@ -207,7 +232,7 @@ def towers(layout: sp.Layout, row: Row) -> list[tuple[float, bool]]:
 
 def in_sight(layout: sp.Layout, u: float, x: float) -> float:
     """How much of a lighthouse at `x` the picture's edges and the ground before it leave in sight, a share of its box."""
-    left, top, right, bottom = tower_box(layout, x)
+    left, top, right, bottom = tower_box(layout, u, x)
     columns = np.linspace(left, right, 24)
     over = np.clip((covered_from(layout, u, columns) - top) / (bottom - top), 0, 1)
     return float(np.where((columns >= 0) & (columns <= layout.size[0]), over, 0).mean())

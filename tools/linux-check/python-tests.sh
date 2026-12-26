@@ -33,7 +33,7 @@
 #     own ink against the sun, the moon, the cloud and the rain, on every slope and size, and the soles against the coast's grass); with
 #     the packer's, skipped likewise;
 #   - the widget bake's (tools/widget-bake/tests/test_widget_bake.py), and the moving ground's (test_ground_bake.py, 26 December 2026:
-#     its places, its font's rules, his planted shoe, what is installed), which need numpy, Pillow and fontTools: skipped with a
+#     its places, the painted strip, its font's rules, his planted shoe), which need numpy, Pillow and fontTools: skipped with a
 #     line saying so when this python3 lacks one, and a failure instead when LONGROAD_REQUIRE_IMAGING=1 (the CI workflow).
 # Run by tools/linux-check/run.sh, tools/mac-close-out.sh and .github/workflows/tools-linux.yml; PYTHON picks the interpreter
 # (default python3). Prints one line a suite ("python-tests: ..."), and the last lines of a suite that fails. Exit 1 when a
