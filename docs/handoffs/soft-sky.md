@@ -18,6 +18,11 @@ drawn: Home, the Energy page's header, Details' cards, the widget and the classi
 - Next: nothing of this lane's.
 - Open: the Mac round and the phone (below). `SceneLayoutMetrics.LivingSky.fairCloud` keeps its corner at 0.47 on this branch; the cloud as painted has 0.33,
   which the living widget's lane sets.
+- Open at the join: `claude/coast-and-pages` has gone on (455a5ba3, the new Home, D-UI-30: the child 220 pt high, the road's low end at 0.765 of the height, the
+  sky's piece at 0.32), and this sky has not been seen on that Home. The four Home cases of `SceneCoastTests` still hold the places of the old one, the coast's
+  as well as the sky's. Only the Mac runs them, and there they will fail until their places and colours are taken anew from `tools/coast/probe.py` on the joined
+  tree. `git merge-tree` finds two conflicts: `SceneRendering.swift` (keep both paragraphs) and `check_scene_picture.py` (this lane's loop over `sky_paint`,
+  with the new Home's limit of 0.25).
 
 ## How it is drawn
 
