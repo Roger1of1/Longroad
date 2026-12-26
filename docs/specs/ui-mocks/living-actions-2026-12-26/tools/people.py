@@ -83,6 +83,13 @@ class Person:
         n, lab, st, _ = cv2.connectedComponentsWithStats((hc[..., 3] > .02).astype(np.uint8)); hc = hc * (lab == 1 + int(np.argmax(st[1:, 4])))[..., None]      # nothing but the head
         if nod: hc = bend.turn(hc, n0 + s, (0, -1), nod, (-4, 14))
         global LAST; LAST = la.shift(bare_head(hc)[0], 0, 3 if cut and c.get('pale') else 0)
+        if cut and not c.get('pale'):                        # seated, the grown-up and the older man: the rest's scarf whole, the head alone above its edge, the rest's own neck where the head leaves it open
+            top = np.array(cut, float); yt = np.interp(la.GX, top[:, 0], top[:, 1]); below = cv2.GaussianBlur(np.clip(la.GY - yt + .5, 0, 1).astype(np.float32), (0, 0), .4)[..., None]; h_ = LAST; t_ = int(np.nonzero((h_[..., 3] > .5).any(1))[0][0]); th = cv2.dilate(cv2.morphologyEx((h_[..., 3] > .5).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))), np.ones((3, 3), np.uint8)); th[:t_ + 100] = 1
+            if self.age == 'old': fl_ = cv2.dilate(cv2.morphologyEx(((h_[..., 3] > .5) & (H.rgb(h_).mean(2) > .6)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)), np.ones((5, 5), np.uint8)); fl_[:t_ + 106] = 1; th = th * fl_      # threads of the clip's scarf under his chin
+            h_ = h_ * th[..., None]; LAST = h_; info['arm'] = a is not None; r_ = body * below; o_ = h_ * (1 - below) * (1 - r_[..., 3:]) + r_
+            ys_ = (h_[..., 3] > .5) & (la.GY > yt - 34) & (la.GY < yt - 6); xs_ = np.nonzero(ys_.sum(0) > 6)[0]
+            if len(xs_): o_ = o_ + body * (1 - below) * ((la.GY > yt - 26) & (la.GX > xs_[0] + 3) & (la.GX < np.minimum(xs_[-1] - 3, top[-1, 0] - 11 - np.clip(yt - la.GY, 0, 9))))[..., None] * (1 - o_[..., 3:])
+            return (o_ if a is None else o_ + a * (1 - o_[..., 3:])), info
         if cut and c.get('pale'):                            # a rest's own scarf stays whole: its wrap over the clip's, his face before both
             red = lambda p: (lambda q: (p[..., 3] > .3) & (q[..., 0] > .42) & (q[..., 1] < .47) & (q[..., 2] < .48) & (q[..., 0] - q[..., 1] > .24) & (q[..., 2] > q[..., 1] - .03))(H.rgb(p))
             hc = la.shift(hc, 0, 3); X_, Y_ = own(s + np.array([0, 3])); reds = red(hc) & (Y_ > 284) & (Y_ < 350) & (X_ > 330) & (X_ < 450); n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(reds.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)))

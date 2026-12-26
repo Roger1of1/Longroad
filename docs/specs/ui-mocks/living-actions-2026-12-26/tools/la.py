@@ -122,7 +122,7 @@ def settle_heads(frames, age, base, line, first=True, last=True, uncut=None):
             if fit is None: fit = head_fit(h, Kp, above, yt); note[idx[0]] = tuple(round(float(v), 2) for v in fit[2:])
             cx, ty, dx, dy, sc = fit; z = 1 + (sc - 1) * w; M = np.float32([[z, 0, cx - z * cx + dx * w], [0, z, ty - z * ty + dy * w]]); h = np.clip(cv2.warpAffine(h, M, (W, H), flags=cv2.INTER_CUBIC, borderValue=0), 0, 1); h[..., :3] = np.minimum(h[..., :3], h[..., 3:]); h = h * above[..., None]
             near = (h[..., 3] > .5) & (GY > yt - 34) & (GY < yt - 6); xs = np.nonzero(near.sum(0) > 6)[0]; o = rest + h * (1 - rest[..., 3:])
-            if len(xs): low = Kp * above[..., None] * ((GY > yt - 26) & (GX > xs[0] + 3) & (GX < xs[-1] - 3))[..., None]; o = o + low * (1 - o[..., 3:])      # his own neck in the scarf, only under the head
+            if len(xs): low = Kp * above[..., None] * ((GY > yt - 26) & (GX > xs[0] + 3) & (GX < np.minimum(xs[-1] - 3, L[-1, 0] - 11 - np.clip(yt - GY, 0, 9))))[..., None]; o = o + low * (1 - o[..., 3:])      # his own neck in the scarf, only under the head
             frames[idx[j]] = straight(o)
     return frames, note
 def hair_like(frames, age, base, ref, weights):

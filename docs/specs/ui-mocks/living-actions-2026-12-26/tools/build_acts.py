@@ -6,9 +6,9 @@ nothing sinks); dx = moved sideways (px); f = instead of a clip picture, the sta
 road = the ground's travel under him from this picture to the next, as a share of the walk's own at that phase."""
 import os, sys
 import cv2, numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import la, phase, look, people, bend, head_and_arm as H
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import la, phase, look, people, bend, plant, head_and_arm as H
 MAT, OUT = sys.argv[1:3]; G = la.ORIGIN[1]
-from acts import ACTS
+from acts import ACTS, child_neck
 _W, _P = {}, {}
 def turn_head(age, t, nod=0, arm=None, deg=0, before=0, clip=None):
     if clip:                                                # the arm of another clip (its body stands in the rest already), then the head as always
@@ -17,17 +17,36 @@ def turn_head(age, t, nod=0, arm=None, deg=0, before=0, clip=None):
     P, S, (v, ox, oy, turn) = _P[age]; return P.put(S, S, t, off=(ox, oy), turn=turn, cut=people.C[age].get('wrap', {}).get('S'), nod=nod, arm=arm, deg=deg, before=before)[0]
 def turn_head_of(age, clip, S, arm, deg, before):
     if (age, clip) not in _P: _P[age, clip] = people.Person(age, f'{MAT}/{clip}/matte')
-    P = _P[age, clip]; q = P.put(S, S, 0, arm, off=turn_offset(age), deg=deg, before=before)[0]; q[:, :430] = S[:, :430]; q[:240, :455] = S[:240, :455]; return q
+    P = _P[age, clip]; q = P.put(S, S, 0, arm, off=turn_offset(age), deg=deg, before=before)[0]; q[:, :395] = S[:, :395]; q[:240, :455] = S[:240, :455]; return q
 def turn_offset(age): v, ox, oy, turn = _P[age][2]; return ox, oy
 TOP_T = dict(middle=[(270, 410), (272, 403), (277, 398.5), (279, 388), (283, 384), (290, 382.6), (296, 384.2), (308, 388.7), (330, 398.2), (344, 405.2), (352, 409.2), (358, 415), (361, 422)],
              old=[(240, 472), (243, 464), (247, 458), (247.5, 448), (250, 443), (255, 440.3), (262, 441.8), (280, 447), (300, 453.5), (320, 460.9), (329, 465), (333, 472)])
-def seated(age, t=None, h=None, clip=None, nod=0, dy=0, lift=0, rot=None):
+JAW = dict(old=(104, 131), middle=(98, 125))                 # rows under the hair's top: where the cheeks are still whole, where the chin ends
+def head_of(age, clip, h, shut=None):
+    """A laughing head of the clip, whole: the scarf had hidden the jaw, so its line is drawn on from cheek to cheek; no thread beside it. shut: the eyes of another picture behind the glasses."""
+    q, cx, t = bare_head(la.sample(clip, h))
+    if shut is not None:
+        e, ex, et = bare_head(la.sample(clip, shut)); e = la.shift(e, cx - ex, t - et); b = (int(cx) - 48, t + 48, int(cx) + 28, t + 90); dx, dy, _ = H.align(e, q, b); e = la.shift(e, dx, dy); g = q[..., :3].mean(2); m = np.zeros(g.shape, np.float32)
+        dark = ((g < .22) & (q[..., 3] > .9)).astype(np.uint8); dark[:t + 50] = 0; dark[t + 90:] = 0; n, lab, st, c = cv2.connectedComponentsWithStats(cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))
+        for j in sorted(range(1, n), key=lambda j: -st[j, 4])[:2]: cv2.ellipse(m, tuple(int(round(v)) for v in c[j]), (9, 12), 0, 0, 360, 1., -1, cv2.LINE_AA)
+        m = cv2.GaussianBlur(m, (0, 0), 1.0)[..., None]; q = q * (1 - m) + e * m
+    a = (q[..., 3] > .5).astype(np.uint8); thick = cv2.dilate(cv2.morphologyEx(a, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))), np.ones((3, 3), np.uint8)); thick[:t + 95] = 1; q = q * thick[..., None]
+    if age in JAW:
+        y0, yb = t + JAW[age][0], t + JAW[age][1]; e = [np.nonzero(q[y, :, 3] > .5)[0] for y in (y0 - 10, y0)]; L0, L1, R0, R1 = [np.array(v, float) for v in ((e[0][0], y0 - 10), (e[1][0], y0), (e[0][-1], y0 - 10), (e[1][-1], y0))]
+        tl, tr = L1 - L0, R1 - R0; tl[0] = np.clip(tl[0], 1, 7); tr[0] = np.clip(tr[0], -7, -1); k = (yb - y0) / 7.5; P = [L1, L1 + tl * k, R1 + tr * k, R1]; u = np.linspace(0, 1, 60)[:, None]; C = (1 - u) ** 3 * P[0] + 3 * u * (1 - u) ** 2 * P[1] + 3 * u * u * (1 - u) * P[2] + u ** 3 * P[3]
+        big = np.zeros((la.H * 4, la.W * 4), np.uint8); cv2.fillPoly(big, [np.int32(np.vstack([C, [R1 - (0, 6)], [L1 - (0, 6)]]) * 4 + 2)], 255, cv2.LINE_AA); fill = cv2.resize(big, (la.W, la.H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+        ln = np.zeros_like(big); cv2.polylines(ln, [np.int32(C * 4 + 2)], False, 255, 6, cv2.LINE_AA); ln = cv2.resize(ln, (la.W, la.H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+        c = H.rgb(q); skin = np.median(c[y0 - 14:y0 - 4, int(cx) - 45:int(cx) + 30][(q[y0 - 14:y0 - 4, int(cx) - 45:int(cx) + 30, 3] > .95) & (c[y0 - 14:y0 - 4, int(cx) - 45:int(cx) + 30].min(2) > .5)], 0)
+        low = la.GY > y0; inner = cv2.erode(fill, np.ones((5, 5), np.uint8)); good = (q[..., 3] > .9) & ((c[..., 0] - c[..., 2] > .3) | (c.mean(2) > .5)) ; keep = np.where(low, inner * good, 1.)[..., None]; q = q * keep; f = np.dstack([np.ones(fill.shape + (3,), np.float32) * skin.astype(np.float32), np.ones(fill.shape, np.float32)]) * fill[..., None]
+        q = q + f * (1 - q[..., 3:]); q = q * (1 - ln[..., None]) + np.array([.45, .26, .2, 1], np.float32) * ln[..., None]
+    return q, cx, t
+def seated(age, t=None, h=None, clip=None, shut=None, nod=0, dy=0, lift=0, rot=None):
     """The seated rest with a head: the wave clip's at time t, or the head of a clip's picture h where F's head would be, turned as his neck is turned there."""
     if (age, 'T') not in _P: P = people.Person(age, f"{MAT}/{people.C[age]['clip']}/matte"); T = la.premul(la.key(age, 'T')); _P[age, 'T'] = (P, T, P.place(T))
     P, T, (v, ox, oy, turn) = _P[age, 'T']
-    if h is None: return P.put(T, T, t, off=(ox, oy), turn=turn, cut=people.C[age].get('wrap', {}).get('T'), nod=nod)[0]
+    if h is None: return P.put(T, T, t, off=(ox, oy), turn=turn, cut=people.EDGE[age, 'T'], nod=nod)[0]
     turn_head(age, 36); sx, sy = turn_offset(age); st = _P[age][2][3]; n = np.array(people.C[age]['neck'], float)
-    q, fx, ft = bare_head(la.sample(clip, h)); u, gx, gt = bare_head(np.asarray(la.premul(np.asarray(la.Image.open(os.path.join(HERE, '..', 'keys', f'{age}-face.webp')).convert('RGBA')))))
+    q, fx, ft = head_of(age, clip, h, shut); u, gx, gt = bare_head(np.asarray(la.premul(np.asarray(la.Image.open(os.path.join(HERE, '..', 'keys', f'{age}-face.webp')).convert('RGBA')))))
     q = la.shift(q, gx - fx, gt - ft + lift); q = H.spin(q, (turn - st if rot is None else rot) + nod, n + (sx, sy)); q = la.shift(q, ox - sx, oy - sy + dy)
     L = np.array(people.C[age]['wrap']['T'] if age == 'child' else TOP_T[age], float)
     yt = np.interp(la.GX, L[:, 0], L[:, 1]); below = cv2.GaussianBlur(np.clip(la.GY - yt + .5, 0, 1).astype(np.float32), (0, 0), .4)[..., None]; r = T * below; return q * (1 - below) * (1 - r[..., 3:]) + r
@@ -54,11 +73,11 @@ def shrug(p, up):
     """The shoulders and the head lifted a little; the hands, the cane and the hips stay."""
     if not up: return p
     w = np.clip((la.GY - (G - 470)) / 130, 0, 1); d = up * (1 - w * w * (3 - 2 * w)); return cv2.remap(p, la.GX, (la.GY + d).astype(np.float32), cv2.INTER_LINEAR, borderValue=0)
-def other_head(A, clip, p, t, info, k, plain=None, age=None, at=(0, 0)):
+def other_head(A, clip, p, t, info, k, plain=None, age=None, at=(0, 0), shut=None):
     """p with the head of the clip's picture at time t, cut through the scarf and laid on by it. plain: p without a raised arm, which must not be cut."""
     hd = la.sample(clip, t); ref = p if plain is None else plain
     if plain is not None:                                    # over the standing rest: his own scarf stays whole, the head sits where F's head sits, its chin in the scarf
-        q, fx, ft = bare_head(hd); u, gx, gt = bare_head(np.asarray(la.premul(np.asarray(la.Image.open(os.path.join(HERE, '..', 'keys', f'{age}-face.webp')).convert('RGBA')))))
+        q, fx, ft = head_of(age, clip, t, shut) if age == 'old' else bare_head(hd); u, gx, gt = bare_head(np.asarray(la.premul(np.asarray(la.Image.open(os.path.join(HERE, '..', 'keys', f'{age}-face.webp')).convert('RGBA')))))
         q = la.shift(q, gx - fx + at[0], gt - ft + at[1]); L = np.array(TOP[age], float); yt = np.interp(la.GX, L[:, 0], L[:, 1]); below = cv2.GaussianBlur(np.clip(la.GY - yt + .5, 0, 1).astype(np.float32), (0, 0), .4)[..., None]
         arm = p * ~((np.abs(p - plain).max(2) < .02))[..., None]; r = plain * below; o = q * (1 - below) * (1 - r[..., 3:]) + r; return o + arm * (1 - o[..., 3:])
     x0, y0, x1, y1 = A['neck'](ref); u0, v0, u1, v1 = A['neck'](hd); hd = la.shift(hd, x1 - u1, y0 - v0); dx, dy, e = H.align(hd, ref, (x0, y0, x1, y1)); hd = la.shift(hd, dx, dy); info.append((k, 'neck', round(e, 3)))
@@ -71,24 +90,29 @@ def build(name):
         people.LAST = None
         if s in ('key', 'face'): fr.append(la.key(age, ends[0 if k == 0 else 1]) if s == 'key' else np.asarray(la.Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'keys', f'{age}-face.webp')).convert('RGBA'))); foot.append(A.get('first', .8 * wt[0]) if k == 0 and ends[0] == 'W' else 0); continue
         if 'seat' in s: fr.append(seated(age, s['seat'])); uncut[k] = people.LAST; foot.append(0); continue
-        if 'laugh' in s: fr.append(seated(age, h=s['laugh'], clip=clip, nod=s.get('nod', 0), dy=s.get('dy', 0), lift=s.get('lift', A.get('lift', 0)), rot=s.get('rot', A.get('rot')))); foot.append(0); continue
+        if 'laugh' in s: fr.append(seated(age, h=s['laugh'], clip=clip, shut=s.get('shut'), nod=s.get('nod', 0), dy=s.get('dy', 0), lift=s.get('lift', A.get('lift', 0)), rot=s.get('rot', A.get('rot')))); foot.append(0); continue
         if 'walk' in s: p = la.premul(la.walk(age, s['walk']))
         elif 'f' in s: 
             p = turn_head(age, s['f'], s.get('nod', 0) if 'h' not in s else 0, s.get('arm'), s.get('deg', 0), s['deg'] + 2 * s['wrist'] if 'wrist' in s else s.get('before', 0), s.get('armclip'))
-            if 'h' in s: p = other_head(A, clip, p, s['h'], info, k, turn_head(age, s['f']), age, s.get('at', (0, 0)))
+            if 'h' in s: p = other_head(A, clip, p, s['h'], info, k, turn_head(age, s['f']), age, s.get('at', (0, 0)), s.get('shut'))
             if 'h' in s and s.get('nod'): x0, y0, x1, y1 = A['neck'](p); p = bend.turn(p, ((x0 + x1) / 2, y0), (0, -1), s['nod'], (0, 18))
         else:
             p = la.sample(clip, s['b'])
             if 'h' in s: p = other_head(A, clip, p, s['h'], info, k)
             if s.get('nod'): x0, y0, x1, y1 = A['neck'](p); p = bend.turn(p, ((x0 + x1) / 2, y0), (0, -1), s['nod'], (0, 18))
             if A.get('notie'):                               # the model gave him a shirt and a tie under the coat; nobody drew them: the coat's own shade there
-                q = H.rgb(p); m = (cv2.erode((p[..., 3] > .9).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0) & (q[..., 2] > q[..., 0] * .86) & (la.GY < G - 440) & (la.GY > G - 590); m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)); wr = np.nonzero(H.wrap(p, 560))[0]; m[:int(np.percentile(wr, 60))] = 0
-                m = cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), .7)[..., None]; p = p * (1 - m) + np.array([.85, .63, .24, 1], np.float32) * m
+                q = H.rgb(p); _, xm, y0 = bare_head(p); y0 += 142; xm += 8; z = (la.GY > y0) & (la.GY < y0 + 100) & (abs(la.GX - xm) < 58) & (p[..., 3] > .9); skin = (q[..., 0] > .9) & (q[..., 1] > .78) & (q[..., 2] > .62); skin = cv2.dilate(cv2.morphologyEx(skin.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), np.ones((9, 9), np.uint8)) > 0
+                m = z & ~skin & (q[..., 2] > q[..., 0] * .8) & (q[..., 0] < .8) & ~((q[..., 0] > q[..., 1] + .2) & (q[..., 0] > .35)); m = cv2.morphologyEx(cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)); n, lab, st, _ = cv2.connectedComponentsWithStats(m); m = np.isin(lab, [j for j in range(1, n) if st[j, 4] > 12]).astype(np.uint8)
+                m = cv2.GaussianBlur(cv2.dilate(m, np.ones((5, 5), np.uint8)).astype(np.float32), (0, 0), .7)[..., None] * ~skin[..., None]; p = p * (1 - m) + np.array([.62, .42, .17, 1], np.float32) * m
+            if s.get('hand'):                                # while a hand moves fast the clip leaves lilac and grey in it: the same drawing in skin and brown line
+                q = H.rgb(p); skin = (q[..., 0] > .85) & (q[..., 1] > .74) & (q[..., 2] > .58) & (la.GY > G - 520) & (p[..., 3] > .5); n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(skin.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))); near = cv2.dilate(np.isin(lab, [j for j in range(1, n) if st[j, 4] > 60]).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0
+                cold = near & (p[..., 3] > .02) & (q[..., 2] > q[..., 0] * .74); m = cv2.GaussianBlur(cold.astype(np.float32), (0, 0), .7)[..., None]; l = np.clip((q.mean(2) - .3) / .5, 0, 1)[..., None]; c = np.array([.50, .28, .18]) * (1 - l) + np.array([.99, .92, .80]) * l; p = np.dstack([p[..., :3] * (1 - m) + c * p[..., 3:] * m, p[..., 3]]).astype(np.float32)
             if A.get('fringe') and k in A['fringe']: p = clean_sleeve(p)
             g = la.bottom(p); up = s.get('up', 0); shift_x = s.get('dx', 0)
             if s.get('fix'):                                 # the planted shoes stay on one spot
                 fx = feet(p); last_ref = last_ref if last_ref is not None and s['fix'] != 'new' else (A.get('spot') or fx); shift_x += last_ref - fx
-            p = la.shift(p, shift_x, G + A.get('sole', .5) - up - g); p = stand_down(p) if A.get('cane') else p
+            if A.get('plant'): p, d = plant.plant(p, la.premul(la.key(age, 'S'))); info.append((k, *d))
+            else: p = la.shift(p, shift_x, G + A.get('sole', .5) - up - g); p = stand_down(p) if A.get('cane') and not A.get('plant') else p
         p = shrug(p, s.get('shrug', 0)); uncut[k] = people.LAST if 'f' in s and 'h' not in s else None; fr.append(p); foot.append(s['px'] if 'px' in s else s.get('road', 0) * wt[k % len(wt)])
     N = len(fr) - 1
     for a, b, n in A.get('join', []):                        # a cut between two times of the clip, or clip and rest: the small way between the two pictures is given out over n pictures
@@ -99,7 +123,7 @@ def build(name):
     if ends[0] == 'W': print(name, 'planted shoe goes back', [look.travel(la.premul(fr[i]), la.premul(fr[i + 1])) for i in range(9)], 'walk', wt[:4])
     st = [round(la.resid(la.premul(fr[i]), la.premul(fr[i + 1])), 1) for i in range(N)]
     top = G - min(int(np.nonzero((f[..., 3] > 128).any(1))[0][0]) for f in fr); stand = G - int(np.nonzero((la.key(age, 'T' if ends == 'TT' else 'S')[..., 3] > 128).any(1))[0][0])
-    print(name, 'steps', st, 'height', round(top / stand, 2), info[:4])
+    print(name, 'steps', st, 'height', round(top / stand, 2), info if A.get('plant') else info[:4])
     la.save_pack(f'{OUT}/{name}', fr, dict(action=name, age=age, **{'from': ends[0], 'to': ends[1]}, source=f'clips/{A["clip"]}.mp4', pictures=[({k: v for k, v in s.items()} if isinstance(s, dict) else s) for s in A['frames']], footTravelPxPerFrame=[round(x, 2) for x in foot[:-1]]))
 if __name__ == '__main__':
     for n in sys.argv[3:]: build(n)

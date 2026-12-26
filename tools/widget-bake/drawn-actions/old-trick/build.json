@@ -3,7 +3,7 @@
  "age": "old",
  "from": "S",
  "to": "S",
- "source": "clips/old-trick-1.mp4",
+ "source": "clips/old-bow-1.mp4",
  "pictures": [
   "key",
   {
@@ -17,103 +17,80 @@
   },
   "face",
   {
-   "b": 3
+   "b": 4
   },
   {
-   "b": 6
+   "b": 7
   },
   {
-   "b": 27,
-   "shrug": 0
+   "b": 9.5
   },
   {
-   "b": 30,
-   "shrug": 3
+   "b": 12
   },
   {
-   "b": 32,
-   "shrug": 5
+   "b": 14.5
   },
   {
-   "b": 35,
-   "shrug": 3
+   "b": 17
   },
   {
-   "b": 38,
-   "shrug": 0
+   "b": 19.5
   },
   {
-   "b": 42,
-   "shrug": 2
+   "b": 22
   },
   {
-   "b": 45,
-   "shrug": 5
+   "b": 25
   },
   {
-   "b": 47,
-   "shrug": 5
+   "b": 28.5
   },
   {
-   "b": 50,
-   "shrug": 2
+   "b": 32
   },
   {
-   "b": 54,
-   "shrug": 0
+   "b": 35
   },
   {
-   "b": 28,
-   "shrug": 2
+   "b": 37.2
   },
   {
-   "b": 31,
-   "shrug": 5
+   "b": 39.4
   },
   {
-   "b": 33,
-   "shrug": 5
+   "b": 41.6
   },
   {
-   "b": 37,
-   "shrug": 2
+   "b": 43.8
   },
   {
-   "b": 41,
-   "shrug": 0
+   "b": 46
   },
   {
-   "b": 43,
-   "shrug": 3
+   "b": 48.5
   },
   {
-   "b": 46,
-   "shrug": 5
+   "b": 51
   },
   {
-   "b": 48,
-   "shrug": 5
+   "b": 54
   },
   {
-   "b": 51,
-   "shrug": 2
+   "b": 57,
+   "nod": -3
   },
   {
-   "b": 54,
-   "shrug": 0
+   "b": 59,
+   "nod": -4
   },
   {
-   "b": 57
-  },
-  "face",
-  {
-   "f": 62.5
+   "b": 61,
+   "nod": -4
   },
   {
-   "f": 66
-  },
-  {
-   "f": 70
+   "b": 63,
+   "nod": -2
   },
   {
    "f": 74
@@ -149,23 +126,20 @@
   0.0,
   0.0,
   0.0,
-  0,
-  0.0,
-  0.0,
   0.0,
   0.0
  ],
- "frames": 34,
+ "frames": 31,
  "fps": 10,
- "seconds": 3.3,
+ "seconds": 3.0,
  "pxPerUnit": 0.48,
  "canvas": [
-  322,
-  694
+  359,
+  690
  ],
  "originPx": [
-  139,
-  685
+  123,
+  682
  ],
  "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
 }

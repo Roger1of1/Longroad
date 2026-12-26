@@ -35,10 +35,10 @@ def build(name):
         if walk: lk = 3 * k % la.AGES[age]['loop']; base = la.premul(la.walk(age, lk)); up = d.get('up'); body = P.no_far_arm(base, lk) if up and up[0] <= k <= up[1] else base; f, i = P.put(base, body, head_t(d['head'], k), a, **kw)
         elif seat:
             if not first <= k <= last: a = None
-            f, i = P.put(base, bare if first <= k <= last else base, head_t(d['head'], k), a, off=(ox, oy), turn=turn, tint=(.95, 1.06, 2.2) if age == 'child' else None, cut=people.C[age].get('wrap', {}).get(end), **kw)
+            f, i = P.put(base, bare if first <= k <= last else base, head_t(d['head'], k), a, off=(ox, oy), turn=turn, tint=(.95, 1.06, 2.2) if age == 'child' else None, cut=(people.EDGE[age, 'T'] if end == 'T' else people.C[age].get('wrap', {}).get(end)), **kw)
         else:
             if age == 'child' and k in STAND_ARM: a, kw['swing'] = STAND_ARM[k]
-            f, i = P.put(base, base, head_t(d['head'], k), a, off=(ox, oy), turn=turn, cut=people.C[age].get('wrap', {}).get(end), **kw)
+            f, i = P.put(base, base, head_t(d['head'], k), a, off=(ox, oy), turn=turn, cut=(people.EDGE[age, 'T'] if end == 'T' else people.C[age].get('wrap', {}).get(end)), **kw)
         uncut[k] = people.LAST; frames.append(la.straight(f)); info.append((k, i['fit'], i['arm']))
     if not walk: frames = people.finish(frames, age, end * 2, uncut=uncut)
     print(name, max(i[1] for i in info), [i[0] for i in info if i[2]]); wt = look.walk_travel(age) if walk else [0]

@@ -18,62 +18,74 @@
   {
    "laugh": 50,
    "nod": 0,
-   "dy": 0
+   "dy": 0,
+   "shut": null
   },
   {
    "laugh": 49,
    "nod": -2.5,
-   "dy": -2
+   "dy": -2,
+   "shut": null
   },
   {
    "laugh": 48,
    "nod": -3.5,
-   "dy": -3
+   "dy": -3,
+   "shut": 68
   },
   {
    "laugh": 49,
    "nod": -1,
-   "dy": -1
+   "dy": -1,
+   "shut": 68
   },
   {
    "laugh": 50,
    "nod": 0,
-   "dy": 0
+   "dy": 0,
+   "shut": 68
   },
   {
    "laugh": 49,
    "nod": -2.5,
-   "dy": -2
+   "dy": -2,
+   "shut": 68
   },
   {
    "laugh": 48,
    "nod": -3.5,
-   "dy": -3
+   "dy": -3,
+   "shut": 68
   },
   {
    "laugh": 49,
    "nod": -1,
-   "dy": -1
+   "dy": -1,
+   "shut": 68
   },
   {
    "laugh": 50,
    "nod": 0,
-   "dy": 0
+   "dy": 0,
+   "shut": 68
   },
   {
    "laugh": 48,
    "nod": -2.5,
-   "dy": -2
+   "dy": -2,
+   "shut": 68
   },
   {
    "laugh": 49,
    "nod": -3.5,
-   "dy": -3
+   "dy": -3,
+   "shut": 68
   },
   {
    "laugh": 50,
    "nod": -1,
-   "dy": -1
+   "dy": -1,
+   "shut": 68
   },
   {
    "laugh": 68
@@ -137,11 +149,11 @@
  "pxPerUnit": 0.48,
  "canvas": [
   390,
-  461
+  459
  ],
  "originPx": [
   195,
-  453
+  451
  ],
  "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
 }

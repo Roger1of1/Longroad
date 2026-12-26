@@ -1,8 +1,10 @@
-READY FOR LEAD: stage 2, spent $5.20 in all
+WORKING: stage 3 (stage 2 mended)
 
 # Living actions: hand-over note (lane `claude/living-actions`)
 
 ## State
+
+- **Stage 3 is being made.** The last mends of stage 2 are in (all seven points); `old-trick` is now a gallant bow (one paid clip, $0.40), its shoes and cane the rest's own drawing in every picture (`tools/plant.py`). Every call so far is in `clips/log.jsonl`; clips there that have no pack yet are not to be paid for again.
 
 - **Done:** stage 0 (keys, tools, free pieces), stage 1 (three waves in the walk) and stage 2: `glance`, `wave-stand`, `seat-wave`, `startle`, `trick`, `enough`, `seat-laugh` for all three. Thirteen clips, one of them refused; stage 2 took nine, one take each: $3.60 of its 6.00 dollars.
 - **Mended after the lead's look (no cost), for all three ages:** heads at the joins with a rest (place, size, hair), `child-wave-stand`'s low arm pictures, `child-enough`'s sleeve and hand, loose specks, `child-trick`'s mouth. All packs were built again with these rules; the checks are `tools/gates.py` (now also loose parts) and `tools/joins.py`.
