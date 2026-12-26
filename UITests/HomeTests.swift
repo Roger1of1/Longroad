@@ -53,6 +53,25 @@ final class HomeTests: XCTestCase {
         }
     }
 
+    /// A page answers in words; its numbers, ranges and charts are behind "See the numbers", which is closed whenever a page opens (D-UI-28,
+    /// 25 December 2026).
+    @MainActor
+    func testTheNumbersWaitUntilAskedFor() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeCalibrated, screen: "detailSlope"))
+        let headline = AppLaunch.element(AccessibilityID.Detail.headline, in: app)
+        XCTAssertTrue(headline.waitForExistence(timeout: AppLaunch.timeout), "the answer")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.advice, in: app).exists, "what to do today")
+        let chart = AppLaunch.element(AccessibilityID.Detail.slopeRangeGroup, in: app)
+        XCTAssertFalse(chart.exists, "no chart before it is asked for")
+        AppLaunch.reveal(AccessibilityID.Detail.numbers, in: app).tap()
+        XCTAssertTrue(chart.waitForExistence(timeout: AppLaunch.timeout), "a tap brings the numbers and the chart")
+        let row = AppLaunch.element(AccessibilityID.Detail.numbers, in: app)
+        XCTAssertTrue(row.isHittable, "the row stays where it was")
+        row.tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: chart), "a second one puts them away")
+    }
+
     /// Body age needs no tap to be shown (D-UI-25; until 25 December 2026 it stood behind a veil until "Tap to show", and the veil
     /// came back whenever the app had been in the background): the entry opens the page with the number there, the number stays
     /// after the background, and the Notebook's card says it too.

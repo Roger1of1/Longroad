@@ -223,10 +223,25 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
     }
 
+    /// The same page with "See the numbers" open, its chart in view: every number, range and chart of the pages is behind such a row (D-UI-28).
+    @MainActor
+    func testHomeDetailNumbers() throws {
+        try audit(
+            LaunchScenario(.homeCalibrated, screen: "detailSlope"), taps: [AccessibilityID.Detail.numbers],
+            from: AccessibilityID.Detail.page("slope"), anchor: AccessibilityID.Detail.slopeRangeGroup
+        )
+    }
+
     /// The Energy page, light: the page whose picture has words on it, the rest of the day over its own skies (`EnergySky`).
     @MainActor
     func testHomeDetailWeather() throws {
         try audit(LaunchScenario(.homeCalibrated, screen: "detailWeather"), anchor: AccessibilityID.Detail.page("weather"))
+    }
+
+    /// "You today" on the old-timer's day: seven nights side by side, a button each, with the head of its morning on the bar.
+    @MainActor
+    func testHomeDetailFigureAge() throws {
+        try audit(LaunchScenario(.homeOldTimer, screen: "detailFigureAge"), anchor: AccessibilityID.Detail.figureAgeWeek)
     }
 
     @MainActor
@@ -554,16 +569,18 @@ final class AccessibilityAuditTests: XCTestCase {
         let start: String
         let anchor: String
 
-        /// Walks it; false when `start`, something to tap or `anchor` never showed.
+        /// Walks it, scrolling to what is tapped and to what the taps brought; false when `start`, something to tap or `anchor` never
+        /// showed.
         @MainActor
         func walk(in app: XCUIApplication) -> Bool {
             guard AppLaunch.element(start, in: app).waitForExistence(timeout: AppLaunch.timeout) else { return false }
             for identifier in taps {
-                let element = AppLaunch.element(identifier, in: app)
-                guard element.waitForExistence(timeout: AppLaunch.timeout) else { return false }
-                element.tap()
+                guard AppLaunch.element(identifier, in: app).waitForExistence(timeout: AppLaunch.timeout) else { return false }
+                AppLaunch.reveal(identifier, in: app).tap()
             }
-            return AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout)
+            guard AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout) else { return false }
+            if !taps.isEmpty { AppLaunch.reveal(anchor, in: app) }
+            return true
         }
     }
 

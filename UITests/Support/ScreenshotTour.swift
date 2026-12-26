@@ -4,7 +4,7 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍，定了字号的站如 `home-moreLong` 按自己的字号拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 293 launches, counted on 25 December 2026（123 stops in both languages, 19 in English only, 28 English dark extras；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`，6 the Notebook's fit, `notebookFitStops`，15 the sample day's, `sampleStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 296 launches, counted on 25 December 2026（125 stops in both languages, 19 in English only, 27 English dark extras；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`，6 the Notebook's fit, `notebookFitStops`，15 the sample day's, `sampleStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX5（the largest size; named "AX3" until 30 November 2026, `LaunchScenario.ContentSize`）。
 enum ScreenshotTour {
@@ -239,9 +239,10 @@ enum ScreenshotTour {
             name: "home-moreLong", scenario: .homeLongValues, screen: "homeMore", anchor: AccessibilityID.Scene.summary,
             size: .xxxLarge
         ),
-        // The Notebook hub (product v3): every reading in one anatomy (Today), and the ledger of the last seven days (Last 7 days),
-        // light and dark. The ledger on the old-timer's day (the calm day with seven recorded mornings, 21 November 2026): all four
-        // rows, the figure's heads, recovery, sleep and steps, as a person sees them (the calm day has no heads to show).
+        // The Notebook hub (product v3): every reading in one anatomy (Today; since D-UI-28 its name with the time it covers, its state
+        // in words, one plain line and its piece of the picture), and the ledger of the last seven days (Last 7 days), light and dark.
+        // The ledger on the old-timer's day (the calm day with seven recorded mornings, 21 November 2026): all four rows, the figure's
+        // heads, recovery, sleep and steps, as a person sees them (the calm day has no heads to show).
         Stop(name: "notebook", scenario: .homeCalibrated, screen: "notebook", anchor: AccessibilityID.Notebook.card("slope"), alsoDark: true),
         Stop(name: "notebook-week", scenario: .homeOldTimer, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week, alsoDark: true),
         // The foot of Today for somebody without one of the widgets: how to add it, unfolded (D-UI-25).
@@ -249,8 +250,21 @@ enum ScreenshotTour {
             name: "notebook-widget", scenario: .homeCalibrated, screen: "widgetOffer", taps: [AccessibilityID.Notebook.widgetCard],
             tapRoot: AccessibilityID.Notebook.sheet, anchor: AccessibilityID.Notebook.widgetSteps, reveal: AccessibilityID.Notebook.widgetSteps
         ),
+        // The pages (D-UI-28, 25 December 2026) as they open: the picture close up, the answer, the blue box, "See the numbers" closed.
+        // Recovery once more with it open, its chart in view, and on the steepest road; Energy on a morning whose night has not come in,
+        // with nothing to go by but the person's own answer.
         Stop(name: "detail-slope", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"), alsoDark: true),
+        Stop(
+            name: "detail-slope-numbers", scenario: .homeCalibrated, screen: "detailSlope", taps: [AccessibilityID.Detail.numbers],
+            tapRoot: AccessibilityID.Detail.page("slope"), anchor: AccessibilityID.Detail.slopeRangeGroup,
+            reveal: AccessibilityID.Detail.slopeRangeGroup
+        ),
+        Stop(
+            name: "detail-slope-steepRain", scenario: .homeSteepRain, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"),
+            englishOnly: true
+        ),
         Stop(name: "detail-weather", scenario: .homeCalibrated, screen: "detailWeather", anchor: AccessibilityID.Detail.page("weather")),
+        Stop(name: "detail-weather-asks", scenario: .homeAppleWatchOnly, screen: "detailWeather", anchor: AccessibilityID.Detail.checkIn),
         Stop(name: "detail-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.bodyAgeValue),
         Stop(
             name: "detail-bodyAgeCalibrating", scenario: .homeBodyAgeCalibrating, screen: "detailBodyAge",
@@ -259,7 +273,7 @@ enum ScreenshotTour {
         Stop(name: "detail-road", scenario: .homeCalibrated, screen: "detailRoad", anchor: AccessibilityID.Detail.page("road")),
         Stop(name: "detail-firstRun", scenario: .homeFirstRun, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope")),
         // The figure's daily age (phase 2, 11 November 2026): Home on an old-timer's day (the summary line leads with it; DEBUG
-        // the old level is the illustrator's older man with his cane) and the "You today" page with its week strip, light and dark.
+        // the old level is the illustrator's older man with his cane) and the "You today" page with its seven nights, light and dark.
         Stop(name: "home-oldTimer", scenario: .homeOldTimer, anchor: AccessibilityID.Scene.summary, alsoDark: true),
         Stop(
             name: "detail-figureAge", scenario: .homeOldTimer, screen: "detailFigureAge", anchor: AccessibilityID.Detail.figureAgeWeek,

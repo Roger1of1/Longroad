@@ -26,10 +26,10 @@ Done:
 - "How do you feel?" on the Energy page: with neither a forecast nor an answer its box asks for the answer, and Home's own button stands under it and opens Home's own sheet over the page (`EnergyPage.asksForAnswer`, `HomeDetailSheet.checkIn`).
   Until then nothing on the page opened the question; the first two readers looked for it there. Never on a sample day or in the example, whose days have a forecast.
 
-Next, in this order:
+- The UI tests on the new pages: `NotebookFitTests` checks every page as it opens and again with "See the numbers" open, `HomeTests.testTheNumbersWaitUntilAskedFor` holds the row closed, `CheckInTests` the question on the Energy page,
+  two audits are new (`testHomeDetailNumbers`, `testHomeDetailFigureAge`), and the tour has `detail-slope-numbers`, `detail-slope-steepRain` and `detail-weather-asks`. The road card's fit test went with its chart.
 
-1. The UI tests, the identifiers, the screenshot tour.
-2. Lengths of time in English ("5h 50m"), in a commit of its own.
+Next: lengths of time in English ("5h 50m"), in a commit of its own.
 
 Left the lane on 25 December, 19:16: the key and the answers on Home itself (lane `claude/coast-home`; the plan's section 8). The touch opens the page, and the page's headline is the answer.
 
