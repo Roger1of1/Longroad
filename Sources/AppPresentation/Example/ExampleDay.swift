@@ -153,7 +153,7 @@ extension ExampleDay {
 
     public struct ActionStep: Sendable, Equatable {
         public let id: ActionID
-        /// What the engine would have found that asks for it: what a touch on the day's sentence answers comes from here
+        /// What the engine would have found that asks for it: what the pages say behind the day's sentence comes from here
         /// (`SceneDayAdvice`).
         public let source: TriggerSource
         public let parameters: ActionParameters

@@ -34,7 +34,11 @@ What stands on Home, in every state:
 
 - **The catalogue.** Two keys were changed on two lanes: `scene.answer.hint` and `scene.answer.hint.noPerson`. This lane's are the plan's (8.1: 点一点路、天空或小人; the pages lane has 点一下…), and
   `SceneTouchTests` holds them. `tools/strings.py merge` keeps the side it is merged into and names both keys on stderr.
-- **`WatercolorBackdrop.swift`.** The scene lane put `Parts` where the highlight's environment value stood; both edits are wanted (keep `Parts`, no `highlight`).
+- **Two files conflict, each in one place** (tried with `git merge-tree` on 26 December, 04:19 UTC). `WatercolorBackdrop.swift`: the scene lane put `Parts` where the highlight's environment value stood; keep
+  `Parts`, without the `highlight` under it. `tools/linux-check/Package.swift.linux`: the pages lane's `SceneComposition+CloseUp.swift` on the line over the one that lost `SceneHighlight.swift` and
+  `SceneMarkGeometry.swift`; keep the first line of the one and the second of the other.
+- **Two tests quote sentences that the pages lane has rewritten** (read, not run together): `OneNameTests.person`, a child's and an old person's day ("You look old today"), and the table `ExampleSampleDayTests.partsSay`,
+  which runs only on a Mac, so no check on Linux shows it.
 - **SceneRendering's version** is still 3.41.0 here. `ScenePictureActions` (new, public), `SceneNotebookHandle`'s line under the grabber, and the end of `sceneHighlight` and the marks belong in the entry
   of the version that joins the lanes; 3.39.0's entry says already that the last two went.
 - **Comments in the pages lane's files** that still tell of the key row or of the answer in the headline's place: `SceneAnswer.swift` (its first lines), `SceneLayoutMetrics.swift` ("the foot's card holds the key
@@ -70,12 +74,14 @@ Chosen here, where the plan does not say:
 | check | result |
 | --- | --- |
 | `strings.py check` | passed |
-| unit tests: 184 in 36 suites (the handle, the touch map and touch, the hint, the sample's plan and days, one name, the layout, the sketch, the text column, the straight hill, the words, stored names, Dynamic Type, every guard) | passed (Linux) |
+| `tools/linux-check/run.sh --filter`: 217 tests in 40 suites (the handle, the touch map and the touch, the hint, the sample's plan, one name, the layout, the sketch, the text column, the straight hill, the geometry, the answers, the words, the link, the widget's facts, every guard) | passed (Linux) |
 | type-check of the app in Debug, Release, Internal and Beta, and of the widget in all four | 0 errors, 0 warnings |
+| type-check of SceneRendering's whole bodies, `SceneRenderingTests` and `AppPresentationTests` | 0 errors, 0 warnings |
 | type-check of the UI tests | only the nine known errors of the Linux stubs (`NSPredicate(format:)`, `NSNumber`, `executionTimeAllowance`) |
 | `stub-guard.py` | 0 findings |
+| `repo_check.py` | conflicts, secrets, large files, Python 3.9, index: 0; 186 links, all into folders this checkout leaves out |
 
-The UI tests have never run: there is no simulator on Linux.
+The UI tests have never run (there is no simulator on Linux), and neither have the tests that need a Mac: `ExampleSampleDayTests` and `ExampleHomeTests`, whose names changed here, are type-checked only.
 
 ## For the Mac round and the phone
 

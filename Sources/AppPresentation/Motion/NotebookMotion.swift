@@ -263,7 +263,7 @@ public enum NotebookMotion {
         }
     }
 
-    // MARK: - Home answers a touch
+    // MARK: - Words under a finger, and the sample day
 
     /// Words at the top of the scene Home that change because a finger asked for them (a sample day taken in "How it works", D-UI-25): at
     /// once, and nothing slides, folds or overshoots.
