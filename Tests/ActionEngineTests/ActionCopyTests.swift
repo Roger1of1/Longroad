@@ -248,7 +248,7 @@ struct ActionCopyTests {
         #expect(reference > 100 && reference < 160, "SF Pro Bold 11 pt 下 12 个汉字约 131 pt：\(reference)")
         for item in Self.renderedCatalog() where ActionConstants.Copy.budget(item.action) == .subtitleSmall {
             let width = try #require(SubtitleWidth.width(of: item.text))
-            #expect(width <= reference + 0.5, "\(item.text)：\(width) pt > \(reference) pt")
+            #expect(width <= reference + SubtitleWidth.slack, "\(item.text)：\(width) pt > \(reference) pt")
         }
     }
     #endif

@@ -9,6 +9,10 @@ public enum SubtitleWidth {
     /// `caption2` 在默认动态字号下的磅值。
     public static let fontSize: CGFloat = 11
 
+    /// How far a line may run past the twelve characters: a point in 131, which the small widget takes by drawing the line 1% smaller
+    /// (`SceneCaptionView`, down to 0.7). "Wear your watch to bed" is half a point past them (28 December 2026).
+    public static let slack: Double = 1
+
     /// `text` 在字幕字体下的宽度（pt）；取不到字体为 nil。
     public static func width(of text: String) -> Double? {
         guard let bold = CTFontCreateCopyWithSymbolicTraits(

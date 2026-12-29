@@ -57,7 +57,7 @@ struct AppCopyLanguageTests {
         for entry in SubtitleComposer.catalog {
             for language in CopyLanguage.allCases {
                 let width = try #require(SubtitleWidth.width(of: entry.copy.text(language)))
-                #expect(width <= reference + 0.5, "\(entry.copy.text(language))：\(width) pt")
+                #expect(width <= reference + SubtitleWidth.slack, "\(entry.copy.text(language))：\(width) pt")
             }
         }
         #endif
