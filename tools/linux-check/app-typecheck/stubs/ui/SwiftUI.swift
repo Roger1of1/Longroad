@@ -252,6 +252,8 @@ public struct AccessibilityChildBehavior: Sendable {
 
 public struct EnvironmentValues {
     nonisolated public init() {}
+    /// What was set for a key of the repository's own (`SwiftUIMore3.swift`, the subscript).
+    var held: [ObjectIdentifier: Any] = [:]
     public var colorScheme: ColorScheme { get { .light } set {} }
     public var colorSchemeContrast: ColorSchemeContrast { .standard }
     public var dynamicTypeSize: DynamicTypeSize { get { .large } set {} }
@@ -279,19 +281,25 @@ public struct EnvironmentValues {
 }
 
 @propertyWrapper public struct State<Value>: DynamicProperty {
-    nonisolated public init(wrappedValue: Value) { fatalError() }
-    nonisolated public init(initialValue value: Value) { fatalError() }
-    public var wrappedValue: Value { get { fatalError() } nonmutating set {} }
-    public var projectedValue: Binding<Value> { fatalError() }
+    final class Box { var value: Value; init(_ value: Value) { self.value = value } }
+    let box: Box
+    nonisolated public init(wrappedValue: Value) { box = Box(wrappedValue) }
+    nonisolated public init(initialValue value: Value) { box = Box(value) }
+    public var wrappedValue: Value { get { box.value } nonmutating set { box.value = newValue } }
+    public var projectedValue: Binding<Value> { Binding(get: { box.value }, set: { box.value = $0 }) }
 }
 
 @propertyWrapper @dynamicMemberLookup public struct Binding<Value> {
-    nonisolated public init(get: @escaping () -> Value, set: @escaping (Value) -> Void) { fatalError() }
-    nonisolated public init(projectedValue: Binding<Value>) { fatalError() }
-    public var wrappedValue: Value { get { fatalError() } nonmutating set {} }
+    let get: () -> Value
+    let set: (Value) -> Void
+    nonisolated public init(get: @escaping () -> Value, set: @escaping (Value) -> Void) { self.get = get; self.set = set }
+    nonisolated public init(projectedValue: Binding<Value>) { self = projectedValue }
+    public var wrappedValue: Value { get { get() } nonmutating set { set(newValue) } }
     public var projectedValue: Binding<Value> { self }
-    public static func constant(_ value: Value) -> Binding<Value> { fatalError() }
-    public subscript<Subject>(dynamicMember keyPath: WritableKeyPath<Value, Subject>) -> Binding<Subject> { fatalError() }
+    public static func constant(_ value: Value) -> Binding<Value> { Binding(get: { value }, set: { _ in }) }
+    public subscript<Subject>(dynamicMember keyPath: WritableKeyPath<Value, Subject>) -> Binding<Subject> {
+        Binding<Subject>(get: { wrappedValue[keyPath: keyPath] }, set: { wrappedValue[keyPath: keyPath] = $0 })
+    }
 }
 
 // MARK: - 字与颜色

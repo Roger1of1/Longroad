@@ -442,6 +442,16 @@ with FMA), the image `setup-swift.sh` installs; another glibc or CPU may round d
 the macOS values remain the authority. `CLAUDE.md` still says that roughly 16 fingerprint tests are known Linux failures; that
 sentence is Roger's to update.
 
+**The Mac-only packages' tests on Linux (28 December 2026).** `tools/linux-check/app-tests/run.sh` builds AppCore, AppPresentation,
+WidgetCore, SceneRendering, InspectCore, Ingestion and WhoopClient with their tests against the type check's stand-ins, which work as
+far as the tests need them (rows in memory for SwiftData, a keychain in memory, real SHA-256, AES-GCM and PBKDF2, a small bitmap), and
+runs them. The table above says what Linux compiles from Apple-free sources; this is a second kind of evidence, about the logic above
+the frameworks, and the Mac's result decides wherever the two differ. The tests that need the frameworks themselves (a renderer, a
+picture's pixels, a file left out of a backup, SQLite's own files) are listed one by one in its `known-gaps.txt`; any other red test
+fails the run, and so does a listed one that passes. Two things it cannot see are checked elsewhere: SIL-stage diagnostics of the test
+targets it does not build (`app-typecheck/silcheck.sh tests`), and a public default argument that names a value of CoreGraphics in a
+file that imports only Foundation, which Linux accepts and the Mac rejects (`tools/repo-check`, `defaults`).
+
 **Slow type-checks (12 November 2026).** The Mac's type checker is slower than Linux's on long chained expressions: the Mac round
 on `78226561` stopped at its compile step on one expression in `HomeLivelyTests` ("unable to type-check this expression in
 reasonable time", Xcode 26.3) that Linux had accepted after 10.7 s. `tools/linux-check/typecheck-time.py` compiles with the

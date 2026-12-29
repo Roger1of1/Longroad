@@ -21,13 +21,7 @@ emit() {
     return $rc
 }
 src() { find "$WT/Sources/$1" -name '*.swift' | sort; }
-python3 - "$U/SystemKits.swift" "$G" <<'PY'
-import sys, re
-text = open(sys.argv[1]).read()
-parts = re.split(r"^// MODULE: (\w+)\n", text, flags=re.M)
-for i in range(1, len(parts), 2):
-    open(f"{sys.argv[2]}/{parts[i]}.swift", "w").write(parts[i + 1])
-PY
+python3 -I "$HERE/split-modules.py" "$U/SystemKits.swift" "$G"
 stop() { echo "stub module failed"; exit 2; }
 MODE=5 emit UniformTypeIdentifiers "$U/UniformTypeIdentifiers.swift" || stop
 MODE=5 emit CoreText "$U/CoreText.swift" || stop

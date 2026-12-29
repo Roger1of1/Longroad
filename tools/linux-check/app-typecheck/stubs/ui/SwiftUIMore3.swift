@@ -1,12 +1,17 @@
 // SwiftUI surface, third batch (iOS 26 SDK signatures).
 import Foundation
 import CoreGraphics
+#if canImport(CoreText)
 import CoreText
+extension Font {
+    /// A font from a CoreText font (`NotebookFont.LiningRole`: a bundled face with OpenType features). The tests that run on Linux
+    /// (../../../app-tests) are built without CoreText: there are no fonts to measure, and a test asks for it before it measures.
+    nonisolated public init(_ font: CTFont) { self.init() }
+}
+#endif
 
 extension Font {
     public func monospaced() -> Font { self }
-    /// A font from a CoreText font (`NotebookFont.LiningRole`: a bundled face with OpenType features).
-    nonisolated public init(_ font: CTFont) { self.init() }
 }
 extension Label where Title == Text, Icon == Image {
     nonisolated public init(_ titleKey: LocalizedStringKey, systemImage name: String) { fatalError() }
@@ -26,19 +31,19 @@ extension View {
 // Watercolor renderer (24 October 2026)
 extension EnvironmentValues {
     public subscript<K: EnvironmentKey>(key: K.Type) -> K.Value {
-        get { fatalError() }
-        set {}
+        get { held[ObjectIdentifier(key)] as? K.Value ?? K.defaultValue }
+        set { held[ObjectIdentifier(key)] = newValue }
     }
 }
 extension Image {
     public enum Orientation: UInt8, Sendable { case up, upMirrored, down, downMirrored, left, leftMirrored, right, rightMirrored }
-    nonisolated public init(decorative cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation = .up) { fatalError() }
+    nonisolated public init(decorative cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation = .up) { self.init("") }
 }
 extension View {
     public func saturation(_ amount: Double) -> some View { _Modified<Self>() }
 }
 extension LinearGradient {
-    public init(stops: [Gradient.Stop], startPoint: UnitPoint, endPoint: UnitPoint) { fatalError() }
+    public init(stops: [Gradient.Stop], startPoint: UnitPoint, endPoint: UnitPoint) { self.init(colors: [], startPoint: startPoint, endPoint: endPoint) }
 }
 extension View {
     public func mask<Mask: View>(alignment: Alignment = .center, @ViewBuilder _ mask: () -> Mask) -> some View { _Modified<Self>() }
@@ -53,8 +58,8 @@ extension Angle {
 }
 extension Color {
     public enum RGBColorSpace: Sendable { case sRGB, sRGBLinear, displayP3 }
-    nonisolated public init(_ colorSpace: Color.RGBColorSpace = .sRGB, red: Double, green: Double, blue: Double, opacity: Double = 1) { fatalError() }
-    nonisolated public init(_ colorSpace: Color.RGBColorSpace = .sRGB, white: Double, opacity: Double = 1) { fatalError() }
+    nonisolated public init(_ colorSpace: Color.RGBColorSpace = .sRGB, red: Double, green: Double, blue: Double, opacity: Double = 1) { self.init("") }
+    nonisolated public init(_ colorSpace: Color.RGBColorSpace = .sRGB, white: Double, opacity: Double = 1) { self.init("") }
 }
 extension View {
     public func clipped(antialiased: Bool = false) -> some View { _Modified<Self>() }

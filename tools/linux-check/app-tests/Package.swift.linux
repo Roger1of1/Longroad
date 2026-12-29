@@ -1,0 +1,75 @@
+// swift-tools-version: 6.2
+// The packages that need Apple's frameworks, with their tests, for Linux: the repository's own sources against the stand-ins in
+// ../app-typecheck/stubs. run.sh lays the folders out and copies this file to Package.swift; the real manifest is the repository's
+// Package.swift, which only the Mac reads.
+import PackageDescription
+
+// Every stand-in a source may ask for with `#if canImport(...)` is a dependency of the target that asks, or is not in this package at all
+// (CoreText, AppKit): the module folder is one for all targets, so the answer would otherwise hang on what was built first.
+let optimised: [SwiftSetting] = [.unsafeFlags(["-O"])]
+let standIn: [SwiftSetting] = [.swiftLanguageMode(.v5)]
+// `import Foundation` is more on Darwin than swift-corelibs-foundation: the Darwin-only surface, and Security, which Darwin's Foundation
+// re-exports. Both are imported into every file, as the type check does.
+let darwin: [SwiftSetting] = [.unsafeFlags([
+    "-Xfrontend", "-import-module", "-Xfrontend", "AppleFoundation", "-Xfrontend", "-import-module", "-Xfrontend", "Security",
+])]
+let kits: [Target.Dependency] = ["AppleFoundation", "Security", "SwiftData", "os", "CryptoKit", "CommonCrypto", "HealthKit"]
+
+/// A stand-in for one of Apple's frameworks.
+func framework(_ name: String, _ dependencies: [Target.Dependency] = [], settings: [SwiftSetting] = standIn) -> Target {
+    .target(name: name, dependencies: dependencies, swiftSettings: settings)
+}
+/// One of the repository's packages that names no framework of Apple's: built as on the Mac.
+func pure(_ name: String, _ dependencies: [Target.Dependency] = [], resources: Bool = false, settings: [SwiftSetting] = []) -> Target {
+    .target(name: name, dependencies: dependencies, resources: resources ? [.process("Resources")] : nil, swiftSettings: settings)
+}
+/// One that does, and its tests.
+func mac(_ name: String, _ dependencies: [Target.Dependency], resources: Bool = false) -> Target {
+    .target(name: name, dependencies: dependencies + kits, resources: resources ? [.process("Resources")] : nil, swiftSettings: darwin)
+}
+func tests(_ name: String, _ dependencies: [Target.Dependency]) -> Target {
+    .testTarget(name: name, dependencies: dependencies + kits, swiftSettings: darwin)
+}
+
+let engines: [Target.Dependency] = ["VitalsCore", "ModelEngine", "AgeEngine", "SceneEngine", "Insights"]
+let study: [Target.Dependency] = ["FocusSession", "Experiment", "ActionEngine"]
+let stores: [Target.Dependency] = ["Storage", "Ingestion", "HealthKitSource", "WhoopClient"]
+
+let package = Package(
+    name: "LongroadAppTests", platforms: [.macOS(.v15)],
+    targets: [
+        framework("AppleFoundation"), framework("Security"), framework("os"), framework("HealthKit"),
+        // Hashing a backup's key 600,000 times is the tests' slowest step: optimised.
+        framework("CommonCrypto", settings: optimised), framework("CryptoKit", ["CommonCrypto"], settings: optimised),
+        framework("SwiftData"), framework("CoreData", ["SwiftData"]),
+        framework("CoreGraphics", ["AppleFoundation"]), framework("ImageIO", ["CoreGraphics"]),
+        framework("UniformTypeIdentifiers", ["CoreGraphics"]), framework("Metal", ["AppleFoundation"]),
+        framework("QuartzCore", ["CoreGraphics", "Metal"]), framework("UIKit", ["CoreGraphics", "QuartzCore"]),
+        framework("AuthenticationServices", ["UIKit"]), framework("AppIntents", ["CoreGraphics"]), framework("ActivityKit", ["CoreGraphics"]),
+        framework("SwiftUI", ["UIKit", "AppIntents", "ActivityKit", "UniformTypeIdentifiers"], settings: []),
+        framework("WidgetKit", ["SwiftUI", "AppIntents", "ActivityKit"], settings: []),
+        .systemLibrary(name: "SQLite3", path: "Sources/SQLite3"),
+
+        pure("VitalsCore", resources: true), pure("ModelEngine", ["VitalsCore"], settings: optimised),
+        pure("AgeEngine", ["VitalsCore", "ModelEngine"], resources: true), pure("SceneEngine", ["VitalsCore"]),
+        pure("Insights", ["VitalsCore", "ModelEngine", "AgeEngine"]), pure("FocusSession", ["VitalsCore"]),
+        pure("Experiment", ["VitalsCore", "FocusSession"], settings: optimised),
+        pure("ActionEngine", ["VitalsCore", "ModelEngine", "AgeEngine", "FocusSession"]), pure("FigureRig", resources: true),
+        pure("CalibrationTrial", ["VitalsCore", "SceneEngine", "Insights"]), pure("ForecastScoring", ["ModelEngine", "VitalsCore"]),
+        .target(name: "TestSupport", path: "Tests/TestSupport"),
+
+        mac("WhoopClient", ["VitalsCore", "AuthenticationServices"]), mac("Storage", ["VitalsCore", "SQLite3"]),
+        mac("HealthKitSource", ["VitalsCore", "ModelEngine", "SceneEngine"]), mac("Ingestion", engines + ["WhoopClient", "Storage", "HealthKitSource"]),
+        mac("AppCore", engines + study + stores), mac("AppPresentation", engines + study + stores + ["AppCore"]),
+        mac("InspectCore", engines + ["Storage", "Ingestion", "Experiment", "CalibrationTrial", "ForecastScoring"]),
+        mac("SceneRendering", ["SceneEngine", "VitalsCore", "FigureRig", "SwiftUI", "WidgetKit", "ImageIO"], resources: true),
+        mac("WidgetCore", ["Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore"]),
+
+        tests("WhoopClientTests", ["WhoopClient", "VitalsCore"]), tests("IngestionTests", engines + stores + ["TestSupport"]),
+        tests("AppCoreTests", engines + study + stores + ["AppCore", "TestSupport"]),
+        tests("AppPresentationTests", engines + study + stores + ["AppPresentation", "AppCore", "TestSupport"]),
+        tests("InspectCoreTests", engines + ["InspectCore", "Storage", "Ingestion", "Experiment", "CalibrationTrial"]),
+        tests("SceneRenderingTests", ["SceneRendering", "SceneEngine", "VitalsCore", "FigureRig"]),
+        tests("WidgetCoreTests", engines + ["WidgetCore", "Storage", "FocusSession", "SceneRendering", "AppCore", "TestSupport"]),
+    ]
+)

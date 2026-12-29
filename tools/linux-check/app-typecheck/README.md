@@ -108,6 +108,15 @@ than the Mac's optimised build keeps, never less. About two minutes.
   (the strings catalog, Info.plists, tables, fonts, drawings), what Apple's toolchain adds to a bundle, and the harness's
   other parts (privacy manifests, the drawn figure's files). The Mac's check is the one that counts.
 
+## Stubs that work
+
+Most stubs only declare: their bodies are `fatalError()` or return nothing of use. Since 28 December 2026 those the Mac-only packages'
+tests reach have working bodies, because `../app-tests/run.sh` runs the tests against them ([its README](../app-tests/README.md) names
+them and says what their answers are worth). The declarations stay the SDK's either way: a body never changes a signature. What only the
+stand-ins need (a picture's pixels put in by hand, `init(standInWidth:height:pixels:)`) is `@_spi(StandIn)`, so no repository source can
+use it. `prep-storage.py` prepares Storage for the type check, and with `--run` for the tests: every stored column then becomes a computed
+property over a backing value, as SwiftData's macro makes it.
+
 ## Keeping the stubs honest
 
 The stubs are hand-written, so they can accept code the real SDK rejects. On 7 November 2026 the Metal stub declared

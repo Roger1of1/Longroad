@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The repository's own hygiene, in seconds (6 December 2026, Roger: "把检查什么的都提升一下水平", raise the checks).
 
-    python3 tools/repo-check/repo_check.py [--only conflicts,links,secrets,large,python39,index]
+    python3 tools/repo-check/repo_check.py [--only conflicts,links,secrets,large,python39,index,defaults]
 
-Six checks over the tracked files (git ls-files), each finding one line, never a secret's value:
+Seven checks over the tracked files (git ls-files), each finding one line, never a secret's value:
 
   conflicts  a merge's conflict markers left in a text file (a line that starts with <<<<<<<, ||||||| or >>>>>>>);
   links      a relative link in a Markdown file whose target does not exist (fenced code skipped; web links and
@@ -18,7 +18,10 @@ Six checks over the tracked files (git ls-files), each finding one line, never a
              and an `X | Y` annotation that 3.9 would evaluate (a function's, or at module or class level) needs
              `from __future__ import annotations`.
   index      a script or folder directly in tools/ that tools/README.md, the tools' index, does not name (on 6 December
-             2026 fourteen were missing, the Mac's own helpers among them, so a session could not find them).
+             2026 fourteen were missing, the Mac's own helpers among them, so a session could not find them);
+  defaults   a public or package function in Sources/ whose default argument names one of CoreGraphics' own values
+             (`CGRect = .zero`) in a file that imports only Foundation: an error on the Mac, where they are CoreGraphics',
+             and never on Linux, where Foundation has them (28 December 2026: it stopped a Mac round at its first step).
 
 Prints the findings, then one summary line ("repo-check: ..."). Exit status 1 when a check finds something, 2 on bad
 arguments. Standard library only; runs on Python 3.9. Run by tools/check.sh and by GitHub on every push to the work branch
@@ -34,7 +37,7 @@ import sys
 import warnings
 from urllib.parse import unquote
 
-CHECKS = ("conflicts", "links", "secrets", "large", "python39", "index")
+CHECKS = ("conflicts", "links", "secrets", "large", "python39", "index", "defaults")
 LARGE = 5 * 1024 * 1024
 HERE = os.path.dirname(os.path.abspath(__file__))
 ALLOWED_LARGE = os.path.join(HERE, "large-files.txt")
@@ -61,6 +64,13 @@ TOKENS = (
 # A PEM private key: the header, then a line of base64 (code that builds such a header, as tools/xcode-cloud.py does, has
 # no key material on the next line).
 PEM = re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----\r?\n[A-Za-z0-9+/=]{40,}")
+# Swift: what brings CoreGraphics' overlay into a file, a function another module may call, and a default argument that names a
+# value of that overlay.
+CARRIES_COREGRAPHICS = re.compile(
+    r"^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|private|fileprivate)\s+)?import\s+(?:struct\s+)?"
+    r"(?:CoreGraphics|SwiftUI|UIKit|AppKit|WidgetKit|QuartzCore|CoreText|ImageIO)\b", re.M)
+CALLED_FROM_OUTSIDE = re.compile(r"\b(?:public|package|open)\s[^\n(){}=;]*?\b(?:func|init|subscript)\b[^\n(){}=;]*\(")
+COREGRAPHICS_DEFAULT = re.compile(r":\s*(CG(?:Rect|Point|Size|Vector|AffineTransform))\??\s*=\s*(\.[a-z]\w*|\1\.[a-z]\w*)\b(?!\s*\()")
 KEY_NAMES = re.compile(r"(^|/)(\.env|[^/]+\.(p8|p12|mobileprovision))$")
 
 
@@ -226,6 +236,27 @@ def check_index(root, names):
             for entry in entries if entry not in index]
 
 
+def check_defaults(name, text):
+    """Default arguments of a module's outward functions are compiled into the caller, so what they name must be imported by the
+    file itself (Swift 6: "static property 'zero' cannot be used in a default argument value because 'CoreGraphics' was not
+    imported by this file")."""
+    if CARRIES_COREGRAPHICS.search(text):
+        return []
+    # Comments and strings blanked, every other character in its place.
+    code = re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"', lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+    findings = []
+    for declaration in CALLED_FROM_OUTSIDE.finditer(code):
+        depth, end = 1, declaration.end()
+        while end < len(code) and depth:
+            depth += {"(": 1, ")": -1}.get(code[end], 0)
+            end += 1
+        for match in COREGRAPHICS_DEFAULT.finditer(code, declaration.end(), end):
+            findings.append("%s:%d: the default argument %s = %s needs `import CoreGraphics` in this file on the Mac (under"
+                            " `#if canImport(CoreGraphics)`, so that Linux still builds it)"
+                            % (name, line_of(code, match.start()), match.group(1), match.group(2)))
+    return findings
+
+
 def run(root, checks=CHECKS, allowed_path=ALLOWED_LARGE):
     names = tracked(root)
     findings = {check: [] for check in checks}
@@ -243,6 +274,8 @@ def run(root, checks=CHECKS, allowed_path=ALLOWED_LARGE):
         if "python39" in checks and text is not None and name.endswith(".py"):
             python += 1
             findings["python39"] += check_python39(name, text)
+        if "defaults" in checks and text is not None and name.startswith("Sources/") and name.endswith(".swift"):
+            findings["defaults"] += check_defaults(name, text)
     if "large" in checks:
         findings["large"] += check_large(root, names, allowed_large(allowed_path))
     if "index" in checks:

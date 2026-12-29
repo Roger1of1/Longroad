@@ -6,7 +6,7 @@
 # Usage: tools/check.sh [--full] [--strict]
 #   (default, about 4 minutes, the steps side by side):
 #     repo       tools/repo-check/repo_check.py: conflict markers, broken links in the docs, secrets, files over 5 MiB, Python
-#                the Mac's 3.9 cannot run, a tool tools/README.md does not name
+#                the Mac's 3.9 cannot run, a tool tools/README.md does not name, a default argument only the Mac rejects
 #     strings    tools/strings.py check: the string catalogs
 #     icons      tools/notebook-icons/build.py --check: the Notebook's icons and colors as generated
 #     figure     tools/figure-rig/intake.py --check: the figure's clips, art and goldens as generated, the lab's tests (Node)
@@ -15,9 +15,10 @@
 #     living     tools/watercolor-art/render_living_widget.py check: that widget's lighthouse, sea and sky on every size and slope
 #     python     tools/linux-check/python-tests.sh: the Python tools' tests, the imaging ones included
 #     python39   the same suites on Python 3.9, the Mac's own python3 (the imaging ones skip there, as on the Mac)
-#   --full     then, one after the other (about 40 more minutes): the pure-logic Swift package's tests with the slow type-check
-#              guard (tools/linux-check/run.sh) and the App, Widget and UI tests type-checked against stub SDKs
-#              (tools/linux-check/app-typecheck/run-all.sh): before a Mac round that follows such changes (CLAUDE.md)
+#   --full     then, one after the other (about 50 more minutes): the pure-logic Swift package's tests with the slow type-check
+#              guard (tools/linux-check/run.sh), the App, Widget and UI tests type-checked against stub SDKs
+#              (tools/linux-check/app-typecheck/run-all.sh) and the Mac-only packages' tests run against stand-ins
+#              (tools/linux-check/app-tests/run.sh): before a Mac round that follows such changes (CLAUDE.md)
 #   --strict   a step that cannot run here fails instead of being skipped
 # The imaging steps run in pinned scratch environments, made on first use (pip, about a minute) and kept in
 # ${TMPDIR:-/tmp}: the figure's numpy and Pillow as .github/workflows/figure-linux.yml installs them, and the widget bake's
@@ -165,6 +166,7 @@ if [ "${FULL}" = 1 ]; then
   if [ ! -x /opt/swift-root/usr/bin/swift ]; then
     skip swift "no Swift 6.2 (tools/linux-check/setup-swift.sh failed: ${LOGS}/setup-swift.log)"
     skip app "no Swift 6.2"
+    skip app-tests "no Swift 6.2"
   else
     if [ -n "${FIGURE_PY}" ]; then
       swift_step swift env LINUX_CHECK_PYTHON_TESTS=0 PATH="$(dirname "${FIGURE_PY}"):${PATH}" tools/linux-check/run.sh
@@ -172,6 +174,7 @@ if [ "${FULL}" = 1 ]; then
       swift_step swift env LINUX_CHECK_PYTHON_TESTS=0 tools/linux-check/run.sh
     fi
     swift_step app tools/linux-check/app-typecheck/run-all.sh
+    swift_step app-tests tools/linux-check/app-tests/run.sh
   fi
 fi
 

@@ -105,16 +105,16 @@ public struct SymbolRenderingMode: Sendable, Equatable {
 }
 
 extension Animation {
-    public static var easeOut: Animation { fatalError() }
-    public static var easeIn: Animation { fatalError() }
-    public static var easeInOut: Animation { fatalError() }
-    public static var linear: Animation { fatalError() }
-    public static func easeOut(duration: TimeInterval) -> Animation { fatalError() }
-    public static func easeIn(duration: TimeInterval) -> Animation { fatalError() }
-    public static func easeInOut(duration: TimeInterval) -> Animation { fatalError() }
-    public static func linear(duration: TimeInterval) -> Animation { fatalError() }
-    public static func spring(response: Double = 0.5, dampingFraction: Double = 0.825, blendDuration: TimeInterval = 0) -> Animation { fatalError() }
-    public static var spring: Animation { fatalError() }
+    public static var easeOut: Animation { Animation() }
+    public static var easeIn: Animation { Animation() }
+    public static var easeInOut: Animation { Animation() }
+    public static var linear: Animation { Animation() }
+    public static func easeOut(duration: TimeInterval) -> Animation { Animation() }
+    public static func easeIn(duration: TimeInterval) -> Animation { Animation() }
+    public static func easeInOut(duration: TimeInterval) -> Animation { Animation() }
+    public static func linear(duration: TimeInterval) -> Animation { Animation() }
+    public static func spring(response: Double = 0.5, dampingFraction: Double = 0.825, blendDuration: TimeInterval = 0) -> Animation { Animation() }
+    public static var spring: Animation { Animation() }
     public func delay(_ delay: TimeInterval) -> Animation { self }
     public func repeatForever(autoreverses: Bool = true) -> Animation { self }
     public func speed(_ speed: Double) -> Animation { self }

@@ -21,17 +21,11 @@ emit() {
 }
 src() { find "$WT/Sources/$1" -name '*.swift' | sort; }
 # Split the combined stub file into one file per module.
-python3 - "$S/AuthSecCrypto.swift" "$G" <<'PY'
-import sys, re
-text = open(sys.argv[1]).read()
-parts = re.split(r"^// MODULE: (\w+)\n", text, flags=re.M)
-for i in range(1, len(parts), 2):
-    open(f"{sys.argv[2]}/{parts[i]}.swift", "w").write(parts[i + 1])
-PY
+python3 -I "$HERE/split-modules.py" "$S/AuthSecCrypto.swift" "$G"
 MODE=5 emit os "$S/os.swift"
 MODE=5 emit Security "$G/Security.swift"
+MODE=5 emit CommonCrypto "$G/CommonCrypto.swift"  # CryptoKit's stand-in hashes with it
 MODE=5 emit CryptoKit "$G/CryptoKit.swift"
-MODE=5 emit CommonCrypto "$G/CommonCrypto.swift"
 MODE=5 emit AppleFoundation "$S/ui/AppleFoundation.swift"
 MODE=5 emit CoreGraphics "$S/ui/CoreGraphics.swift"
 # Metal and QuartzCore (3 November 2026, the figure's Metal path); UIKit re-exports QuartzCore.

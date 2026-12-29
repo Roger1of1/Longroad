@@ -222,6 +222,44 @@ class Index(Checkout):
         self.assertEqual(self.findings("index"), (0, []))
 
 
+
+class Defaults(Checkout):
+
+    def test_a_value_of_coregraphics_in_a_public_default(self):
+        self.write("Sources/A/Map.swift", """import Foundation
+
+public struct Map {
+    public init(
+        from grabber: CGRect, note: CGRect = .zero, text: String = "= .zero) (",
+        bound: CGRect? = CGRect.null
+    ) {}
+    package func place(at point: CGPoint = .zero) -> CGPoint { point }
+}
+""")
+        status, lines = self.findings("defaults")
+        self.assertEqual(status, 1)
+        self.assertEqual([line.split(": ")[1] for line in lines],
+                         ["Sources/A/Map.swift:5", "Sources/A/Map.swift:6", "Sources/A/Map.swift:8"])
+        self.assertIn("import CoreGraphics", lines[0])
+
+    def test_what_the_mac_compiles(self):
+        # With the import, also under a condition and through a framework that carries it.
+        for number, line in enumerate(("import CoreGraphics", "#if canImport(CoreGraphics)\nimport CoreGraphics\n#endif", "import SwiftUI",
+                                       "@preconcurrency import UIKit")):
+            self.write("Sources/A/With%d.swift" % number, line + "\nimport Foundation\npublic func f(_ r: CGRect = .zero) {}\n")
+        self.write("Sources/A/Without.swift", """import Foundation
+// public func commented(_ r: CGRect = .zero) {}
+func inside(_ r: CGRect = .zero) {}
+public func made(_ r: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1), _ p: CGPoint) {}
+public func number(_ x: CGFloat = 0, _ d: Double = .zero) {}
+public var stored: CGRect = .zero
+public func body() { var r: CGRect = .zero; r.size = .zero }
+""")
+        # Outside Sources/ nobody else calls it.
+        self.write("App/View.swift", "import Foundation\npublic func f(_ r: CGRect = .zero) {}\n")
+        self.assertEqual(self.findings("defaults"), (0, []))
+
+
 class TheRepository(unittest.TestCase):
 
     def test_this_checkout_is_clean(self):

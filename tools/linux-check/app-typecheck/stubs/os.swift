@@ -89,7 +89,7 @@ public enum OSSignpostType: Sendable { case event, begin, end }
 // OSSignposter (iOS 15+), the SDK's signatures: the message parameter is `SignpostMetadata` (an `OSLogMessage`).
 public typealias SignpostMetadata = OSLogMessage
 
-public final class OSSignpostIntervalState: Codable, Sendable {}
+public final class OSSignpostIntervalState: Codable, Sendable { public init() {} }
 
 public struct OSSignposter: Sendable {
     public init() {}
@@ -102,8 +102,8 @@ public struct OSSignposter: Sendable {
     public func makeSignpostID(from object: AnyObject) -> OSSignpostID { .exclusive }
     public func emitEvent(_ name: StaticString, id: OSSignpostID = .exclusive) {}
     public func emitEvent(_ name: StaticString, id: OSSignpostID = .exclusive, _ message: SignpostMetadata) {}
-    public func beginInterval(_ name: StaticString, id: OSSignpostID = .exclusive) -> OSSignpostIntervalState { fatalError() }
-    public func beginInterval(_ name: StaticString, id: OSSignpostID = .exclusive, _ message: SignpostMetadata) -> OSSignpostIntervalState { fatalError() }
+    public func beginInterval(_ name: StaticString, id: OSSignpostID = .exclusive) -> OSSignpostIntervalState { OSSignpostIntervalState() }
+    public func beginInterval(_ name: StaticString, id: OSSignpostID = .exclusive, _ message: SignpostMetadata) -> OSSignpostIntervalState { OSSignpostIntervalState() }
     public func endInterval(_ name: StaticString, _ state: OSSignpostIntervalState) {}
     public func endInterval(_ name: StaticString, _ state: OSSignpostIntervalState, _ message: SignpostMetadata) {}
     public func withIntervalSignpost<T>(_ name: StaticString, id: OSSignpostID = .exclusive, around task: () throws -> T) rethrows -> T { try task() }
@@ -111,16 +111,24 @@ public struct OSSignposter: Sendable {
 }
 
 public struct OSAllocatedUnfairLock<State>: @unchecked Sendable {
-    public init(uncheckedState initialState: State) {}
-    public init(initialState: State) where State: Sendable {}
-    public func withLockUnchecked<R>(_ body: (inout State) throws -> R) rethrows -> R { fatalError() }
-    public func withLock<R>(_ body: @Sendable (inout State) throws -> R) rethrows -> R where R: Sendable { fatalError() }
-    public func lock() {}
-    public func unlock() {}
+    final class Box: @unchecked Sendable { let lock = NSLock(); var state: State; init(_ state: State) { self.state = state } }
+    let box: Box
+    public init(uncheckedState initialState: State) { box = Box(initialState) }
+    public init(initialState: State) where State: Sendable { box = Box(initialState) }
+    public func withLockUnchecked<R>(_ body: (inout State) throws -> R) rethrows -> R {
+        box.lock.lock(); defer { box.lock.unlock() }
+        return try body(&box.state)
+    }
+    public func withLock<R>(_ body: @Sendable (inout State) throws -> R) rethrows -> R where R: Sendable {
+        box.lock.lock(); defer { box.lock.unlock() }
+        return try body(&box.state)
+    }
+    public func lock() { box.lock.lock() }
+    public func unlock() { box.lock.unlock() }
 }
 
 extension OSAllocatedUnfairLock where State == () {
-    public init() {}
-    public func withLockUnchecked<R>(_ body: () throws -> R) rethrows -> R { fatalError() }
-    public func withLock<R>(_ body: @Sendable () throws -> R) rethrows -> R where R: Sendable { fatalError() }
+    public init() { box = Box(()) }
+    public func withLockUnchecked<R>(_ body: () throws -> R) rethrows -> R { box.lock.lock(); defer { box.lock.unlock() }; return try body() }
+    public func withLock<R>(_ body: @Sendable () throws -> R) rethrows -> R where R: Sendable { box.lock.lock(); defer { box.lock.unlock() }; return try body() }
 }

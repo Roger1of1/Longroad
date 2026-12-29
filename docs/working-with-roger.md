@@ -221,7 +221,8 @@ preference.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since
-  8 November 2026 also type-checks every Mac-only test target, and `tools/figure-rig/ci-tests.sh --small-stack` for figure code).
+  8 November 2026 also type-checks every Mac-only test target, `tools/linux-check/app-tests/run.sh`, which since 28 December 2026
+  runs those targets' tests, and `tools/figure-rig/ci-tests.sh --small-stack` for figure code).
   Since 12 November 2026 the first two also fail on slow type-checks (`tools/linux-check/typecheck-time.py`): the round on
   `78226561` lost a night to one expression the Mac's type checker rejected and Linux's accepted. Do not skip that guard
   (`LINUX_CHECK_TYPECHECK_TIME=0`) before a round.

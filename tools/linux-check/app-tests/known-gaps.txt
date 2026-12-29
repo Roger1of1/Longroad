@@ -1,0 +1,30 @@
+# Tests that cannot pass on Linux, and why: <test target>.<suite>/<function>   <reason>
+# judge.py takes a failure of one of these for nothing new, and asks for the line to go when one passes. The Mac runs them all.
+#
+# A gap is the stand-ins' or Linux's, never the app's: before a line is added, the failure is read and its cause is named here.
+
+# There is no renderer: SwiftUI's ImageRenderer gives no picture here.
+SceneRenderingTests.FigureStripTests/noSeams()   no renderer
+SceneRenderingTests.FigureStripTests/noHolesAcrossTheWalk()   no renderer
+SceneRenderingTests.FigureStripTests/walkDraws()   no renderer
+SceneRenderingTests.PlaceholderFootingTests/feetRestOnGround(canvas:)   no renderer
+SceneRenderingTests.SceneCoastTests/drawn(_:)   no renderer
+SceneRenderingTests.SceneCoastTests/road()   no renderer
+SceneRenderingTests.SceneCoastTests/widget(_:)   no renderer
+SceneRenderingTests.SceneDrawnFigureTests/hillTintIsTheWashsMean()   a picture file's pixels are not decoded
+SceneRenderingTests.SceneDrawnFigureTests/lightPictureBendsTheFigureToTheSlope(slope:)   no renderer
+SceneRenderingTests.SceneDrawnFigureTests/lightPictureDrawsTheLoopAtTheStillsPlace(canvas:)   no renderer
+SceneRenderingTests.SceneDrawnFigureTests/lightPictureDrawsTheMovingFigureBare(canvas:)   no renderer
+SceneRenderingTests.SceneDrawnFigureTests/lightPictureLaysThePool(canvas:posture:)   no renderer
+SceneRenderingTests.SceneDrawnFigureTests/paintedSceneDrawsTheStill(canvas:)   no renderer
+SceneRenderingTests.SceneDrawnFigureTests/renderPutsTheOriginOnTheRigFiguresOrigin(canvas:)   no renderer
+SceneRenderingTests.SceneRendererSelectionTests/rendersEveryCanvasDeterministically()   no renderer
+SceneRenderingTests.SceneRendererSelectionTests/toleranceStillSeparatesDifferentPictures()   no renderer
+
+# Linux's Foundation has no "keep this out of the backup" (URLResourceValues.isExcludedFromBackup reads nil).
+AppCoreTests.DiagnosticsArchiveTests/directoryExcludedFromBackup()   no backup attribute on Linux
+AppCoreTests.DiagnosticsArchiveTests/recreatedDirectoryStaysExcludedFromBackup()   no backup attribute on Linux
+
+# The stand-in store keeps its rows in memory: there is no default.store and no write-ahead log to copy.
+InspectCoreTests.InspectStoreLoaderTests/fullCopyOpensReadOnlyAndLeavesOriginalUntouched()   no store file
+InspectCoreTests.InspectStoreLoaderTests/missingWALStillOpensAndWarns()   no store file

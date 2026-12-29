@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Expand SwiftData macros in Storage sources into what the real macros synthesize (declaration level only).
+"""Expand SwiftData macros in Storage sources into what the real macros synthesize.
 
 @Model class X { ... }   -> class X: SwiftData.PersistentModel { ... }   (macro removed)
 @Attribute(...) / @Transient / @Relationship(...) -> removed
 @ModelActor actor A {    -> actor A: SwiftData.ModelActor { nonisolated let modelExecutor/modelContainer; init(modelContainer:) }
-Usage: prep-storage.py <src> <dst>
+Usage: prep-storage.py [--run] <src> <dst>
+--run: for code that is run and not only type-checked (../app-tests): each column of a @Model class becomes a backing variable and a
+computed property, as the real macro makes it. A predicate names a column by its key path, and swift-foundation refuses the key path
+of a class's stored property in another module ("Predicate does not support keypaths with multiple components").
 """
 import re
 import sys
 
-src, dst = sys.argv[1], sys.argv[2]
+run = sys.argv[1] == "--run"
+src, dst = sys.argv[-2], sys.argv[-1]
 text = open(src, encoding="utf-8").read()
 lines = text.split("\n")
 out = []
@@ -49,4 +53,27 @@ for line in lines:
         )
         pending_actor = False
     out.append(line)
-open(dst, "w", encoding="utf-8").write("\n".join(out))
+
+
+def with_computed_columns(lines):
+    done, inside = [], False
+    for line in lines:
+        if re.search(r"\bclass\s+\w+\s*:\s*SwiftData\.PersistentModel\b", line):
+            inside = True
+        elif inside and re.match(r"\s*(public |internal |private )?(convenience )?init\(", line):
+            inside = False
+        column = re.match(r"^(\s*)((?:public |internal )?)var (\w+): ([^={]+?)(\s*=\s*(.+))?$", line) if inside else None
+        if not column:
+            done.append(line)
+            continue
+        indent, access, name, kind, _, default = column.groups()
+        initial = f" = {default}" if default else (" = nil" if kind.strip().endswith("?") else "")
+        done.append(f"{indent}private var _{name}: {kind}{initial}")
+        done.append(f"{indent}{access}var {name}: {kind} {{ get {{ _{name} }} set {{ _{name} = newValue }} }}")
+    return done
+
+
+text = "\n".join(out)
+if run:
+    text = "\n".join(with_computed_columns(text.split("\n")))
+open(dst, "w", encoding="utf-8").write(text)

@@ -1,5 +1,9 @@
-// SwiftData stub (declaration level) for compiling Storage's public API on Linux. The `@Model`, `@Attribute` and `@ModelActor`
-// macros are expanded by tools in build.sh (prep-storage.py) into the members and conformances the real macros synthesize.
+// SwiftData stand-in. Its declarations are what the type check compiles Storage and everything above it against; since 28 December
+// 2026 it also works, in memory, so that the tests of those packages run on Linux (../../app-tests). The `@Model`, `@Attribute` and
+// `@ModelActor` macros are expanded by prep-storage.py into the members and conformances the real macros synthesize.
+//
+// Not the real store: nothing is written to a file (a store's file holds the name of its rows), nothing migrates, no unique column is
+// held, no change history is kept, and an object handed to another context is the same object. StorageTests stay the Mac's.
 import Foundation
 
 public protocol PersistentModel: AnyObject, Hashable, Identifiable {
@@ -8,20 +12,22 @@ public protocol PersistentModel: AnyObject, Hashable, Identifiable {
 }
 extension PersistentModel {
     public static func == (lhs: Self, rhs: Self) -> Bool { lhs === rhs }
-    public func hash(into hasher: inout Hasher) {}
+    public func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
     public var id: PersistentIdentifier { persistentModelID }
-    public var persistentModelID: PersistentIdentifier { PersistentIdentifier() }
+    public var persistentModelID: PersistentIdentifier { PersistentIdentifier(raw: UInt(bitPattern: ObjectIdentifier(self).hashValue)) }
     public var modelContext: ModelContext? { nil }
 }
 
 public struct PersistentIdentifier: Hashable, Sendable, Codable, Comparable {
-    public static func < (a: Self, b: Self) -> Bool { false }
+    let raw: UInt
+    public static func < (a: Self, b: Self) -> Bool { a.raw < b.raw }
 }
 
 public protocol ModelExecutor: AnyObject, Sendable {}
 public protocol SerialModelExecutor: ModelExecutor, SerialExecutor {}
 public final class DefaultSerialModelExecutor: SerialModelExecutor, @unchecked Sendable {
-    public init(modelContext: ModelContext) {}
+    public let modelContext: ModelContext
+    public init(modelContext: ModelContext) { self.modelContext = modelContext }
     public func enqueue(_ job: consuming ExecutorJob) {}
     public func asUnownedSerialExecutor() -> UnownedSerialExecutor { fatalError() }
 }
@@ -31,7 +37,7 @@ public protocol ModelActor: Actor {
     nonisolated var modelExecutor: any ModelExecutor { get }
 }
 extension ModelActor {
-    public var modelContext: ModelContext { fatalError() }
+    public var modelContext: ModelContext { (modelExecutor as! DefaultSerialModelExecutor).modelContext }
 }
 
 public final class Schema: @unchecked Sendable {
@@ -43,9 +49,9 @@ public final class Schema: @unchecked Sendable {
         public var description: String { "\(major).\(minor).\(patch)" }
         public static func < (a: Self, b: Self) -> Bool { (a.major, a.minor, a.patch) < (b.major, b.minor, b.patch) }
     }
-    public init(_ types: [any PersistentModel.Type], version: Version = Version(1, 0, 0)) {}
-    public convenience init(versionedSchema: any VersionedSchema.Type) { self.init([]) }
-    public var version: Version { Version(1, 0, 0) }
+    public init(_ types: [any PersistentModel.Type], version: Version = Version(1, 0, 0)) { self.version = version }
+    public convenience init(versionedSchema: any VersionedSchema.Type) { self.init(versionedSchema.models, version: versionedSchema.versionIdentifier) }
+    public let version: Version
     // What the schema tests read (StorageTests, build-tests.sh).
     public var entities: [Entity] { [] }
     public var entitiesByName: [String: Entity] { [:] }
@@ -101,53 +107,119 @@ public protocol SchemaMigrationPlan {
 }
 
 public struct ModelConfiguration: Hashable, @unchecked Sendable {
-    public init(_ name: String? = nil, schema: Schema? = nil, url: URL, allowsSave: Bool = true, cloudKitDatabase: CloudKitDatabase = .automatic) {}
-    public init(_ name: String? = nil, schema: Schema? = nil, isStoredInMemoryOnly: Bool = false, allowsSave: Bool = true, groupContainer: GroupContainer = .automatic, cloudKitDatabase: CloudKitDatabase = .automatic) {}
-    public init(schema: Schema? = nil, isStoredInMemoryOnly: Bool = false, allowsSave: Bool = true) {}
-    public var url: URL { URL(fileURLWithPath: "/") }
-    public var isStoredInMemoryOnly: Bool { false }
-    public var cloudKitDatabase: CloudKitDatabase { .automatic }
+    public let url: URL
+    public let isStoredInMemoryOnly: Bool
+    public let allowsSave: Bool
+    public let cloudKitDatabase: CloudKitDatabase
+    public init(_ name: String? = nil, schema: Schema? = nil, url: URL, allowsSave: Bool = true, cloudKitDatabase: CloudKitDatabase = .automatic) {
+        self.url = url; isStoredInMemoryOnly = false; self.allowsSave = allowsSave; self.cloudKitDatabase = cloudKitDatabase
+    }
+    public init(_ name: String? = nil, schema: Schema? = nil, isStoredInMemoryOnly: Bool = false, allowsSave: Bool = true, groupContainer: GroupContainer = .automatic, cloudKitDatabase: CloudKitDatabase = .automatic) {
+        url = URL(fileURLWithPath: "/dev/null"); self.isStoredInMemoryOnly = isStoredInMemoryOnly; self.allowsSave = allowsSave; self.cloudKitDatabase = cloudKitDatabase
+    }
+    public init(schema: Schema? = nil, isStoredInMemoryOnly: Bool = false, allowsSave: Bool = true) {
+        self.init(nil, schema: schema, isStoredInMemoryOnly: isStoredInMemoryOnly, allowsSave: allowsSave, groupContainer: .automatic, cloudKitDatabase: .automatic)
+    }
     // Not Equatable in the SDK (SchemaTests compares descriptions for that reason), so not here either.
     public struct CloudKitDatabase: Sendable {
-        public static let automatic = CloudKitDatabase()
-        public static let none = CloudKitDatabase()
-        public static func `private`(_ s: String) -> CloudKitDatabase { CloudKitDatabase() }
+        let name: String
+        public static let automatic = CloudKitDatabase(name: "automatic")
+        public static let none = CloudKitDatabase(name: "none")
+        public static func `private`(_ s: String) -> CloudKitDatabase { CloudKitDatabase(name: s) }
     }
     public struct GroupContainer: Hashable, Sendable {
         public static let automatic = GroupContainer()
         public static let none = GroupContainer()
         public static func identifier(_ s: String) -> GroupContainer { GroupContainer() }
     }
-    public static func == (a: Self, b: Self) -> Bool { true }
-    public func hash(into hasher: inout Hasher) {}
+    public static func == (a: Self, b: Self) -> Bool { a.url == b.url && a.isStoredInMemoryOnly == b.isStoredInMemoryOnly }
+    public func hash(into hasher: inout Hasher) { hasher.combine(url) }
+}
+
+/// The rows of one store: in memory, one per container, or one per file for as long as the process lives.
+final class Rows: @unchecked Sendable {
+    let lock = NSRecursiveLock()
+    var saved: [ObjectIdentifier: [any PersistentModel]] = [:]
+    nonisolated(unsafe) static var files: [String: Rows] = [:]
+    static let filesLock = NSLock()
+    /// The file holds the name of its rows, so that a copy of the file (lr-inspect copies a store before it reads it) has them too.
+    static func at(_ url: URL) throws -> Rows {
+        try filesLock.withLock {
+            let marker = "longroad-rows:"
+            if let name = try? String(contentsOf: url, encoding: .utf8), name.hasPrefix(marker), let known = files[name] { return known }
+            let name = marker + UUID().uuidString
+            try Data(name.utf8).write(to: url)
+            let rows = Rows()
+            files[name] = rows
+            return rows
+        }
+    }
 }
 
 public final class ModelContainer: @unchecked Sendable {
-    public init(for givenSchema: Schema, migrationPlan: (any SchemaMigrationPlan.Type)? = nil, configurations: [ModelConfiguration] = []) throws {}
-    public convenience init(for givenSchema: Schema, migrationPlan: (any SchemaMigrationPlan.Type)? = nil, configurations: ModelConfiguration...) throws { try self.init(for: givenSchema, migrationPlan: migrationPlan, configurations: []) }
-    public convenience init(for forTypes: any PersistentModel.Type..., migrationPlan: (any SchemaMigrationPlan.Type)? = nil, configurations: ModelConfiguration...) throws { try self.init(for: Schema([]), migrationPlan: migrationPlan, configurations: []) }
-    public var schema: Schema { Schema([]) }
-    public var migrationPlan: (any SchemaMigrationPlan.Type)? { nil }
-    public var configurations: Set<ModelConfiguration> { [] }
-    @MainActor public var mainContext: ModelContext { fatalError() }
-    public func deleteAllData() {}
+    let rows: Rows
+    public let schema: Schema
+    public let migrationPlan: (any SchemaMigrationPlan.Type)?
+    public let configurations: Set<ModelConfiguration>
+    var allowsSave: Bool { configurations.allSatisfy(\.allowsSave) }
+    public init(for givenSchema: Schema, migrationPlan: (any SchemaMigrationPlan.Type)? = nil, configurations: [ModelConfiguration] = []) throws {
+        schema = givenSchema; self.migrationPlan = migrationPlan; self.configurations = Set(configurations)
+        if let configuration = configurations.first, !configuration.isStoredInMemoryOnly { rows = try Rows.at(configuration.url) } else { rows = Rows() }
+    }
+    public convenience init(for givenSchema: Schema, migrationPlan: (any SchemaMigrationPlan.Type)? = nil, configurations: ModelConfiguration...) throws { try self.init(for: givenSchema, migrationPlan: migrationPlan, configurations: configurations) }
+    public convenience init(for forTypes: any PersistentModel.Type..., migrationPlan: (any SchemaMigrationPlan.Type)? = nil, configurations: ModelConfiguration...) throws { try self.init(for: Schema(forTypes), migrationPlan: migrationPlan, configurations: configurations) }
+    @MainActor public lazy var mainContext: ModelContext = ModelContext(self)
+    public func deleteAllData() { rows.lock.withLock { rows.saved = [:] } }
 }
 
+/// One object per row, shared by every context of the container; inserts and deletes stay with the context until it saves.
 public class ModelContext: @unchecked Sendable {
-    public init(_ container: ModelContainer) {}
-    public var container: ModelContainer { fatalError() }
+    public let container: ModelContainer
     public var autosaveEnabled: Bool = true
-    public var hasChanges: Bool { false }
-    public func insert<T: PersistentModel>(_ model: T) {}
-    public func delete<T: PersistentModel>(_ model: T) {}
-    public func delete<T: PersistentModel>(model: T.Type, where predicate: Predicate<T>? = nil, includeSubclasses: Bool = true) throws {}
-    public func save() throws {}
-    public func rollback() {}
-    public func fetch<T: PersistentModel>(_ descriptor: FetchDescriptor<T>) throws -> [T] { [] }
-    public func fetchCount<T: PersistentModel>(_ descriptor: FetchDescriptor<T>) throws -> Int { 0 }
-    public func fetchIdentifiers<T: PersistentModel>(_ descriptor: FetchDescriptor<T>) throws -> [PersistentIdentifier] { [] }
-    public func enumerate<T: PersistentModel>(_ descriptor: FetchDescriptor<T>, batchSize: Int = 5000, allowEscapingMutations: Bool = false, block: (T) throws -> Void) throws {}
-    public func transaction(block: () throws -> Void) throws {}
+    private var inserted: [any PersistentModel] = []
+    private var deleted: Set<ObjectIdentifier> = []
+    public init(_ container: ModelContainer) { self.container = container }
+    public var hasChanges: Bool { !inserted.isEmpty || !deleted.isEmpty }
+    public func insert<T: PersistentModel>(_ model: T) { inserted.append(model) }
+    public func delete<T: PersistentModel>(_ model: T) {
+        if let index = inserted.firstIndex(where: { $0 === model }) { inserted.remove(at: index) } else { deleted.insert(ObjectIdentifier(model)) }
+    }
+    public func delete<T: PersistentModel>(model: T.Type, where predicate: Predicate<T>? = nil, includeSubclasses: Bool = true) throws {
+        for row in try fetch(FetchDescriptor<T>(predicate: predicate)) { delete(row) }
+    }
+    public func save() throws {
+        guard container.allowsSave else { throw CocoaError(.fileWriteNoPermission) }
+        container.rows.lock.withLock {
+            for row in inserted { container.rows.saved[ObjectIdentifier(type(of: row)), default: []].append(row) }
+            if !deleted.isEmpty { for key in container.rows.saved.keys { container.rows.saved[key]?.removeAll { deleted.contains(ObjectIdentifier($0)) } } }
+        }
+        inserted = []; deleted = []
+    }
+    public func rollback() { inserted = []; deleted = [] }
+    public func fetch<T: PersistentModel>(_ descriptor: FetchDescriptor<T>) throws -> [T] {
+        let saved: [any PersistentModel] = container.rows.lock.withLock { container.rows.saved[ObjectIdentifier(T.self)] ?? [] }
+        var rows: [T] = (saved.filter { !deleted.contains(ObjectIdentifier($0)) } + inserted).compactMap { $0 as? T }
+        if let predicate = descriptor.predicate { rows = try rows.filter { try predicate.evaluate($0) } }
+        if !descriptor.sortBy.isEmpty {
+            rows = rows.enumerated().sorted { a, b in
+                for sort in descriptor.sortBy {
+                    switch sort.compare(a.element, b.element) {
+                    case .orderedAscending: return true
+                    case .orderedDescending: return false
+                    case .orderedSame: continue
+                    }
+                }
+                return a.offset < b.offset
+            }.map(\.element)
+        }
+        if let offset = descriptor.fetchOffset { rows = Array(rows.dropFirst(offset)) }
+        if let limit = descriptor.fetchLimit, limit > 0 { rows = Array(rows.prefix(limit)) }
+        return rows
+    }
+    public func fetchCount<T: PersistentModel>(_ descriptor: FetchDescriptor<T>) throws -> Int { try fetch(descriptor).count }
+    public func fetchIdentifiers<T: PersistentModel>(_ descriptor: FetchDescriptor<T>) throws -> [PersistentIdentifier] { try fetch(descriptor).map(\.persistentModelID) }
+    public func enumerate<T: PersistentModel>(_ descriptor: FetchDescriptor<T>, batchSize: Int = 5000, allowEscapingMutations: Bool = false, block: (T) throws -> Void) throws { try fetch(descriptor).forEach(block) }
+    public func transaction(block: () throws -> Void) throws { try block(); try save() }
     public func model(for persistentModelID: PersistentIdentifier) -> any PersistentModel { fatalError() }
     public func fetchHistory<T: HistoryTransaction>(_ descriptor: HistoryDescriptor<T>) throws -> [T] { [] }
     public func deleteHistory<T: HistoryTransaction>(_ descriptor: HistoryDescriptor<T>) throws {}

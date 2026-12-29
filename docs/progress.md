@@ -537,7 +537,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **The Mac's first round stopped at the compile step** (19:37, `7e466a5e`): one error, `SceneTouchMap`'s `.zero` in a public default
   argument, which on the Mac needs `import CoreGraphics` (Foundation carries it on Linux, so no check here saw it). Mended at 19:40;
   the Mac took the fix by itself and stopped at the next one two minutes later (19:42, `f386063f`): in `SceneCoastTests` a closure
-  read the struct before every field was set. The Linux build of the tests (next item) had just found the same line; mended at 19:46.
+  read the struct before every field was set. The Linux build of the tests (next item) had just found the same line; mended the same
+  minute.
 - **Five tests that had never run anywhere were red, and are mended before the Mac reached them.** They were found by running the
   tests of AppCore, AppPresentation, InspectCore, Ingestion, WhoopClient, WidgetCore and SceneRendering on Linux for the first time,
   against stand-ins for Apple's frameworks that work instead of only declaring (a store in memory, a keychain, SHA-256). The app
@@ -547,6 +548,16 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - twice the alcohol answers of the reading-length comparison: with a session's first stretch no longer drawn, 70 days are 140
     stretches, under the 150 a factor needs. The made-up person reads for longer now;
   - the count of the scene's words: the check-in's five words for how the person feels came in on 25 December.
+- **That run is a tool now** (about 20:30): `tools/linux-check/app-tests/run.sh` ([its README](../tools/linux-check/app-tests/README.md)). It builds
+  the seven packages with their tests from the repository's own sources against the type check's stand-ins, and runs them: 2,837 tests in about
+  eight minutes from scratch, one suite in seconds after an edit. Twenty need the Mac and are listed one by one, with the reason
+  (`known-gaps.txt`: 16 look at a drawn picture, 2 at the backup's attribute, 2 at SQLite's own files); any other red test fails the run, and so
+  does a listed one that passes. `tools/check.sh --full` runs it after the type check.
+  - The stand-ins that work now (SwiftData's rows in memory, a keychain, SHA-256, AES-GCM, PBKDF2, a small bitmap, SwiftUI's environment) are the
+    ones the type check uses, one set for both; the type check still has no error and no warning in any target.
+  - **The Mac's first compile error has a check of its own** in `tools/repo-check` (`defaults`): a public default argument that names a value of
+    CoreGraphics in a file that imports only Foundation. Linux accepts it and the Mac does not, so nothing here could have seen it. It finds the line
+    that stopped the round at 19:37, and no other.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 
