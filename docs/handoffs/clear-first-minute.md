@@ -217,8 +217,8 @@ On 25 December 2026, about 11:14, to the three questions sent with the pictures:
    second stretch on, so more slowly, and nothing from somebody who reads one stretch at a time.
 3. **A public TestFlight link, at most 200 people.** Yours to set up from [public-test.md](../release/public-test.md): a build uploaded with `--external`, Beta App Review, then the link. The policy
    has its section "Test Versions" in the app and on the hosted page, which was replaced on 25 December at 17:04 (`Roger1of1/longroad-privacy`, `aa8b602`): nothing is left to do there for the test link. A
-   change of the policy after this goes to both again. The support page is not hosted yet; the App Store needs it, the test link does not. Two pages on one image service's terms are to be
-   opened by hand first ([progress.md](../progress.md), "Owner to-dos", item 17); the sessions on this branch could not reach them.
+   change of the policy after this goes to both again. The support page is not hosted yet; the App Store needs it, the test link does not. The two pages on one image
+   service's terms were read on 28 December ([progress.md](../progress.md), "Owner to-dos", item 17): nothing against it.
 
 On the evening of the same day, about 19:12: "海边和新页面放进 app" (D-UI-27, the coast with its AI-made bay; D-UI-28, the pages), and at 19:16 what Home must stay like and how a page has to speak (D-UI-28 and
 D-UI-29, his words there).

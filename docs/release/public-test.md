@@ -28,10 +28,10 @@ If the link ever has to go: invite people one by one by e-mail, or leave the lin
       "TestFlight Internal Only" unticked. **A build uploaded as internal only can never go to an outside group** (Apple), and every upload on record since 1446.2 was one.
 - [ ] Its number is above the last row of [builds.md](builds.md) (2258.2 when this was written), and it gets a row of its own.
 - [ ] An internal group exists. Apple asks for one before the first outside group. `myself` and `team` do ([builds.md](builds.md), 1567.2).
-- [x] The privacy policy fits a test build (below): the app's text, and since 25 December 2026, 17:04, the hosted page (`Roger1of1/longroad-privacy`, `aa8b602`). Open
-      <https://roger1of1.github.io/longroad-privacy/> once and see that it says December 25, 2026: the session that replaced it could not reach the live address.
-- [ ] The open point on one image service's terms is closed ([progress.md](../progress.md), "Owner to-dos", item 17): two pages to open by hand, two minutes. Nothing found so far
-      speaks against it. A public link is the first time strangers get those drawings.
+- [x] The privacy policy fits a test build (below): the app's text, and since 25 December 2026, 17:04, the hosted page (`Roger1of1/longroad-privacy`, `aa8b602`). The live
+      page <https://roger1of1.github.io/longroad-privacy/> was opened on 28 December: it says December 25, 2026 and has the section "Test Versions".
+- [x] The open point on one image service's terms is closed ([progress.md](../progress.md), "Owner to-dos", item 17): the two pages were read on 28 December 2026, and nothing in them
+      speaks against it ([PROVENANCE.md](../../Widget/DrawnFigure/PROVENANCE.md), "The services' terms"). A public link is the first time strangers get those drawings.
 - [ ] A build without the moving widget can be made within a day, in case App Review refuses it (below): `LONGROAD_STILL_WIDGET`, four steps in [widget-animation.md](../handoffs/widget-animation.md). The switch in Settings is the person's own.
 
 ## Texts to paste

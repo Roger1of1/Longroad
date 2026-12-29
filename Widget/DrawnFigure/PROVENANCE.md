@@ -298,9 +298,8 @@ Veo 3.1 take of the sit (`y7x9qxxj0xrmy0d2g6cbp6zqxg`, $1.60) was not used; the 
 The services are Replicate's google/veo-3.1 (version `2a3e73bb…`) and google/nano-banana, both called on 15 December 2026
 (UTC); round 1 cost $9.151 and round 2 $10.40 (`docs/specs/ui-mocks/v4-motion-2026-12-15/README.md` on `claude/v4-motion`,
 its ledgers; round 2's records with prompts and the sha256 of each first and last frame in its `round2/clips/log.jsonl`).
-google/nano-banana's terms are in the rights section's table below since 25 December 2026, as far as they could be read from
-here; the model page and Google's API terms still have to be opened by hand, with the rest of the rights questions, before the App
-Store build carries the drawn figure. The widget's cycles are baked from these frames by `bake.sh` (its header's command, with
+google/nano-banana's terms are in the rights section below: the model page and Google's API terms were read on 28 December 2026.
+The widget's cycles are baked from these frames by `bake.sh` (its header's command, with
 `--cycles`), each the rest on hold lanes and the blink on relay lanes; the app's drawn Home packs the rests and blinks lossless
 (`tools/drawn-home/pack.py`).
 
@@ -335,8 +334,8 @@ On 16 November the operator accepted, in Roger's name, Dreamina's one-time "Ackn
 | --- | --- | --- | --- |
 | Dreamina web, Seedream 5.0 Pro | the ten key poses (16 November); three of them are in the shipped chain, below | Terms of Service "Last updated: January 22, 2026" and the US Privacy Policy of 30 April 2026, quoted on 16 November 2026 in `ops/out/dreamina-live.md` (`claude/v3-frames-ops`): the user owns inputs and outputs "if you comply with these Terms", but may not use the Services or their content "for any commercial or unauthorized purposes" or incorporate content into another product "except as expressly permitted"; no automated scripts; uploads licensed to the company, its affiliates and other users, perpetual and irrevocable; the privacy policy allows training on content with no stated opt-out | yes, 16 November 2026 ([terms](https://dreamina.capcut.com/clause/dreamina-terms-of-service)); not re-read since |
 | Replicate | every 17-19 November call | [Terms of Service](https://replicate.com/terms), "Last Update: April 1, 2026"; [Privacy Policy](https://replicate.com/privacy), "Last Updated: April 1, 2026"; [Data retention](https://replicate.com/docs/topics/predictions/data-retention) (no date shown). Findings below | yes, 26 November 2026 (Seattle) |
-| Google Veo 3.1 (`google/veo-3.1`) | 19 clips; every loop and sequence, the knees still | The model page on Replicate links no licence or terms of its own (only Google's Gemini API documentation); Replicate's "Additional Terms" name no Google terms. Google's [Generative AI Prohibited Use Policy](https://policies.google.com/terms/generative-ai/use-policy), "Last Modified: December 17, 2024", read. Google's own API terms (the Gemini API Additional Terms on `ai.google.dev`) **not read**: that host is not allowed and Replicate does not say they pass through | policy yes, 26 November 2026; Google's API terms no |
-| Google's image model `google/nano-banana` | several keys of the grown-up and the older man (Three Ages v4, 15 to 17 December 2026) and the edit of the grown-up's belly | It runs on Replicate, so Replicate's terms above apply as to every model there: the output is the customer's, commercial use included, subject to the model maker's own terms. Google's Generative AI Prohibited Use Policy (the row above) covers it too. [The model page](https://replicate.com/google/nano-banana) and [Google's Gemini API terms](https://ai.google.dev/gemini-api/terms) **not opened**: neither host is reachable from the work sessions. What a web search over those two sites alone says on 25 December 2026, second-hand: the model page lists commercial use, its outputs may be sold or used in paid products, and inputs and outputs are neither kept nor used for training; Google's current terms say that it won't claim ownership over generated content, that it may generate the same or similar content for others, that whoever uses the content answers for that use, and that the API is for professional or business purposes. Nothing found speaks against using the pictures in the app. Whether an output carries a SynthID mark the search does not say | Replicate's terms yes, 26 November 2026; the model page and Google's API terms no, only a search's extracts |
+| Google Veo 3.1 (`google/veo-3.1`) | 19 clips; every loop and sequence, the knees still | The model page on Replicate links no licence or terms of its own (only Google's Gemini API documentation); Replicate's "Additional Terms" name no Google terms. Google's [Generative AI Prohibited Use Policy](https://policies.google.com/terms/generative-ai/use-policy), "Last Modified: December 17, 2024", read. Google's own API terms (the Gemini API Additional Terms) read too, 28 December 2026 (findings below); Replicate does not say whether they pass through | policy yes, 26 November 2026; Google's API terms yes, 28 December 2026 |
+| Google's image model `google/nano-banana` | several keys of the grown-up and the older man (Three Ages v4, 15 to 17 December 2026) and the edit of the grown-up's belly | It runs on Replicate, so Replicate's terms above apply as to every model there: the output is the customer's, commercial use included, subject to the model maker's own terms. [The model page](https://replicate.com/google/nano-banana) says it at its head: "Commercial use: Outputs from this model can be sold or used in paid products", "Inputs and outputs are not retained", "Inputs and outputs are not used for training"; it links no licence of its own, and says that every output carries SynthID, an invisible mark. [Google's Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms), "Effective March 23, 2026" (the address now leads to `aistudio.google.com/docs/terms`), and Google's Generative AI Prohibited Use Policy (the row above). **Conclusion: nothing in them speaks against the pictures in the app, a paid one included.** Findings below | yes, all of it, 28 December 2026 (Seattle), in full |
 | ByteDance Seedream 5 Pro and Seedance 2.0 / 2.5 (`bytedance/...`), run by BytePlus ModelArk | the five AI-made stills; the seated frame | The model pages on Replicate link no licence or terms; Replicate's "Additional Terms" name no BytePlus terms. BytePlus's own terms for its direct customers, read: [General Terms for AI Services](https://docs.byteplus.com/en/docs/legal/AI-Services-terms), [Service Specific Terms](https://docs.byteplus.com/en/docs/legal/docs-service-specific-terms) (ModelArk; Model Services, which since absorbed the "Specific Terms for the BytePlus Video Generation Model Services"); no "Last updated" date in their text (the pages' data says 19 November 2026, possibly the site's own). Replicate, not Longroad, is BytePlus's customer here, so how far these bind Longroad is for the legal review | yes, 26 November 2026 |
 | Kuaishou Kling 2.5 Turbo Pro (`kwaivgi/kling-v2.5-turbo-pro`) | two rejected walks (no shipped frame) | The model page on Replicate links no licence or terms; Replicate's "Additional Terms" name none. Kling's own terms not read (no shipped frame) | Replicate's page only, 26 November 2026 |
 
@@ -372,6 +371,30 @@ advice: the legal review decides what they mean for Longroad.
   solely by a human, in order to deceive." It states no ownership, licence, training or retention terms. The model page on
   Replicate: "All videos generated with Veo 3.1 are marked with SynthID, Google's watermarking technology for identifying
   AI-generated content."
+- **Google (the Gemini API terms, for Veo 3.1 and nano-banana; read on 28 December 2026): ownership and use.** "Some of our
+  Services allow you to generate original content. Google won't claim ownership over that content. You acknowledge that Google
+  may generate the same or similar content for others and that we reserve all rights to do so." And: "You're responsible for
+  your use of generated content, and for the use of that content by anyone you share it with." No clause limits generated
+  content to private use; the Services are "for professional or business purposes, not for consumer use". So the pictures may be
+  used in the app; they are not exclusive to it.
+- **Google: training, retention.** For paid use Google "doesn't use your prompts (including associated system instructions,
+  cached content, and files such as images, videos, or documents) or responses to improve our products", and logs them "for a
+  limited period of time" against abuse; for unpaid use it may do both. Replicate, not Longroad, is Google's customer here.
+- **Google: who may use it, and for what.** The account holder must be 18 or older, and an application that calls the API must
+  not be one "directed towards or is likely to be accessed by individuals under the age of 18". Longroad's app calls no such
+  service: it carries finished pictures. The Services may not be used "in clinical practice, to provide medical advice", or
+  where a medical device agency has a say: a drawn person is none of these. Both would matter again if the app itself ever
+  called the model.
+- **Google (nano-banana): the mark.** "All images created or edited with this model include SynthID watermarking technology,
+  which embeds an invisible digital watermark to help identify AI-generated or AI-edited content." No label is asked for; what
+  the policy forbids is claiming that a picture was "created solely by a human, in order to deceive".
+- **Google: what is left.** Whether these terms reach a customer of Replicate at all: Replicate's own terms (2.5) leave the
+  model makers' terms to the customer and name none of Google's. As they stand they allow the use either way; a question for the
+  legal review before the public App Store build, not for a test build.
+- **Replicate's own line at the head of a model's page** (read on 28 December 2026, Seattle; not there, or not noticed, on 26
+  November). For Veo 3.1, nano-banana and Seedream 5 Pro: "Commercial use: Outputs from this model can be sold or used in paid
+  products." Seedance 2.0's page has no such line, and nothing against it; one old seated still came through it and was painted
+  again by Seedream 5 Pro, and BytePlus's terms, below, leave the output to whoever made it.
 - **BytePlus (Seedream, Seedance): ownership.** General Terms for AI Services 2.1: "As between you and BytePlus, you retain
   your rights in Input. To the extent permitted by applicable law, as between you and BytePlus, you own the Output generated
   in response to your Input, and BytePlus does not claim ownership of such Output. [...] Any intellectual property rights or
@@ -464,9 +487,10 @@ To decide:
 2. The terms of Replicate, Google (Veo) and BytePlus (Seedream, Seedance): **read on 26 November 2026** ("The services'
    terms", above). Replicate grants the outputs for commercial use, subject to the model makers' terms; it names none for
    these models. BytePlus does not claim the outputs and does not train on customer data without opt-in; Google's
-   prohibited-use policy forbids passing generated content off as solely human-made "in order to deceive". Still open for
-   the legal review: whether Google's API terms reach a Replicate customer (not read: `ai.google.dev` not allowed), and
-   whether BytePlus's terms bind Longroad at all.
+   prohibited-use policy forbids passing generated content off as solely human-made "in order to deceive". Google's
+   API terms, read on 28 December 2026: Google does not claim the outputs, and nothing in them speaks against their use in a paid
+   app. Still open for the legal review: whether Google's API terms reach a Replicate customer, and whether BytePlus's terms
+   bind Longroad at all.
 3. AI labelling: whether to keep the manifests with the source files only, or carry a provenance note into the app's
    files, after the legal review.
 4. Where the paid source files are kept for good: **decided: on Roger's T7**, "Longroad 生成素材 (generation sources)/2026-11"

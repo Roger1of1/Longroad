@@ -203,8 +203,8 @@ midday. The simulator check is still owed; it cannot set an age or a posture, so
 ## Open for Roger
 
 - **google/nano-banana** made several keys and the belly edit. The rights section of
-  [PROVENANCE.md](../../Widget/DrawnFigure/PROVENANCE.md) has a row for that service since 25 December 2026; the two pages named
-  there still have to be opened by hand ([progress.md](../progress.md), "Owner to-dos", item 17).
+  [PROVENANCE.md](../../Widget/DrawnFigure/PROVENANCE.md) has a row for that service since 25 December 2026. Closed on 28
+  December 2026: the two pages named there were read, and nothing in them speaks against the pictures in the app.
 
 ## Conflicts to expect
 

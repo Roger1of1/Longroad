@@ -395,12 +395,13 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     "Choices made without Roger" and "Open for Roger"). The choices: ~~no scrolling road on Home (stops and starts play in
     place)~~ (settled on 25 December 2026, the other way: the road moves with the steps, D-UI-27); the joins dissolve on a slope instead of cutting; the last posture is kept in memory only; the grown-up's run has
     no transition; only the played frames of the transitions are in the repository; the tired and recovering rests blink
-    too. The open point: `google/nano-banana` made several keys and the belly edit. Since 25 December 2026 the rights section
-    of `Widget/DrawnFigure/PROVENANCE.md` has a row for it: Replicate's terms, read, give the output to the customer, commercial
-    use included; the [model page](https://replicate.com/google/nano-banana) and [Google's API terms](https://ai.google.dev/gemini-api/terms)
-    are known only from a web search's extracts, which say nothing against it (outputs may be used in paid products; Google won't
-    claim ownership). Recommendation: keep the other five as built, and open those two pages by hand before the public TestFlight link
-    goes out (two minutes in a browser; the work sessions' network does not reach them).
+    too. ~~The open point: `google/nano-banana` made several keys and the belly edit, and two pages of its terms were still to be
+    opened.~~ **Closed on 28 December 2026, about 19:25:** both pages could be opened from the work session after all and were read
+    in full. The [model page](https://replicate.com/google/nano-banana): "Outputs from this model can be sold or used in paid
+    products." [Google's API terms](https://ai.google.dev/gemini-api/terms) (effective 23 March 2026): "Google won't claim ownership
+    over that content." Nothing in them speaks against the pictures in the app, the public test link or a paid build. What was
+    read, word for word, is in the rights section of `Widget/DrawnFigure/PROVENANCE.md`. Recommendation: keep the other five as
+    built.
 18. **The finished widget's line of diagnosis.** Which widget is the finished one is settled: asked at about 13:20 on 17
     December 2026 (after "能不能把多余的widget删掉就只剩下成品"), Roger answered at about 08:35 on 18 December: "只留会动的",
     the recommended way. Built that morning (the entry of 18 December): on the test builds' Home Screen only the moving
@@ -530,6 +531,9 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     over by itself.
   - Checked on Linux with stand-ins for the three scripts, with today's bash and the Mac's own 3.2: 25 tests
     (`tools/mac-beta/tests`). Not run on a Mac yet.
+- **The two terms pages of to-do 17 are read** (about 19:25): the image service's own page says that its pictures "can be sold or
+  used in paid products", and Google "won't claim ownership" over them. The public test link no longer waits for this. The hosted
+  privacy page was opened as well: it is the one of 25 December with its section on test versions.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 
@@ -746,7 +750,7 @@ hand-over says what it has to show.
      and test, and the SIL pass without an error or a warning; no release word where it must not be; the Python suites pass, and the pictures' probe did on `a830b75b` (no drawing code has
      changed since). Nothing has run on a Mac or on a phone.
 3. **A public TestFlight link, for at most 200 people.** [release/public-test.md](release/public-test.md) is brought up to the yes. The privacy policy has a new section, "Test Versions", in the app, in
-   `docs/privacy-policy.md` and on the hosted page (since 17:04 that day; below). Two pages on one image service's terms are left to open by hand (to-do 17).
+   `docs/privacy-policy.md` and on the hosted page (since 17:04 that day; below). Two pages on one image service's terms were left to open by hand (to-do 17; read on 28 December, nothing against it).
 
 **Next.**
 1. The main line's Mac round on `claude/clear-first-minute`, by 27 or 28 December, and the first Beta on Roger's phone by 30 December
