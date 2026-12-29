@@ -19,6 +19,9 @@ struct SceneTouchPlaceTests {
         }
     }
 
+    /// How high he stands, in the units of the drawn people.
+    private static func tall(_ name: String, _ clips: HomeScreenWidgets.Clips) -> Double? { clips.tall(name).map { $0 / clips.pxPerUnit } }
+
     @Test("The strokes stand 5 pt over his hair, whole in the picture, wherever and however he is; the column holds all of him, is as wide as a finger needs and ends a little under his feet")
     func overHim() throws {
         let clips = try #require(HomeScreenWidgets.clips)
@@ -36,9 +39,9 @@ struct SceneTouchPlaceTests {
                     for name in held {
                         let clip = try #require(clips.clips[name])
                         let place = try #require(SceneTouchPlace(
-                            parameters: parameters, canvas: canvas, size: size, body: Self.body(clip, clips)
+                            parameters: parameters, canvas: canvas, size: size, body: Self.body(clip, clips), tall: Self.tall(name, clips)
                         ))
-                        let ink: [CGRect] = HomeScreenWidgets.ink(clip, scale: clips.scale, on: layout, at: u)
+                        let ink: [CGRect] = HomeScreenWidgets.ink(name, of: clips, on: layout, at: u)
                         let seen = "\(name) on \(canvas) \(size.width) \(slope) u = \(u)"
 
                         #expect(place.strokes.count == 3 && place.strokeWidth > 0, "\(seen)")
@@ -88,31 +91,37 @@ struct SceneTouchPlaceTests {
                                     left: -most { $0.originPx[0] }, right: most { $0.widthPx - $0.originPx[0] }, over: most { $0.originPx[1] },
                                     under: most { $0.heightPx - $0.originPx[1] }
                                 )
-                                let frame: CGRect = SceneTouchPlace.frame(
-                                    of: room, parameters: parameters, canvas: canvas, size: size, displayScale: screen
-                                )
-                                let what = "\(age) \(posture) on \(canvas) \(size.width) at \(screen), \(slope), u = \(u): \(frame)"
-                                for edge in [frame.minX, frame.minY, frame.maxX, frame.maxY] {
-                                    #expect(abs(edge * screen - (edge * screen).rounded()) < 1e-6, "\(what)")
-                                }
-                                #expect(frame.width <= frame.height + 1e-9, "\(what)")
-
-                                // Each tile as the picture lays it: its box's corner on the nearest whole pixel, then bent about his feet.
-                                let foot: CGPoint = layout.groundPoint(at: u)
-                                let pixel: CGFloat = layout.figureHeight / 1168 / CGFloat(unit)
-                                var all = CGRect.null
-                                for tile in tiles {
-                                    for (across, down) in [(0, 0), (tile.widthPx, 0), (0, tile.heightPx), (tile.widthPx, tile.heightPx)] {
-                                        let x: CGFloat = CGFloat(across - tile.originPx[0]) * pixel
-                                        let y: CGFloat = CGFloat(down - tile.originPx[1]) * pixel + x * layout.figureShear
-                                        all = all.union(CGRect(x: foot.x + x, y: foot.y + y, width: 0, height: 0))
+                                // His face straight on a hill, and slanted as before for a tester who asks for it.
+                                let tall: Double = try #require(clips.tall(age + ".stand")) / unit
+                                for height in [tall, nil] {
+                                    let frame: CGRect = SceneTouchPlace.frame(
+                                        of: room, tall: height, parameters: parameters, canvas: canvas, size: size, displayScale: screen
+                                    )
+                                    let what = "\(age) \(posture) on \(canvas) \(size.width) at \(screen), \(slope), u = \(u), \(height ?? 0) tall: \(frame)"
+                                    for edge in [frame.minX, frame.minY, frame.maxX, frame.maxY] {
+                                        #expect(abs(edge * screen - (edge * screen).rounded()) < 1e-6, "\(what)")
                                     }
+                                    #expect(frame.width <= frame.height + 1e-9, "\(what)")
+
+                                    // Each tile as the picture lays it: its box's corner on the nearest whole pixel, then bent about his feet.
+                                    let foot: CGPoint = layout.groundPoint(at: u)
+                                    let pixel: CGFloat = layout.figureHeight / 1168 / CGFloat(unit)
+                                    let bend = SceneFigureBend(gradient: layout.figureShear, tall: height.map { CGFloat($0 * unit) * pixel })
+                                    var all = CGRect.null
+                                    for tile in tiles {
+                                        let drawn = CGRect(
+                                            x: CGFloat(-tile.originPx[0]) * pixel, y: CGFloat(-tile.originPx[1]) * pixel,
+                                            width: CGFloat(tile.widthPx) * pixel, height: CGFloat(tile.heightPx) * pixel
+                                        )
+                                        for shift in [-0.5 / CGFloat(screen), 0.5 / CGFloat(screen)] {
+                                            all = all.union(bend.bounds(of: drawn.offsetBy(dx: shift, dy: shift)).offsetBy(dx: foot.x, dy: foot.y))
+                                        }
+                                    }
+                                    #expect(frame.minX <= all.minX && frame.minY <= all.minY, "\(what) for \(all)")
+                                    #expect(frame.maxX >= all.maxX && frame.maxY >= all.maxY, "\(what) for \(all)")
+                                    let spare: CGFloat = 2.01 / CGFloat(screen)
+                                    #expect(frame.width <= all.width + 2 * spare && frame.height <= max(all.height + 2 * spare, frame.width) + 1e-9, "\(what)")
                                 }
-                                let near: CGFloat = 0.5 / CGFloat(screen) - 1e-9
-                                #expect(frame.minX <= all.minX - near && frame.minY <= all.minY - near, "\(what) for \(all)")
-                                #expect(frame.maxX >= all.maxX + near && frame.maxY >= all.maxY + near, "\(what) for \(all)")
-                                let spare: CGFloat = 2.01 / CGFloat(screen)
-                                #expect(frame.width <= all.width + 2 * spare && frame.height <= max(all.height + 2 * spare, frame.width) + 1e-9, "\(what)")
                             }
                         }
                     }
@@ -143,7 +152,7 @@ struct SceneTouchPlaceTests {
             for name in ["old.stand", "old.seat"] {
                 let clip = try #require(clips.clips[name], "\(name)")
                 let place = try #require(SceneTouchPlace(
-                    parameters: parameters, canvas: .systemSmall, size: size, body: Self.body(clip, clips)
+                    parameters: parameters, canvas: .systemSmall, size: size, body: Self.body(clip, clips), tall: Self.tall(name, clips)
                 ))
                 let column: CGRect = place.column
                 #expect(column.insetBy(dx: 8, dy: 8).contains(CGPoint(x: him.x * size.width, y: him.y * size.height)), "\(name) \(size): \(column)")
@@ -161,13 +170,19 @@ struct SceneTouchPlaceTests {
             let layout = PlaceholderLayout(size: size, canvas: .systemMedium, slope: slope, composition: .living)
             let foot: CGPoint = layout.groundPoint(at: 0.5)
             let parameters: SceneParameters = HomeScreenWidgets.picture(slope: slope, position: 0.5)
-            let place = try #require(SceneTouchPlace(parameters: parameters, canvas: .systemMedium, size: size, body: ahead))
             let none: [SceneTouchPlace.Column] = [.init(left: -10, right: 10, top: 0)]
-            #expect(SceneTouchPlace(parameters: parameters, canvas: .systemMedium, size: size, body: none) == nil)
+            #expect(SceneTouchPlace(parameters: parameters, canvas: .systemMedium, size: size, body: none, tall: 1000) == nil)
             let unit: CGFloat = layout.figureHeight / 1168
-            let hair: CGFloat = foot.y - 1000 * unit + 200 * unit * layout.figureShear
-            #expect(abs(place.strokes[1].start.x - (foot.x + 200 * unit)) < 1e-6, "\(slope)")
-            #expect(abs(place.strokes[1].start.y - (hair - 5)) < 1e-6, "\(slope)")
+            // Slanted from his soles to his hair, and as he is drawn: at 1000 over the ground the slope of one who stands 1250 has just gone.
+            for (tall, share) in [(Double?.none, CGFloat(1)), (1250, 0)] {
+                let place = try #require(SceneTouchPlace(
+                    parameters: parameters, canvas: .systemMedium, size: size, body: ahead, tall: tall
+                ))
+                let depth: CGFloat = tall == nil ? 1 : 1 - layout.figureShear * 200 / 1000
+                let hair: CGFloat = foot.y - 1000 * unit + share * 200 * unit * layout.figureShear
+                #expect(abs(place.strokes[1].start.x - (foot.x + 200 * unit / depth)) < 1e-6, "\(slope)")
+                #expect(abs(place.strokes[1].start.y - (hair - 5)) < 1e-6, "\(slope)")
+            }
         }
     }
 }

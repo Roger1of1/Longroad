@@ -7,6 +7,8 @@ import VitalsCore
 public enum DrawnFigureTesterPick: Sendable, Equatable {
     public enum Layer: String, Sendable, CaseIterable {
         case scenes, blinks, coast, strokes
+        /// What keeps his face straight on a hill (SceneRendering's `SceneFigureBend`): without it he is slanted from his soles to his hair.
+        case straightFace
         /// His look at a finger in the same moment (`DrawnFigureLooks`); or that of the walk alone, so that no timer counts in the state a
         /// touch brings.
         case looks, walkingLook

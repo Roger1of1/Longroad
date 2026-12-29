@@ -552,7 +552,7 @@ final class DrawnFigureClipPreviewSetting {
     static let ages: [String] = ["child", "middle", "old"]
     static let postures: [String] = ["walk", "stand", "seat", "run", "knees", "sleep"]
     /// The last two are how he looks at a finger: not at all, or only where he keeps still, so that no timer counts in what a touch shows.
-    static let layers: [String] = ["off.scenes", "off.blinks", "off.coast", "off.strokes", "off.looks", "off.walkingLook"]
+    static let layers: [String] = ["off.scenes", "off.blinks", "off.coast", "off.strokes", "off.straightFace", "off.looks", "off.walkingLook"]
 
     /// From the widget extension's `drawn-clips.json` (the app bundles none of its own); empty when it cannot be read.
     static func readPicks() -> [String] {
@@ -620,6 +620,7 @@ struct DrawnFigureClipPreviewRow: View {
         case "off.blinks": String(localized: "settings.widgetClip.noBlinks")
         case "off.coast": String(localized: "settings.widgetClip.noCoast")
         case "off.strokes": String(localized: "settings.widgetClip.noStrokes")
+        case "off.straightFace": String(localized: "settings.widgetClip.slanted")
         case "off.looks": String(localized: "settings.widgetClip.noLooks")
         case "off.walkingLook": String(localized: "settings.widgetClip.noWalkingLook")
         default: nil

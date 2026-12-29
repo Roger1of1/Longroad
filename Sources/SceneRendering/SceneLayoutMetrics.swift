@@ -98,9 +98,10 @@ enum SceneLayoutMetrics {
     /// smaller one: at 0.19 the picture's edge cut the clouds.
     ///
     /// **Whatever he does is whole and clear of the sky** (`SceneLivingLayoutTests`, on every clip in the widget's table): the road begins
-    /// where the child, seated, does not lose his back to the picture's edge (40 pt behind his foot), and on the small picture it ends
-    /// where the grown-up's run and the child's stretch still have 2 pt of air before the sun and the cloud. That leaves him 27 of the 170
-    /// pt to move along in a day; he would else pass under the sky's piece, which then changed sides over him.
+    /// where the child, seated, does not lose his back to the picture's edge (40 pt behind his foot; `livingBehind`: on a road that climbs he
+    /// is drawn wider there, and begins his day up to 7 pt further along the same road), and on the small picture it ends where the
+    /// grown-up's run and the child's stretch still have 2 pt of air before the sun and the cloud. That leaves him 27 of the 170 pt to move
+    /// along in a day, 20 on the steepest road; he would else pass under the sky's piece, which then changed sides over him.
     private static func living(_ canvas: SceneCanvas) -> CanvasMetrics? {
         switch canvas {
         case .systemSmall:
@@ -268,6 +269,10 @@ enum SceneLayoutMetrics {
     /// How far above its ground point a raised arm reaches in the living widget, as a multiple of the child's drawn height: a quarter of
     /// the grown-up's height over the grown-up's hair (1456 of the child's 1168 units, 1.25 times).
     static let livingArm: Double = 1.56
+
+    /// How far behind the point he stands on the seated child reaches in the living widget, to the tip of his hand, in the same measure: the
+    /// furthest of all that is drawn (40 pt on a picture 170 pt high).
+    static let livingBehind: Double = 0.49
 
     /// How near the ground line may come to the centre of the sky's piece, measured at right angles to the line: this many weather
     /// sizes, which is half the sun's sheet (`WatercolorSky.sunWidth`), and this many points more. Where a steep hill would come

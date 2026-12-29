@@ -21,7 +21,7 @@ If the link ever has to go: invite people one by one by e-mail, or leave the lin
 ## Before the upload
 
 - [x] The owner said yes, and this page's first lines were changed to say so.
-- [ ] D-UI-25 to D-UI-32 are merged, and the build is the commit the Mac round checked.
+- [ ] D-UI-25 to D-UI-33 are merged, and the build is the commit the Mac round checked.
 - [ ] The texts below were read beside that build. The words they quote from the screens were looked up in the app's own texts on 26 December 2026 and may still
       change.
 - [ ] It is the Beta, made for people outside the team: `tools/testflight-upload.sh --external` (the default scheme is Longroad Beta). By hand in the Organizer: leave

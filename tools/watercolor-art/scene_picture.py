@@ -52,6 +52,10 @@ LIVING = {
 LIVING_ROOMS = ((0.893, 0.893, 0.893, 0.893, 3), (0.86, 1.28, 0.73, 0.33, 3), (0.91, 1.33, 0.33, 0, 3), (0.70, 0.77, 0.82, 0, 0))
 LIVING_GRASS = 0.176
 LIVING_ARM = 1.56              # `livingArm`: how far over his ground point a raised arm reaches (x the child's height)
+LIVING_BEHIND = 0.49           # `livingBehind`: how far behind it the seated child's hand does
+# SceneFigureBend.share: how far up him the slope has gone out of him, of his standing height; SceneFigureRoom: how high the smallest and the
+# tallest of the three stand (x the child's height).
+UPRIGHT, SMALLEST, TALLEST = 0.8, 1.07, 1.25
 # SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height). Since
 # SceneRendering 3.27.0 (21 November 2026) the road's low end keeps `groundRoom` pt over the foot's top, which follows from the screen's
 # bottom safe-area inset and fixed metrics (`foot_top`). On 26 December 2026 (D-UI-30) the child grew from 196 to 220 pt on an 874-pt
@@ -175,6 +179,8 @@ class Layout:
         # The road is as long as the tier's own angle allows, also where the family draws it flatter.
         span = road_span(nominal, rise, math.tan(math.radians(slope_degrees)))
         start_rise, end_rise = end_rises(span, math.tan(radians))
+        # Where the seated child is whole behind his foot, on a hill too, where he is drawn wider there.
+        behind = -bent(-drawn * LIVING_BEHIND, 0, -math.tan(radians), drawn * SMALLEST)[0] if lives else 0
 
         self.size = whole
         self.canvas = canvas
@@ -192,7 +198,7 @@ class Layout:
         self.weather_center = (x0 + width * m["weatherCenterX"], y0 + height * m["weatherCenterY"])
         self.weather_size = short * m["weatherSize"]
         self.figure_center = (x0 + width * m["figureCenterX"], y0 + height * m["figureCenterY"])
-        self.figure_from, self.figure_to = 0.0, 1.0
+        self.figure_from, self.figure_to = min(max((behind - start_x) / span, 0.0), 1.0) if span > 0 else 0.0, 1.0
 
     def _full_screen(self, size, slope_degrees: float, bottom_inset: float = 0.0) -> None:
         """`PlaceholderLayout(fullScreen:slope:bottomInset:)`: the picture over the whole screen, from fractions with bounds."""
@@ -321,8 +327,8 @@ class Layout:
 
     @property
     def figure_shear(self) -> float:
-        """`figureShear`: the ground line's gradient (dy/dx, y down), and the vertical shear that stands the drawn widget's figure on
-        it; 0 on level ground or without a ground."""
+        """`figureShear`: the ground line's gradient (dy/dx, y down), which the drawn widget's figure is bent to; 0 on level ground or
+        without a ground."""
         return -math.tan(self.slope_radians) if self.shows_ground else 0.0
 
     def ground_y(self, x: float) -> float:
@@ -366,6 +372,13 @@ class Layout:
         nx, ny = self.up_normal
         a, b = self.ground_point(u), self.ground_point(projected)
         return ((a[0] + nx * PROJECTION_LIFT, a[1] + ny * PROJECTION_LIFT), (b[0] + nx * PROJECTION_LIFT, b[1] + ny * PROJECTION_LIFT))
+
+
+def bent(x: float, y: float, fall: float, tall: float) -> tuple[float, float]:
+    """`SceneFigureBend.place`: where a point of his level drawing comes to lie on a road of the gradient `fall`, both from the point he stands
+    on, y down; `tall`: how high he stands."""
+    depth = 1 - fall / (UPRIGHT * tall) * x
+    return x / depth, (y + fall * x) / depth
 
 
 def slope_degrees(slope: str | float) -> float:

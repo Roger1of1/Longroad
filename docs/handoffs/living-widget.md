@@ -99,7 +99,7 @@ left out. `DrawnFigureMinute(clips:age:posture:begins:steps:)` lays a minute: th
 the list of layers, each one picture's text with two shutters (or none for a picture held all minute), their dates as tenths before the reference, the number of texts and the bytes, and what is
 due at any tenth. A clip that meets a loop in the middle of its round, or begins where he is not, is an error, not a jump. Lanes that can be one are one: a walk that pauses twice, a stop played
 again exactly half a minute later, two blinks 6 seconds or a multiple of that apart. `DrawnFigureMinuteView` (`Widget/DrawnFigure`) draws the layers, each lane under its own two masks and nothing round them all but
-the frame, its clip and the slope's transform, as on the phone since November.
+the frame, its clip and the slope's transform (since 28 December one that leaves his face straight: [widget-animation.md](widget-animation.md), "His face straight").
 
 **The toggle's other state** is made from the minute too (`DrawnFigureLooks`): the same minute with the look in place of every stay of a second or longer in a posture that has one, on lanes of the same arithmetic, and the windows in which a piece of the
 backdrop covers him. The piece comes a tenth after those lanes and goes a tenth before them, so with any timer up to 100 ms late, each on its own, there is no moment without him; in those two tenths both stand there, one body in one step, and the head
@@ -178,7 +178,7 @@ VoiceOver's line of the build says how many texts that state has ("34 more at a 
 
 (What the plan does not say, or says otherwise, and why.)
 
-- **On the small widget the day moves him along 27 of the 170 pt** (0.247 to 0.405 of the width). Further left the seated child's back leaves the picture, further right the stretch and the run meet the sky's piece, which would then change sides
+- **On the small widget the day moves him along 27 of the 170 pt** (0.247 to 0.405 of the width; since 28 December 24 on Care and 20 on Recover, where the bend that keeps his face straight draws the seated child wider behind his foot and he begins further along the same road, `SceneLayoutMetrics.livingBehind`). Further left the seated child's back leaves the picture, further right the stretch and the run meet the sky's piece, which would then change sides
   over him. The medium one keeps 0.115 to 0.78. Every clip in the installed table is held against the picture's edge and the sky's final pieces at every place of every road (`SceneLivingLayoutTests`), so a new action that does not fit is a red test.
 - **An answer finishes the clip that runs, not the whole scene** (the plan: "a scene that runs is finished first"). A scene lasts up to ten seconds; he would seem not to have felt the finger.
 - **The second touch sits him down and the third gets him up** (the grown-up and the older man) until the start and the trick are drawn. Seated or standing, **the child answers with a yawn**, also on a fine day: it is the only thing drawn that he can
@@ -236,7 +236,7 @@ reads every font back and compares its sixty values with the table).
 
 - **The Mac:** the four builds without a warning; the package tests of SceneRendering, WidgetCore and AppCore; the release harness (Release: no `LRDrawn` font, no table; Beta: no touch test); then `tools/widget-sim-check.sh`: it places the touch test
   and the Hillside Walker, films a minute of them, touches him twice and beside him once. The touch test must move, at any hour of the Mac's clock, and say "answers touch 1", "answers touch 2" in its label; the simulator's Hillside Walker has no day, so he waits and need not move.
-- **The phone, first:** (1) he moves smoothly and nothing flickers, goes black or shows as a box, walking and when he stops and sets off; (2) touch him: the strokes at once, and how long until he answers (Settings, "Widget start times (beta)"): **this
+- **The phone, first:** (1) he moves smoothly and nothing flickers, goes black or shows as a box, walking and when he stops and sets off, on a level road and on a steep one, where his face has to be straight and his soles on the road; (2) touch him: the strokes at once, and how long until he answers (Settings, "Widget start times (beta)"): **this
   first test sets `touch.margin`**, which has to be a little longer than the phone takes from making the timeline to showing it. If he jumps into the middle of his answer it is too short, if he goes on for long under the strokes it is too long; touch
   him four times in a row; (3) touch the hill: the app opens; (4) sitting at 20:00 and asleep at night, and up again in the morning, also on a phone that nobody
   uses from the afternoon on; (5) small and medium at the same time, with memory's worst case, a minute with two scenes; (6) a tinted and a

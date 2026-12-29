@@ -151,7 +151,7 @@ struct DrawnFigureEntryView: View {
     @ViewBuilder
     private func touch(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
         let place = SceneTouchPlace(
-            parameters: entry.scene.content.parameters, canvas: canvas, size: size, body: picture.outline
+            parameters: entry.scene.content.parameters, canvas: canvas, size: size, body: picture.outline, tall: picture.tall
         )
         if let place {
             DrawnFigureTouch(
@@ -168,7 +168,8 @@ struct DrawnFigureEntryView: View {
     private func look(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
         if let looking = picture.looking, let room = picture.roomLookedFrom {
             let frame: CGRect = SceneTouchPlace.frame(
-                of: room, parameters: entry.scene.content.parameters, canvas: canvas, size: size, displayScale: Double(displayScale)
+                of: room, tall: picture.tall, parameters: entry.scene.content.parameters, canvas: canvas, size: size,
+                displayScale: Double(displayScale)
             )
             DrawnFigureLooksView(
                 covers: looking.looks.covers, frame: frame, size: size, reference: DrawnFigureMinute.reference(for: entry.date)

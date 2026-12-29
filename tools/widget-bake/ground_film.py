@@ -128,8 +128,12 @@ class Walk:
             lay(picture, tile, 0, round(foot[1] - self.strip.table["linePx"]), foot[0], widget.layout.figure_shear)
         if self.pools:
             widget.draw_pool(picture, self.pools)
+        # Level lines keep their gradient at his soles and lose it on the way up, and there what lies ahead of him and behind goes by at
+        # another speed than the ground does: by up to a fifth where his stride ends on the steepest road (`SceneFigureBend`).
+        tall = living.TALL[widget.age] * widget.layout.figure_height * K / living.figure_parts.TABLE["figureHeight"]
         for tile in self.him.shown(now):
-            lay(picture, tile, round(foot[0] - self.him.origin[0]), round(foot[1] - self.him.origin[1]), foot[0], widget.layout.figure_shear)
+            left, top = (round(at - origin) for at, origin in zip(foot, self.him.origin))
+            lay(picture, tile, left, top, foot[0], widget.layout.figure_shear, foot[1], tall)
         return picture
 
     def feet(self, now: int) -> Image.Image:
@@ -148,13 +152,17 @@ class Walk:
         return max(ground.road.shoes(alpha, round(self.him.origin[1]), round(near)))[0] - self.him.origin[0] - self.of.step * since
 
 
-def lay(picture: Image.Image, tile: Image.Image, left: int, top: int, pivot: float, fall: float) -> None:
-    """Lays a lane's tile on the picture, bent to the road about his ground point (`SceneDrawnBend`)."""
+def lay(
+    picture: Image.Image, tile: Image.Image, left: int, top: int, pivot: float, fall: float, ground: float = 0, tall: float | None = None
+) -> None:
+    """Lays a lane's tile on the picture, bent to the road about his ground point (`SceneDrawnBend`): him, who stands `tall` on `ground`; or the
+    strip under him, which has the road's gradient all over."""
     room = picture.height
     sheet = Image.new("RGBA", (picture.width, picture.height + 2 * room))
     sheet.paste(tile, (left, top + room))
     if fall:
-        sheet = sheet.convert("RGBa").transform(sheet.size, Image.AFFINE, (1, 0, 0, -fall, 1, fall * pivot), Image.BILINEAR).convert("RGBA")
+        back = living.bend(fall, tall, (pivot, ground + room))
+        sheet = sheet.convert("RGBa").transform(sheet.size, Image.PERSPECTIVE, back, Image.BILINEAR).convert("RGBA")
     picture.alpha_composite(sheet.crop((0, room, picture.width, room + picture.height)))
 
 

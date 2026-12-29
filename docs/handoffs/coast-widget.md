@@ -123,7 +123,9 @@ The twenty strips are 2,316,068 bytes. The pale coast, of a road or a sky not kn
 What `claude/living-widget` needs for its last step, beside the strip's fonts and the table (`drawn-ground.json`):
 
 - **The order**, back to front: the bay, the sky's piece, the dunes; the still colours from the walking line down, leaning with the road; the strip's lanes; the pool of shadow; his lanes. The still path and grass are not drawn then. The strip and
-  he are bent about the same point, the one he stands on.
+  he are bent about the same point, the one he stands on. Since 28 December he is bent another way than the strip (his face stays straight, D-UI-33, [widget-animation.md](widget-animation.md)): his planted shoe
+  still lies on the road, but on a hill it goes back a little slower than the strip up the road from that point and a little faster down it, by up to a fifth at the ends of his longest stride on 18 degrees. The slips
+  in the table above are for the bend of before; measure them again, and film them, before the ground is built in.
 - **His sway can be laid in whole pixels by each glyph's own place**, so that the pictures stay shared between clips: for the grown-up's ten frames 0, 1, 4, 6, 3, 3, 6, 8, 6, 2 px further on, for the child's 0, 2, 2, 0, -2, 0, 2, 3, 0, -1. His
   shoe slips at most 0.17 pt then, the child's 0.47.
 - **A pause.** The strip's lanes go by the clock as the engine's loops do, so a pair of shutters a lane opens them in one or two runs a minute (60 texts, with two pauses too), and the strip held in a gap is 3 texts more. A pause lasts a whole

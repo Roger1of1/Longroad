@@ -19599,6 +19599,24 @@
         }
       }
     },
+    "settings.widgetClip.slanted" : {
+      "comment" : "Internal builds only: the widget clip row's pick that slants him from his soles to his hair on a hill, as before 28 December 2026.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slanted on a hill, as before"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "坡上整个人斜着（老画法）"
+          }
+        }
+      }
+    },
     "settings.widgetClip.sleep" : {
       "extractionState" : "manual",
       "localizations" : {
