@@ -143,7 +143,7 @@ STUBS = {
     "uname": "#!/bin/sh\necho Darwin\n",
     "open": "#!/bin/sh\nexit 0\n",
     "sleep": "#!/bin/sh\nexit 0\n",          # the script's settling pauses; film.py's own waits are Python's
-    "sips": '#!/bin/sh\n# sips -s format png IN --out OUT\ncp "$4" "$6"\n',
+    "sips": '#!/bin/bash\n# sips <options> IN --out OUT\ncp "${@:$#-2:1}" "${@:$#}"\n',
     # The widget extension's memory (memory.py): a LongroadWidget process of the fake simulator when ps.txt says so.
     "ps": '#!/bin/sh\n[ ! -f "$FAKE_STATE/ps.txt" ] || cat "$FAKE_STATE/ps.txt"\n',
     "vmmap": '#!/bin/sh\necho "vmmap $*" >> "$FAKE_STATE/vmmap.log"\ncat "$FAKE_STATE/vmmap.txt"\n',
@@ -346,6 +346,27 @@ class Script(unittest.TestCase):
         self.assertIn("CHECK FAILED: a touch on the touch test did not do what it should", done.stdout.strip().splitlines()[-1])
         self.assertIn("CHECK PASSED", (out / "report.txt").read_text(), "the film was judged, and held")
         self.assert_cleaned_up(out)
+
+    def test_a_check_that_failed_leaves_what_there_is_to_look_at(self):
+        self.frames(FILM)
+        self.first_seconds({"touch-test": ["picture"] * 5, "prototype": ["picture"] * 5})
+        for number in range(12):
+            (self.state / "attachments" / f"widget_sim_touch_him_{number:02d}_{number}ms.png").write_bytes(b"a picture")
+        self.widget_process("52.0M", "61.5M")
+        done, out = self.run_script()
+        self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
+        left = sorted(path.name for path in (out / "evidence").iterdir())
+        self.assertEqual([name for name in left if not name.startswith("widget_sim_touch")], [
+            "first-frames.json", "first-prototype.jpg", "first-touch-test.jpg", "memory-regions.txt", "memory.json", "report.txt",
+            "sheet-prototype.jpg", "sheet-touch-test.jpg", "touches.txt", "ui-test-steps.txt"])
+        self.assertIn("MEMORY OVER BUDGET", (out / "evidence" / "report.txt").read_text())
+        self.assertIn("footprint 52.0 MB, peak 61.5 MB", (out / "evidence" / "memory-regions.txt").read_text())
+
+    def test_a_check_that_passed_leaves_nothing(self):
+        self.frames(FILM)
+        done, out = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertFalse((out / "evidence").exists())
 
     def test_a_touch_test_that_never_touched_fails_with_3(self):
         self.frames(FILM)

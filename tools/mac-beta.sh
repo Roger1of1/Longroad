@@ -17,7 +17,8 @@
 #      (Distribute App, TestFlight Internal Only); this script never uploads;
 #   4. once Roger presses Return to say it is uploaded: the full round (--skip-replay --ui-tests --slow), waiting for fixes in
 #      the same way. UI tests that were red run again alone first (about 20 minutes, LONGROAD_UI_ONLY); once they pass, all of
-#      them run again, since only the whole suite counts.
+#      them run again, since only the whole suite counts;
+#   5. the two long runs that need this Mac once (--long-runs, about 25 minutes): their result is reported and holds nothing.
 # Nothing is archived before 1 and 2 are green for what the head builds. A warning in a build does not hold the Beta (it does
 # hold the full round); a red test, a build that fails, a harness finding or a failed widget check does.
 #
@@ -100,6 +101,8 @@ WHY=""
 # The UI tests that were red in the last result that ran any, as LONGROAD_UI_ONLY takes them. More than so many are run with all.
 UI_RED_ONES=""
 UI_RED_AT_MOST=40
+# The commit whose long runs are on the branch, whatever came out: that is read, not run again.
+LONG_RUNS_AT=""
 
 known() {  # $1 GREEN or RED, $2 a step
   local name="$1_$2"
@@ -186,6 +189,7 @@ learn_from_a_round() {
   local body tests builds config
   body=$(git log -1 --format=%B "$1")
   WHY=""
+  ! grep -q '^Long runs: ' <<<"${body}" || LONG_RUNS_AT=$2
   if grep -q '^Stopped after the compile step' <<<"${body}"; then
     WHY="还没编译过"
     for config in tests builds slow ui; do failed "${config}" "$2"; done
@@ -429,10 +433,14 @@ until_the_checks_are_green() {
   while :; do
     bring_up_to_date
     # With the builds green, the widget's check comes before a second run of the tests: of the two it is the one nothing on
-    # Linux can foretell, so its fix and theirs come in one push.
-    if stands builds && due check; then
+    # Linux can foretell, so its fix and theirs come in one push. And a check that was red comes first of all when its fix is
+    # there (28 December 2026): it builds the Internal app itself, in 12 minutes, where the round takes the better part of an
+    # hour. While it stays red, nothing is built of a head that its next fix will change again.
+    if due check && { stands builds || [ -n "$(known RED check)" ]; }; then
       say "第 2 步：小组件在模拟器里的检查（大约 20 分钟，会弹出一个模拟器，不用管它）"
       run_the_check
+    elif [ -n "$(known RED check)" ] && ! stands builds; then
+      wait_for_a_fix check
     elif due tests || due builds; then
       say "第 1 步：编译和测试（大约 40 分钟到一小时）"
       run_the_round tests builds
@@ -497,6 +505,20 @@ until_the_full_round_is_green() {
   done
 }
 
+# The experiment's simulations and the sleep-regularity replays, once for what they compute.
+the_long_runs() {
+  local before status
+  [ -z "${LONG_RUNS_AT}" ] \
+    || differs "${LONG_RUNS_AT}" HEAD Sources/Experiment Sources/AgeEngine Sources/EngineReplayLab Tests/ExperimentTests || return 0
+  say "最后一步：两段只需跑一次的长计算（大约 25 分钟）"
+  before=$(git rev-parse HEAD)
+  bash tools/mac-close-out.sh --skip-tests --skip-replay --long-runs
+  status=$?
+  stopped_by_hand "${status}"
+  read_the_result "${before}"
+  if [ -n "${WHY}" ]; then say "长计算没跑成：${WHY}。不影响整轮检查的结果，云端会接着处理。"; else say "长计算跑完了，结果在分支上。"; fi
+}
+
 # ---- Start --------------------------------------------------------------------------------------------------------------
 if [ -z "${LONGROAD_BETA_REEXEC:-}" ]; then
   bash tools/mac-stay-awake.sh mac-beta "$$" || true
@@ -516,7 +538,9 @@ if [ "${FULL_ONLY}" = 0 ]; then
   until_it_is_uploaded
 fi
 until_the_full_round_is_green
-say "整轮检查全绿，结果在分支上。要不要合进 main，等你点头。"
+say "整轮检查全绿，结果在分支上。"
+the_long_runs
+say "都跑完了，这个窗口可以关了。要不要合进 main，等你点头。"
 rm -f "${PID_FILE}"
 exit 0
 }

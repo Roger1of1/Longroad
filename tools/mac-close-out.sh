@@ -20,6 +20,7 @@
 # waited for a result that never came. LONGROAD_NO_REPORT=1 turns the report off.
 #
 # Usage (at the repository root): tools/mac-close-out.sh [--compile-only] [--with-app] [--ui-tests] [--full-audit] [--skip-tests] [--skip-replay] [--slow]
+#   [--long-runs]
 #   --compile-only compile and stop, about 10 minutes, for a quick check before a full round or before merging a lane: the
 #                  package with its tests, the app and widget for the iOS Simulator in Debug and Release (zero warnings), the
 #                  release harness check on Release; no test runs, no replay. Its result commit is titled "Mac compile check"
@@ -48,6 +49,10 @@
 #                  UITests/NotebookFitTests.swift in Chinese on every Notebook page too (30 November 2026; English everywhere
 #                  and Chinese on the hub and "You, today" in every UI round)
 #   --skip-tests   no swift test (and no package compile step); --skip-replay: no final replay
+#   --long-runs    also the two runs that a change of the experiment or of the sleep regularity needs once from this Mac, about 25
+#                  minutes (28 December 2026): the experiment's simulations at full size (AttritionNullSimulationTests with
+#                  DV_EXPERIMENT_MC_FULL=1, 1,000 sequences), their tables in the result commit, and the sleep-regularity
+#                  replays (--sri-only, full and holdout) held against docs/replay-results.md, which stays as it is
 #   LONGROAD_BRANCH: the branch to validate (default: the branch checked out on this Mac). `main` is refused: a round
 #                  pushes a result commit to the branch it validates, and nothing goes to `main` without Roger's approval.
 #   LONGROAD_UI_ONLY: space-separated UI test classes or `Class/testMethod`s to run instead of the whole LongroadUITests suite (a
@@ -128,6 +133,7 @@ RUN_TESTS=1
 RUN_REPLAY=1
 SLOW_TESTS=0
 COMPILE_ONLY=0
+LONG_RUNS=0
 TESTS_SKIPPED=0
 # Roger's full check (--full-audit, or TEST_RUNNER_DV_FULL_AUDIT=1 set by hand).
 FULL_AUDIT=0
@@ -141,6 +147,7 @@ for arg in "$@"; do
     --skip-tests) RUN_TESTS=0; TESTS_SKIPPED=1 ;;
     --skip-replay) RUN_REPLAY=0 ;;
     --slow) SLOW_TESTS=1 ;;
+    --long-runs) LONG_RUNS=1 ;;
     *)
       echo "不认识的参数（unknown argument）：${arg}" >&2
       STAGE="at its start: an argument it does not know (${arg})"
@@ -156,6 +163,7 @@ if [ "${COMPILE_ONLY}" = 1 ]; then
   RUN_TESTS=0
   RUN_REPLAY=0
   SLOW_TESTS=0
+  LONG_RUNS=0
 fi
 
 if [ "$(uname -s)" != "Darwin" ]; then
@@ -399,6 +407,7 @@ if [ "${COMPILE_FAILED}" = 1 ]; then
   WITH_APP=0
   RUN_UI_TESTS=0
   RUN_REPLAY=0
+  LONG_RUNS=0
 fi
 
 # ---- 2. swift test ------------------------------------------------------------------------------------------------------
@@ -757,6 +766,49 @@ if [ "${RUN_REPLAY}" = 1 ]; then
   git --no-pager diff --stat -- docs/replay-results.md
 fi
 
+# ---- 5b. The long runs --------------------------------------------------------------------------------------------------
+LONG_SUMMARY=""
+LONG_LINES=""
+if [ "${LONG_RUNS}" = 1 ]; then
+  STAGE="in the long runs"
+  echo "== 长计算一：实验的停止与应答模拟，1,000 条（大约 20 分钟，日志 ${LOG_DIR}/simulations.log）"
+  mkdir -p "${LOG_DIR}/simulations"
+  set +e
+  DV_SLOW_TESTS=1 DV_EXPERIMENT_MC_FULL=1 swift test ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --filter AttritionNullSimulationTests \
+    --attachments-path "${LOG_DIR}/simulations" >"${LOG_DIR}/simulations.log" 2>&1
+  LONG_STATUS=$?
+  set -e
+  LONG_SUMMARY=$(grep -E 'Test run with' "${LOG_DIR}/simulations.log" | tail -1 || true)
+  LONG_SUMMARY="the experiment's simulations, 1,000 sequences: ${LONG_SUMMARY:-no 'Test run' summary line} (exit status ${LONG_STATUS})"
+  if [ "${LONG_STATUS}" != 0 ]; then
+    LONG_LINES=$( (grep -nE '✘|Test .*(failed after|recorded an issue)|error:' "${LOG_DIR}/simulations.log" || true) | awk 'NR <= 40')
+  fi
+  # The tables of the full size (`…-1000.txt`), a blank line after each.
+  LONG_LINES="${LONG_LINES}${LONG_LINES:+
+}$( (find "${LOG_DIR}/simulations" -type f -name '*-1000*.txt' | sort | while IFS= read -r table; do cat "${table}"; echo; echo; done) | awk 'NR <= 160')"
+  echo "== 长计算二：作息规律的两段回放（日志 ${LOG_DIR}/replay-sri.log）"
+  cp docs/replay-results.md "${LOG_DIR}/replay-sri.md"
+  SRI_FAILED=""
+  for preset in full holdout; do
+    if ! swift run ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} -c release EngineReplayCLI --preset "${preset}" --sri-only \
+      --output "${LOG_DIR}/replay-sri.md" >>"${LOG_DIR}/replay-sri.log" 2>&1; then
+      SRI_FAILED="${SRI_FAILED}${SRI_FAILED:+, }${preset}"
+    fi
+  done
+  # The version and the command stand on one line of each section, which begins with "- `AgeEngine`": every other line has to be as recorded.
+  # shellcheck disable=SC2016 # the backticks are the document's
+  SRI_LINES=$( (diff docs/replay-results.md "${LOG_DIR}/replay-sri.md" || true) | (grep -E '^[<>]' || true) | (grep -vE '^[<>] - `AgeEngine` ' || true))
+  if [ -n "${SRI_FAILED}" ]; then
+    LONG_SUMMARY="${LONG_SUMMARY}; the sleep-regularity replays: NOT run to their end (${SRI_FAILED})"
+  elif [ -z "${SRI_LINES}" ]; then
+    LONG_SUMMARY="${LONG_SUMMARY}; the sleep-regularity replays: as recorded, apart from the version's line"
+  else
+    LONG_SUMMARY="${LONG_SUMMARY}; the sleep-regularity replays: $(wc -l <<<"${SRI_LINES}" | tr -d ' ') line(s) are NOT as recorded"
+    LONG_LINES="${LONG_LINES}
+$(awk 'NR <= 60' <<<"${SRI_LINES}")"
+  fi
+fi
+
 # ---- 6. Summary, result commit, push ------------------------------------------------------------------------------------
 STAGE="while writing its result commit"
 echo "== Summary"
@@ -767,6 +819,7 @@ echo "== Summary"
 [ -z "${APP_SUMMARY}" ] || echo "App and widget: ${APP_SUMMARY}"
 [ -z "${HARNESS_SUMMARY}" ] || echo "${HARNESS_SUMMARY}"
 [ -z "${UI_SUMMARY}" ] || echo "UI tests: ${UI_SUMMARY}"
+[ -z "${LONG_SUMMARY}" ] || echo "Long runs: ${LONG_SUMMARY}"
 [ -z "${TEST_FAILURES}" ] || { echo "Failing lines (first 60):"; echo "${TEST_FAILURES}"; }
 [ -z "${LINK_RETRY}" ] || { echo "${LINK_RETRY}:"; echo "${LINK_DETAILS}"; }
 echo "Logs: ${LOG_DIR}"
@@ -790,6 +843,7 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
   [ -z "${HARNESS_SUMMARY}" ] || echo "${HARNESS_SUMMARY}"
   [ -z "${UI_SUMMARY}" ] || echo "UI tests: ${UI_SUMMARY}"
   [ -z "${UI_RED_TESTS}" ] || echo "Red UI tests: ${UI_RED_TESTS}"
+  [ -z "${LONG_SUMMARY}" ] || echo "Long runs: ${LONG_SUMMARY}"
   [ -z "${REPLAY_FAILED}" ] || echo "Replay presets that failed: ${REPLAY_FAILED} (log ${LOG_DIR}/replay.log)"
   echo "Logs on the Mac: ${LOG_DIR}"
   if [ -n "${PACKAGE_ERRORS}" ]; then
@@ -811,6 +865,11 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
     echo
     echo "Failing lines (first 60; the known CoreData checksum noise left out):"
     echo "${TEST_FAILURES}"
+  fi
+  if [ -n "${LONG_LINES}" ]; then
+    echo
+    echo "Long runs (the simulations' tables of 1,000 sequences, and what is not as it should be):"
+    echo "${LONG_LINES}"
   fi
   if [ -n "${PYTHON_FAILURES}" ]; then
     echo

@@ -50,6 +50,7 @@ PATH_STAND_INS = {
               'if [ "$1" = build ] && [ -n "${FAKE_COMPILE_ERROR:-}" ]; then\n'
               '  echo "$PWD/Sources/A.b/X.swift:9:3: error: cannot find \'y\' in scope"\n'
               '  echo "error: cannot open $HOME/Library/Caches/x: No such file"\n  exit 1\nfi\n'
+              'if [ "$1" = test ] || [ "$1" = run ]; then sh "$FAKE_LONG" "$@"; exit $?; fi\n'
               'echo "Swift version ${FAKE_SWIFT:-6.2} (a stand-in)"\n'),
     "sysctl": '#!/bin/sh\necho 10\n',
     "xcodegen": '#!/bin/sh\nexit 0\n',
@@ -235,6 +236,57 @@ class Callers(Fixture):
         self.assertNotIn("Release harness:", message)
         self.assertIn("xcodebuild test LongroadUITests/FocusTests/testB LongroadUITests/HomeTests/testOpens", self.calls())
         self.assertEqual([line for line in self.calls() if line.startswith("xcodebuild build")], ["xcodebuild build Debug"])
+
+    # The package's test run that writes its tables where it is told, and the replay that writes the version's line anew.
+    LONG = r'''#!/bin/sh
+what=$1 prev="" into=""
+for a in "$@"; do
+  case "$prev" in --attachments-path | --output) into=$a ;; esac
+  prev=$a
+done
+if [ "$what" = test ]; then
+  [ "$DV_SLOW_TESTS$DV_EXPERIMENT_MC_FULL" = 11 ] || exit 9
+  echo "walk: 4.1%" >"$into/attrition-null-armStopping-h0.005-1000.txt"
+  printf "walk: 88.7%%\nreading: 87.4%%\n" >"$into/equivalence-reachability-1000.txt"
+  echo "not of the full size" >"$into/attrition-null-armStopping-h0.01-12.txt"
+  [ -z "$FAKE_RED" ] || echo "x  Test full recorded an issue at A.swift:9:3: 0.09 > 0.071"
+  echo "x  Test run with 6 tests in 1 suite passed after 700.1 seconds."
+  [ -z "$FAKE_RED" ] || exit 1
+else
+  sed "s/3\.4\.0/3.8.0/; ${FAKE_MOVED:+s/ 83.0 / 83.1 /}" "$into" >"$into.new" && mv "$into.new" "$into"
+fi
+'''
+
+    def long_runs(self, **variables):
+        """The long runs alone, over a record of the replays; the message of their result, and what the record is afterwards."""
+        record = self.repo / "docs" / "replay-results.md"
+        record.parent.mkdir(exist_ok=True)
+        record.write_text("- `AgeEngine` 3.4.0; the command\n| 0 nights | 83.0 |\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "fixture: a record")
+        self.git("push", "-q", "origin", BRANCH)
+        self.head = self.remote_head()
+        (self.tmp / "long.sh").write_text(self.LONG, encoding="utf-8")
+        done = self.run_tool("mac-close-out.sh", "--skip-tests", "--skip-replay", "--long-runs", FAKE_LONG=str(self.tmp / "long.sh"), **variables)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(self.new_commits()), 1, done.stdout + done.stderr)
+        self.assertIn("3.4.0", record.read_text(encoding="utf-8"), "the record stays as it is")
+        return self.remote_message()
+
+    def test_the_long_runs_bring_their_tables_and_leave_the_record_alone(self):
+        message = self.long_runs(FAKE_RED="", FAKE_MOVED="")
+        self.assertIn("\nLong runs: the experiment's simulations, 1,000 sequences: x  Test run with 6 tests in 1 suite passed after 700.1 seconds. "
+                      "(exit status 0); the sleep-regularity replays: as recorded, apart from the version's line\n", message)
+        self.assertIn("\nwalk: 4.1%\n\nwalk: 88.7%\nreading: 87.4%\n", message)
+        self.assertNotIn("not of the full size", message)
+        for command in ("swift run", "swift test"):
+            self.assertTrue(any(call.startswith(command) for call in self.calls()), command)
+
+    def test_long_runs_that_come_out_otherwise_say_what(self):
+        message = self.long_runs(FAKE_RED="1", FAKE_MOVED="1")
+        self.assertIn("(exit status 1); the sleep-regularity replays: 2 line(s) are NOT as recorded\n", message)
+        self.assertIn("recorded an issue at A.swift:9:3: 0.09 > 0.071", message)
+        self.assertIn("\n< | 0 nights | 83.0 |\n> | 0 nights | 83.1 |\n", message)
 
     def test_a_compile_error_s_path_is_the_repository_s_and_names_no_folder_of_the_mac(self):
         # 28 December 2026: the first two results of the evening showed the whole path of the checkout, in a public message.

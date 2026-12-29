@@ -465,6 +465,12 @@ if [ "${MEMORY_ROUNDS}" -gt 0 ]; then
   with_timeout 60 xcrun simctl ui "${UDID}" appearance light >/dev/null 2>&1 || true
 fi
 
+# Where the memory is (memory.py `regions`), after the last judged reading: `heap` stops the process for a moment.
+if [ -n "${UDID}" ]; then
+  with_timeout 240 python3 -I tools/widget-sim-check/memory.py regions "${UDID}" "${OUT}/memory-regions.txt" 2>&1 \
+    | sed 's/^/  where the memory is: memory-regions.txt, /' | tee -a "${LOG}" || say "  (where the memory is could not be read)"
+fi
+
 # ---- 3c. The touch --------------------------------------------------------------------------------------------------------
 # Whatever comes of it, the film is judged first: a touch that fails is a line of the report and fails the check at the end.
 TOUCHES=3
@@ -539,6 +545,10 @@ if [ -n "${UDID}" ]; then
     || say "  (the widget's log could not be read)"
   requests=$(grep -c 'drawn-figure-requests' "${OUT}/widget-log.txt" 2>/dev/null || true)
   say "  the widget's log: widget-log.txt (${requests:-0} request line(s))"
+  # What WidgetKit itself said in the widget's process: what it drew ahead, how large, and what it refused.
+  with_timeout 120 xcrun simctl spawn "${UDID}" log show --info --debug --style compact --start "${RUN_STARTED}" \
+    --predicate 'process == "LongroadWidget" AND (subsystem CONTAINS[c] "widget" OR subsystem CONTAINS[c] "chrono") AND subsystem != "com.longroad.app.widget"' \
+    2>/dev/null | grep -i -E 'archiv|render|image|memory|size|fail|error' | cut -c1-260 | awk 'NR <= 250' >"${OUT}/widget-system-log.txt" || true
 fi
 
 # ---- 5. The widget extension's memory -------------------------------------------------------------------------------------
@@ -571,6 +581,29 @@ if grep -q -E '^CHECK FAILED' "${OUT}/report.txt"; then
 else
   verdict=$(grep -E '^CHECK (PASSED|FAILED)' "${OUT}/report.txt" || echo "CHECK FAILED: report.txt has no verdict")
 fi
+# What a check that failed leaves to be looked at from the cloud (28 December 2026; tools/mac-report.sh puts `evidence/` into the
+# report's commit): the numbers, the contact sheets, and the pictures round each touch, as small JPEGs.
+leave_the_evidence() {
+  local evidence="${OUT}/evidence" file tag picture count=0
+  mkdir -p "${evidence}"
+  for file in report.txt first-frames.json memory.json memory-regions.txt ui-test-steps.log touches.log widget-log.txt \
+    widget-system-log.txt; do
+    [ ! -s "${OUT}/${file}" ] || head -c 60000 "${OUT}/${file}" >"${evidence}/${file/.log/.txt}"
+  done
+  for tag in ${WIDGETS}; do
+    for picture in "${OUT}/first-${tag}.png" "${OUT}/sheet-${tag}.png"; do
+      [ -f "${picture}" ] || continue
+      sips -s format jpeg -s formatOptions 80 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true
+    done
+  done
+  for picture in "${OUT}"/touches/widget_sim_touch_*.png; do
+    [ -f "${picture}" ] && [ "${count}" -lt 8 ] || continue
+    count=$((count + 1))
+    sips -s format jpeg -s formatOptions 70 -Z 1000 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true
+  done
+}
+[ "${analyzed}" != 3 ] || leave_the_evidence || true
+
 say "VERDICT ${touch_test}"
 say "VERDICT ${prototype}"
 say "VERDICT ${first_line}"

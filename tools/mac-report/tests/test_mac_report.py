@@ -315,6 +315,41 @@ class Report(Fixture):
         self.assertIn(f"(mac-report: testflight-upload reported to {BRANCH} as "
                       f"{self.git('rev-parse', '--short', after, cwd=self.origin)})", done.stdout)
 
+    def test_what_a_step_leaves_to_be_looked_at_goes_with_the_report(self):
+        before = self.remote_head()
+        step = self.log_folder("widget-sim-20261228-211425-f03a6b242", {"run.log": "widget-sim-check: VERDICT x\n"})
+        evidence = step / "evidence"
+        evidence.mkdir()
+        (evidence / "first-prototype.jpg").write_bytes(b"\xff\xd8 a picture")
+        (evidence / "memory-regions.txt").write_text("read in /Users/roger/Library, for roger@example.com\n")
+        (evidence / "a name with spaces.png").write_bytes(b"x")
+        (evidence / "notes.log").write_text("another kind of file\n")
+        status = self.git("status", "--porcelain")
+
+        done = self.report("widget-sim-check", "3", "CHECK FAILED", str(step))
+
+        self.assert_reported(done)
+        after = self.remote_head()
+        self.assertEqual(self.git("rev-parse", f"{after}^", cwd=self.origin), before)
+        folder = "docs/ui-screenshots/widget-sim-20261228-211425-f03a6b242"
+        self.assertEqual(self.git("diff", "--name-status", before, after, cwd=self.origin).splitlines(),
+                         [f"A\t{folder}/first-prototype.jpg", f"A\t{folder}/memory-regions.txt"], "the two, and nothing else is changed")
+        self.assertEqual(self.git("show", f"{after}:{folder}/memory-regions.txt", cwd=self.origin), "read in ~/Library, for <e-mail>")
+        self.assertIn(f"To look at: {folder}/ in this commit (2 file(s) the step left).", self.remote_message())
+        self.assertNotIn("empty commit", self.remote_message())
+        self.assertEqual(self.git("status", "--porcelain"), status, "the checkout is as it was")
+
+    def test_only_so_much_goes_with_a_report(self):
+        before = self.remote_head()
+        step = self.log_folder("widget-sim-20261228-211425-f03a6b242", {"run.log": "x\n"})
+        (step / "evidence").mkdir()
+        for number in range(30):
+            (step / "evidence" / f"p{number:02d}.png").write_bytes(b"x" * (3_900_000 if number == 1 else 10_000))
+        self.assert_reported(self.report("widget-sim-check", "3", "CHECK FAILED", str(step)))
+        names = self.git("diff", "--name-only", before, self.remote_head(), cwd=self.origin).splitlines()
+        self.assertEqual(len(names), 11, "as many as four megabytes hold, the large one among them")
+        self.assertTrue(names[0].endswith("p00.png") and names[1].endswith("p01.png"), names[:2])
+
     def test_the_status_report_by_hand(self):
         done = self.report()
         self.assert_reported(done)

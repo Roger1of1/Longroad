@@ -22,8 +22,12 @@ few to tell a leak from a cache filling once.
 
     memory.py sample UDID LOG LABEL          append one sample (every LongroadWidget process of that simulator) to LOG (JSON lines)
     memory.py report LOG [--budget-mb MB]    print the summary; exit 0 within budget or not measured, 3 over it
+    memory.py regions UDID FILE              what the largest of those processes holds, by kind, into FILE
 
-Standard library only (the Mac's python3); `ps`, `vmmap` and `footprint` are macOS's. Tested on Linux with stand-ins
+`regions` (28 December 2026) says where the memory is, so that a reading over the budget can be mended without guessing:
+`vmmap --summary`'s region types and malloc zones by what they hold that is dirty, and `heap`'s classes by their bytes.
+
+Standard library only (the Mac's python3); `ps`, `vmmap`, `heap` and `footprint` are macOS's. Tested on Linux with stand-ins
 (tests/test_memory.py).
 """
 from __future__ import annotations
@@ -92,6 +96,77 @@ def sample(udid: str, run=subprocess.run) -> list[dict]:
     return readings
 
 
+REGION_ROW = re.compile(r"^(?P<name>\S.*?)\s{2,}(?P<numbers>[\d.]+[KMGB]?(?:\s+[\d.]+[KMGB%]?)+)\s*(?P<see>see .*)?$")
+REGIONS_SHOWN = 14
+CLASSES_SHOWN = 30
+
+
+def size(text: str) -> int:
+    match = re.match(r"([\d.]+)([KMGB]?)$", text)
+    return to_bytes(match.group(1), match.group(2)) if match else 0
+
+
+def region_rows(text: str) -> list[dict]:
+    """The rows of `vmmap --summary`'s table of region types: name, and its dirty and swapped bytes (its columns: virtual, resident,
+    dirty, swapped, volatile, nonvolatile, empty, count)."""
+    rows, inside = [], False
+    for line in text.splitlines():
+        if line.startswith("REGION TYPE"):
+            inside = True
+        elif inside and line.startswith("TOTAL"):
+            break
+        elif inside and (match := REGION_ROW.match(line)):
+            numbers = match["numbers"].split()
+            if len(numbers) >= 4:
+                rows.append({"name": match["name"], "resident": size(numbers[1]), "held": size(numbers[2]) + size(numbers[3])})
+    return sorted(rows, key=lambda row: -row["held"])
+
+
+def class_rows(text: str) -> list[dict]:
+    """The rows of `heap`'s table of classes: count, bytes and name (its columns: count, bytes, average, class, type, binary)."""
+    rows, inside = [], False
+    for line in text.splitlines():
+        if re.match(r"\s*COUNT\s+BYTES\s+AVG\s+CLASS_NAME", line):
+            inside = True
+        elif inside and (match := re.match(r"\s*(\d+)\s+([\d.]+[KMGB]?)\s+[\d.]+[KMGB]?\s+(\S.*?)(?:\s{2,}.*)?$", line)):
+            rows.append({"count": int(match[1]), "bytes": size(match[2]), "name": match[3]})
+    return sorted(rows, key=lambda row: -row["bytes"])
+
+
+def regions(udid: str, run=subprocess.run) -> str:
+    """Where the largest widget extension process of the simulator holds its memory. A table this tool cannot read goes in as it came,
+    less the lines with a path."""
+    readings = [r for r in sample(udid, run) if r.get("footprint")]
+    if not readings:
+        return "no LongroadWidget process\n"
+    reading = max(readings, key=lambda r: r["footprint"])
+    pid, mb = str(reading["pid"]), 1024 ** 2
+    lines = [f"footprint {reading['footprint'] / mb:.1f} MB, peak {(reading['peak'] or 0) / mb:.1f} MB"]
+
+    def told(command: list[str]) -> str:
+        try:
+            done = run(command, capture_output=True, text=True, timeout=100)
+            return done.stdout if done.returncode == 0 else ""
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+
+    def as_it_came(text: str, begins: str) -> list[str]:
+        lines = [line.rstrip()[:160] for line in text[max(text.find(begins), 0):].splitlines() if line.strip() and "/" not in line]
+        return ["  " + line for line in lines[:40]] or ["  not read"]
+
+    summary = told(["vmmap", "--summary", pid])
+    lines.append("region types, by what they hold (dirty and swapped), MB:")
+    lines += [f"  {row['held'] / mb:6.1f}  {row['name']}" for row in region_rows(summary)[:REGIONS_SHOWN]] \
+        or as_it_came(summary, "REGION TYPE")
+    zones = [line.rstrip() for line in summary.splitlines() if re.match(r"\S*[Zz]one\S*_0x|MALLOC ZONE", line)]
+    lines += ["malloc zones (as vmmap prints them):"] + [f"  {line[:160]}" for line in zones[:6]] if zones else []
+    lines.append("classes on the heap, by their bytes (MB, how many, class):")
+    heap = told(["heap", "--sortBySize", pid])
+    lines += [f"  {row['bytes'] / mb:6.2f}  {row['count']:7d}  {row['name'][:110]}" for row in class_rows(heap)[:CLASSES_SHOWN]] \
+        or as_it_came(heap, "COUNT")
+    return "\n".join(lines) + "\n"
+
+
 def summarize(samples: list[dict], budget_mb: float = BUDGET_MB) -> dict:
     """The peak (the largest peak or footprint any process showed), the steady footprint (the median of the last three samples
     that found the process), the growth across the render rounds, and the verdict."""
@@ -130,6 +205,9 @@ def main(argv=None) -> int:
     p.add_argument("udid")
     p.add_argument("log")
     p.add_argument("label")
+    p = sub.add_parser("regions")
+    p.add_argument("udid")
+    p.add_argument("file")
     p = sub.add_parser("report")
     p.add_argument("log")
     p.add_argument("--budget-mb", type=float, default=float(os.environ.get("WIDGET_SIM_MEMORY_BUDGET_MB") or BUDGET_MB))
@@ -142,6 +220,11 @@ def main(argv=None) -> int:
         shown = ", ".join(f"pid {r['pid']}: {r['footprint'] and round(r['footprint'] / 1024 ** 2, 1)} MB"
                           f" (peak {r['peak'] and round(r['peak'] / 1024 ** 2, 1)})" for r in readings) or "no process"
         print(f"memory {args.label}: {shown}")
+        return 0
+    if args.command == "regions":
+        text = regions(args.udid)
+        Path(args.file).write_text(text)
+        print(text.splitlines()[0])
         return 0
     path = Path(args.log)
     samples = [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.is_file() else []

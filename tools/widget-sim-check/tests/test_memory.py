@@ -33,10 +33,41 @@ Physical footprint:         {now}
 Physical footprint (peak):  {peak}
 """
 MB = 1024 ** 2
+# What `vmmap --summary` prints after its head, and `heap --sortBySize`: the shapes of macOS 15, the numbers made up.
+SUMMARY = """ReadOnly portion of Libraries: Total=1.2G resident=402.1M(33%) swapped_out_or_unallocated=822.3M(67%)
+Writable regions: Total=402.0M written=61.0M(15%) resident=66.2M(16%) swapped_out=0K(0%) unallocated=335.8M(84%)
+
+                                VIRTUAL RESIDENT    DIRTY  SWAPPED VOLATILE   NONVOL    EMPTY   REGION
+REGION TYPE                        SIZE     SIZE     SIZE     SIZE     SIZE     SIZE     SIZE    COUNT (non-coalesced)
+===========                     ======= ========    =====  ======= ========   ======    =====  =======
+CG image                          4000K    3600K    3600K       0K       0K       0K       0K        6
+MALLOC_LARGE                      24.0M    18.5M    18.5M     512K       0K       0K       0K       31         see MALLOC ZONE table below
+MALLOC_SMALL                     120.0M    30.2M    29.9M       0K       0K       0K       0K        9         see MALLOC ZONE table below
+mapped file                       61.0M    20.0M       0K       0K       0K       0K       0K      260
+===========                     ======= ========    =====  ======= ========   ======    =====  =======
+TOTAL                            209.0M    72.3M    52.0M     512K       0K       0K       0K      306
+
+                                 VIRTUAL   RESIDENT      DIRTY    SWAPPED ALLOCATION      BYTES DIRTY+SWAP          REGION
+MALLOC ZONE                         SIZE       SIZE       SIZE       SIZE      COUNT  ALLOCATED  FRAG SIZE  % FRAG   COUNT
+===========                      =======  =========  =========  =========  =========  =========  =========  ======  ======
+DefaultMallocZone_0x104a88000     140.0M      48.7M      48.4M       512K     301222      31.0M      17.9M     37%      40
+"""
+HEAP = """Process:         LongroadWidget [4242]
+Path:            /Users/roger/Library/LongroadWidget
+All zones: 301222 nodes (32505856 bytes)
+
+   COUNT      BYTES       AVG   CLASS_NAME                                        TYPE    BINARY
+   =====      =====       ===   ==========                                        ====    ======
+  120000    9000000      75.0   non-object
+      41   12582912  306900.3   CFData                                            ObjC    CoreFoundation
+    9000    2097152     233.0   SwiftUI.Text.Storage._SwiftObject                 Swift   SwiftUI
+"""
 
 
 class FakeRun:
-    def __init__(self, now="18.4M", peak="21.2M", vmmap_ok=True, footprint="LongroadWidget [4242]: 64-bit    Footprint: 17 MB"):
+    def __init__(self, now="18.4M", peak="21.2M", vmmap_ok=True, footprint="LongroadWidget [4242]: 64-bit    Footprint: 17 MB",
+                 summary="", heap=None):
+        self.summary, self.heap = summary, heap
         self.now, self.peak, self.vmmap_ok, self.footprint, self.calls = now, peak, vmmap_ok, footprint, []
 
     def __call__(self, command, capture_output, text, timeout):
@@ -46,7 +77,11 @@ class FakeRun:
         if command[0] == "vmmap":
             if not self.vmmap_ok:
                 return subprocess.CompletedProcess(command, 1, "", "vmmap: no permission")
-            return subprocess.CompletedProcess(command, 0, VMMAP.format(path=APPEX, now=self.now, peak=self.peak), "")
+            return subprocess.CompletedProcess(command, 0, VMMAP.format(path=APPEX, now=self.now, peak=self.peak) + self.summary, "")
+        if command[0] == "heap":
+            if self.heap is None:
+                raise FileNotFoundError("heap")
+            return subprocess.CompletedProcess(command, 0, self.heap, "")
         return subprocess.CompletedProcess(command, 0, self.footprint, "")
 
 
@@ -60,6 +95,26 @@ class Parsing(unittest.TestCase):
                          {"footprint": int(18.4 * MB), "peak": int(1.5 * 1024 * MB)})
         self.assertEqual(memory.parse_vmmap(VMMAP.format(path="x", now="900K", peak="20MB"))["footprint"], 900 * 1024)
         self.assertEqual(memory.parse_vmmap("nothing here"), {"footprint": None, "peak": None})
+
+    def test_where_the_memory_is_by_region_zone_and_class_and_no_path_in_it(self):
+        said = memory.regions(UDID, FakeRun(now="66.3M", peak="72.3M", summary=SUMMARY, heap=HEAP))
+        lines = said.splitlines()
+        self.assertEqual(lines[0], "footprint 66.3 MB, peak 72.3 MB")
+        held = lines[2:6]
+        self.assertEqual([line.split(None, 1)[1] for line in held], ["MALLOC_SMALL", "MALLOC_LARGE", "CG image", "mapped file"])
+        self.assertEqual([line.split()[0] for line in held], ["29.9", "19.0", "3.5", "0.0"], "dirty and swapped, largest first")
+        self.assertIn("  DefaultMallocZone_0x104a88000     140.0M      48.7M", said)
+        classes = lines[lines.index("classes on the heap, by their bytes (MB, how many, class):") + 1:]
+        self.assertEqual([line.split(None, 2)[2] for line in classes],
+                         ["CFData", "non-object", "SwiftUI.Text.Storage._SwiftObject"])
+        self.assertNotIn("/Users", said)
+
+    def test_where_the_memory_is_when_nothing_can_be_read(self):
+        self.assertEqual(memory.regions("no-such", FakeRun()), "no LongroadWidget process\n")
+        said = memory.regions(UDID, FakeRun(heap="heap[7]: a new shape\n  Path: /Users/roger/x\nCOUNT IS NOW A WORD\n"))
+        self.assertNotIn("roger", said)
+        self.assertIn("  COUNT IS NOW A WORD", said, "a table of another shape goes in as it came")
+        self.assertIn("  not read", memory.regions(UDID, FakeRun()))
 
     def test_footprint_as_the_fallback(self):
         self.assertEqual(memory.parse_footprint("LongroadWidget [1]: 64-bit    Footprint: 17 MB (16384 bytes per page)"),

@@ -47,12 +47,12 @@
 | [coast/](coast/) | `bake.py` (25 December 2026): `bake` makes the coast the scene Home walks along (`App/Coast/`: the bay, the dunes, the path and the grass by day, by night and pale, the Recovery page's one road that steepens, the table the app draws by) and the small set of the Home Screen widget in which he lives (`Widget/Coast/`, held to 1.2 MB and to 4.6 MB decoded for one light) from the four strips in `source/`; `check` compares both folders with them. Where the art comes from: [source/PROVENANCE.md](coast/source/PROVENANCE.md) | Linux or Mac, in the bake's pinned environment (`tools/check.sh` runs the check) |
 | [drawn-moves/](drawn-moves/) | `moves.json`, the one table of the drawn figure's idle moves (2 December 2026), and `moves.py`, its reader and checks; the app's scheduler and the widget's idle cycles are composed from it ([README](drawn-moves/README.md)) | Linux or Mac |
 | [figure-frames/ingest/](figure-frames/ingest/) | `matte.py` (with `fflib.py`): a figure on a plain background becomes the figure with a soft alpha; the widget bake's generation kit mattes its clips with it (`widget-bake/generation/lib/extract.py`) | Linux or Mac (Pillow, NumPy) |
-| [widget-sim-check.sh](widget-sim-check.sh) | The drawn widgets' simulator check (18 November 2026): a simulator of its own with the status bar pinned, the Internal build, one UI test that places both drawn widgets, then the screenshots' analysis (`widget-sim-check/`: in phase, first frames, memory), then a second UI test that touches the words (D-UI-25); its verdict goes to the work branch by itself (`mac-report.sh`) | Mac |
+| [widget-sim-check.sh](widget-sim-check.sh) | The drawn widgets' simulator check (18 November 2026): a simulator of its own with the status bar pinned, the Internal build, one UI test that places both drawn widgets, then the screenshots' analysis (`widget-sim-check/`: in phase, first frames, memory), then a second UI test that touches him (D-UI-31); its verdict goes to the work branch by itself (`mac-report.sh`), and with a failed one what there is to look at: the contact sheets, the pictures round each touch, where the memory is (`memory.py regions`), the widget's log | Mac |
 | [mac-build-lock.sh](mac-build-lock.sh) | One Longroad build at a time on the Mac (27 November 2026): the scripts that build take this lock before anything else | Mac, called by the round, the upload and the widget check |
 | [mac-build-volume.sh](mac-build-volume.sh) | The build cache volume on Roger's T7 ("Longroad Build"), mounted and readable before a script uses it (28 November 2026) | Mac, called by the same scripts |
 | [mac-stay-awake.sh](mac-stay-awake.sh) | Keeps the Mac fully awake while a build runs (30 November 2026): `caffeinate -i` alone does not hold a dark wake | Mac, called by the same scripts |
 | [mac-disk-room.sh](mac-disk-room.sh) | Room on the Mac's own disk before a script builds (25 November 2026): with too little, clears the caches a round may clear, else stops with what to free | Mac, called by the same scripts |
-| [mac-report.sh](mac-report.sh) | What a step on the Mac leaves on the work branch by itself (19 December 2026): the step's outcome and the Mac's state (the checkout, a build that is running, the newest archives and log folders, the room) as the message of one empty commit, with the IDs and names taken out; also one line Roger can run alone ([below](#what-a-mac-step-leaves-on-the-branch-by-itself)); tests in `mac-report/tests/` | Mac, called by the round, the upload and the widget check, or alone |
+| [mac-report.sh](mac-report.sh) | What a step on the Mac leaves on the work branch by itself (19 December 2026): the step's outcome and the Mac's state (the checkout, a build that is running, the newest archives and log folders, the room) as the message of one empty commit, with the IDs and names taken out (a step that leaves an `evidence/` folder has it in the commit); also one line Roger can run alone ([below](#what-a-mac-step-leaves-on-the-branch-by-itself)); tests in `mac-report/tests/` | Mac, called by the round, the upload and the widget check, or alone |
 | [mac-beta.sh](mac-beta.sh) | One line on Roger's Mac from the checks to the upload window, and on to the full round (28 December 2026): the round before an archive, the widget's simulator check, the Beta's archive with the Organizer open at it, and after Roger's Return the full round. A step that is not green keeps the terminal waiting for the fix on the branch, pulls it and goes on; what was green is not run again while nothing it builds has changed. `--full` runs the full round alone (below, and tests in `mac-beta/tests`) | Mac |
 | [xcode-cloud.py](xcode-cloud.py) | Reads and starts Xcode Cloud builds through the App Store Connect API ([docs/xcode-cloud.md](../docs/xcode-cloud.md)); the key comes from the environment, never from the repository | Anywhere the key is set (standard library, Python 3.9) |
 
@@ -69,6 +69,7 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 | `--ui-tests` | 另在模拟器上跑 `LongroadUITests`（含 `--with-app`）；截图缩小后带回 `docs/ui-screenshots/`. Then `NotebookFitTests` again on an iPhone 17 Pro Max at its own width, with its pictures (`fit_*`, 30 November 2026). Each simulator's status bar is pinned at 9:41 for its pass, and a new picture that shows the same as the committed one within rendering noise gets the committed bytes back (`tools/screenshot-diff/`, 6 December 2026): a round adds to the history only the pictures that changed, and the commit message lists them |
 | `--full-audit` | Roger's full check ("全员检查", implies `--ui-tests`): also the 18 accessibility audits added on 8 November 2026 (about 10 more minutes; exports `TEST_RUNNER_DV_FULL_AUDIT=1`), and `NotebookFitTests` in Chinese on every Notebook page (30 November 2026). Without it they are skipped with their reason. Only when Roger asks for it |
 | `--skip-tests` / `--skip-replay` | 跳过测试 / 跳过终版回放（`--final` 四段，第 37 节，约 30–40 分钟） |
+| `--long-runs` | Also what is asked once before a merge (28 December 2026, about 25 minutes): the experiment's simulations with 1,000 sequences, their tables in the result commit, and the replays on sleep regularity, compared with `docs/replay-results.md`, which stays as it is. `mac-beta.sh` asks for it after the green full round |
 | `--compile-only` | Compile and stop (about 10 minutes): the package with its tests, the app and widget for the iOS Simulator in Debug and Release, the release harness check on Release; a "Mac compile check" result commit, exit status 1 when something did not compile. For a quick check before a full round or before merging a lane |
 | `LONGROAD_LOG_ROOT=<dir>` | Where the rounds' log folders go (default `~/longroad-close-out-logs/`, one `<date>-<time>-<commit>/` per round, the newest 5 kept; `/tmp/longroad-close-out` links to the newest) |
 | `LONGROAD_BRANCH=<分支>` | The branch to validate (default: the checked-out branch; `main` is refused). After its pull the script runs the branch's own copy |
@@ -94,7 +95,10 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 ```
 
 - **The order:** `mac-close-out.sh --with-app --skip-replay`; `widget-sim-check.sh`; `testflight-upload.sh --archive-only`,
-  which opens the Organizer at the Beta; then it waits for Roger's Return ("it is uploaded") and runs the full round.
+  which opens the Organizer at the Beta; then it waits for Roger's Return ("it is uploaded") and runs the full round, and
+  after it, once green, `mac-close-out.sh --long-runs`.
+- **A widget check that was red comes first of all when its fix is there**: it builds the Internal app itself, in about 12
+  minutes, and while it is red no shipping build is made of a head its next fix will change again.
 - **When a step is not green** it keeps the terminal and looks at the branch every 30 seconds. A push that can change the
   step's outcome brings it back: anything but papers for a round, the app or the check's own files for the widget's check,
   the app or the archive's scripts for the archive. For another run without a change, push a commit whose message has the
@@ -118,7 +122,7 @@ terminal. On 17 and 18 December nothing was pasted: the record spoke for two day
 | Step | What reaches the work branch |
 |---|---|
 | `mac-close-out.sh` | Its result commit, as before. A round that stops before that commit is pushed (a refused argument, a failed push and ^C included): a report with how far it got |
-| `widget-sim-check.sh` | A report on every way out: the verdict line, or the step that failed |
+| `widget-sim-check.sh` | A report on every way out: the verdict line, or the step that failed. With a check that failed, the folder `docs/ui-screenshots/widget-sim-<date>-<time>-<commit>/` in the same commit: what it saw and measured |
 | `testflight-upload.sh` | A report on every way out: what stopped it, or the archive's name and the row for `docs/release/builds.md`. An upload made by hand in the Organizer comes after the script has ended, so this report cannot see it; the next report shows what Xcode wrote into the archive |
 | `mac-beta.sh` | What its steps leave (above); a report of its own when Roger presses Return after the upload (`upload`), and when it gave up waiting for a fix (`mac-beta`, exit status 4) |
 | `mac-report.sh` alone | The Mac's state now, with no step |
@@ -135,6 +139,10 @@ terminal. On 17 and 18 December nothing was pasted: the record spoke for two day
   cd ~/Longroad && git fetch origin && git show origin/<work branch>:tools/mac-report.sh | bash
   ```
 
+- **What a step leaves to be looked at** (28 December 2026): the files of `<log folder>/evidence/`, at most 24 and 4 MB, pictures
+  and texts with plain names only, the texts with the IDs taken out like the message. They go into the report's commit, under
+  `docs/ui-screenshots/<the log folder's name>/`, through an index of their own: the Mac's checkout never sees them until its
+  next pull. Take the folder out again once it has been read.
 - **What it never holds.** The repository is public. The team ID, the App Store Connect key and issuer IDs, signing
   identities, e-mail addresses, the home folder's name, UUIDs, device identifiers and a key file's name are taken out of
   every line. In an archive's distribution record, the value of a key that names a person, an account, a team, an

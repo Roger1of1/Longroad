@@ -45,13 +45,14 @@ outcome=$(next rounds)
 branch=$(git symbolic-ref --short HEAD)
 git pull -q --rebase origin "$branch" || exit 1
 sha=$(git rev-parse --short HEAD)
-suite="fast suite" tests=1 app=0 ui=0
+suite="fast suite" tests=1 app=0 ui=0 long=0
 for a in "$@"; do
   case "$a" in
     --slow) suite="full suite (DV_SLOW_TESTS=1)" ;;
     --skip-tests) tests=0 ;;
     --with-app) app=1 ;;
     --ui-tests) app=1 ui=1 ;;
+    --long-runs) long=1 ;;
   esac
 done
 [ -z "${LONGROAD_UI_ONLY:-}" ] || app=0
@@ -99,6 +100,7 @@ done
       esac
       case "$outcome" in *ui:*) echo "Red UI tests: ${outcome#*ui:}" ;; esac
     fi
+    [ "$long" = 0 ] || echo "Long runs: the experiment's simulations, 1,000 sequences: x (exit status 0); the sleep-regularity replays: as recorded (a stand-in)"
   fi
 } >"$FAKE_PLANS/message"
 git commit -q --allow-empty -F "$FAKE_PLANS/message"
@@ -290,9 +292,18 @@ class Beta(Fixture):
         self.plan(checks=["judged"], looks=["Widget/a.swift"])
         done = self.beta()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, "round --skip-replay --with-app --skip-tests", self.CHECKED,
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.CHECKED, "round --skip-replay --with-app --skip-tests",
                                         self.ARCHIVED])
         self.assertEqual(self.looks(), 1)
+
+    def test_a_check_that_was_red_comes_before_the_round_as_often_as_it_takes(self):
+        # 28 December 2026: the check builds the Internal app itself and takes 12 minutes, the round the better part of an hour. So the
+        # shipping builds wait until the widget is right, and are made once.
+        self.plan(checks=["judged", "judged"], looks=["Widget/a.swift", "docs/a.md", "Widget/b.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.CHECKED, self.CHECKED,
+                                        "round --skip-replay --with-app --skip-tests", self.ARCHIVED])
 
     def test_it_gives_up_after_a_while_and_says_so_on_the_branch(self):
         self.plan(rounds=["compile"])
@@ -364,11 +375,13 @@ class Beta(Fixture):
 
     # ---- the full round ----
 
+    LONG = "round --skip-tests --skip-replay --long-runs"
+
     def test_the_full_round_alone(self):
         self.plan(rounds=["ui"], looks=["docs/a.md", "UITests/a.swift"])
         done = self.beta("--full")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.steps(), ["round --skip-replay --ui-tests --slow", "round --skip-replay --ui-tests --skip-tests"])
+        self.assertEqual(self.steps(), [self.WHOLE, self.ALL_UI, self.LONG])
         self.assertIn("有界面测试没过", done.stdout)
         self.assertIn("整轮检查全绿", done.stdout)
 
@@ -383,7 +396,7 @@ class Beta(Fixture):
         done = self.beta("--full")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.steps(), [self.WHOLE, self.FEW + "HomeTests/testA NotebookFitTests/testB",
-                                        self.FEW + "NotebookFitTests/testB", self.ALL_UI])
+                                        self.FEW + "NotebookFitTests/testB", self.ALL_UI, self.LONG])
         self.assertEqual(self.looks(), 4)
         self.assertIn("这次都过了", done.stdout)
         self.assertIn("整轮检查全绿", done.stdout)
@@ -394,7 +407,7 @@ class Beta(Fixture):
         self.assertEqual(self.beta("--full").returncode, 130)
         done = self.beta("--full")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.steps(), [self.WHOLE, self.FEW + "HomeTests/testA", self.ALL_UI, self.ALL_UI])
+        self.assertEqual(self.steps(), [self.WHOLE, self.FEW + "HomeTests/testA", self.ALL_UI, self.ALL_UI, self.LONG])
 
     def test_the_red_ui_tests_are_remembered_by_the_branch(self):
         self.plan(rounds=["ui:HomeTests/testA"])
@@ -402,20 +415,42 @@ class Beta(Fixture):
         self.plan(looks=["UITests/a.swift"])
         done = self.beta("--full")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.steps(), [self.WHOLE, self.FEW + "HomeTests/testA", self.ALL_UI])
+        self.assertEqual(self.steps(), [self.WHOLE, self.FEW + "HomeTests/testA", self.ALL_UI, self.LONG])
 
     def test_too_many_red_ui_tests_run_with_all(self):
         self.plan(rounds=["ui:" + " ".join(f"HomeTests/test{n}" for n in range(41))], looks=["UITests/a.swift"])
         done = self.beta("--full")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.steps(), [self.WHOLE, self.ALL_UI])
+        self.assertEqual(self.steps(), [self.WHOLE, self.ALL_UI, self.LONG])
 
     def test_a_warning_holds_the_full_round(self):
         self.plan(rounds=["warnings"], looks=["App/a.swift"])
         done = self.beta("--full")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(len(self.steps()), 2)
+        self.assertEqual(self.steps(), [self.WHOLE, self.ALL_UI, self.LONG])
         self.assertIn("编译有警告", done.stdout)
+
+    def test_the_long_runs_come_once_for_what_they_compute(self):
+        path = self.repo / "Sources" / "Experiment" / "a.swift"
+        path.parent.mkdir()
+        path.write_text("one\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "fixture: an experiment")
+        self.git("push", "-q", "origin", BRANCH)
+        self.plan(rounds=["green", "no-start"])
+        done = self.beta("--full")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("长计算没跑成", done.stdout, "said, and it holds nothing")
+        # The same line again: they had no result, so they run; then never again, until the experiment itself changes.
+        self.assertEqual(self.beta("--full").returncode, 0)
+        self.assertEqual(self.beta("--full").returncode, 0)
+        self.assertEqual(self.steps(), [self.WHOLE, self.LONG, self.LONG])
+        for name in ("App/a.swift", "Sources/Experiment/a.swift"):
+            (self.repo / name).write_text("two\n")
+            self.git("commit", "-qam", f"fix: {name}")
+            self.git("push", "-q", "origin", BRANCH)
+            self.assertEqual(self.beta("--full").returncode, 0)
+        self.assertEqual(self.steps()[3:], [self.ALL_UI, self.WHOLE, self.LONG])
 
     # ---- with a terminal ----
 
@@ -463,19 +498,19 @@ class Beta(Fixture):
     def test_return_after_the_upload_starts_the_full_round(self):
         status, said = self.terminal(presses=["回到这个窗口按一下回车"])
         self.assertEqual(status, 0, said)
-        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED, "round --skip-replay --ui-tests --slow"])
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED, self.WHOLE, self.LONG])
         subjects = self.git("log", "--format=%s", self.remote_head(), cwd=self.origin)
         self.assertIn("Mac step report: upload, exit status 0", subjects)
         self.assertIn("整轮检查全绿", said)
         # The same line once more: there is nothing left to do.
         self.assertEqual(self.beta().returncode, 0)
-        self.assertEqual(len(self.steps()), 4)
+        self.assertEqual(len(self.steps()), 5)
 
     def test_return_while_it_waits_tries_again_at_once(self):
         self.plan(rounds=["no-start"])
         status, said = self.terminal("--full", presses=["想马上再试一次按回车"])
         self.assertEqual(status, 0, said)
-        self.assertEqual(len(self.steps()), 2)
+        self.assertEqual(self.steps(), [self.WHOLE, self.WHOLE, self.LONG])
 
     def test_control_c_stops_it(self):
         self.plan(rounds=["compile"])
@@ -521,6 +556,7 @@ class Beta(Fixture):
                       "grep -E '^Release harness:'", '(exit status ${HARNESS_STATUS})', "not checked (its build failed)",
                       'HARNESS_SUMMARY="Shipping builds:', 'echo "UI tests: ${UI_SUMMARY}"', "no TEST result line",
                       'UI_SUMMARY="only ${LONGROAD_UI_ONLY}: ${UI_SUMMARY}"', 'echo "Red UI tests: ${UI_RED_TESTS}"',
+                      'echo "Long runs: ${LONG_SUMMARY}"', "--long-runs)",
                       "--with-app)", "--ui-tests)", "--slow)", "--skip-tests)", "--skip-replay)"):
             self.assertIn(words, close_out)
         report = (ROOT / "tools" / "mac-report.sh").read_text(encoding="utf-8")
