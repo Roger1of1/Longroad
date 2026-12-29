@@ -84,7 +84,7 @@
   do not understand it), cut from the work branch at `e3243a37`. Home is only the picture: the person walks along a coast that moves with his steps, and a touch on the road, the sky or the
   person opens a page in plain words, with every number behind "See the numbers". The widget is a picture without a word in which somebody lives and answers every touch. The first launch is a sample day; one name per
   reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes. Roger's yes on 25 December to the formula, the timer, the coast, the pages and a public
-  TestFlight link for at most 200 people ([release/public-test.md](release/public-test.md)); Home, the sky and the widget as he asked for them on 26 December. Checked on Linux: the whole suite (4,008 tests); every target type-checked, strings, art and coast checks clean. The way in:
+  TestFlight link for at most 200 people ([release/public-test.md](release/public-test.md)); Home, the sky and the widget as he asked for them on 26 December. Checked on Linux: the whole suite (4,014 tests); every target type-checked, strings, art and coast checks clean. The way in:
   [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md); its entries are the five of 24 to 28 December below. **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
 - **Waiting for Roger's yes to the drawings:** `claude/instant-answer`, the same branch with forty-three new actions in the widget (he waves, bows, starts, laughs, looks far, dozes off) and one thing more: he turns his head and looks at whoever
   touches him in that very picture, and answers from there, not the same way twice running. The films went to Roger on 26 December, about 04:50 and 09:45, and one film of all of it on the 28th, about 17:15. The yes is one merge. (`claude/living-actions-in` is the actions without the look.)
@@ -514,7 +514,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## His face straight on a hill (28 December 2026, 17:05 to about 18:45, Seattle; branch `claude/coast-and-pages`)
+## His face straight on a hill (28 December 2026, 17:05 to about 18:05, Seattle; branch `claude/coast-and-pages`)
 
 Roger, back from the trip, asked to be shown what was done with the actions, and saw what nobody here had: where the widget's person turns his
 face and waves, it is flat, and uphill and downhill the whole face is crooked. "你这一点要改一下。然后其他的精修的话先放着吧": change this, and leave every other
@@ -526,7 +526,7 @@ polish for later (D-UI-33).
   the road as before; under his eyes the slope is gone. On the steepest road a standing face is at most 3.3 degrees off level and a seated one 6.3, where both were 18. No drawing, no font and no cost
   changed. The marks at a touch and the room he takes on the picture follow the new bend, and so do the tools that paint the widget off the phone.
 - **Shown to Roger** at about 17:15: a film of everything the person does in the widget, 38 seconds, a page for each age, and the wave on the steepest road before and after.
-- **Checks: on Linux the picture's layout, touch, coast and sky tests pass with the new bend (52, among them six new ones for the bend and one for every action at every place of every road), and the colours the Mac test asks of the widget's picture still hold. The whole suite, the type check of the App, the Widget and the Mac-only tests and the small checks run on this commit; their results come with the next one.**
+- **Checked on Linux, on the change's own tree:** the whole suite (4,014 tests, all passed; six are new, for the bend itself, and the older ones ask it of every action at every place of every road), the type check of every target (no error, no warning; the UI tests only the stubs' known gaps) and the small checks. By eye: every action of all three ages, head by head, on the steepest road with the new bend. What the Mac-only picture tests will measure was worked out beforehand and holds: the widget's colours, and how far he is bent on each road. `check_scene_picture.py` still asked for the room over Home's foot card from before 26 December and had failed since; it has the app's own number now.
 - **Not seen on a phone:** no transform over the moving timers has been, neither the old one nor this. If he is missing or black on a hill, the Internal build's "Widget clip (beta)" has "Slanted on a hill, as
   before", which brings the shear back ([field-validation.md](field-validation.md), item 84).
 

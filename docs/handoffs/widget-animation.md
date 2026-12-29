@@ -656,11 +656,11 @@ long, and the seated child's landing with its joins about 120 pt, so the slope d
 有看到"). Pitfall: measure a ground rule on the smallest canvas. The spans are in figure units, and the small widget's slope is
 barely two figures long.
 
-**Since 4 December 2026: the figure bent to the slope.** The whole clip takes a vertical shear about its ground point at the
-road's gradient (`PlaceholderLayout.figureShear`: minus the tangent of the slope's angle, y down; `SceneDrawnLightView.bend`,
-a `transformEffect` between the clip's frame and its offset). x stays and y moves by the gradient times the distance from the
-ground point, so what is drawn on level ground lies on the slope through the ground point, and uprights stay upright. The line
-keeps its slope. Nothing is drawn over the bent clip (until 7 December 2026 a veil covered its bent box: "The pool of shadow,
+**Since 4 December 2026: the figure bent to the slope.** Until 28 December the whole clip took a vertical shear about its ground
+point at the road's gradient (`PlaceholderLayout.figureShear`: minus the tangent of the slope's angle, y down), a `transformEffect`
+between the clip's frame and its offset; since then a projection in its place ("His face straight" below). x stayed and y moved by the
+gradient times the distance from the ground point, so what is drawn on level ground lay on the slope through the ground point, and
+uprights stayed upright. The line keeps its slope. Nothing is drawn over the bent clip (until 7 December 2026 a veil covered its bent box: "The pool of shadow,
 and no veil" below). Steady has no transform at all.
 
 **Since 25 December 2026: no landing (D-UI-26).** Until then the ground was level beside the road, and the same spans carried

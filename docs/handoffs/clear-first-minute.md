@@ -7,7 +7,7 @@
 > **State (26 December, 08:29): complete, in three parts.** The first (24 December, 22:30, to 25 December, 12:58) is the sample day, one name per reading, the straight hill, body age as one
 > number and the focus timer's minutes. The second (25 December, from 18:09) is the coast the person walks along and the pages that say it in plain words first. The third (26 December, from 00:01) is
 > what Roger asked for when he had looked at both: Home is only the picture, the sky is painted again, and the widget is a picture without a word in which somebody lives.
-> Checked on Linux as one: the whole suite (4,008 tests), every target type-checked against the stub SDKs, words, art, ink and the coast's checks.
+> Checked on Linux as one: the whole suite (4,014 tests), every target type-checked against the stub SDKs, words, art, ink and the coast's checks.
 > **Not run: anything on a Mac or on a phone.** The next step is the Mac round (below, "What the Mac round has to show").
 >
 > **No build from an earlier commit of this branch** (`5d9c5b53` and before): those show a Home and a widget that Roger has taken back.
@@ -127,6 +127,7 @@ All stored additions are optional and left out of the encoding when they are nil
     the minute.
 15. **No page contradicts Home or the person.** What the day asks for is decided once (`DayCall`): the person's own mark, then in the evening the bed, then Home's easy day, then the look, then a low week. A page's own advice
     ("A good day for a hard workout") stands only where the day asks for nothing.
+16. **His face stays straight on a hill** (Roger, 28 December: D-UI-33). No picture of him is slanted from his soles to his hair. Before a new action is shown to Roger, look at his face large, on the steepest road.
 
 16. **He is alive, and he is well** (D-UI-31, the matrix of 23 November): he answers every touch; a fine day never yawns or droops; no props and no umbrella; nothing that floats, twitches or pumps; every clip begins and ends on the very
     picture of the posture it joins. A new action is a folder of drawings and one row in `tools/widget-bake/drawn-minutes/life.json`, and Roger sees its film first.
