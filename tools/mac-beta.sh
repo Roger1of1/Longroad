@@ -16,7 +16,8 @@
 #   3. tools/testflight-upload.sh --archive-only: the Beta's archive, and the Organizer open at it. The upload is Roger's click
 #      (Distribute App, TestFlight Internal Only); this script never uploads;
 #   4. once Roger presses Return to say it is uploaded: the full round (--skip-replay --ui-tests --slow), waiting for fixes in
-#      the same way.
+#      the same way. UI tests that were red run again alone first (about 20 minutes, LONGROAD_UI_ONLY); once they pass, all of
+#      them run again, since only the whole suite counts.
 # Nothing is archived before 1 and 2 are green for what the head builds. A warning in a build does not hold the Beta (it does
 # hold the full round); a red test, a build that fails, a harness finding or a failed widget check does.
 #
@@ -96,6 +97,9 @@ for step in ${STEPS}; do
   printf -v "RED_${step}" '%s' ""
 done
 WHY=""
+# The UI tests that were red in the last result that ran any, as LONGROAD_UI_ONLY takes them. More than so many are run with all.
+UI_RED_ONES=""
+UI_RED_AT_MOST=40
 
 known() {  # $1 GREEN or RED, $2 a step
   local name="$1_$2"
@@ -168,6 +172,15 @@ due() {
   [ -z "$(known RED "$1")" ] || mended "$1" HEAD
 }
 
+# The UI tests a result (its message $1, its line on the UI tests $2) names as red; none when all passed, when it names none, or
+# when they are so many that running them alone saves nothing.
+learn_the_red_ones() {
+  UI_RED_ONES=""
+  case "$2" in *'TEST FAILED'*) ;; *) return 0 ;; esac
+  UI_RED_ONES=$(grep '^Red UI tests: ' <<<"$1" | head -1 | sed 's/^Red UI tests: //' | tr -cd 'A-Za-z0-9_/ ')
+  [ "$(wc -w <<<"${UI_RED_ONES}")" -le "${UI_RED_AT_MOST}" ] || UI_RED_ONES=""
+}
+
 # What the result commit $1 of a round says of the commit $2 it validated. WHY names what is not green, for the terminal.
 learn_from_a_round() {
   local body tests builds config
@@ -191,6 +204,20 @@ learn_from_a_round() {
       case "${tests}" in *'full suite'*) failed slow "$2" ;; esac
       ;;
   esac
+  # A few UI tests alone: green, they make way for the whole suite; red, they wait for a fix. They never stand for it.
+  local ui
+  ui=$(grep '^UI tests: ' <<<"${body}" | head -1)
+  case "${ui}" in
+    'UI tests: only '*)
+      learn_the_red_ones "${body}" "${ui}"
+      case "${ui}" in
+        *'TEST FAILED'* | *'no TEST result line'* | *'not run'*) WHY="还有界面测试没过"; failed ui "$2" ;;
+        *'TEST SUCCEEDED'*) forget_the_failure ui ;;
+        *) WHY="还有界面测试没过"; failed ui "$2" ;;
+      esac
+      return 0
+      ;;
+  esac
   # The shipping variants were tried only when the harness has its line (a round without --with-app builds Debug alone).
   grep -q '^Release harness: ' <<<"${body}" || return 0
   builds=$(grep '^App and widget: ' <<<"${body}" | head -1)
@@ -206,9 +233,8 @@ learn_from_a_round() {
     '' | 有测试没过) passed builds "$2" ;;
     *) failed builds "$2" ;;
   esac
-  grep -q '^UI tests: ' <<<"${body}" || return 0
-  local ui
-  ui=$(grep '^UI tests: ' <<<"${body}" | head -1)
+  [ -n "${ui}" ] || return 0
+  learn_the_red_ones "${body}" "${ui}"
   case "${ui}" in
     *'TEST FAILED'* | *'no TEST result line'* | *'not run'*) WHY="${WHY}${WHY:+，}有界面测试没过" ;;
     *'TEST SUCCEEDED'*) ;;
@@ -311,7 +337,7 @@ stopped_by_hand() {
 # One round for whichever of its two halves is due: $1 the package's tests (tests, or slow in the full round), $2 the builds
 # (builds, or ui with the UI tests).
 run_the_round() {
-  local before status result at half args="--skip-replay" halves=""
+  local before status half args="--skip-replay" halves=""
   if due "$2"; then
     halves="$2"
     if [ "$2" = ui ]; then args="${args} --ui-tests"; else args="${args} --with-app"; fi
@@ -325,9 +351,34 @@ run_the_round() {
   for half in ${halves}; do forget_the_failure "${half}"; done
   before=$(git rev-parse HEAD)
   # shellcheck disable=SC2086 # a list of flags
-  bash tools/mac-close-out.sh ${args}
+  LONGROAD_UI_ONLY="" bash tools/mac-close-out.sh ${args}
   status=$?
   stopped_by_hand "${status}"
+  read_the_result "${before}" ${halves}
+  if [ -n "${WHY}" ]; then say "这一轮没全过：${WHY}。"; else say "这一轮过了。"; fi
+}
+
+# The UI tests that were red, alone.
+run_the_red_ones() {
+  local before status
+  forget_the_failure ui
+  before=$(git rev-parse HEAD)
+  LONGROAD_UI_ONLY="${UI_RED_ONES}" bash tools/mac-close-out.sh --skip-replay --ui-tests --skip-tests
+  status=$?
+  stopped_by_hand "${status}"
+  read_the_result "${before}"
+  if [ -n "${WHY}" ]; then
+    [ -n "$(known RED ui)" ] || failed ui "${before}"
+    say "${WHY}。"
+  else
+    say "上次没过的界面测试，这次都过了。"
+  fi
+}
+
+# Reads what the round that began at the commit $1 left on the branch; the rest are the halves it was to answer for.
+read_the_result() {
+  local before=$1 result at half
+  shift
   WHY=""
   result=$(git log -1 --format=%H --grep='^docs(progress): Mac validation results (' "${before}..HEAD")
   if [ -n "${result}" ]; then
@@ -338,10 +389,9 @@ run_the_round() {
     WHY="这一步没能开始，原因在上面"
   fi
   # Whatever the round did not answer for counts as failed here, so that no round is started twice for nothing.
-  for half in ${halves}; do
+  for half in "$@"; do
     if [ -z "$(known RED "${half}")" ] && ! stands "${half}"; then failed "${half}" "${before}"; fi
   done
-  if [ -n "${WHY}" ]; then say "这一轮没全过：${WHY}。"; else say "这一轮过了。"; fi
 }
 
 run_the_check() {
@@ -433,7 +483,10 @@ until_it_is_uploaded() {
 until_the_full_round_is_green() {
   while :; do
     bring_up_to_date
-    if due slow || due ui; then
+    if [ -n "${UI_RED_ONES}" ] && due ui; then
+      say "先只重跑上次没过的界面测试（大约 20 分钟）：${UI_RED_ONES}"
+      run_the_red_ones
+    elif due slow || due ui; then
       say "整轮检查：慢测试、界面测试、截图（大约两个半小时）"
       run_the_round slow ui
     elif stands slow && stands ui; then

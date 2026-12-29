@@ -101,6 +101,8 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
   line `Mac: run again`; Return in the terminal does the same.
 - **Its memory is the branch**: the rounds' result commits and the steps' reports. The same line pasted again goes on where it
   stopped. After a fix to the tests alone no build is repeated, and after a fix to the app alone the package's tests are not.
+- **Red UI tests** run again alone first, about 20 minutes (the result commit names them on its line `Red UI tests:`, and
+  `LONGROAD_UI_ONLY` takes them), and the whole suite, an hour and a half, only once they pass. More than 40 run with all.
 - **What holds the Beta:** a red test, a build that fails, a finding of the release harness, a failed widget check. A warning
   does not; it holds the full round.
 - It never uploads and never merges.

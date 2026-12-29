@@ -328,6 +328,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     line's own, `tools/mac-beta/tests`) complained of was cut from the message; the next round brings every failing suite's words.
   - From the next step on, the one line runs the widget's check before a second run of the tests: nothing here can foretell how it ends, so
     its fix and theirs come in one push. The results on the branch no longer show where the checkout is on the Mac.
+  - After the upload comes the full round. UI tests that are red in it run again alone first (20 minutes instead of an hour and a half), and the
+    whole suite once they pass.
   - The widget's check is the first Mac step that compiles the UI tests. They have no known errors in the type check any more (ten until now, what
     Linux's Foundation and XCTest lack is in the stand-in), and go through the compiler's later diagnostics too: 0 errors, 0 warnings.
 - **This page is brought up to date:** the current state, the to-dos and the next steps were those of 19 December. The entries of 4 to 7 December are in

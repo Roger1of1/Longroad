@@ -59,6 +59,18 @@ PATH_STAND_INS = {
     "xcodebuild": r'''#!/bin/sh
 case "$1" in
   -version) printf "Xcode 26.3\nBuild version 17C529\n" ;;
+  build)
+    config="" prev=""
+    for a in "$@"; do [ "$prev" != -configuration ] || config=$a; prev=$a; done
+    echo "xcodebuild build $config" >> "$FAKE_CALLS"
+    echo "** BUILD SUCCEEDED **"
+    ;;
+  test)
+    only=""
+    for a in "$@"; do case "$a" in -only-testing:*) only="$only ${a#*:}" ;; esac; done
+    echo "xcodebuild test$only" >> "$FAKE_CALLS"
+    cat "$FAKE_UI_LOG"
+    ;;
   -project) printf "    MARKETING_VERSION = 1.0.0\n    CURRENT_PROJECT_VERSION = 2343.2\n" ;;
   archive)
     echo "xcodebuild archive" >> "$FAKE_CALLS"
@@ -188,6 +200,41 @@ class Callers(Fixture):
         self.assert_no_word_of_a_report(done)
         self.assertEqual(self.git("rev-parse", "HEAD"), self.remote_head())
         self.assertIn("Shipping builds: Release, Internal and Beta NOT built", self.remote_message())
+
+    def ui_round(self, log, **variables):
+        """A round with the UI tests, whose log on the simulator is `log`; the message of its result."""
+        self.stand_in("xcrun", '#!/bin/sh\necho "== Devices =="\necho "    iPhone 17 Pro (1234) (Shutdown)"\n')
+        (self.tmp / "ui.log").write_text(log, encoding="utf-8")
+        done = self.run_tool("mac-close-out.sh", "--skip-tests", "--skip-replay", "--ui-tests", FAKE_UI_LOG=str(self.tmp / "ui.log"),
+                             **variables)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(self.new_commits()), 1, done.stdout + done.stderr)
+        return self.remote_message()
+
+    RED_UI = ("Test Case '-[LongroadUITests.HomeTests testOpens]' passed (4.1 seconds).\n"
+              "/x/UITests/FocusTests.swift:9: error: -[LongroadUITests.FocusTests testB] : failed - no 'it' failed (at all)\n"
+              "Test Case '-[LongroadUITests.FocusTests testB]' failed (25.268 seconds).\n"
+              "Test Case '-[LongroadUITests.FocusTests testB]' failed (24.1 seconds).\n"
+              "Test Case '-[LongroadUITests.AccessibilityAuditTests testNotebookDark]' failed (21.627 seconds).\n"
+              "\t Executed 119 tests, with 20 tests skipped and 3 failures (0 unexpected) in 9.0 (9.1) seconds\n** TEST FAILED **\n")
+
+    def test_a_whole_round_names_its_red_ui_tests_as_they_are_asked_for(self):
+        message = self.ui_round(self.RED_UI)
+        self.assertIn("\nRed UI tests: AccessibilityAuditTests/testNotebookDark FocusTests/testB\n", message)
+        self.assertRegex(message, r"\nUI tests: \s*Executed 119 tests, .*\*\* TEST FAILED \*\*")
+        self.assertIn("xcodebuild test LongroadUITests", self.calls())
+        self.assertEqual([line for line in self.calls() if line.startswith("xcodebuild build")],
+                         [f"xcodebuild build {name}" for name in ("Debug", "Release", "Internal", "Beta")])
+
+    def test_a_few_ui_tests_alone_build_debug_alone(self):
+        green = "\t Executed 2 tests, with 0 failures (0 unexpected) in 9.0 (9.1) seconds\n** TEST SUCCEEDED **\n"
+        message = self.ui_round(green, LONGROAD_UI_ONLY="FocusTests/testB HomeTests/testOpens")
+        self.assertRegex(message, r"\nUI tests: only FocusTests/testB HomeTests/testOpens: \s*Executed 2 tests, .*\*\* TEST SUCCEEDED \*\*")
+        self.assertNotIn("Red UI tests:", message)
+        self.assertIn("Shipping builds: Release, Internal and Beta NOT built", message)
+        self.assertNotIn("Release harness:", message)
+        self.assertIn("xcodebuild test LongroadUITests/FocusTests/testB LongroadUITests/HomeTests/testOpens", self.calls())
+        self.assertEqual([line for line in self.calls() if line.startswith("xcodebuild build")], ["xcodebuild build Debug"])
 
     def test_a_compile_error_s_path_is_the_repository_s_and_names_no_folder_of_the_mac(self):
         # 28 December 2026: the first two results of the evening showed the whole path of the checkout, in a public message.

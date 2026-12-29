@@ -37,7 +37,7 @@ next() {
 '''
 
 ROUND = r'''#!/bin/bash
-echo "round $*" >>"$FAKE_CALLS"
+echo "round $*${LONGROAD_UI_ONLY:+ only $LONGROAD_UI_ONLY}" >>"$FAKE_CALLS"
 ''' + NEXT + r'''
 outcome=$(next rounds)
 [ "$outcome" != no-start ] || { echo "too little room (a stand-in)" >&2; exit 1; }
@@ -54,6 +54,7 @@ for a in "$@"; do
     --ui-tests) app=1 ui=1 ;;
   esac
 done
+[ -z "${LONGROAD_UI_ONLY:-}" ] || app=0
 {
   echo "docs(progress): Mac validation results ($branch at $sha)"
   echo
@@ -91,10 +92,12 @@ done
       esac
     fi
     if [ "$ui" = 1 ]; then
+      only="${LONGROAD_UI_ONLY:+only $LONGROAD_UI_ONLY: }"
       case "$outcome" in
-        *ui*) echo "UI tests: Executed 119 tests, with 20 tests skipped and 2 failures (0 unexpected) in 9 (9) seconds ** TEST FAILED ** ; the status bar pinned at 9:41" ;;
-        *) echo "UI tests: Executed 119 tests, with 20 tests skipped and 0 failures (0 unexpected) in 9 (9) seconds ** TEST SUCCEEDED ** ; the status bar pinned at 9:41" ;;
+        *ui*) echo "UI tests: ${only}Executed 119 tests, with 20 tests skipped and 2 failures (0 unexpected) in 9 (9) seconds ** TEST FAILED ** ; the status bar pinned at 9:41" ;;
+        *) echo "UI tests: ${only}Executed 119 tests, with 20 tests skipped and 0 failures (0 unexpected) in 9 (9) seconds ** TEST SUCCEEDED ** ; the status bar pinned at 9:41" ;;
       esac
+      case "$outcome" in *ui:*) echo "Red UI tests: ${outcome#*ui:}" ;; esac
     fi
   fi
 } >"$FAKE_PLANS/message"
@@ -369,6 +372,44 @@ class Beta(Fixture):
         self.assertIn("有界面测试没过", done.stdout)
         self.assertIn("整轮检查全绿", done.stdout)
 
+    WHOLE = "round --skip-replay --ui-tests --slow"
+    ALL_UI = "round --skip-replay --ui-tests --skip-tests"  # the slow tests passed, and nothing they build has changed
+    FEW = ALL_UI + " only "
+
+    def test_red_ui_tests_run_again_alone_before_the_whole_suite(self):
+        # 28 December 2026: the whole suite takes an hour and a half, and what a fix has to show is in a few of its tests.
+        self.plan(rounds=["ui:HomeTests/testA NotebookFitTests/testB", "ui:NotebookFitTests/testB"],
+                  looks=["docs/a.md", "UITests/a.swift", "nothing", "App/a.swift"])
+        done = self.beta("--full")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.WHOLE, self.FEW + "HomeTests/testA NotebookFitTests/testB",
+                                        self.FEW + "NotebookFitTests/testB", self.ALL_UI])
+        self.assertEqual(self.looks(), 4)
+        self.assertIn("这次都过了", done.stdout)
+        self.assertIn("整轮检查全绿", done.stdout)
+
+    def test_a_few_green_ui_tests_never_stand_for_the_whole_suite(self):
+        # Stopped after the red ones passed: the same line again starts the whole suite, not nothing.
+        self.plan(rounds=["ui:HomeTests/testA", "green", "stopped"], looks=["UITests/a.swift"])
+        self.assertEqual(self.beta("--full").returncode, 130)
+        done = self.beta("--full")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.WHOLE, self.FEW + "HomeTests/testA", self.ALL_UI, self.ALL_UI])
+
+    def test_the_red_ui_tests_are_remembered_by_the_branch(self):
+        self.plan(rounds=["ui:HomeTests/testA"])
+        self.assertEqual(self.beta("--full", LONGROAD_BETA_MAX_POLLS="1").returncode, 4)
+        self.plan(looks=["UITests/a.swift"])
+        done = self.beta("--full")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.WHOLE, self.FEW + "HomeTests/testA", self.ALL_UI])
+
+    def test_too_many_red_ui_tests_run_with_all(self):
+        self.plan(rounds=["ui:" + " ".join(f"HomeTests/test{n}" for n in range(41))], looks=["UITests/a.swift"])
+        done = self.beta("--full")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.WHOLE, self.ALL_UI])
+
     def test_a_warning_holds_the_full_round(self):
         self.plan(rounds=["warnings"], looks=["App/a.swift"])
         done = self.beta("--full")
@@ -479,6 +520,7 @@ class Beta(Fixture):
                       'echo "App and widget: ${APP_SUMMARY}"', '${CONFIG}: ${BUILD_RESULT} (${BUILD_WARNINGS} warnings)',
                       "grep -E '^Release harness:'", '(exit status ${HARNESS_STATUS})', "not checked (its build failed)",
                       'HARNESS_SUMMARY="Shipping builds:', 'echo "UI tests: ${UI_SUMMARY}"', "no TEST result line",
+                      'UI_SUMMARY="only ${LONGROAD_UI_ONLY}: ${UI_SUMMARY}"', 'echo "Red UI tests: ${UI_RED_TESTS}"',
                       "--with-app)", "--ui-tests)", "--slow)", "--skip-tests)", "--skip-replay)"):
             self.assertIn(words, close_out)
         report = (ROOT / "tools" / "mac-report.sh").read_text(encoding="utf-8")

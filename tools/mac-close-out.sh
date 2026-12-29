@@ -52,7 +52,8 @@
 #                  pushes a result commit to the branch it validates, and nothing goes to `main` without Roger's approval.
 #   LONGROAD_UI_ONLY: space-separated UI test classes or `Class/testMethod`s to run instead of the whole LongroadUITests suite (a
 #                  re-check of the tests a small fix can reach, after a full round); the screenshots it brings back are added to
-#                  docs/ui-screenshots/ instead of replacing the last full round's set, and the summary names the subset.
+#                  docs/ui-screenshots/ instead of replacing the last full round's set, and the summary names the subset. Such a
+#                  re-check builds Debug alone (28 December 2026): the whole round after it builds the shipping variants.
 #   LONGROAD_LOG_ROOT: where the rounds' log folders go (default "/Volumes/Longroad Build/close-out-logs" when Roger's T7
 #                  build-cache volume is mounted or can be mounted, else ~/longroad-close-out-logs). Each round writes
 #                  <root>/<date>-<time>-<commit>/ and the newest 5 rounds are kept (older rounds' .xcresult bundles are removed
@@ -479,7 +480,7 @@ STAGE="in the shipping builds or the release harness check"
 # App Store build (no WHOOP, with the purchase), Internal is Release + LONGROAD_WHOOP + LONGROAD_FREE, Beta is Release +
 # LONGROAD_FREE (no purchase, for TestFlight). All must build with zero warnings. --compile-only builds Release alone.
 RELEASE_CONFIGS=""
-[ "${WITH_APP}" = 0 ] || RELEASE_CONFIGS="Release Internal Beta"
+[ "${WITH_APP}" = 0 ] || [ -n "${LONGROAD_UI_ONLY:-}" ] || RELEASE_CONFIGS="Release Internal Beta"
 [ "${COMPILE_ONLY}" = 0 ] || [ "${COMPILE_FAILED}" = 1 ] || RELEASE_CONFIGS="Release"
 BUILT_CONFIGS=""
 for CONFIG in ${RELEASE_CONFIGS}; do
@@ -530,13 +531,14 @@ elif [ -z "${STOPPED}" ]; then
   # A round without --with-app builds Debug alone, and its result says so (18 December 2026: a round meant to check the Beta's
   # widget gallery before an archive was started with --skip-replay alone, and nothing in its result said that Release,
   # Internal and Beta had not been built: only the one "Debug: BUILD SUCCEEDED" showed it).
-  HARNESS_SUMMARY="Shipping builds: Release, Internal and Beta NOT built and the release harness check NOT run (this round had no --with-app, --ui-tests or --full-audit)"
+  HARNESS_SUMMARY="Shipping builds: Release, Internal and Beta NOT built and the release harness check NOT run (this round had no --with-app, --ui-tests or --full-audit, or ran a few UI tests alone)"
 fi
 
 # ---- 4. UI tests and the screenshot tour --------------------------------------------------------------------------------
 STAGE="in the UI tests or the screenshot tour"
 UI_SUMMARY=""
 UI_FAILURES=""
+UI_RED_TESTS=""
 SHOTS_CHANGED=""
 AUDIT_LAB=""
 CLIP_CHECKS=""
@@ -652,6 +654,10 @@ print(matches[-1][1] if matches else "")
   # The accessibility audit's issues are failing lines too (phase 6 Task 13; each names its element), possibly many: 200 lines.
   UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" "${LOG_DIR}/ui-tests-wide.log" 2>/dev/null || true) \
     | sed 's#^[^:]*/ui-tests-wide\.log:#[Pro Max] #; s#^[^:]*/ui-tests\.log:##' | sort -u | awk 'NR <= 200')
+  # The red ones by name on one line, as LONGROAD_UI_ONLY takes them: tools/mac-beta.sh runs these again before the whole suite.
+  UI_RED_TESTS=$( (grep -hoE "Test Case '-\[LongroadUITests\.[A-Za-z0-9_]+ [A-Za-z0-9_]+\]' failed" "${LOG_DIR}/ui-tests.log" \
+    "${LOG_DIR}/ui-tests-wide.log" 2>/dev/null || true) | sed -E "s/^.*LongroadUITests\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)\].*$/\1\/\2/" | sort -u \
+    | tr '\n' ' ' | sed 's/ $//')
   # Audit lab report (UITests/AuditLabTests prints lines starting with "[audit-lab]"): anything before the tag is cut off, repeats
   # are dropped in order, at most 120 lines (awk reads everything, so nothing upstream is cut short under pipefail).
   AUDIT_LAB=$( (grep -F '[audit-lab]' "${LOG_DIR}/ui-tests.log" || true) | sed 's/^.*\[audit-lab\]/[audit-lab]/' \
@@ -783,6 +789,7 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
   [ -z "${APP_SUMMARY}" ] || echo "App and widget: ${APP_SUMMARY}"
   [ -z "${HARNESS_SUMMARY}" ] || echo "${HARNESS_SUMMARY}"
   [ -z "${UI_SUMMARY}" ] || echo "UI tests: ${UI_SUMMARY}"
+  [ -z "${UI_RED_TESTS}" ] || echo "Red UI tests: ${UI_RED_TESTS}"
   [ -z "${REPLAY_FAILED}" ] || echo "Replay presets that failed: ${REPLAY_FAILED} (log ${LOG_DIR}/replay.log)"
   echo "Logs on the Mac: ${LOG_DIR}"
   if [ -n "${PACKAGE_ERRORS}" ]; then
