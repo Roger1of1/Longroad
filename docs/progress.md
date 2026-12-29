@@ -63,8 +63,8 @@
     harness is clean. **The package's tests are green, for the first time on this branch: 6,098 in 924 suites**, on `ef5217f4` (result `032a6fcd`,
     01:12 on 29 December), and every suite of the Python tools with them. **The widget's simulator check is green too** (report
     `b2ca4ad2`, 01:27), after five red ones (21:26 to 00:39): he answers a touch after 2.1 and 2.5 s, two taps at once are both taken, a touch beside him
-    opens the app, 39.2 MB at the highest. **The shipping builds once more (01:27 to 01:49, on `b2ca4ad2`, result `a050579f`): Release and Beta built and clean,
-    the Internal one failed without a word of why**; the round now says why, and builds such a one a second time. Still to come: that, and the Beta's archive.
+    opens the app, 39.2 MB at the highest. **The shipping builds are green, all four, without a warning, and the release harness is clean** (02:24, on
+    `c02c6fc1d`, result `1499c667f`; the Internal one had failed once at 01:49 without a word of why). Still to come: the Beta's archive and its upload.
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
@@ -393,6 +393,12 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **The Mac's line keeps a package that is made.** Fixes the full round should take are pushed while the archive waits for Roger; the same line pasted again would have spent an hour on another archive first, and a new version of the script itself, taken over
   after his Return, the same. Now an archive goes to its upload whatever has come since, and after the upload the full round is next; another package is asked for with the line `Mac: new package` in a commit (`tools/mac-beta.sh`; four tests, red on the old script).
   And last of all, after the long runs, it checks the widget once more where the app has changed since: the full round's fixes always change it, and the next package and a merge both ask for that check.
+- **The shipping builds are green, all four** (01:55 to 02:24, on `c02c6fc1d`, result `1499c667f`): Debug, Release, Internal and Beta without a warning, the release harness clean for the three it looks at. The Internal build came through at the first try, with not a line of
+  the app or the widget changed since it failed: so that failure was the Mac's, a passing one, and what it was is not known. Should it come again, the round builds it a second time and brings back its words. Everything the archive waits for is green; the archive is being made.
+- **Two mends wait for the package to be out** (branch-local until the archive's report is there, so that nothing is built twice). Reading the UI tests against the app for the full round found them, both checked on Linux (`tools/check.sh` green):
+  - the first screen's one line, "Tap the road, the sky or the person", is left out on the four commonest iPhone sizes since 26 December: it needs 49.8 pt and had 45.8, because eight points of air that belong to the foot were counted as card. **So the package now being made
+    does not show it to a new user.** Roger's own phone, which has data, never sees that screen;
+  - in Debug, a mark the UI tests look for on the road lay under the card at the largest text size.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 
