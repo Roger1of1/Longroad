@@ -6,7 +6,7 @@ widget can and cannot hold on a phone: [widget-animation.md](widget-animation.md
 
 ## What these lanes build
 
-1. **The coast as a still picture behind him** in the widget that moves (Internal and Beta), small and medium, in every weather, by day and by night, on every road, and pale where the road or the sky
+1. **The coast as a still picture behind him** in the widget that moves (Internal and Beta; every build since 28 December 2026, D-UI-34), small and medium, in every weather, by day and by night, on every road, and pale where the road or the sky
    is not known. Since 26 December in **Home's own composition**, for the picture without a word (D-UI-31): sea in sight, the path at its full width under his feet, grass only along the lower edge. Release, the
    Lock Screen and the painted scene's widget draw as before.
 2. **A proof that the ground can move back under him**: a written design with measured numbers, fonts for two walks, and a film played from them. Whether it goes further is decided when Roger has seen the film and a
@@ -152,7 +152,7 @@ What `claude/living-widget` needs for its last step, beside the strip's fonts an
 
 ## For the Mac round and the phone
 
-- **The Mac:** the widget's build with no warnings, SceneRendering's tests (`SceneDrawnFigureTests` draws the light picture), the release harness (Release: no `coast*` file in the widget; Internal and Beta: `coast-widget.json` and
+- **The Mac:** the widget's build with no warnings, SceneRendering's tests (`SceneDrawnFigureTests` draws the light picture), the release harness (Release, Internal and Beta: `coast-widget.json` and
   the 26 files it names), and the memory step of `tools/widget-sim-check.sh`: the coast replaces a sky and a hill of about 3.8 MB, so the reading should not move by much.
 - **The phone,** by day and at night: he moves over the coast and nothing flickers or shows as a box round him; no line between two copies of a strip; his shoes on the sand, the grass under them; the lighthouse whole, clear of him and of the sun; the picture
   the same before and after he sets off.

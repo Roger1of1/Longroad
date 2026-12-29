@@ -1,4 +1,3 @@
-#if LONGROAD_FREE
 import SwiftUI
 import WidgetCore
 
@@ -70,4 +69,3 @@ private struct DrawnFigurePiece<Backdrop: View>: View {
             .foregroundStyle(Color.white)
     }
 }
-#endif

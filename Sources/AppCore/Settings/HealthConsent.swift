@@ -42,8 +42,8 @@ public enum HealthConsent {
     }
 
     /// The sample day is not on Home any more, and nobody has tapped "Use my data": a backup was imported, so Home shows the person's own
-    /// history; or the public build was installed over a beta, and its Home has no sample. There is nothing left to look around on, and
-    /// Health is asked for as at any launch.
+    /// history; or this is DEBUG's classic Home, which has no sample (until 28 December 2026 the App Store build's, D-UI-34). There is
+    /// nothing left to look around on, and Health is asked for as at any launch.
     public static func choice(withoutSampleDay choice: HealthChoice?) -> HealthChoice? {
         choice == .deferred ? nil : choice
     }

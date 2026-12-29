@@ -1,4 +1,3 @@
-#if LONGROAD_FREE
 import SceneEngine
 import SceneRendering
 import SwiftUI
@@ -72,4 +71,3 @@ private struct DrawnFigureTouchStyle<Face: View>: ToggleStyle {
         face(configuration.isOn)
     }
 }
-#endif

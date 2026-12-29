@@ -8,6 +8,8 @@ where the plan is silent, and what is left. The work around it is [coast-and-pag
 On the scene Home (the Internal, Beta and Debug builds) he walks along the coast the owner liked: a bay with a lighthouse far off,
 dunes, a sandy path and grass in front of his feet. The path moves back under him by exactly what his planted shoe covers, and the
 rest moves with it, slower the farther off it is. Release, the classic Home, the onboarding example and the widgets draw as before.
+(Since 28 December 2026 the App Store build has the scene Home and the coast as the others do, D-UI-34: what this page says of Release
+below, that it leaves the pictures out and paints the hill, is history.)
 
 1. `tools/coast/`: the source art and where it comes from, and the bake that writes `App/Coast/`.
 2. The pack (`tools/drawn-home/pack.py`): walks and runs at 30 drawings a second, and for every clip how much ground each drawing

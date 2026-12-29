@@ -1,4 +1,3 @@
-#if LONGROAD_FREE
 import AppIntents
 import Foundation
 import Storage
@@ -40,4 +39,3 @@ struct TouchHimIntent: AppIntent {
         return .result()
     }
 }
-#endif

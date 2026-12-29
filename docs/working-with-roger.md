@@ -359,6 +359,8 @@ preference.
 
 Summaries in Roger's words where possible; the decisions themselves are in the linked documents.
 
+- 28 December 2026, on hearing that the living widget was not in the build that will be sold: "测试版总是要放到正式版上的，这是不用商量的". The official version is the test version plus the purchase. Nothing
+  is held back from it by a switch, and nobody asks him about it again; what is not ready stays off the branch (D-UI-34).
 - 24 December 2026, after watching people use the app: "用户点进去，那些操作系统莫名其妙的，然后解释也有点沉浸在自己的世界里" (they open it, the controls make no
   sense, and the explanations talk to themselves), "虽然看着比较高级 … 但是用户就是看不懂" (it looks premium, but people do not understand it), "用户没有这个耐心去继续
   等它变动" (they have no patience to wait for the widget to move). So: what a stranger understands in ten seconds comes before how fine it looks. Every

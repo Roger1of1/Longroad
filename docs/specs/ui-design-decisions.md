@@ -448,6 +448,7 @@
      without a sleep record and entitlement-pending seconds, so the Settings row and its stored choice are gone: the Beta and
      Internal builds always draw the scene Home; Release still draws only the classic Home; DEBUG keeps `-DVHome`, classic
      by default, until step 3.
+     28 December 2026 (D-UI-34): Release draws the scene Home too; no build a person gets has the classic one.
      24 November 2026 (a follow-up): the first run can paint (an unsettled snapshot paints its sky once this morning's main
      sleep is in the store). Its words then take the painting's ink by daylight (D-UI-17), and so do the pen's marks in their
      column, the two quiet links and the backfill's rule (its track that ink, faint): pen blue and the printed rule belong to
@@ -645,6 +646,7 @@
   Hillside Walker is the painted scene in all five sizes, and none of the drawn widget ships in it. Not decided by this:
   taking the drawn figure to the public build, and which widget kind would draw it there
   ([handoff](../handoffs/widget-animation.md), "One Hillside Walker on the Home Screen").
+  **Decided on 28 December 2026 (D-UI-34):** every build has the drawn widget, in its own kind; what this entry says of Release is history.
 
 ## D-UI-22 Let the layout explain: no secondary text the layout or the control already says (25 November 2026)
 
@@ -692,7 +694,7 @@
   step two ("first only the grown-up's walk"): every drawn clip at once. The widget keeps the same drawings, reduced (10 a
   second, 3x tiles). The classic Home of the App Store build, the onboarding example and the Notebook's heads keep the rig's
   drawing until the drawn figure is cleared for release (Roger's call; the illustrator's consent was settled on 5 December
-  2026, owner to-do 3).
+  2026, owner to-do 3). Cleared on 28 December 2026 (D-UI-34): the App Store build draws what the Beta draws.
 - **The notes.** The four notes on the scene Home's picture (Energy, You today, Recovery, Day so far; D-UI-19 item 3, D-UI-20
   item 2) are removed with their leaders and their list form; the onboarding tour's example drops its two notes too (plan
   page, item 4). The readings stay one swipe away, on the Notebook's Today tab and their pages; a tap on the figure still
@@ -832,7 +834,7 @@
   stands.
 - **What it replaces.** On the scene Home: the painted hill, its pencil line and washes (D-UI-13, D-UI-18) and D-UI-16's "walks in place"; the first of the choices in
   [v4-integration.md](../handoffs/v4-integration.md). Release, the classic Home, the first screen's sample in Release, the Lock Screen and, until they have a coast of their own, the Home Screen
-  widgets draw as before.
+  widgets draw as before. (Release has the coast as the others since 28 December 2026, D-UI-34.)
 
 ## D-UI-28 A page answers first: how am I, against what, and what do I do today (25 December 2026)
 
@@ -889,7 +891,7 @@
   What he does stands in one table, `tools/widget-bake/drawn-minutes/life.json`. **Built with all his drawings:** the forty-three new actions, and the turn of his head to whoever touches him, came in on 28 December 2026, about 18:50, after Roger had seen their films ("你先全都放进去吧"). The ground behind him stands
   still (D-UI-27's moving path is on Home); that it moves is proved and not built in ([handoffs/coast-widget.md](../handoffs/coast-widget.md)).
 - **What it replaces:** the line in the sky, "Tap for more" and the three words after a touch (D-UI-25, 3.8 and 3.13). The Lock Screen's widgets and the Live Activity keep their words; so does the public build's painted widget until that build has the drawn
-  person.
+  person (it has him since 28 December 2026, D-UI-34).
 
 ## D-UI-32 The sun, the clouds, the rain and the moon are painted as the coast is (26 December 2026)
 
@@ -904,6 +906,20 @@
 - **What it was.** The drawings are made on level ground, and the widget slanted the whole of him to the road, from 4 December on. In profile nobody noticed; when he turns his face to you, 18 degrees of slant make it crooked. The drawings themselves are straight.
 - **The rule.** On a hill the slope is in him where he touches the road and gone where his face is. No picture of him is slanted from his soles to his hair. The scene Home has kept to this since 2 December: only his feet and legs follow the road there.
 - **As built** (SceneRendering 3.47.0; [handoffs/widget-animation.md](../handoffs/widget-animation.md), "His face straight"): one transform in the place of another, in the Home Screen widget that moves. No drawing, no font and no cost changed. Every other polish of the figure waits (Roger, in the same message).
+
+## D-UI-34 The App Store build is the Beta plus the purchase (28 December 2026)
+
+- **Roger, about 22:05,** on hearing that the living widget was not in the build that will be sold: "因为我的想法是测试版总是要放到正式版上的，这是不用商量的。" (what is in the test version always goes into the official one; that needs no
+  discussion).
+- **The rule.** Release = Beta + the purchase, and nothing else differs. Internal = Beta + WHOOP + the testers' tools. A thing that is not ready for a stranger stays off the branch; it is never held back from Release by a compile switch.
+- **What held it back** was our own caution of November, no rule of Apple's. No official version was ever submitted, so nothing went out without them.
+- **As built.** `LONGROAD_FREE` says one thing, that a build has no purchase, and two files read it (`App/BuildVariant.swift`, `Widget/WidgetStoreAccess.swift`). Release has the scene Home, the drawn person, the coast, the sample day as its first
+  screen, and on the Home Screen the person who lives there; the painted scene's widget has the three Lock Screen sizes in every build. `BuildVariantGuardTests.releaseIsBetaAndThePurchase` holds the rule, and `tools/check-release-harness.sh` asks
+  the same pictures, fonts and table of all three shipping builds.
+- **The one state a Beta never reaches: the trial has ended and nothing is bought.** On the Home Screen he sits and waits, asleep at night, as on a day without data: nothing of the last day's state, no word over the picture, no answer to a touch,
+  which opens the app; VoiceOver says "Unlock in Longroad". The timeline has its entry at the trial's end. Home keeps its locked page as it was, a page of the notebook with the lock card; it is to be drawn anew with the three-tier paywall.
+- **The classic Home is compiled in DEBUG alone,** where the UI suite still runs on it. Turning the suite to the scene Home and deleting the classic one is step 3 of U-1 ([the UI plan's handoff](../handoffs/2026-11-24-ui-plan.md), "Open, for Roger").
+- **What it replaces:** the lines on Release in D-UI-19 (item 8), D-UI-21, D-UI-23, D-UI-27, D-UI-30 and D-UI-31.
 
 ## 附：美术路线调研（2026-10-07）
 

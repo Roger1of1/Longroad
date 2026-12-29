@@ -82,26 +82,26 @@ re-exports QuartzCore, as the SDK's does, and `stubs/ui/SwiftUIMore4.swift` adds
 ## The release harness's needles, ahead of the Mac
 
 `tools/check-release-harness.sh` fails a shipping build whose bundle holds one of its needles, byte for byte: a DEBUG harness
-in any of them, what the test builds alone compile in found in the public build, the touch test found in Beta. It runs on
+in any of them, the testers' tools (the Internal build's alone) in Release or in Beta. It runs on
 the Mac only, on the round's shipping builds and on the archive, where a finding stops `tools/testflight-upload.sh` with
 nothing uploaded. On 18 December 2026 two changes to the widgets' gallery had given Beta needles of its own and no Mac had
 built a shipping variant since, so the first to find a stray word would have been the archive, on Roger's evening.
 
 `needles.sh` looks earlier. It compiles the App and the Widget to object code (nothing is linked) in the four
-configurations, with the conditions `typecheck.sh` uses, and searches the objects for the harness's own three lists by its
-own rule: `NEEDLES` in Release, Internal and Beta, `RELEASE_ONLY_NEEDLES` in Release, `RELEASE_AND_BETA_NEEDLES` in Release and
-Beta. The objects are made without optimisation, so they hold every literal and every type a configuration compiles: more
+configurations, with the conditions `typecheck.sh` uses, and searches the objects for the harness's own two lists by its
+own rule: `NEEDLES` in Release, Internal and Beta, `RELEASE_AND_BETA_NEEDLES` in Release and Beta (a third, for Release alone, went on
+28 December 2026: Release holds what Beta holds, D-UI-34). The objects are made without optimisation, so they hold every literal and every type a configuration compiles: more
 than the Mac's optimised build keeps, never less. About two minutes.
 
 - **Controls.** Each needle must also be found where its code is compiled in on purpose: the every-build needles in Debug,
-  the Release-only ones in Beta and in Internal, the Release-and-Beta ones in Internal. A needle found nowhere guards
+  the Release-and-Beta ones in Internal. A needle found nowhere guards
   nothing: its word left the source (a renamed type, a renamed key) and the harness would pass a build that holds the code.
-  The four needles no code holds are listed in the script (`NOT_IN_CODE`), each with the file that shows why: three are
-  resources' text, and `UITestComposition` is a source file's name and no type's, so the Mac finds it only where a build
+  The two needles no code holds are listed in the script (`NOT_IN_CODE`), each with the file that shows why: one is a
+  resource's text, and `UITestComposition` is a source file's name and no type's, so the Mac finds it only where a build
   carries debug information.
 - **A finding** reads `FAIL beta: needle '(MVP)' in LongroadWidget's object code`: move the word under the configuration's
   flag (or, if the build is meant to hold it, change the harness's lists and `BuildVariantGuardTests` with it). A failed
-  control reads `FAIL control: needle '…' is in no object code of beta, which compiles its code in`: give the harness the
+  control reads `FAIL control: needle '…' is in no object code of internal, which compiles its code in`: give the harness the
   new name.
 - **An object that does not compile** although the type-check passed is a stub gap at code generation (none so far): read
   `$OUT/logs/needles-<module>-<configuration>.log`.

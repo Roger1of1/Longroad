@@ -14,8 +14,8 @@ transition is drawn (the child, the run, across ages) and at a transition's join
 
 ## What it does
 
-On the scene Home (the Home of the Debug, Internal and Beta builds) the figure is drawn from drawn frames, moving and still. No
-bone of the rig is drawn there. The classic Home (the App Store build), the onboarding example, the Notebook's heads and the
+On the scene Home (the Home of every build a person gets, the App Store build's too since 28 December 2026, D-UI-34) the figure is drawn from
+drawn frames, moving and still. No bone of the rig is drawn there. The classic Home (DEBUG alone), the onboarding example, the Notebook's heads and the
 widgets that draw the rig are unchanged.
 
 - **What plays.** `SceneFrameReels` (Sources/SceneRendering/SceneFrameReels.swift) turns the day's posture, energy band and
@@ -186,7 +186,7 @@ lean look in motion.
 | Decoding and the shots | `Sources/SceneRendering/SceneFigureFrames.swift` (ImageIO; each frame stood on the figure's slope as it is decoded; kept up to 64 MB since 25 December 2026, when walks and runs went to 30 drawings a second, so the longest loop stays decoded whole on the steepest slope; the next two decoded ahead). What plays, and how far the road has gone under him, is each picture's own (`SceneFigurePlayer`) |
 | Drawing | `WatercolorFigureLayer` (`framesClock`, `framesFigure`) |
 | The scene Home sets it | `App/Home/Scene/DrawnHome.swift`, `SceneHomePicture` (`.environment(\.sceneFigureFrames, …)`) |
-| Build variants | `project.yml` (`- path: App/DrawnHome`, resources; `drawn-home*` left out of Release), `tools/check-release-harness.sh` (check 4), `BuildVariantGuardTests.homePicturesAreNotInRelease` |
+| Build variants | `project.yml` (`- path: App/DrawnHome`, resources, in every configuration), `tools/check-release-harness.sh` (check 4), `BuildVariantGuardTests.homePicturesAreInEveryBuild` |
 
 ## The packer
 
@@ -255,7 +255,7 @@ his shoes change places (3.3). The older man's cane is set down a little early: 
   - A frame a dissolve is still fading out of is not held either (the child sitting down out of a stretch, the grown-up
     out of a run).
 - The child's November drawings are flat-washed; his run and the older bodies are textured.
-- Size: the Debug, Internal and Beta app grows by about 14 MB. Release carries none of it.
+- Size: the frames were about 14 MB then and are 29.6 MB since the walks and runs went to 30 drawings a second; every build carries them (D-UI-34).
 - Rights: the illustrator's consent was settled on 5 December 2026 (owner to-do 3); the drawn figure reaches the App Store
   build when Roger clears it.
 

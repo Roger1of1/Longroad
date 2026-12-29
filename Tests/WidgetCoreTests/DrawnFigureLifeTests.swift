@@ -412,6 +412,78 @@ struct DrawnFigureLifeTests {
         #expect(waiting.spoken == WidgetCopy.openApp.en && waiting.caption(maxSubtitleCharacters: 80, language: .en) == nil)
     }
 
+    /// One after another: what the widget shows from `date` on until its last entry.
+    private func from(_ life: DrawnFigureLife, _ date: Date) -> [DrawnFigureLife.Entry] {
+        let first: Int = life.entries.lastIndex { $0.date <= date } ?? 0
+        return Array(life.entries[first...])
+    }
+
+    @Test("the trial ends and nothing is bought: from the next whole minute on nothing of the day is left, neither its picture nor how old he looked; he sits by the road and waits, sleeps at night, and VoiceOver says what unlocks it")
+    func theTrialEnds() throws {
+        let sentence: String = WidgetCopy.locked.text(.en)
+        for age in FigureAgeLevel.allCases {
+            // While the timeline lasts, after it (the system is late), in the evening, when he sits already, and at night; not on a whole minute.
+            for (made, hour) in [(14.08, 14.51), (14.08, 15.94), (14.08, 19.29), (14.08, 23.61), (20.1, 20.71), (23.9, 24.43)] {
+                let now: Date = Fixture.at(hour: made)
+                let ends: Date = Fixture.at(hour: hour)
+                let day = SceneWidgetTimeline(entries: aWholeDay(age, from: now), policy: .atEnd).capped(by: .trial(endsAt: ends))
+                let life = try life(day.entries, now: now)
+                let what = "\(age), ends at \(hour)"
+                #expect(try shown(life, at: ends.addingTimeInterval(-1)).scene.placeholder == nil, "\(what)")
+                #expect(try shown(life, at: ends.addingTimeInterval(-1)).minute.age == age, "\(what)")
+                let locked: [DrawnFigureLife.Entry] = from(life, ends.addingTimeInterval(60))
+                for entry in locked {
+                    let picture: SceneParameters = entry.scene.parameters
+                    #expect(entry.scene.placeholder == .locked, "\(what)")
+                    #expect(picture == SceneWidgetPlaceholder.parameters.replacing(posture: picture.posture), "\(what)")
+                    #expect(entry.minute.age == .child, "\(what)")
+                    #expect(entry.scene.spoken == sentence, "\(what)")
+                    #expect(!entry.scene.focusActive && entry.scene.session == nil && !entry.scene.showsAgeLine, "\(what)")
+                }
+                // A minute after that he has sat down, and at night he sleeps, as on any day.
+                let isNight: Bool = hour > 22.5
+                #expect(posture(life, at: ends.addingTimeInterval(180)) == (isNight ? .sleep : .seat), "\(what)")
+                #expect(posture(life, at: Fixture.at(hour: 35)) == .seat, "\(what), the next morning")
+            }
+        }
+    }
+
+    @Test("locked from the start: the same, whatever the widget showed last, and it asks again within the hour")
+    func locked() throws {
+        let morning: Date = Fixture.at(hour: 9)
+        let before = try life([picture(age: .old, at: morning)], now: morning)
+        #expect(before.record.age == .old)
+        let now: Date = Fixture.at(hour: 11)
+        for record in [before.record, nil] {
+            let life = try life(SceneWidgetTimeline.locked(at: now).entries, now: now, record: record)
+            for entry in life.entries {
+                #expect(entry.scene.placeholder == .locked)
+                #expect(entry.minute.age == .child)
+                #expect(entry.scene.spoken == "Unlock in Longroad")
+            }
+            #expect(posture(life, at: now.addingTimeInterval(120)) == .seat)
+            #expect(life.reload <= now.addingTimeInterval(DrawnFigureTimeline.placeholderRetry))
+            #expect(life.answers == nil)
+        }
+        // A missing day is another thing: while he waits for that he stays who he was.
+        let missing = try life([.placeholder(.stale, at: now)], now: now, record: before.record)
+        #expect(missing.entries.allSatisfy { $0.minute.age == .old && $0.scene.spoken == "Open Longroad" })
+    }
+
+    @Test("a trial that ends some day adds nothing to a widget that waits: no entry for the days until then")
+    func aTrialFarOff() throws {
+        let now: Date = Fixture.at(day: 1, hour: 8)
+        let waiting = SceneWidgetTimeline(entries: [.placeholder(.stale, at: now)], policy: .never)
+        let plain = try life(waiting.entries, now: now)
+        let far = try life(waiting.capped(by: .trial(endsAt: Fixture.at(day: 12, hour: 9))).entries, now: now)
+        #expect(far.entries == plain.entries && far.reload == plain.reload)
+        let near = try life(waiting.capped(by: .trial(endsAt: Fixture.at(day: 1, hour: 9.2))).entries, now: now)
+        #expect(try shown(near, at: Fixture.at(day: 1, hour: 9.1)).scene.placeholder == .stale)
+        // Nothing that is drawn changes there, but what VoiceOver says does.
+        let locked: DrawnFigureLife.Entry = try shown(near, at: Fixture.at(day: 1, hour: 9.3))
+        #expect(locked.scene.placeholder == .locked && locked.scene.spoken == "Unlock in Longroad")
+    }
+
     @Test("a cold start: he stands for a second in the picture he then goes on from; a widget that moved within the day goes on at once")
     func aColdStart() throws {
         let now: Date = Fixture.at(hour: 12).addingTimeInterval(0.37)

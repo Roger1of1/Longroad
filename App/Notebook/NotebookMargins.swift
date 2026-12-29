@@ -5,7 +5,7 @@ import SwiftUI
 /// Home opens. Whoever says nothing keeps the notebook's margin.
 enum NotebookMargins: Sendable {
     /// The notebook's own: the red double rule with the icons' column at its left, the words from 72 pt on. Settings, the methods, the first
-    /// run, the paywall, and every sheet of the classic Home, and so of the public build.
+    /// run, the paywall, and every sheet of the classic Home (DEBUG's).
     case column
     /// One margin on both sides, 20 pt for the cards and boxes and 22 for the words, on paper without the rule and with half its grid:
     /// Details and the pages behind the scene Home's picture.

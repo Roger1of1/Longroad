@@ -2,19 +2,19 @@
 # Step 7 (18 December 2026): the release harness's needles, searched on Linux in object code.
 #
 # tools/check-release-harness.sh fails a shipping build whose bundle holds one of its needles, byte for byte: a DEBUG harness
-# in any of them, what the test builds alone compile in found in the public build, the testers' tools found in Beta. It runs on
+# in any of them, the testers' tools (the Internal build's alone) in Release or in Beta. It runs on
 # the Mac only: on the round's shipping builds (tools/mac-close-out.sh --with-app) and on the archive, where a finding stops
 # tools/testflight-upload.sh with nothing uploaded. So a change that brings a needle's word into a build it must stay out of
 # was found a round or an archive later, on Roger's Mac.
 #
 # This step compiles the App and the Widget to object code here (nothing is linked), against the stub modules and under each
 # configuration's compilation conditions, and searches the objects for the harness's own lists by its own rule
-# (`check_needles`): NEEDLES in Release, Internal and Beta, RELEASE_ONLY_NEEDLES in Release, RELEASE_AND_BETA_NEEDLES in
+# (`check_needles`): NEEDLES in Release, Internal and Beta, RELEASE_AND_BETA_NEEDLES in
 # Release and Beta. The objects are made without optimisation, so they hold every literal and every type the configuration
 # compiles: more than the Mac's optimised build keeps, never less.
 #
 # Controls, so that a clean result means something: each needle must be found where its code is compiled in on purpose (the
-# every-build needles in Debug, the Release-only ones in Beta and in Internal, the Release-and-Beta ones in Internal). A
+# every-build needles in Debug, the Release-and-Beta ones in Internal). A
 # needle found nowhere guards nothing: its word left the source (a renamed type, a renamed key), and the harness would pass a
 # build that holds the code. The needles no code holds are listed below, each with the file that does.
 #
@@ -37,23 +37,20 @@ mkdir -p "$LOG"
 
 # Needles that no object code holds, each with what does and a tracked file that shows it (checked below, so an entry cannot
 # outlive its reason):
-#   content  a resource's text: the marker in the TEST-ONLY figure bodies' tables, the fonts' names in the table of the drawn
-#            widget's clips;
+#   content  a resource's text: the marker in the TEST-ONLY figure bodies' tables;
 #   name     a source file's name that is no type's: the DEBUG composition is `extension AppEnvironment`, so the Mac finds
 #            this needle only where a build carries debug information (the other DEBUG needles guard the same code).
 NOT_IN_CODE=(
     "LONGROAD-TEST-ONLY-FIGURE-BODY content App/Debug/FigureBodies/figure-body-test_elder.json"
-    "LRDrawn content Widget/DrawnFigure/drawn-clips.json"
     "UITestComposition name App/Debug/UITest/UITestComposition.swift"
 )
 
-# The harness's three lists, from the script itself (each is one line there).
+# The harness's two lists, from the script itself (each is one line there).
 NEEDLES=()
-RELEASE_ONLY_NEEDLES=()
 RELEASE_AND_BETA_NEEDLES=()
-eval "$(grep -E '^(NEEDLES|RELEASE_ONLY_NEEDLES|RELEASE_AND_BETA_NEEDLES)=\(.*\)$' "$HARNESS")"
-if [ "${#NEEDLES[@]}" = 0 ] || [ "${#RELEASE_ONLY_NEEDLES[@]}" = 0 ] || [ "${#RELEASE_AND_BETA_NEEDLES[@]}" = 0 ]; then
-    echo "FAIL could not read the three needle lists from tools/check-release-harness.sh (each is expected on one line)"
+eval "$(grep -E '^(NEEDLES|RELEASE_AND_BETA_NEEDLES)=\(.*\)$' "$HARNESS")"
+if [ "${#NEEDLES[@]}" = 0 ] || [ "${#RELEASE_AND_BETA_NEEDLES[@]}" = 0 ]; then
+    echo "FAIL could not read the two needle lists from tools/check-release-harness.sh (each is expected on one line)"
     exit 1
 fi
 
@@ -100,7 +97,6 @@ search_objects() {
     if [ "$FINDINGS" != 0 ]; then return 0; fi
     for config in release internal beta; do
         needles=("${NEEDLES[@]}")
-        if [ "$config" = release ]; then needles+=("${RELEASE_ONLY_NEEDLES[@]}"); fi
         if [ "$config" != internal ]; then needles+=("${RELEASE_AND_BETA_NEEDLES[@]}"); fi
         hits=0
         for needle in "${needles[@]}"; do
@@ -115,10 +111,6 @@ search_objects() {
         FINDINGS=$((FINDINGS + hits))
     done
     for needle in "${NEEDLES[@]}"; do must_hold "$dir" debug "$needle"; done
-    for needle in "${RELEASE_ONLY_NEEDLES[@]}"; do
-        must_hold "$dir" beta "$needle"
-        must_hold "$dir" internal "$needle"
-    done
     for needle in "${RELEASE_AND_BETA_NEEDLES[@]}"; do must_hold "$dir" internal "$needle"; done
 }
 
@@ -154,10 +146,10 @@ if [ "${1:-}" = "--self-test" ]; then
     fresh; cp "$OBJ/Longroad-debug.o" "$T/Longroad-release.o"
     expect "the Debug app as Release's" "$(search_objects "$T")" "FAIL release: needle 'DVUITest' in Longroad's object code" \
         "FAIL release: needle 'ScriptedPurchaseStore' in Longroad's object code"
-    # 4. Beta's app in Release's place: what the test builds compile in is reported for Release.
-    fresh; cp "$OBJ/Longroad-beta.o" "$T/Longroad-release.o"
-    expect "the Beta app as Release's" "$(search_objects "$T")" "FAIL release: needle 'drawn-prototype' in Longroad's object code" \
-        "FAIL release: needle 'TouchHintStore' in Longroad's object code"
+    # 4. Beta's objects in Release's place: nothing to report, because the two hold the same (D-UI-34, 28 December 2026).
+    fresh; cp "$OBJ/Longroad-beta.o" "$T/Longroad-release.o"; cp "$OBJ/LongroadWidget-beta.o" "$T/LongroadWidget-release.o"
+    expect "Beta's objects as Release's" "$(search_objects "$T")" \
+        "   release: $((${#NEEDLES[@]} + ${#RELEASE_AND_BETA_NEEDLES[@]})) needles searched, 0 found"
     rm -rf "$T"
     echo "needles self-test: $good of $cases cases as expected"
     [ "$good" = "$cases" ]
@@ -181,14 +173,14 @@ if [ "$status" != 0 ]; then
     exit 1
 fi
 
-echo "== needles (tools/check-release-harness.sh: ${#NEEDLES[@]} for every build, ${#RELEASE_ONLY_NEEDLES[@]} Release only, ${#RELEASE_AND_BETA_NEEDLES[@]} Release and Beta)"
+echo "== needles (tools/check-release-harness.sh: ${#NEEDLES[@]} for every build, ${#RELEASE_AND_BETA_NEEDLES[@]} for Release and Beta)"
 search_objects "$OBJ"
 findings=$FINDINGS
 # The needles no code holds: each is still one of the harness's, and its file still shows why.
 for entry in "${NOT_IN_CODE[@]}"; do
     read -r needle kind path <<<"$entry"
     listed=0
-    for known in "${NEEDLES[@]}" "${RELEASE_ONLY_NEEDLES[@]}" "${RELEASE_AND_BETA_NEEDLES[@]}"; do
+    for known in "${NEEDLES[@]}" "${RELEASE_AND_BETA_NEEDLES[@]}"; do
         if [ "$known" = "$needle" ]; then listed=1; fi
     done
     if [ "$listed" = 0 ]; then

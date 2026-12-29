@@ -20,6 +20,11 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
 - A clear first minute (from 24 December 2026; Roger: after using the app people have no idea what it is about; D-UI-25 to
   D-UI-33; the plans of [24](docs/plans/2026-12-24-clear-first-minute.md), [25](docs/plans/2026-12-25-coast-and-pages.md) and [26 December](docs/plans/2026-12-26-picture-alone-and-living-widget.md)). Being built on `claude/clear-first-minute`, which is not
   merged into the work branch yet. In it so far:
+  - **the App Store build is the Beta plus the purchase, and nothing else differs** (28 December 2026; Roger: "测试版总是要放到正式版上的，这是不用商量的"; D-UI-34; `claude/release-is-beta`). Release has
+    the scene Home, the drawn person, the coast, the sample day as its first screen and the living widget; where an entry below says "Internal and Beta" or "the public build is unchanged", that ended on this
+    day. `LONGROAD_FREE` says only that a build has no purchase, a test holds the two builds alike, and the classic Home is compiled in DEBUG alone. When the trial has ended and nothing is bought, the person on
+    the Home Screen sits and waits as on a day without data, and VoiceOver says where to unlock. The app grows by about 94 MB (the drawings and their fonts). No engine
+    output moves;
   - body age opens at once, as one number and one sentence, on its page, the Notebook's card, the classic Home's entry and the
     sample: "By our formula, your body age is 33", "3 years younger than your real age, 36". Gone: the veil and the tap that
     lifted it, the likely range, "on par with your peers", the four calibration checks. Without a number it says what it takes

@@ -2,10 +2,10 @@ import Foundation
 
 /// The drawn widgets' stopwatch (27 November 2026; Roger, TestFlight 2171.2 on his iPhone 17 Pro: after he added the two drawn
 /// widgets both stood still for a long, unpredictable while before they moved, and nobody had measured why on a phone). The
-/// Internal and Beta widget extension keeps a short record of its first moments in each launch: when its code first ran, each
+/// Internal build's widget extension keeps a short record of its first moments in each launch: when its code first ran, each
 /// placeholder, snapshot and timeline a drawn widget was asked for (with how long the provider took), and each entry it drew
-/// (once per entry), whether the still-first entry or a moving one and how late against the entry's date. The Internal and Beta
-/// app's Settings show each drawn widget's latest start from it ("Widget start times (beta)"): every step's time since the
+/// (once per entry), whether the still-first entry or a moving one and how late against the entry's date. That app's Settings
+/// show each drawn widget's latest start from it ("Widget start times (beta)"): every step's time since the
 /// first, in milliseconds, and the build. No cable, no Console.
 ///
 /// Only event kinds, the widget's kind and size, the build and times: never health data, nothing the person entered, no state
@@ -15,8 +15,8 @@ import Foundation
 /// (`Date()`), stored in the record; no file date is read (a required-reason API, the privacy manifests). Pure: the record's
 /// model, its encoding, its trimming and how a start is read out of it. The file is the targets' (`DrawnFigureStopwatchLog` in
 /// Widget/DrawnFigure/DrawnFigureWidget.swift writes it into the App Group container, App/Home/DrawnFigure.swift reads and
-/// deletes it), compiled only into the Internal and Beta builds; this arithmetic is in every build, unreachable, as the drawn
-/// figure's other package code is. Here, not in WidgetCore, because the app links SceneRendering and not WidgetCore
+/// deletes it): the writer and the page are the Internal build's alone since 25 December 2026, every build deletes the file, and this
+/// arithmetic is in every build, elsewhere unreachable. Here, not in WidgetCore, because the app links SceneRendering and not WidgetCore
 /// (docs/architecture.md), as `FigureAgeOverride` is. Foundation only, built and tested on Linux.
 public enum DrawnFigureStopwatch {
     public static let format = "longroad-widget-start-times"

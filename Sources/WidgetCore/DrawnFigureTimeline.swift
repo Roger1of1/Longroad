@@ -8,7 +8,7 @@ import Foundation
 /// It never depends on the app now: it asks for its next timeline within `renewal` (a placeholder within `placeholderRetry`), and an entry
 /// stands at every start of a UTC day for `anchorDays` past its last one, so no timer counts much past a day even when the system is late to
 /// ask. A timeline the widget has not drawn moving lately starts with one still second (`warmUp`). Pure arithmetic; `DrawnFigureLife` applies
-/// it. The public Release build's widget keeps its own policy (`SceneWidgetPlanner`).
+/// it. The Lock Screen's painted widget keeps its own policy (`SceneWidgetPlanner`).
 public enum DrawnFigureTimeline {
     /// The longest a timeline lasts before the next one is asked for (plan 4.3). Most end sooner, when the parts of his day in them are over:
     /// without a touch about 21 a day for the grown-up and the older man and 15 for the child (simulated, 26 December 2026), and those of

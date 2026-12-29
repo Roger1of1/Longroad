@@ -1,4 +1,3 @@
-#if LONGROAD_FREE
 import CoreText
 import Foundation
 import os
@@ -155,4 +154,3 @@ struct DrawnFigurePicture {
         )
     }
 }
-#endif

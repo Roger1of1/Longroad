@@ -15,9 +15,9 @@ public enum WidgetCopy {
         en: "The hill is your recovery, the sky is your energy, and the person is you.", zhHans: "坡度是你的恢复，天空是你的精力，小人就是你。"
     )
 
-    // The Internal and Beta builds' drawn-figure widget shows this name too (18 December 2026; Roger: "只留会动的"): it is the
-    // Hillside Walker's Home Screen widget there (`Widget/DrawnFigure/DrawnFigureWidget.swift`), with a sentence of its own since
-    // 25 December 2026 (`WidgetFacts.galleryDescription`), and `SceneWidget` keeps the Lock Screen sizes. Its touch test's name is
+    // The drawn-figure widget shows this name too (18 December 2026; Roger: "只留会动的"): it is the Hillside Walker on the Home Screen
+    // (`Widget/DrawnFigure/DrawnFigureWidget.swift`; in every build since 28 December 2026, D-UI-34), with a sentence of its own since
+    // 25 December 2026 (`WidgetFacts.galleryDescription`), and `SceneWidget` has the Lock Screen sizes. Its touch test's name is
     // with the test, in the Internal build only (`TouchTestCopy`), and the tester's line's words in
     // `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (the outside review's W-2, 20 November 2026: none of them in the package,
     // which every build links).

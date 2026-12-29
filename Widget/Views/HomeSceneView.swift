@@ -12,8 +12,9 @@ import WidgetCore
 /// - 其余区域是 `widgetURL` 深链到 app 屏（在 `SceneWidget` 上挂）。
 /// - Without the mark of where the day is heading, the dashes and the dot ahead of him (25 December 2026, D-UI-25, plan 3.10 (e)):
 ///   nothing on a widget says what they are, and nobody who saw them for the first time knew. The Steps page keeps them.
-/// - In the Internal and Beta builds this is the drawn widget's picture where none of his clip can be drawn
-///   (`DrawnFigurePicture`), under its words (`SceneWidgetEntry.line`), with no caption, no focus button and no age line of its own.
+/// - Since 28 December 2026 (D-UI-34) no build puts this widget on the Home Screen: there it is the drawn widget's picture where he
+///   cannot be drawn (`DrawnFigureEntryView`), without a caption, a focus button or an age line; with them only where there is no table
+///   of his clips at all.
 struct HomeSceneView: View {
     let entry: SceneWidgetEntry
     let canvas: SceneCanvas

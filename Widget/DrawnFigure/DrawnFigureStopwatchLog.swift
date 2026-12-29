@@ -1,4 +1,4 @@
-#if LONGROAD_FREE && LONGROAD_MOTION_TEST
+#if LONGROAD_MOTION_TEST
 import Foundation
 import SceneRendering
 import Storage

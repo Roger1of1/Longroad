@@ -10,7 +10,7 @@ Lane `claude/coast-home`, cut from `claude/coast-and-pages` at `b00c31c3` on 25 
 The owner, 25 December 2026, 19:16 in Seattle: "主页那个 rested usual workout 这几个按键不需要，就是主页要保持清晰，像原来的一样，只是说你点进那些解释要易读一点". The
 scene Home (the Internal, Beta and Debug builds) is again the date, the day's sentence, the picture, the grabber and two buttons, as it
 was at `e3243a37`; one touch on the road, the sky or the person opens the page that explains it. The public build's classic Home, the example, the widgets and the Lock Screen
-are as they were.
+are as they were. (That build has had this Home too since 28 December 2026, D-UI-34.)
 
 What stands on Home, in every state:
 

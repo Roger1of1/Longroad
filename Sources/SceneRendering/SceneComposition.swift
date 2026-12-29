@@ -13,8 +13,8 @@ public enum SceneComposition: String, Sendable, CaseIterable {
     case fullScreen
 
     /// The Home Screen widget in which he lives (26 December 2026; docs/plans/2026-12-26-picture-alone-and-living-widget.md, 4.1), on the
-    /// small and the medium family: a picture without a word, the grown-up 0.6 of its height tall, the sea in sight behind him. The still
-    /// widget of the public build keeps `framed`.
+    /// small and the medium family: a picture without a word, the grown-up 0.6 of its height tall, the sea in sight behind him. The painted
+    /// widget (`SceneWidget`'s) keeps `framed`.
     case living
 
     // The top of a page behind Home's picture (D-UI-28, 25 December 2026; `SceneLayoutMetrics.CloseUp`): the part that was tapped,

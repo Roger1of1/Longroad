@@ -27,8 +27,8 @@
 #   --with-app     also build the app and widget (needs xcodegen from Homebrew) in Release, Internal and Beta; the warning counts go
 #                  into the commit message (the bar is zero). Then tools/check-release-harness.sh --no-build checks the Release,
 #                  Internal and Beta products those builds left (no DEBUG harness in any shipping variant; every bundle's privacy
-#                  manifest declares the required-reason APIs its executable references); its summary and findings go into the
-#                  commit message
+#                  manifest declares the required-reason APIs its executable references; every one carries what the scene Home and the
+#                  moving widget draw from); its summary and findings go into the commit message
 #   --slow         swift test runs the full suite (DV_SLOW_TESTS=1, the full versions behind .slowGate too; needed before a merge
 #                  into main, README "Tests")
 #   --ui-tests     also run the XCUITests on a simulator (LongroadUITests; implies --with-app), on an iPhone 17 Pro or else the first
@@ -487,8 +487,8 @@ fi
 # ---- 3. Shipping builds and the release harness check -------------------------------------------------------------------
 STAGE="in the shipping builds or the release harness check"
 # The three shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, sections 5 and 9): Release is the public
-# App Store build (no WHOOP, with the purchase), Internal is Release + LONGROAD_WHOOP + LONGROAD_FREE, Beta is Release +
-# LONGROAD_FREE (no purchase, for TestFlight). All must build with zero warnings. --compile-only builds Release alone.
+# App Store build (no WHOOP, with the purchase), Beta is Release + LONGROAD_FREE (the same without the purchase, for TestFlight; D-UI-34),
+# Internal is Beta + LONGROAD_WHOOP + LONGROAD_MOTION_TEST. All must build with zero warnings. --compile-only builds Release alone.
 RELEASE_CONFIGS=""
 [ "${WITH_APP}" = 0 ] || [ -n "${LONGROAD_UI_ONLY:-}" ] || RELEASE_CONFIGS="Release Internal Beta"
 [ "${COMPILE_ONLY}" = 0 ] || [ "${COMPILE_FAILED}" = 1 ] || RELEASE_CONFIGS="Release"
@@ -511,7 +511,8 @@ for CONFIG in ${RELEASE_CONFIGS}; do
   fi
 done
 # The release harness check on the products just built (docs/release/app-store-submission.md, section 8): no DEBUG harness in
-# any shipping variant, and a privacy manifest in each bundle that declares the required-reason APIs its executable references.
+# any shipping variant, a privacy manifest in each bundle that declares the required-reason APIs its executable references, and in each
+# the pictures and fonts of the scene Home and the moving widget.
 # A variant whose build failed is not checked (its product would be an older one); the summary names it.
 HARNESS_SUMMARY=""
 HARNESS_LINES=""

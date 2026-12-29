@@ -23,8 +23,8 @@ public struct SceneWidgetEntry: Sendable, Equatable {
     /// 非 nil = 画的是占位线稿。
     public let placeholder: SceneWidgetPlaceholder?
     /// What VoiceOver says over the Home Screen widget whose picture stands alone (`SceneWidgetTimeline.spoken(at:)`, D-UI-31, 26 December 2026):
-    /// no word, no button and no age line stand on that one, whatever it draws. nil: this widget has its own (the Lock Screen, the public
-    /// Release build's), and its caption, its focus button and its age line are what they were.
+    /// no word, no button and no age line stand on that one, whatever it draws. nil: this widget has its own (the Lock Screen's), and its
+    /// caption, its focus button and its age line are what they were.
     public let spoken: String?
 
     public init(

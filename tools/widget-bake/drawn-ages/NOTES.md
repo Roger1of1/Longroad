@@ -111,7 +111,7 @@ tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences too
 - The table `Widget/DrawnFigure/drawn-loops.json` (format and version 2) gains `ages[<age>][<action>]`, each entry with
   exactly the fields of a clip under `loops` or `sequences`; `seconds` is the period as it plays (2 for a one-second loop).
   Without `--ages` the table is byte for byte what it was before.
-- Font order in the table's file list and both `Info-Prototype.plist`s: the loops, the sequences, the probe, then the packs
+- Font order in the table's file list and both Info.plists (the `Info-Prototype.plist`s until 28 December 2026): the loops, the sequences, the probe, then the packs
   (ages in `child`, `middle`, `old` order, each age's actions sorted), then each pulse shutter once.
 
 Baked on 28 November 2026 (Linux) with the pinned tools in bake.sh's scratch environment: Python 3.11.18, Pillow 13.0.0, numpy
@@ -196,7 +196,7 @@ looked at for the walks, the seats, the stands and the runs.
    action name is already in a fallback chain).
 
 Nothing else lists the packs. The bake, its tests and the Swift guard (`Tests/VitalsCoreTests/BuildVariantGuardTests.swift`,
-`drawnFigureLoopsAreBetaOnly`) read the packs from the manifest and the table; the guard lists only the three ages
+`drawnFigureFonts`) read the packs from the manifest and the table; the guard lists only the three ages
 (`FigureAgeLevel`), so only a new age (not a new action) means updating that list there and `AGES` in `drawn_bake.py`.
 
 To swap one loop (the older man's walk, say): copy the new loop's folder, change that entry's `loop` and `commit` in

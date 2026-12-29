@@ -72,6 +72,10 @@ struct HomeFrame {
     }
 }
 
+#if DEBUG
+/// The classic Home, DEBUG's alone since 28 December 2026 (D-UI-34): the UI suite's default until U-1 step 3 turns it to the scene Home
+/// and this page goes (docs/handoffs/2026-11-24-ui-plan.md). No build a person gets compiles it.
+///
 /// 首页（D-UI-8、D-UI-9；样稿 field-notebook 的 Home）：页眉（设置 + 日期）、画、今天一行（首跑带回填细线）、会话条目（专注时）；
 /// 页脚是专注按钮（"Focus 40 min" /「End focus」）与「How do you feel?」。整页可滚动，页脚不动。判定都在模型与纯函数里，这里只排版与接线。
 ///
@@ -229,6 +233,7 @@ struct HomePage: View {
         )
     }
 }
+#endif
 
 /// 首页上的动作（由 `SceneScreenContent` 接到模型与弹层）。
 struct HomeActions {
@@ -319,6 +324,7 @@ struct HomePicture: View {
     }
 }
 
+#if DEBUG
 /// The verdict, the summary line, the session entry while focusing, and the Notes toggle with the readout entries under it while
 /// it is open (D-UI-14). 首页读数还没读过一次时各条按「还没有」画（之前的值是半截的：首跑与「昨晚还没进来」都不是真话）;
 /// the summary line is not drawn until then (`HomeSummary`).
@@ -445,6 +451,7 @@ private struct HomeBody: View {
     /// How long after opening the focus moves (after the rows' fade-in has started and VoiceOver has handled the activation).
     private static var focusDelayMilliseconds: Int { 350 }
 }
+#endif
 
 /// 页脚的动作行（样稿 `.actions`）：专注按钮（"Focus 40 min" /「End focus」，同一个位置、同一个视图，A1）与「How do you feel?」（`scene.checkInLink`）。
 /// 两样都没有时（权益未判定、锁定且不在会话中）不画。容器标识 `scene.bottomLinks`。
@@ -563,7 +570,7 @@ struct LockedHomePage: View {
     let openIncludedFromCard: () -> Void
 
     var body: some View {
-        // The footer below the scroll view, as on the open Home (`HomePage.page`).
+        // The footer below the scroll view, as on the classic Home (`HomePage.page`).
         VStack(spacing: 0) {
             scroll
             HomeTextTimeline(model: model, restarts: false) { date in

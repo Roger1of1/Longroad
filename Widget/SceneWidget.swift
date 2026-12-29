@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetCore
 import WidgetKit
 
-/// 山坡小人组件（规格 10.6）：五个家族 + StandBy（沿用 systemSmall）。
+/// 山坡小人组件在锁定屏幕上的三个尺寸（规格 10.6）；主屏幕的两个尺寸与 StandBy 是会动的那一个（`DrawnFigureWidget`）。
 ///
 /// - kind 从 Task 1 占位组件起一直沿用，只在改名 Longroad 时随 bundle id 换过一次（裁定 R-P6-33；新 bundle id 本来就是新组件）。
 ///   此后不再改：已加到桌面的组件升级后原地更新，不用重新添加。
@@ -13,22 +13,17 @@ import WidgetKit
 /// - `contentMarginsDisabled`：场景铺满，天空画到边（StandBy 移除容器背景后仍完整）。
 /// - The placeholder is the gallery's sample, drawn unredacted (`unredactedSample(_:)`, 26 November 2026): the painted scene, not
 ///   the grey blocks WidgetKit masks a placeholder's images and texts into.
-/// - Its sizes by build (18 December 2026; Roger, asked which widget is the finished one: "只留会动的"). The public Release build
-///   offers all five, as before (Debug too). The Internal and Beta builds (`LONGROAD_FREE`) offer the three Lock Screen sizes
-///   only: their two Home Screen sizes, StandBy's among them, are the drawn figure's widget (`DrawnFigureWidget`, the figure that
-///   moves), which carries this widget's name there, with a sentence of its own since 25 December 2026. So those builds' Home
-///   Screen gallery has one Hillside Walker, the moving one, and not a still one beside it. A still Hillside Walker already on a
-///   tester's Home Screen loses its size with the update: it goes blank or disappears and is removed by hand
-///   (docs/release/pilot-tester-guide.md). The kind stays as it is in every build.
+/// - It has the Lock Screen's sizes alone (Roger, 18 December 2026, asked which widget is the finished one: "只留会动的"; in every
+///   build since 28 December 2026, D-UI-34). The two Home Screen sizes, StandBy's among them, are the drawn figure's widget
+///   (`DrawnFigureWidget`, the figure that moves), which carries this widget's name there, with a sentence of its own since 25
+///   December 2026: the Home Screen gallery has one Hillside Walker, the moving one, and not a still one beside it. A still one
+///   that an earlier build put on a Home Screen loses its size with the update: it goes blank or disappears and is removed by hand
+///   (docs/release/pilot-tester-guide.md). The kind stays as it is.
 struct SceneWidget: Widget {
     static let kind = "com.longroad.app.widget.scene"
 
-    #if LONGROAD_FREE
-    /// The Lock Screen sizes: the Home Screen's are the drawn figure's widget in the Internal and Beta builds.
+    /// The Lock Screen's sizes: the Home Screen's are the drawn figure's widget.
     static var families: [WidgetFamily] { [.accessoryRectangular, .accessoryCircular, .accessoryInline] }
-    #else
-    static var families: [WidgetFamily] { [.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline] }
-    #endif
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: SceneTimelineProvider()) { entry in

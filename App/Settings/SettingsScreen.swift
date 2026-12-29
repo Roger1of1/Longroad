@@ -162,7 +162,7 @@ private struct SettingsRootPage: View {
     }
 
     /// "How it works" (D-UI-25, the plan's 3.9), before everything else: the sample day with its three choices, full screen. On a card of
-    /// its own, without a head: it is one row. The public build draws the classic Home, which the page does not explain.
+    /// its own, without a head: it is one row. Not where DEBUG draws the classic Home, which the page does not explain.
     private var howItWorks: some View {
         NotebookCard(seed: SettingsCardSeed.howItWorks, top: 4, bottom: 4, endsWithRuledRow: true) {
             RuledRow(mark: .slope, title: Text("settings.howItWorks"), showsChevron: true) {

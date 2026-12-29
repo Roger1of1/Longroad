@@ -17,7 +17,7 @@ terms, and they do not say how the dunes, the path and the grass were made.
 app, and answered "海边和新页面放进 app" (the coast and the new pages go into the app): decision D-UI-27 in `docs/specs/ui-design-decisions.md`. The yes covers this coast as he saw it. A second place, another season or a repainted plate is a
 new decision.
 
-**Still not recorded.** Which image tool made the bay and under what terms, and how the dunes, the path and the grass were made. Whoever knows writes it here. Until then `App/Coast/` stays where the drawn person is, in Debug, Internal and
-Beta, and `Widget/Coast/` with the moving widget, in Internal and Beta: `project.yml` leaves `coast*` out of Release, and `tools/check-release-harness.sh` refuses it there.
+**Still not recorded.** Which image tool made the bay and under what terms, and how the dunes, the path and the grass were made. Whoever knows writes it here. Until 28 December 2026 the coast was therefore kept out of Release.
+Since that day every build carries `App/Coast/` and `Widget/Coast/`: the owner decided that the App Store build is the Beta with the purchase (D-UI-34). So this has to be written here before the first submission (`docs/release/app-store-submission.md`).
 
 The four files stay as they are. `tools/coast/bake.py` makes everything in `App/Coast/` and `Widget/Coast/` from them, and its `check` compares their SHA-256 with this table.

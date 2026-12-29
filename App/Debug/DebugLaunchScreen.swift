@@ -285,10 +285,10 @@ enum DebugLaunchScreen: String {
     }
 
     /// `-DVHome scene|classic` (DEBUG only, 13 November 2026): which Home is drawn (`SceneHome`). Classic by default, so every existing
-    /// UI test and screenshot draws the Home it always did; `scene` draws the picture over the whole screen with the verdict on it
-    /// (`HomeScenePage`, product v3) wherever Home is not locked (its first run too, since 23 November 2026). The purchase-free
-    /// builds always draw the scene Home; DEBUG keeps classic as its default because the UI suite's classic tests stand for
-    /// Release (turning it belongs to U-1 step 3, with a Mac round):
+    /// UI test and screenshot draws the Home it always did; `scene` draws the picture over the whole screen (`HomeScenePage`, product
+    /// v3) wherever Home is not locked (its first run too, since 23 November 2026). Every other configuration draws the scene Home,
+    /// Release too since 28 December 2026 (D-UI-34), so the classic Home is what no person gets any more; turning the UI suite to the
+    /// scene Home and taking the classic one out is U-1 step 3, with a Mac round:
     ///
     ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene
     static var homeStyleIsScene: Bool {

@@ -50,7 +50,7 @@ struct DynamicTypeSourceGuardTests {
     ]
 
     /// Picture fonts (18 November 2026): a timer glyph that is a picture, not a letter (the drawn widget's lanes, the timer-font
-    /// technique of `examples/widget-animation-mvp/`, Internal and Beta builds only). Its size is its tile's height,
+    /// technique of `examples/widget-animation-mvp/`). Its size is its tile's height,
     /// exactly, so it is set with `Font.custom(_:fixedSize:)` and must not follow Dynamic Type, and it is hidden from VoiceOver
     /// (no text is drawn). The only files that may write `fixedSize:`: there every `.custom(` takes `fixedSize:`, none
     /// `relativeTo:`, and the file hides its glyphs (`accessibilityHidden(true)`).

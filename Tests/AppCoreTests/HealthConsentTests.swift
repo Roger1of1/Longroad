@@ -51,7 +51,7 @@ struct HealthConsentTests {
         #expect(HealthConsent.notificationChoice(keeping: .deferred) == .deferred)
     }
 
-    @Test("Without a sample day on Home (an imported history, the public build over a beta) the look around ends; anything else stays")
+    @Test("Without a sample day on Home (an imported history, DEBUG's classic Home) the look around ends; anything else stays")
     func lookingAroundNeedsASampleDay() {
         #expect(HealthConsent.choice(withoutSampleDay: .deferred) == nil)
         #expect(HealthConsent.admitsHealth(choice: HealthConsent.choice(withoutSampleDay: .deferred)))

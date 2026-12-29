@@ -1,4 +1,3 @@
-#if LONGROAD_FREE
 import Foundation
 import os
 import SceneRendering
@@ -91,9 +90,9 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
 
     // MARK: - The entries
 
-    /// What a tester has picked in the Internal build's Settings, "Widget clip (beta)"; the Beta reads no value an earlier build left.
+    /// What a tester has picked in the Internal build's Settings, "Widget clip (beta)"; no other build reads a value one left.
     private static var picked: DrawnFigureTesterPick? {
-        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+        #if LONGROAD_MOTION_TEST
         DrawnFigureClipPreviewSwitch.pick
         #else
         nil
@@ -229,9 +228,8 @@ enum DrawnFigureRequestLog {
 
     /// Into the stopwatch, in the Internal build, whose Settings show it.
     private static func record(_ event: DrawnFigureStopwatch.Event) {
-        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+        #if LONGROAD_MOTION_TEST
         DrawnFigureStopwatchLog.record(event)
         #endif
     }
 }
-#endif

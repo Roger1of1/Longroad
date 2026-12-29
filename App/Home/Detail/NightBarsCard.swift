@@ -218,7 +218,7 @@ private struct NightBar: View {
     }
 }
 
-/// The person of one morning, whole, his feet on the bar: a drawing of his own walk; in the public build, which has no drawn frames, the
+/// The person of one morning, whole, his feet on the bar: a drawing of his own walk; where the drawn frames cannot be read, the
 /// illustrator's head of that body.
 private struct NightPerson: View {
     let level: FigureAgeLevel

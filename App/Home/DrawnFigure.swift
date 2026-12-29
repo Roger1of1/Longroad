@@ -3,9 +3,7 @@ import SceneRendering
 import Storage
 import SwiftUI
 import VitalsCore
-#if LONGROAD_FREE
 import WidgetKit
-#endif
 
 /// The body Home's picture draws (the figure's daily age, phase 2, 11 November 2026; design note
 /// `docs/plans/2026-11-10-figure-daily-age-design.md` §10): the day's age from the drawn parameters (`SceneParameters.figureAge`,
@@ -16,8 +14,8 @@ import WidgetKit
 /// - **DEBUG** adds the TEST-ONLY bodies of the app's bundle (`App/Debug/FigureBodies`: the elder at `old`, the child at `child`)
 ///   to the catalog, so the UI tests and the screenshot tour show the path from a record to a painted body.
 /// - **The drawn widget's emergency stop** (20 November 2026, the outside review's W-4): "Moving widget" (until 25 December 2026
-///   "Moving widget figure (beta)") turns the drawn widget's moving figure off and on (`DrawnFigureMotionSetting`, below); in the builds
-///   that have that widget, compiled with `LONGROAD_FREE` (the Beta and Internal configurations, never the public Release one).
+///   "Moving widget figure (beta)") turns the drawn widget's moving figure off and on (`DrawnFigureMotionSetting`, below); in every
+///   build since 28 December 2026 (D-UI-34), as that widget is.
 ///
 /// The rest is a tester's, in the Internal build alone (`LONGROAD_MOTION_TEST`) since 25 December 2026 (D-UI-25, plan 3.9): the Beta
 /// had these rows until then, and reads none of the values they left.
@@ -38,7 +36,7 @@ enum DrawnFigure {
     static func body(for parameters: SceneParameters, family: String, at date: Date, previews: Bool) -> SceneFigureBody? {
         let sketched: Bool = parameters.sketch.contains(.figureSketch)
         let recorded: FigureAgeLevel? = sketched ? nil : parameters.figureAge
-        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+        #if LONGROAD_MOTION_TEST
         let level: FigureAgeLevel? = previews
             ? FigureAgeOverride.drawn(
                 recorded: recorded, override: FigureAgePreviewSetting.shared.stored, sketched: sketched, at: date,
@@ -68,18 +66,18 @@ enum DrawnFigure {
     /// Settings' "How you look (beta)" row in the Internal build; nothing in any other build.
     @MainActor @ViewBuilder
     static var settingsRow: some View {
-        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+        #if LONGROAD_MOTION_TEST
         FigureAgePreviewRow()
         #else
         EmptyView()
         #endif
     }
 
-    /// Settings' "Moving widget" row, the drawn widget's emergency stop, in the builds that have that widget; nothing in the public
-    /// build, nor in one whose widget never moves (`LONGROAD_STILL_WIDGET`: docs/handoffs/widget-animation.md).
+    /// Settings' "Moving widget" row, the drawn widget's emergency stop; nothing in a build whose widget never moves
+    /// (`LONGROAD_STILL_WIDGET`: docs/handoffs/widget-animation.md).
     @MainActor @ViewBuilder
     static var widgetMotionRow: some View {
-        #if LONGROAD_FREE && !LONGROAD_STILL_WIDGET
+        #if !LONGROAD_STILL_WIDGET
         DrawnFigureMotionRow()
         #else
         EmptyView()
@@ -89,7 +87,7 @@ enum DrawnFigure {
     /// Settings' "Widget start times (beta)" row in the Internal build (the drawn widgets' stopwatch); nothing in any other build.
     @MainActor @ViewBuilder
     static var widgetStopwatchRow: some View {
-        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+        #if LONGROAD_MOTION_TEST
         DrawnFigureStopwatchRow()
         #else
         EmptyView()
@@ -99,7 +97,7 @@ enum DrawnFigure {
     /// Settings' "Widget clip (beta)" row in the Internal build (the drawn widget's clip preview); nothing in any other build.
     @MainActor @ViewBuilder
     static var widgetClipRow: some View {
-        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+        #if LONGROAD_MOTION_TEST
         DrawnFigureClipPreviewRow()
         #else
         EmptyView()
@@ -107,13 +105,11 @@ enum DrawnFigure {
     }
 
     /// Removes what the drawn widget's extension keeps in the App Group container (Delete All Data, `AppEnvironment.deleteAllData`): what
-    /// he did last on the Home Screen, which came from the person's day (`DrawnFigureRecordFiles`), and the stopwatch of the Internal
-    /// build, which the Beta wrote too until 25 December 2026. Nothing in any other build, which neither writes nor names them.
+    /// he did last on the Home Screen, which came from the person's day (`DrawnFigureRecordFiles`), and the stopwatch, which the
+    /// Internal build writes, as the Beta did until 25 December 2026.
     static func clearWidgetFiles() {
-        #if LONGROAD_FREE
         DrawnFigureRecordFiles.remove()
         DrawnFigureStopwatchFile.remove()
-        #endif
     }
 
     /// The App Group keys the beta builds' drawn-figure widgets wrote until 20 November 2026, one breadcrumb per widget of what
@@ -133,7 +129,7 @@ enum DrawnFigure {
     /// Draws Home's picture again when the preview changes (the Internal build); nothing in any other build.
     struct Refresh: ViewModifier {
         func body(content: Content) -> some View {
-            #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+            #if LONGROAD_MOTION_TEST
             content.modifier(FigureAgePreviewRefresh())
             #else
             content
@@ -142,15 +138,14 @@ enum DrawnFigure {
     }
 }
 
-#if LONGROAD_FREE
 /// The drawn-figure widgets' emergency stop (20 November 2026, the outside review's W-4; the widget animation plan's "if review or
-/// iOS breaks it, turn the switch off"): on, the beta builds' Home Screen widget holds him still. Stored in the App Group, where the
+/// iOS breaks it, turn the switch off"): on, the Home Screen widget holds him still. Stored in the App Group, where the
 /// widget reads it first (`DrawnFigureMotionSwitch` in
 /// Widget/DrawnFigure/DrawnFigureWidget.swift, the same key); absent, he moves. Never in a backup (it is not an `AppPreferences`
 /// field); Delete All Data clears it with the App Group's other defaults.
 @Observable @MainActor
 final class DrawnFigureMotionSetting {
-    /// The App Group key (the widget reads the same one). `tools/check-release-harness.sh` fails a Release build that contains it.
+    /// The App Group key (the widget reads the same one).
     static let key = "LongroadDrawnFigureStill"
 
     static let shared = DrawnFigureMotionSetting()
@@ -199,9 +194,9 @@ struct DrawnFigureMotionRow: View {
 /// long, unpredictable while after he added them, and nobody had measured why on a phone): the JSON file the widget extension
 /// writes in the App Group container (`DrawnFigureStopwatchLog` in Widget/DrawnFigure/DrawnFigureStopwatchLog.swift, the same name),
 /// SceneRendering's `DrawnFigureStopwatch` its model. Read when the page opens; removed by Delete All Data
-/// (`DrawnFigure.clearWidgetFiles`). The Internal build writes it and shows it; the Beta, which did both until 25 December 2026, only
-/// removes it. Only event kinds, widget kinds and sizes, the build and times, and what was picked in "Widget clip (beta)" (never the
-/// day's own choice): nothing of the person's. The file's name is a Release-only needle of tools/check-release-harness.sh.
+/// (`DrawnFigure.clearWidgetFiles`). The Internal build writes it and shows it; every other build only removes it, since the Beta did
+/// both until 25 December 2026. Only event kinds, widget kinds and sizes, the build and times, and what was picked in "Widget clip
+/// (beta)" (never the day's own choice): nothing of the person's.
 enum DrawnFigureStopwatchFile {
     /// The record's file name (the widget's `DrawnFigureStopwatchLog.fileName` is the same).
     static let fileName = "drawn-figure-stopwatch.json"
@@ -237,9 +232,8 @@ enum DrawnFigureRecordFiles {
         }
     }
 }
-#endif
 
-#if LONGROAD_FREE && LONGROAD_MOTION_TEST
+#if LONGROAD_MOTION_TEST
 /// The Internal build's figure preview (11 November 2026, Roger's prototype of the daily age; the Beta's too until 25 December 2026): Today (the default: the recorded age),
 /// Child, Grown-up or Old-timer, drawn on Home and the widgets for the rest of the calendar day it is chosen on, then Today again
 /// (`FigureAgeOverride`). Stored in the App Group so the widgets read it (`WidgetStoreAccess`); never recorded anywhere else and

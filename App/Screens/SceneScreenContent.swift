@@ -210,12 +210,15 @@ struct SceneScreenContent: View {
                 }
                 .environment(\.notebookMargins, sheetMargins)
             }
-            // Its own models on sample data, its own sheets; it covers Home as a sheet does (`otherSheetPresented`).
+            #if DEBUG
+            // The classic Home's example: its own models on sample data, its own sheets; it covers Home as a sheet does
+            // (`otherSheetPresented`).
             .fullScreenCover(isPresented: $showsExample, onDismiss: { otherSheetDismissed() }) {
                 ExampleHomeScreen(origin: .home) {
                     showsExample = false
                 }
             }
+            #endif
     }
 
     /// The sheets of the sample day (D-UI-25), over the whole screen as Home's own are, and counted with them (`otherSheetPresented`).
@@ -242,12 +245,13 @@ struct SceneScreenContent: View {
 
     // MARK: - 版面
 
-    /// The scene Home (the picture over the whole screen, product v3) takes the place of the classic Home where it is chosen
-    /// (`SceneHome`: the Beta builds' default, DEBUG's `-DVHome scene`, never the public build). Since UI plan lane 3 part 2 (U-1 step 1,
+    /// The scene Home (the picture over the whole screen, product v3) is Home in every build a person gets; DEBUG chooses between it
+    /// and the classic one, which only DEBUG compiles (`SceneHome`, `-DVHome scene`). Since UI plan lane 3 part 2 (U-1 step 1,
     /// 23 November 2026) it draws its own morning without a sleep record and the entitlement's pending seconds (`SceneHomeSketch`); before
     /// the first settled picture the sample day stands in its place (D-UI-25), and only the locked Home keeps its own page.
     @ViewBuilder
     private var page: some View {
+        #if DEBUG
         if SceneHome.isChosen {
             scenePages
         } else if let reason = lockReason {
@@ -259,6 +263,9 @@ struct SceneScreenContent: View {
                 notesRowsArrived: notesUnfold.rowsArrived
             )
         }
+        #else
+        scenePages
+        #endif
     }
 
     /// The page that stands on the scene Home and, while it gives way to another, both: the sample underneath, the person's own over it.

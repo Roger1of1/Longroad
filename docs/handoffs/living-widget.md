@@ -5,7 +5,7 @@ phone, learned since November: [widget-animation.md](widget-animation.md) (the w
 
 ## What this lane builds
 
-The Home Screen widget of the Internal and Beta builds is a picture without a word in which a person lives:
+The Home Screen widget of every build (until 28 December 2026 of the Internal and Beta builds alone, D-UI-34) is a picture without a word in which a person lives:
 
 1. No word in any state, the person at 0.6 of the widget's height, and three pencil strokes over his head as the answer to a finger. **Done.**
 2. The engine: a clip of any length up to a minute plays on 20 lanes (60 texts); a clip goes from a posture to a posture; holds; chain fonts; budgets held by code. **Done.**
@@ -15,7 +15,8 @@ The Home Screen widget of the Internal and Beta builds is a picture without a wo
 5. Films of it, drawn from the baked fonts by the lanes' own arithmetic. **Left for later** (below).
 6. The new actions ([living-actions.md](living-actions.md)): **Done**, in since 28 December 2026, about 18:50 (Roger: "你先全都放进去吧"). The ground's strip: **left for later** (below).
 
-The public build's painted widget and the Lock Screen keep what they have.
+The Lock Screen keeps what it has. In the App Store build he can also be locked (the trial has ended, nothing is bought): he sits and waits as on a day without data, asleep at night, answers no touch and says "Unlock in Longroad" to
+VoiceOver; the entry stands at the trial's end (`SceneWidgetTimeline.capped(by:)`, `DrawnFigureLife`, `EntitlementAccessTests`, `DrawnFigureLifeTests`).
 
 ## State
 
@@ -69,7 +70,7 @@ They are in since 28 December 2026, about 18:50. This is how it was done, and ho
 git fetch --no-tags --filter=blob:none origin claude/living-actions && git restore --source=FETCH_HEAD --worktree -- tools/widget-bake/drawn-actions && tools/widget-bake/bake.sh --life --lids
 ```
 
-3. `git add --sparse tools/widget-bake/drawn-actions tools/widget-bake/drawn-minutes Widget/DrawnFigure App/Info-Prototype.plist`, and the tests named under "Checks".
+3. `git add --sparse tools/widget-bake/drawn-actions tools/widget-bake/drawn-minutes Widget/DrawnFigure Widget/Info.plist App/Info.plist`, and the tests named under "Checks".
 
 `--lids` paints the child's two shut eyes (`child_lids.py`), which are new drawings too: he then blinks, sits asleep at night, and looks about when touched there.
 (Where `claude/living-actions` is merged instead, its packs come with it, and the last part, `tools/widget-bake/bake.sh --life --lids`, is all.)
@@ -240,7 +241,7 @@ you is measured with the same bend as he is; `SceneTouchPlaceTests` holds it to 
 
 ## For the Mac round and the phone
 
-- **The Mac:** the four builds without a warning; the package tests of SceneRendering, WidgetCore and AppCore; the release harness (Release: no `LRDrawn` font, no table; Beta: no touch test); then `tools/widget-sim-check.sh`: it places the touch test
+- **The Mac:** the four builds without a warning; the package tests of SceneRendering, WidgetCore and AppCore; the release harness (every shipping build: the table and its fonts, registered; Release and Beta: no touch test); then `tools/widget-sim-check.sh`: it places the touch test
   and the Hillside Walker, films a minute of them, touches him twice and beside him once. The touch test must move, at any hour of the Mac's clock, and say "answers touch 1", "answers touch 2" in its label; the simulator's Hillside Walker has no day, so he waits and need not move.
 - **The phone, first:** (1) he moves smoothly and nothing flickers, goes black or shows as a box, walking and when he stops and sets off, on a level road and on a steep one, where his face has to be straight and his soles on the road; (2) touch him: the strokes at once, and how long until he answers (Settings, "Widget start times (beta)"): **this
   first test sets `touch.margin`**, which has to be a little longer than the phone takes from making the timeline to showing it. If he jumps into the middle of his answer it is too short, if he goes on for long under the strokes it is too long; touch

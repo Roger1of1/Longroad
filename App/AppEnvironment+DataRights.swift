@@ -8,8 +8,8 @@ extension AppEnvironment {
     /// 然后内存状态回到首启（引导）。苹果健康、WHOOP 账户、App Store 的购买记录不动。某一步失败（Keychain 锁着）时已删的照样生效、
     /// 内存照样复位，错误抛给设置页；墓碑留着，下次启动续做。加密导出是另一个显式动作，这里不自动导出。
     func deleteAllData() async throws {
-        // The beta builds' drawn widget keeps small files in the App Group container, outside the erasure's steps: what he did last on the
-        // Home Screen, and the stopwatch. Nothing in the public build, which never writes them.
+        // The drawn widget keeps small files in the App Group container, outside the erasure's steps: what he did last on the Home Screen,
+        // and in the Internal build the stopwatch.
         DrawnFigure.clearWidgetFiles()
         do {
             try await erasure.perform(.deleteAllData)

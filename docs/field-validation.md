@@ -396,8 +396,7 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
   - app 进程执行完这个 intent 后，系统是否**自动**重排组件时间线：□ 是　□ 否（实现不依赖它：`SceneService.reloadForWidgetButton`
     显式 reload 一次、不计 `ReloadBudget`；若第 13 项查出按钮路径里的显式 reload 也计入系统预算、而系统又会自动重排，就删掉这次显式 reload）
   - 点小人：`ShowAgeLineIntent` 在 widget 进程写 App Group 标志后，年龄行出现的延迟 ___ 秒；3 秒后是否按时收回：□ 是　□ 否（晚 ___ 秒）
-    (The painted Home Screen widget, which only the App Store build has. In the Beta and Internal builds a touch on the person gives a
-    reason for 10 s instead: item 84.)
+    (The painted Home Screen widget: in no build since 28 December 2026, D-UI-34. A touch on the person who lives there now is item 84's.)
   - Live Activity 收尾（`end` 之后）点自评：`RateFocusIntent` 是否执行、`selfRating` 事件是否落库：□ 是　□ 否；
     再点另一个是否被忽略（首击为准）：□ 是　□ 否
 
@@ -461,7 +460,7 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
   一行显示全、没有省略号：□ 是　□ 否（被截成 ___）；缩放程度（与同宽的中文「今天走 45 分钟，够了」比）：□ 同　□ 更小 ___
 - 同上换成中号：□ 显示全　□ 截断 ___
 - 辅助功能里把字号调到最大一档（组件的动态字号上限），英文字幕：□ 仍一行（缩小）　□ 截断 ___；与中文一样处理：□ 是　□ 否
-- The age line on the small painted widget (App Store build), in English "Body age −3 yrs", at its longest "Body age +10 yrs" (no range since
+- (No build has this widget since 28 December 2026, D-UI-34.) The age line on the small painted widget, in English "Body age −3 yrs", at its longest "Body age +10 yrs" (no range since
   25 December 2026, D-UI-25): □ whole on one line　□ shrunk to ___　□ cut off
 - Live Activity 锁屏收尾的那一句（最长「You worked out for 3h 59m」；since 25 December 2026, D-UI-28）：□ 一行显示全　□ 折成两行　□ 截断
 
@@ -661,7 +660,7 @@ T34 读健康 app「周期跟踪 → 因素」里记的避孕、妊娠、哺乳�
 
 - 设置 › 连接 › Night data 从 WHOOP 换到 Apple Watch：先弹确认；确认后第二天起场景按 Apple 的夜，`lr-inspect` 报告头有「换夜间来源」一行（与第 42 项合并）：□ 是
 - Body age (rewritten on 25 December 2026, D-UI-25: one switch instead of two, and nothing is veiled any more):
-  - The number is there at once wherever body age is shown (the App Store build's Home under Notes, the card on the Details sheet, its
+  - The number is there at once wherever body age is shown (the card on the Details sheet, its
     page), also after the app was in the background; nothing says "Tap to show" or "Hidden": □ yes　□ no ___
   - Scene & focus › Show body age, off: the number is gone from Home, Details and the painted widget's age line. The person in the
     picture still changes with the nights: □ yes　□ no ___; whether the Sunday summary still mentions it: ___
@@ -756,8 +755,8 @@ Code limits behind these checks: LP1 preregistration addendum A4 (`docs/plans/20
 
 Device checks for the work merged on 31 October 2026 (`main` at `8373f6f`) and the launch-preparation branch after it
 (`docs/progress.md`, "Takeover audit and fixes"). Install the **Longroad Beta** scheme from the branch being checked on Roger's
-iPhone (Xcode → Product → Run, or a TestFlight build). The Beta's Home has no Notes since 1 December 2026: where a check opens Notes, use the App Store build's
-scheme (`Longroad`) or open Details. Wear the Apple Watch to sleep, and copy the store with `lr-inspect` where a check says so. Each line has a pass condition.
+iPhone (Xcode → Product → Run, or a TestFlight build). No build's Home has Notes (the Beta's since 1 December 2026, the App Store build's since the 28th, D-UI-34): where a
+check opens Notes, open Details. Wear the Apple Watch to sleep, and copy the store with `lr-inspect` where a check says so. Each line has a pass condition.
 
 ### 57. The walk on Home (D-UI-16)
 - Home open for one minute in light and in dark: the figure walks smoothly, no stutter (Xcode → Debug Navigator → FPS steady near 30,
@@ -835,7 +834,7 @@ scheme (`Longroad`) or open Details. Wear the Apple Watch to sleep, and copy the
 - With the phone locked, the ended session's card says the whole sentence, "You focused for 1h 35m" (nothing about the heart, so not redacted since 25 December 2026, D-UI-28): □ yes　□ hidden
 
 ### 68. See an example (App Review 2.1)
-- Since 25 December 2026 only the App Store build (scheme `Longroad`) has this link; the Beta and Internal builds open on the sample day itself (item 84).
+- No build a person gets has this link since 28 December 2026 (D-UI-34): each opens on the sample day itself (item 84). What follows is the classic Home's.
 - Fresh install, no Apple Watch data: onboarding's night-data page and the first-run Home both show "See an example". It opens a full Home on sample data, marked as
   a sample on every page, with Notes and its detail pages; the button for another sample day works, and the other button returns. Afterwards the store is
   unchanged (`lr-inspect` row counts) and no notification or widget change happened: □ yes　□ no
@@ -1278,14 +1277,14 @@ Details:
   □ yes　□ not seen　□ no ___
 - The words in Details, on the pages and on the Lock Screen are the same for the same reading: □ yes　□ differ: ___
 
-The sky (D-UI-32; every build, the public one's classic Home too):
+The sky (D-UI-32; every build):
 - Clear, cloudy and rainy are told apart at a glance, on Home and on the small widget: by day □ yes　□ no; between 6 and 7 PM □ yes　□ no; at night □ yes　□ no ___
 - The sun's light comes and goes so slowly that one does not see it start, the clouds drift, and the rain falls without a flicker where one veil hands over to the next:
   □ yes　□ no ___
 - At the head of the Energy page every piece stands over its own words, and on Details' cards it is clear on light and on dark paper: □ yes　□ no ___
 - In one ink (a tinted Home Screen, the Lock Screen) it still reads as sun, cloud or rain: □ yes　□ no ___
 
-The coast on Home and at the head of the pages (D-UI-27; Internal and Beta):
+The coast on Home and at the head of the pages (D-UI-27; every build since 28 December 2026):
 - Behind the person lie a sea with a lighthouse, dunes and a path in the grass, the same art on Home and at the head of Recovery, Energy, "You today" and Steps:
   □ yes　□ no ___
 - The ground goes back under the person as they walk: a planted foot keeps its place on the path. The kid: □ yes　□ slides; the grown-up: □ yes　□ slides; the old

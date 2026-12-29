@@ -345,7 +345,7 @@ day's own choice. The kill switch, Reduce Motion and Always-On still keep the st
 
 - Code: `DrawnFigureClipPreviewSetting` and `DrawnFigureClipPreviewRow` (App/Home/DrawnFigure.swift),
   `DrawnFigureClipPreviewSwitch` (Widget/DrawnFigure/DrawnFigureWidget.swift), all under
-  `#if LONGROAD_FREE && LONGROAD_MOTION_TEST`: a choice an earlier Beta stored is not read any more. The app does not
+  `#if LONGROAD_MOTION_TEST`: a choice an earlier Beta stored is not read any more. The app does not
   link WidgetCore; it reads the table's `ages` keys with `JSONSerialization` and does not check that a clip is usable (the
   widget then plays the day's choice).
 - Guard: `BuildVariantGuardTests.drawnFigureClipPreviewIsInternalOnly`; needles `DrawnFigureClipPreview` and

@@ -80,7 +80,7 @@ struct WidgetOfferCard: View {
         var keys: [LocalizedStringKey] = [
             "home.notebook.widget.step.hold", "home.notebook.widget.step.add", "home.notebook.widget.step.pick",
         ]
-        #if LONGROAD_FREE && !LONGROAD_STILL_WIDGET
+        #if !LONGROAD_STILL_WIDGET
         keys.append("home.notebook.widget.step.tap")
         #endif
         return keys

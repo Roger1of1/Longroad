@@ -54,7 +54,7 @@ The decisions are D-UI-25 to D-UI-33 in [ui-design-decisions.md](../specs/ui-des
 | "How do you feel?" | a button, five small hikers and Save | a small mark at the foot: one touch opens five plain faces with their words, one more keeps the note and closes the slip. The full sheet stands behind the Energy page's link and on the classic Home |
 | The names | Notebook, Go, Steady, Care, Recover | Details, and one name per reading: Recovery, Energy, You today, Steps, Body age |
 
-**The public (Release) build** still draws the classic Home, without the sample day, the coast and the moving widget. It gets the pages in plain words (on the painted hill), the straight hill, body age,
+**The public (Release) build** has all of it since 28 December 2026 (D-UI-34: it is the Beta plus the purchase). Until then it drew the classic Home, without the sample day, the coast and the moving widget. It got the pages in plain words (on the painted hill), the straight hill, body age,
 the formula, Details, the names, the sentences and the five faces. So what a video shows is the Beta build, which strangers install through a public TestFlight link
 ([public-test.md](../release/public-test.md)).
 
@@ -215,7 +215,7 @@ the pages in [coast-pages.md](coast-pages.md). A simulator does not show these:
 On 25 December 2026, about 11:14, to the three questions sent with the pictures: "三件事都按建议" (all three as recommended).
 
 1. **The body-age formula stays:** AgeEngine 3.8.0. The way back is in [lane B's note](../reviews/2026-12-25-clear-age-engine.md), "If Roger says no", should his own numbers look wrong to him.
-2. **The focus button says "Focus 40 min"** with a timer. Built; since 26 December it stands on the public build's classic Home alone, and the scene Home's is a row in Details (table above). What it costs, and he has been told: the comparison of reading lengths now learns from a session's
+2. **The focus button says "Focus 40 min"** with a timer. Built; since 26 December it stands on the classic Home alone (in no build a person gets since the 28th, D-UI-34), and the scene Home's is a row in Details (table above). What it costs, and he has been told: the comparison of reading lengths now learns from a session's
    second stretch on, so more slowly, and nothing from somebody who reads one stretch at a time.
 3. **A public TestFlight link, at most 200 people.** Yours to set up from [public-test.md](../release/public-test.md): a build uploaded with `--external`, Beta App Review, then the link. The policy
    has its section "Test Versions" in the app and on the hosted page, which was replaced on 25 December at 17:04 (`Roger1of1/longroad-privacy`, `aa8b602`): nothing is left to do there for the test link. A
@@ -241,7 +241,7 @@ rest until Roger takes them up.
 
 None of these stops a build. Each is told in its lane's note.
 
-- The classic Home (the public build) and the Lock Screen's rectangle still draw the faint dashes ahead of the person. Methods no longer describes them.
+- The classic Home (DEBUG alone since 28 December, D-UI-34) and the Lock Screen's rectangle still draw the faint dashes ahead of the person. Methods no longer describes them.
 - Whoever allows Health late and only in part: without heart rate variability at first, the road stays dashed for up to four weeks after it is allowed; steps count from that day on.
 - A reading of the history that is already running goes on to its end after "Look around first".
 - The day's advice says "walk" and "steps" to somebody who uses a wheelchair, as it always has.

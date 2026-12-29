@@ -32,10 +32,15 @@ configs:
   Debug: debug
   Release: release
   # Public release scope (docs/plans/2026-10-22-public-release-apple-watch-only.md, section 3): three variants of one app record.
-  # Release is the public App Store build (Apple Watch only, no WHOOP, with the trial and the one-time unlock). Internal is Release
-  # plus LONGROAD_WHOOP and LONGROAD_FREE: Roger's own build (Xcode install or a TestFlight internal-only upload). Beta is Release
-  # plus LONGROAD_FREE: the public experience without any purchase, for TestFlight (decision of 27 October 2026). Neither Internal
+  # Release is the public App Store build (Apple Watch only, no WHOOP, with the trial and the one-time unlock). Beta is Release plus
+  # LONGROAD_FREE: the same app without any purchase, for TestFlight (decision of 27 October 2026). Internal is Beta plus
+  # LONGROAD_WHOOP and LONGROAD_MOTION_TEST: Roger's own build (Xcode install or a TestFlight internal-only upload). Neither Internal
   # nor Beta is ever submitted for App Store review.
+  #
+  # Release and Beta differ in the purchase alone (Roger, 28 December 2026: "测试版总是要放到正式版上的，这是不用商量的"; D-UI-34): the one
+  # condition LONGROAD_FREE, their schemes' names and the build number's ".2". No other setting, resource or Info.plist may tell them
+  # apart (BuildVariantGuardTests); what is not ready for the App Store stays out of both, on its branch. Until that day a compile
+  # switch and a list of left-out files kept the scene Home, the drawn figure, the coast and the moving widget out of Release.
   Internal: release
   Beta: release
 
@@ -79,14 +84,15 @@ settings:
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
   configs:
     # LONGROAD_WHOOP compiles the WHOOP path in (Debug and Internal). LONGROAD_FREE compiles the purchase out (Internal and Beta):
-    # no trial, no unlock, no StoreKit. Both reach only the App and Widget targets, not the Swift packages: the App reads them once
-    # (`BuildVariant.whoopAvailable`, `BuildVariant.purchasesAvailable`) and passes plain Bools into the composition root; the widget
-    # reads LONGROAD_FREE in `WidgetStoreAccess`. Release (the App Store build) and Debug (the paywall UI tests) keep the purchase.
-    # LONGROAD_MOTION_TEST (17 December 2026) compiles the drawn widget's test in, on top of LONGROAD_FREE (Internal alone): a test
-    # widget (`Widget/DrawnFigure/TouchTestWidget.swift`; the motion test and the words test until 26 December 2026) for the simulator
-    # check (tools/widget-sim-check.sh builds Internal) and Roger's own build, and the testers' tools. Beta, the build testers get, has
-    # no test widget in its gallery (Roger, 17 December 2026: "把多余的widget删掉就只剩下成品"); tools/check-release-harness.sh fails a
-    # Beta or a Release build that holds it.
+    # no trial, no unlock, no StoreKit, and it says nothing else. Both reach only the App and Widget targets, not the Swift packages:
+    # the App reads them once (`BuildVariant.whoopAvailable`, `BuildVariant.purchasesAvailable`) and passes plain Bools into the
+    # composition root; the widget reads LONGROAD_FREE in `WidgetStoreAccess`; no other file reads it (BuildVariantGuardTests). Release
+    # (the App Store build) and Debug (the paywall UI tests) keep the purchase.
+    # LONGROAD_MOTION_TEST (17 December 2026) compiles the drawn widget's test in (Internal alone): a test widget
+    # (`Widget/DrawnFigure/TouchTestWidget.swift`; the motion test and the words test until 26 December 2026) for the simulator check
+    # (tools/widget-sim-check.sh builds Internal) and Roger's own build, and the testers' tools. Beta, the build testers get, has no
+    # test widget in its gallery (Roger, 17 December 2026: "把多余的widget删掉就只剩下成品"); tools/check-release-harness.sh fails a Beta
+    # or a Release build that holds it.
     Debug:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LONGROAD_WHOOP
     Internal:
@@ -117,8 +123,6 @@ targets:
         excludes:
           - "*.entitlements"
           - "Info.plist"
-          # The Internal and Beta app's Info.plist (below; not a resource in any configuration).
-          - "Info-Prototype.plist"
           - "StoreKit/**"
           # The drawn Home's frames come in as resources by the next entry.
           - "DrawnHome/**"
@@ -126,21 +130,19 @@ targets:
           - "Coast/**"
       # The drawn figure's frames for the scene Home (D-UI-23, 1 December 2026; tools/drawn-home/pack.py): the table
       # `drawn-home.json` and one `drawn-home-<clip>.frames` file a clip, read by `DrawnHome` (App/Home/Scene/DrawnHome.swift).
-      # Resources whatever their extension; Release leaves every `drawn-home*` file out by name (EXCLUDED_SOURCE_FILE_NAMES
-      # below), and the release harness refuses one there and requires the table and its files in Internal and Beta. Debug
-      # carries them, so the UI tests' scene Home draws the drawn figure.
+      # Resources whatever their extension, in every configuration; the release harness asks for the table and each of its files in every
+      # shipping build.
       - path: App/DrawnHome
         buildPhase: resources
       # The coast he walks along on the scene Home (25 December 2026; tools/coast/bake.py): the table `coast.json` and one
-      # `coast-<layer>-<light>.webp` a picture, read by `HomeCoast` (App/Home/Scene/HomeCoast.swift). Bundled as the drawn frames
-      # above are: Release leaves every `coast*` file out by name, and the release harness refuses one there.
+      # `coast-<layer>-<light>.webp` a picture, read by `HomeCoast` (App/Home/Scene/HomeCoast.swift). Bundled and checked as the drawn
+      # frames above are.
       - path: App/Coast
         buildPhase: resources
-      # The fonts he is drawn from on the Home Screen (`Widget/DrawnFigure/LRDrawn*.ttf`, the night of 18 November 2026): the Internal
-      # and Beta app bundles them too and registers them in its own Info.plist (`App/Info-Prototype.plist`, below), as the October
-      # MVP did (examples/widget-animation-mvp: the fonts in both the app and the extension, in both UIAppFonts), so the system
-      # finds them whichever process draws the widget's timers. Only these files of the folder; Release and Debug leave them out
-      # by name (EXCLUDED_SOURCE_FILE_NAMES below), and the release harness refuses any LRDrawn file in Release.
+      # The fonts he is drawn from on the Home Screen (`Widget/DrawnFigure/LRDrawn*.ttf`, the night of 18 November 2026): the app bundles
+      # them too and registers them in its own Info.plist, as the October MVP did (examples/widget-animation-mvp: the fonts in both the
+      # app and the extension, in both UIAppFonts), so the system finds them whichever process draws the widget's timers. Only these
+      # files of the folder. tools/widget-bake/clip_bake.py writes their names into both Info.plists.
       - path: Widget/DrawnFigure
         includes:
           - "LRDrawn*.ttf"
@@ -197,24 +199,13 @@ targets:
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LONGROAD_APP"
         # The TEST-ONLY figure bodies (10 November 2026; docs/handoffs/characters.md): `App/Debug/FigureBodies/` holds their tables
         # (`figure-body-test_*.json`) and images (`figure-part-test_*-*.png`), written by tools/figure-rig/gen_art.py and
-        # tools/watercolor-art/build_figure_parts.py, for the DEBUG launch argument `-DVFigureBody`. Every configuration leaves them
-        # out by name; Debug alone (below) bundles them. tools/check-release-harness.sh refuses their marker in a shipping build.
-        # The drawn widget's fonts (`LRDrawn*.ttf`, above) are left out the same way: Internal and Beta alone (below) bundle them and
-        # read the Info.plist that registers them (`App/Info-Prototype.plist`: App/Info.plist with the fonts added to UIAppFonts,
-        # written by tools/widget-bake/clip_bake.py), so Release's and Debug's Info.plist names none of them.
-        # The drawn Home's frames (`drawn-home*`, 1 December 2026) are left out of Release alone: Debug, Internal and Beta (below)
-        # name other files only, so they carry them. The coast's pictures (`coast*`, 25 December 2026, D-UI-27) likewise. No Swift
-        # file of the app may be named so, or Release would not compile it.
-        EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_* LRDrawn*.ttf drawn-home* coast*"
+        # tools/watercolor-art/build_figure_parts.py, for the DEBUG launch argument `-DVFigureBody`. Every shipping configuration leaves
+        # them out by name; Debug alone (below) bundles them. tools/check-release-harness.sh refuses their marker in a shipping build.
+        # Nothing else is left out of any build: Release carries what Beta carries (D-UI-34).
+        EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_*"
       configs:
         Debug:
-          EXCLUDED_SOURCE_FILE_NAMES: "LRDrawn*.ttf"
-        Internal:
-          EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_*"
-          INFOPLIST_FILE: App/Info-Prototype.plist
-        Beta:
-          EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_*"
-          INFOPLIST_FILE: App/Info-Prototype.plist
+          EXCLUDED_SOURCE_FILE_NAMES: ""
 
   LongroadWidget:
     type: app-extension
@@ -224,15 +215,13 @@ targets:
         excludes:
           - "*.entitlements"
           - "Info.plist"
-          # Where the drawn widget's drawings come from (not a resource; every configuration).
+          # Where the drawn widget's drawings come from (not a resource).
           - "DrawnFigure/PROVENANCE.md"
-          # The Internal and Beta widget's Info.plist (below; not a resource in any configuration).
-          - "DrawnFigure/Info-Prototype.plist"
           # The coast's pictures come in as resources by the next entry.
           - "Coast/**"
       # The coast behind him in the drawn widget (25 December 2026; tools/coast/bake.py): the table `coast-widget.json` and one
-      # `coast-widget-<layer>-<light>.webp` a picture, read by `DrawnFigureCoast` (Widget/DrawnFigure/DrawnFigureCoast.swift). Only
-      # Internal and Beta have that widget and bundle them; the release harness refuses them in Release and requires them there.
+      # `coast-widget-<layer>-<light>.webp` a picture, read by `DrawnFigureCoast` (Widget/DrawnFigure/DrawnFigureCoast.swift). In every
+      # configuration, as the widget is; the release harness asks for each in every shipping build.
       - path: Widget/Coast
         buildPhase: resources
       # 同 app：Live Activity 的属性、意图，Field Notebook 的记号、字体与 `Shared/Notebook/`（widget 的 Info.plist 同样注册字体）。
@@ -257,25 +246,15 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.longroad.app.widget
         PRODUCT_NAME: LongroadWidget
+        # What the drawn widget plays from comes in with `path: Widget` (`Widget/DrawnFigure/`, written by tools/widget-bake/clip_bake.py):
+        # the table of his clips (`drawn-clips.json`) and the fonts it names (`LRDrawn*.ttf`, his pictures and the shutters), which the
+        # same bake registers in this Info.plist's UIAppFonts and the app's. In every configuration, as the widget is (D-UI-34);
+        # tools/check-release-harness.sh asks for the table and each font, registered, in every shipping build, and
+        # BuildVariantGuardTests holds both Info.plists to the folder.
         INFOPLIST_FILE: Widget/Info.plist
         CODE_SIGN_ENTITLEMENTS: Widget/LongroadWidget.entitlements
         SKIP_INSTALL: YES
         ENABLE_PREVIEWS: YES
-        # What the drawn widget plays from (`Widget/DrawnFigure/`, written by tools/widget-bake/clip_bake.py): the table of his clips
-        # (`drawn-clips.json`) and the fonts it names (`LRDrawn*.ttf`, his pictures and the shutters). Only the Internal and Beta builds
-        # register that widget (LONGROAD_FREE, `LongroadWidgetBundle`), so every configuration leaves the files out by name, and those two
-        # (below) bundle them and read the widget Info.plist that registers the fonts (`Info-Prototype.plist`: Widget/Info.plist with the
-        # fonts added to UIAppFonts, written by the same bake), so Release's and Debug's Info.plist names none. tools/check-release-harness.sh
-        # refuses them in Release and requires the table and each font, registered, in Internal's and Beta's widget; BuildVariantGuardTests
-        # checks these lines against the folder. The coast behind him (`coast*`, 25 December 2026, D-UI-27) is left out the same way.
-        EXCLUDED_SOURCE_FILE_NAMES: "drawn-clips.json LRDrawn*.ttf coast*"
-      configs:
-        Internal:
-          EXCLUDED_SOURCE_FILE_NAMES: ""
-          INFOPLIST_FILE: Widget/DrawnFigure/Info-Prototype.plist
-        Beta:
-          EXCLUDED_SOURCE_FILE_NAMES: ""
-          INFOPLIST_FILE: Widget/DrawnFigure/Info-Prototype.plist
 
   # 阶段 6 Task 3：关键流程的 XCUITest（裁定 R-P6-17、R-P6-18）。app 以 `-DVUITest <场景>` 启动（DEBUG 专用组合：临时库、易失 defaults、
   # 内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权），只按 `AccessibilityID` 定位——所以这个 target 也编
@@ -369,7 +348,7 @@ schemes:
     archive:
       config: Release
 
-  # Roger's internal variant (Release + LONGROAD_WHOOP + LONGROAD_FREE): Product > Archive with this scheme, then upload as
+  # Roger's internal variant (Beta + LONGROAD_WHOOP + LONGROAD_MOTION_TEST): Product > Archive with this scheme, then upload as
   # "TestFlight Internal Only" (docs/release/app-store-submission.md, archive checklist). Never submit it for App Store review.
   Longroad Internal:
     build:
@@ -386,7 +365,7 @@ schemes:
       config: Internal
 
   # The purchase-free TestFlight variant (Release + LONGROAD_FREE; Roger, 27 October 2026: the test version has no paid part):
-  # the public experience (Apple Watch only) with no trial, price, unlock or StoreKit. Product > Archive with this scheme, then
+  # the App Store build (Apple Watch only) with no trial, price, unlock or StoreKit, and nothing else different. Archive with this scheme, then
   # upload as "TestFlight Internal Only" (docs/release/app-store-submission.md, archive checklist). Never add it to an App Store
   # version. No StoreKit configuration on its run action: nothing in this build talks to StoreKit.
   Longroad Beta:
@@ -403,9 +382,9 @@ schemes:
     archive:
       config: Beta
 
-  # The simulator check of the Internal and Beta widgets (the night of 18 November 2026; tools/widget-sim-check.sh): the Internal
-  # configuration (the one build with both the drawn widget and its touch test: LONGROAD_FREE and, since 17 December 2026,
-  # LONGROAD_MOTION_TEST) with a test action, so one UI test (`LongroadUITests/WidgetSimCheckTests`, skipped unless the script
+  # The simulator check of the Home Screen widgets (the night of 18 November 2026; tools/widget-sim-check.sh): the Internal
+  # configuration (the one build that has the drawn widget's touch test beside it: LONGROAD_MOTION_TEST, since 17 December 2026)
+  # with a test action, so one UI test (`LongroadUITests/WidgetSimCheckTests`, skipped unless the script
   # asks for it) can put both widgets on the simulator's Home Screen. The `Longroad` scheme's UI tests stay in Debug, and no
   # other scheme or configuration changes. Not for archiving: Internal and Beta are archived with their own schemes above.
   Longroad Widget Check:

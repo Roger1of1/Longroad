@@ -42,9 +42,10 @@
   [handoffs/2026-11-20-review-guide.md](handoffs/2026-11-20-review-guide.md) (written on 19 November).
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`. Draft pull request
   Roger1of1/Longroad#7 (`main` ← the work branch) is open for the outside team's line comments (D-15).
-- **The widgets a build offers** (on `claude/clear-first-minute`). Release: the Hillside Walker alone, the painted scene in all five sizes.
-  Beta, the build testers get: one Hillside Walker on the Home Screen, the person who lives there (small and medium), and the painted scene in
-  the three Lock Screen sizes. Internal: the same, and a touch test that the simulator check films (`LONGROAD_MOTION_TEST`, project.yml).
+- **The widgets a build offers.** Every build: one Hillside Walker on the Home Screen, the person who lives there (small and medium), and the
+  painted scene in the three Lock Screen sizes. Internal has a touch test besides, which the simulator check films (`LONGROAD_MOTION_TEST`,
+  project.yml). (On `claude/clear-first-minute`, until `claude/release-is-beta` is merged into it, Release still has the painted scene alone, in
+  all five sizes.)
 - **Branches not merged.** `claude/pricing-storekit` (at launch, when Roger says so). `claude/living-actions` (the raw clips and films of the
   new actions, 49 MB; it has to stay for them). `claude/coast-ground`'s moving ground behind the widget's person is a proof, in no build.
   `claude/ground-contact` (3 December; another way to do what the branches here do already), `claude/source-clips-transfer` (the paid sources,
@@ -197,8 +198,7 @@ pages cite them; a settled one says so in a line.
 12. **The UI plan's open questions** ([handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md), "Open, for Roger" and "What only a phone can show"):
     - **The first day on a phone:** install the Beta fresh on a phone whose Apple Watch holds months of nights, and watch from Health access to the first
       picture. Recommendation: before the public test link goes out.
-    - **Deleting the classic Home** (the plan's change 1, last step) changes Release and needs his yes. Recommendation: keep it until he has seen the
-      scene Home through a first day on his phone; it stays until he says so.
+    - ~~Deleting the classic Home.~~ Settled on 28 December (D-UI-34): no build people get has it. What is left of it is DEBUG's, for the UI suite.
     - ~~"Hillside" or "picture" in the English first-run strings.~~ Overtaken: the first launch is the sample day since 25 December.
 13. **With item 8:** the UI text pass on screen.
 14. **With item 8:** the Notebook's fit on his phone.
@@ -221,6 +221,10 @@ pages cite them; a settled one says so in a line.
     report is a commit message on it, as a round's result has always been: it holds no team or key ID, no signing identity, no e-mail address, no
     home-folder or file name of his own. Recommendation, and the default: keep the reports on. `LONGROAD_NO_REPORT=1` before a command turns them off
     for it.
+20. **Before the first App Store submission** (new on 28 December, because the App Store build carries the drawings and the coast now): the legal review
+    that the rights section of `Widget/DrawnFigure/PROVENANCE.md` asks for (the image services' terms), and a line on which tool made the bay and under
+    what terms (`tools/coast/source/PROVENANCE.md`). The rest of what the store page needs again:
+    [release/app-store-submission.md](release/app-store-submission.md), section 10.
 
 ## Next steps (28 December 2026)
 
@@ -241,11 +245,10 @@ pages cite them; a settled one says so in a line.
    frozen build to review the same day; the videos from 12 to 14 January ([release/launch-shot-list.md](release/launch-shot-list.md)); the first about 15
    January.
 6. **The merge** of `claude/clear-first-minute` into the work branch, and of that into `main`: after a green full round on its final head and Roger's yes.
-7. **Before launch:** the Xcode 27 upgrade and the widget re-checked on it; the drawn widget's code and copy kept out of Release or the claim corrected
-   (W-2, A-38); if the drawn figure goes to the public build, which widget kind draws its Home Screen sizes
-   ([handoffs/widget-animation.md](handoffs/widget-animation.md), "One Hillside Walker on the Home Screen"); the StoreKit 2 pricing code on
-   `claude/pricing-storekit`, merged only when Roger says the app is ready; the two retired promises reworded (plan decision 9); the App Store material
-   ([release/app-store-submission.md](release/app-store-submission.md), section 8).
+7. **Before launch:** the Xcode 27 upgrade and the widget re-checked on it; the StoreKit 2 pricing code on `claude/pricing-storekit`, merged only when
+   Roger says the app is ready, with the locked page drawn anew; the two retired promises reworded (plan decision 9); the App Store material
+   ([release/app-store-submission.md](release/app-store-submission.md), section 8, and section 10 for what must be redone since the App Store build
+   shows what the Beta shows). (Two older steps are settled by D-UI-34: the drawn widget belongs in Release, and its own kind draws the Home Screen sizes.)
 8. **Device checks** still owed from earlier work: [field-validation.md](field-validation.md) items 76–79 and those the wave notes list (the walk's 30 fps
    and battery, the stretch, a time-zone change, a second Watch, the update latency), the lr-inspect 6f check of LP4 Step C on Roger's store.
 9. **Repository weight (review D-14, partly done on 6 December).** The round's screenshots, 2.24 of the 2.82 GiB of history, no longer churn: the status bar
@@ -272,6 +275,34 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The App Store build is the Beta plus the purchase: built (28 December 2026, from 22:11, Seattle; branch `claude/release-is-beta`)
+
+- **The rule** (D-UI-34; Roger's words are in the entry below): Release = Beta + the purchase, Internal = Beta + WHOOP + the testers' tools. The specification is his sentence; nothing of it was reopened.
+- **What a person who installs the store build sees now:** the sample day as the first screen, then Health and the trial; the scene Home with the drawn person on the coast, and its pages; on the Home Screen the person who lives
+  there; "How it works" and "Moving widget" in Settings. Until now: the six-page tour, the classic Home and the painted widget.
+- **How.** `LONGROAD_FREE` says that a build has no purchase, and `App/BuildVariant.swift` and `Widget/WidgetStoreAccess.swift` alone read it. `project.yml` gives every configuration the same resources and the same two Info.plists, with the
+  245 fonts registered (`tools/widget-bake` writes the names into them); `App/Info-Prototype.plist` and `Widget/DrawnFigure/Info-Prototype.plist` are deleted. The painted scene's widget has the three Lock Screen sizes everywhere. The classic Home
+  (`HomePage`, `HomeBody`, `ExampleHomeScreen`) is compiled in DEBUG alone, which took five `#if DEBUG`; the UI suite still runs on it there. Turning the suite to the scene Home and deleting the rest is U-1's step 3
+  ([handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md), "Open, for Roger").
+- **The guard that keeps it so:** `BuildVariantGuardTests.releaseIsBetaAndThePurchase` compares the two configurations in `project.yml` setting by setting (the flag and the build number's suffix may differ, nothing else) and lists who reads the
+  flag; its message is Roger's sentence and what to do instead. `tools/check-release-harness.sh` asks the drawings' table, the fonts, the drawn Home and the coast of all three shipping builds, and has
+  tests of its own now, on a stand-in bundle (`tools/release-harness/tests`).
+- **Locked** (the trial has ended, nothing is bought), the one state a Beta never reaches. Right already: he sits and waits, asleep at night, no word over the picture, no toggle, a touch opens the app, VoiceOver says "Unlock in Longroad", the entry
+  stands at the trial's end (at the next full minute), the app is asked again within the hour. Three faults mended in WidgetCore: he kept the last day's age, which is a reading; a picture gone stale during the trial had no locked entry; and
+  going from stale to locked changed VoiceOver's words with no entry to say them. Home keeps its locked page: grid paper, a framed pencil sketch that opens the paywall, and the lock card. Beside the new Home it looks like the older design it is.
+- **The first run in the store build, read in the code as a stranger would go through it.** The sample day ("Use my data", "Look around first"), the Health page, the trial page ("Start
+  free trial", "Not now", "Restore purchases"), Home. "Not now" ends on the locked Home; "Look around first" keeps the sample there. Every sentence is true in that build: no "beta", "test" or "free" without cause, no WHOOP. Nothing the Beta hides is
+  lost: the line that the trial ends within a day opens the paywall from the new Home, and restoring stands on the trial page, the lock card and in Settings. Seven English sentences of the purchase still say "hillside"; they wait for the
+  three-tier paywall ([release/app-store-submission.md](release/app-store-submission.md), section 10, with the screenshots and store texts to redo).
+- **Size:** about 94 MB more in the App Store build, about 75 MB zipped: the fonts 29.97 MB twice (the app and the widget), the drawn Home 29.64, the coast 3.49 and 0.67, the clips' table 0.09.
+- **Checks on Linux** so far: the 73 tests of the guards, of the widget's entitlement and of his day; the packages, the app and the widget in all four builds and the UI tests type-checked without an error; the harness's own four tests, among
+  them the repository's tables and Info.plists as each of the three shipping builds. The whole suite, the needles and the Mac-only packages' tests: running.
+- **Owed on the Mac:** the four builds without a warning, the harness on the three that ship, the package tests of WidgetCore and SceneRendering, the UI suite (in Debug, Settings has the row "Moving widget" now and the card on how to add a widget one line more: their pictures change). **On a phone**, with the scheme `Longroad` and a sandbox account: the first run, the
+  widget at the trial's end and after a purchase, the locked page. The store build inherits what the widget still owes on `claude/clear-first-minute` (the touch that opened the app, 72.3 MB of memory where 58 are allowed; the entry of 28 December below).
+- **For the main line: lines of `CLAUDE.md` that are out of date now** ("Read first when resuming"; not edited here): item 7, "only the scene Home is limited to the Internal and Beta builds (their default, with a Settings row back to the classic
+  Home); Release always draws the classic Home"; item 9, "The drawn-figure Home Screen widget (Internal and Beta builds only, D-UI-21)", whose way in is [handoffs/living-widget.md](handoffs/living-widget.md) since 26 December; and item 8's
+  "D-UI-1 through D-UI-23", which are thirty-four.
 
 ## The official version is the test version plus the purchase: Roger's rule (28 December 2026, about 22:07, Seattle; branch `claude/release-is-beta`)
 

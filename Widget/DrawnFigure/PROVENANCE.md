@@ -4,8 +4,8 @@ Not bundled: project.yml's widget target excludes this file in every configurati
 
 ## What is installed now (26 December 2026)
 
-The table `drawn-clips.json` and its fonts (`LRDrawnLife*-Regular.ttf`, 245 of them, 29.97 MB; Internal and Beta carry them twice, in
-the widget and in the app): 103 clips of 1,837 pictures, baked by `tools/widget-bake/bake.sh --life --lids` under the pinned tools from
+The table `drawn-clips.json` and its fonts (`LRDrawnLife*-Regular.ttf`, 245 of them, 29.97 MB; every build carries them twice, in the
+widget and in the app; until 28 December 2026 Internal and Beta alone, D-UI-34): 103 clips of 1,837 pictures, baked by `tools/widget-bake/bake.sh --life --lids` under the pinned tools from
 `tools/widget-bake/drawn-minutes/life.json` ([docs/handoffs/living-widget.md](../../docs/handoffs/living-widget.md)). Its pictures are
 
 - frames the app and the widget had before, whose sources are told below: the loops and rests of `tools/widget-bake/drawn-frames/` and
@@ -308,12 +308,13 @@ The widget's cycles are baked from these frames by `bake.sh` (its header's comma
 What the repository and the generation records show about the rights in these drawings, and what is still open (the
 illustrator's consent was settled on 5 December 2026: "The illustrator's agreement, as recorded", below). Written for Roger, who
 decides; nothing here is legal advice, and a legal review should read it before anything AI-made ships in a
-Release build. Every generation is one line of `tools/widget-bake/generation/generations.jsonl` (model, time, inputs by
+Release build. (28 December 2026: the Release configuration carries these drawings now, D-UI-34, so that review is owed before the first
+submission; `docs/release/app-store-submission.md` lists it.) Every generation is one line of `tools/widget-bake/generation/generations.jsonl` (model, time, inputs by
 SHA-256, kept or discarded); the paid source files are listed with their checksums in `tools/widget-bake/generation/sources.sha256`.
 
 **Where these drawings have gone so far.** Only into Internal and Beta builds: TestFlight 1826.2, 1953.2, 1962.2, 1970.2,
 1975.2 and 1980.2 (17-19 November 2026), each uploaded as "TestFlight Internal Only" (`docs/release/builds.md`). The Release
-configuration carries none of them (the release harness and `BuildVariantGuardTests`, above). Nothing has been on the App Store.
+configuration carried none of them until 28 December 2026 and carries them all since (D-UI-34). Nothing has been on the App Store.
 
 ### What of hers was uploaded, where and when
 

@@ -31,14 +31,18 @@ and passes plain `Bool`s into the composition root (`AppEnvironment.production(w
 the models (`OnboardingModel`, `MethodsModel`, `SettingsSection`), to the pure night-source rule (`Ingestion.NightSourceResolution`) and
 to the entitlement service (`EntitlementService.purchaseFree` when there is no purchase). The widget reads `LONGROAD_FREE` itself
 (`Widget/WidgetStoreAccess.swift`, `WidgetCore.EntitlementAccess.current`), so it never depends on the App Group's access cache in a
-purchase-free build. The same flag compiles the drawn-figure widget in (`Widget/DrawnFigure/`, D-UI-21) and, since 18 December
-2026 (Roger: "只留会动的"), decides the Hillside Walker's sizes: in Internal and Beta the drawn widget is its Home Screen widget
-(small and medium, under the Hillside Walker's name) and the painted scene's widget keeps the three Lock Screen sizes
-(`SceneWidget.families`); Release keeps all five sizes on the painted scene's widget and has no drawn widget. The two widget
-kinds are the same in every build. Package code never reads the flags. A third flag, `LONGROAD_MOTION_TEST` (17 December 2026; Internal alone,
-on top of `LONGROAD_FREE`), compiles the drawn widget's touch test in (`Widget/DrawnFigure/TouchTestWidget.swift`, registered in
+purchase-free build.
+
+**Release = Beta + the purchase, and nothing else differs** (Roger, 28 December 2026: "测试版总是要放到正式版上的，这是不用商量的"; D-UI-34).
+`LONGROAD_FREE` says only that a build has no purchase, and those two files alone read it. What a person sees, the resources and the
+Info.plists are the same in every build: the scene Home, the drawn person, the coast, the sample day, and on the Home Screen the drawn
+widget (`Widget/DrawnFigure/`, small and medium) beside the painted scene's widget in the three Lock Screen sizes
+(`SceneWidget.families`). `BuildVariantGuardTests.releaseIsBetaAndThePurchase` fails a setting, a resource or a reader of the flag that
+parts the two builds. The classic Home is compiled in DEBUG alone (`-DVHome classic`, its default there, for the UI suite). Package code
+never reads the flags. A third flag, `LONGROAD_MOTION_TEST` (17 December 2026; Internal alone),
+compiles the drawn widget's touch test in (`Widget/DrawnFigure/TouchTestWidget.swift`, registered in
 `Widget/LongroadWidgetBundle.swift`; since 26 December 2026, D-UI-31, in the place of a motion test and a words test): the same widget
-over a made-up morning, for the simulator check and Roger's own build, so the gallery of the Beta, the build testers get, shows no test
+over a made-up morning, for the simulator check and Roger's own build, so the gallery of the builds other people get shows no test
 widget. It compiles the testers' tools in too, in the widget and in Settings (the diagnostic line, the stopwatch, "Widget clip (beta)"
 and the figure preview); `tools/check-release-harness.sh` fails a Beta or a Release build that holds any of them. What the drawn widget
 does and how: [living-widget.md](handoffs/living-widget.md).
@@ -239,8 +243,8 @@ flowchart LR
   over FigureRig's `FigureBodyCatalog`) and set it as `sceneFigureBody`; with only the reference painted every age draws the
   reference. Home's Notes say it (`AppPresentation.FigureAgeReadout`, `FigureAgePage`, read through `InsightsPort.figureAgeRecords`),
   and the first need of the page "You today" records the last seven settled cycles that have none, once (`FigureAgeShadowLog.backfill`,
-  marked `backfilled`). The Beta and Internal builds add a drawing-only preview (`LONGROAD_FREE`, `FigureAgeOverride`), never
-  recorded and absent from the public Release build.
+  marked `backfilled`). The Internal build adds a drawing-only preview (`LONGROAD_MOTION_TEST`, `FigureAgeOverride`), never
+  recorded and absent from the Beta and Release builds.
 - **The first day** (UI plan lane 3, 21 November 2026; [lane note](reviews/2026-11-21-ui-plan-first-day.md); pending the Mac
   round): before onboarding is completed nothing settles, refreshes the scene, reloads widgets or notifies from a HealthKit
   observer (`AppPresentation.OnboardingPipelineHold.deliveryDrivesHub`: the delivery is counted and answered). For the Apple Watch

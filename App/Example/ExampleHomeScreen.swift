@@ -1,3 +1,4 @@
+#if DEBUG
 import AppPresentation
 import Ingestion
 import SwiftUI
@@ -5,8 +6,8 @@ import SwiftUI
 /// "See an example" (Roger, 31 October 2026): Home on sample data, full screen over the page it was opened from (the onboarding
 /// night-data page, or Home before its first settled picture; `ExampleEntry`). App Review's reviewers usually have no Apple Watch
 /// with sleep history; this shows them, and anyone else without nights yet, what Longroad does with them. It is visible and
-/// named in the review notes (guideline 2.5.19). Since 25 December 2026 (D-UI-25) it belongs to the classic Home alone, so to the
-/// public build: the builds that draw the scene Home have their sample days on Home itself (`SampleHomeScreen`).
+/// named in the review notes (guideline 2.5.19). Since 25 December 2026 (D-UI-25) it belongs to the classic Home alone, which since 28
+/// December 2026 (D-UI-34) is DEBUG's, and so is this file: the scene Home has its sample days on Home itself (`SampleHomeScreen`).
 ///
 /// - **What it shows:** Home itself (`HomePage`): the painted picture with the walking figure, the date, the verdict, the summary
 ///   line, Notes with the four readout entries and their four detail pages with the charts (`HomeDetailSheet`). A calm day by
@@ -54,10 +55,7 @@ struct ExampleHomeScreen: View {
 
     /// The calm day; DEBUG's `-DVScreen exampleRain` starts on the steep, rainy one (screenshot tour).
     private static var firstDay: ExampleHome.ClassicDay {
-        #if DEBUG
-        if DebugLaunchScreen.current == .exampleRain { return .steepRain }
-        #endif
-        return .calm
+        DebugLaunchScreen.current == .exampleRain ? .steepRain : .calm
     }
 
     var body: some View {
@@ -239,3 +237,4 @@ struct ExampleHomeFooter: View {
         }
     }
 }
+#endif

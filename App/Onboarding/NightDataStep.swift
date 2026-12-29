@@ -47,11 +47,14 @@ struct NightDataStep: View {
         } foot: {
             NightDataFoot(model: model, onSeeExample: { showsExample = true })
         }
+        #if DEBUG
+        // The classic Home's example, as this page is the classic first run's: the builds people get begin on the sample day.
         .fullScreenCover(isPresented: $showsExample) {
             ExampleHomeScreen(origin: .onboarding) {
                 showsExample = false
             }
         }
+        #endif
     }
 }
 

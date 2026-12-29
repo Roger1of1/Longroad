@@ -303,7 +303,7 @@ final class HomeTests: XCTestCase {
     /// The scene Home's first run: until the person's own first picture a painted sample day stands there, with a sentence on where
     /// their own day is and the quick note, which is their own (D-UI-25, 25 December 2026, `docs/plans/2026-12-24-clear-first-minute.md`, 3.2;
     /// until then a blank page with the first-run words, "What comes when" and "See an example", which is what this test held). Here the
-    /// person's nights come from WHOOP, as they can in the Internal build; what the Beta build's new people meet is `SampleDayTests`.
+    /// person's nights come from WHOOP, as they can in the Internal build; what new people meet in every build they get is `SampleDayTests`.
     @MainActor
     func testSceneFirstRunIsTheSampleDay() {
         continueAfterFailure = false

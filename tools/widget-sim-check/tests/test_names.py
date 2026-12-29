@@ -4,8 +4,8 @@ names from the source, and nothing failed when one changed): the UI test's widge
 widgets' English gallery names, under the tags tools/widget-sim-check.sh expects (the UI test target cannot import the widget):
 the touch test's is `TouchTestCopy.name` in Widget/DrawnFigure/TouchTestWidget.swift (the Internal build's alone), and the drawn
 widget's is the Hillside Walker's own, WidgetCore's `WidgetCopy.displayName` (its tag stays `prototype`, as its kind does). That name
-finds one widget only because the painted scene's widget offers no Home Screen size in the builds that have the drawn one
-(`SceneWidget.families` under LONGROAD_FREE), which is checked here too. What the UI test finds the two pictures by, and the answer to a
+finds one widget only because the painted scene's widget offers no Home Screen size
+(`SceneWidget.families`), which is checked here too. What the UI test finds the two pictures by, and the answer to a
 touch, are what DrawnFigureDiagnostic writes; the sentence the touch test's label begins with is held to the widget's own words by
 Tests/WidgetCoreTests/WidgetFactsTests.swift (`theTouchTestsMorning`), and the places it touches to his by
 Tests/SceneRenderingTests/SceneTouchPlaceTests.swift (`theSimulatorsTouches`). On Linux, before a Mac round.
@@ -43,13 +43,12 @@ def english_name(constant: str, source: Path) -> str:
     return found.group(1)
 
 
-def free_build_families() -> list[str]:
-    """The sizes `SceneWidget` offers in the Internal and Beta builds: the list under `#if LONGROAD_FREE`."""
-    found = re.search(r"#if LONGROAD_FREE\n(?:\s*///[^\n]*\n)*\s*static var families: \[WidgetFamily\] \{ \[([^\]]*)\] \}\n\s*#else",
-                      SCENE_WIDGET.read_text())
-    if found is None:
-        raise AssertionError(f"{SCENE_WIDGET}: no `static var families` under `#if LONGROAD_FREE`")
-    return [family.strip() for family in found.group(1).split(",")]
+def scene_families() -> list[str]:
+    """The sizes `SceneWidget` offers: one list, the same in every build (D-UI-34)."""
+    found = re.findall(r"^\s*static var families: \[WidgetFamily\] \{ \[([^\]]*)\] \}$", SCENE_WIDGET.read_text(), re.M)
+    if len(found) != 1:
+        raise AssertionError(f"{SCENE_WIDGET}: {len(found)} lists `static var families`, not one")
+    return [family.strip() for family in found[0].split(",")]
 
 
 class Names(unittest.TestCase):
@@ -76,8 +75,8 @@ class Names(unittest.TestCase):
     def test_the_drawn_widget_is_the_only_hillside_walker_in_the_home_screen_gallery(self):
         # The painted scene's widget shows the same name: in the build this check films, it must offer no Home Screen size, or
         # the gallery would have two widgets under one name and the UI test could add the still one.
-        families = free_build_families()
-        self.assertTrue(families, "the scene widget offers no size at all in the Internal and Beta builds")
+        families = scene_families()
+        self.assertTrue(families, "the scene widget offers no size at all")
         self.assertEqual([family for family in families if not family.startswith(".accessory")], [])
         self.assertIn(".supportedFamilies(Self.families)", SCENE_WIDGET.read_text())
         names = [name for name, _ in ui_test_widgets()]

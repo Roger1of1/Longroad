@@ -105,4 +105,22 @@ struct EntitlementAccessTests {
         let expired = await loader(.trial(endsAt: now)).timeline()
         #expect(expired == .locked(at: now))
     }
+
+    @Test("a timeline that waits for the app asks for no next one, so in a trial it always has the locked entry at the trial's end, however far off that is")
+    func trialCapsAWaitingTimeline() async throws {
+        // The app wrote its last picture yesterday; that one ended at four.
+        let now = Fixture.at(day: 1, hour: 8)
+        let row = try Fixture.row(Fixture.snapshot())
+        let endings: [Date] = [Fixture.at(day: 1, hour: 9), Fixture.at(day: 5, hour: 9)]
+        for endsAt in endings {
+            let loader = SceneWidgetLoader(
+                gate: { .ready }, open: { FakeSource(snapshotRow: .success(row)) }, ageLineFlag: { nil },
+                access: { .trial(endsAt: endsAt) }, now: { now }, calendar: Fixture.calendar
+            )
+            let timeline = await loader.timeline()
+            #expect(timeline.entries.map(\.placeholder) == [.stale, .locked])
+            #expect(timeline.entries.map(\.date) == [now, endsAt])
+            #expect(timeline.policy == .never)
+        }
+    }
 }

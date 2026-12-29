@@ -256,6 +256,9 @@ Nobody has bought the unlock (the app is not on the App Store yet), so it can be
    - **(c) A fourth configuration**, "Internal Paid" (Release + WHOOP + PREVIEW), beside today's three.
    - **Recommendation: (a)** for StoreKit at launch; (b) only if the web step needs a build with both purchases and the
      prototypes.
+   - **28 December 2026 (D-UI-34):** what (b) wanted is done, without a second flag: `LONGROAD_FREE` says only that a build has no
+     purchase, and every build has the scene Home and the drawn widget. So (a) tests the purchase in the very build people get, and a
+     test build with purchases is the flag taken off its line.
 9. **Retire the two promises** (section 4): "no automatic charge" goes with the yearly trial at launch; "no analytics
    services" and "Data Not Collected" stay true until RevenueCat or PostHog is added, and change then. Approve the new wording
    when Claude drafts it (step 4).

@@ -58,8 +58,7 @@ enum WidgetStoreAccess {
     /// A sketched figure keeps the reference. Every family draws it, the Lock Screen's included (the same figure layer in one ink).
     /// In the Internal build (`LONGROAD_MOTION_TEST`) a preview chosen in the app's Settings for today stands in
     /// (`FigureAgeOverride`, App Group key `LongroadFigureAgePreview`, the app's `FigureAgePreviewSetting.key`). The Beta had it until 25
-    /// December 2026 (D-UI-25), as its Settings row, and reads no value an earlier Beta left; the public Release build never compiled any
-    /// of it (`tools/check-release-harness.sh`).
+    /// December 2026 (D-UI-25), as its Settings row; no other build reads a value one left (`tools/check-release-harness.sh`).
     static func figureBody(for parameters: SceneParameters, at date: Date) -> SceneFigureBody? {
         let defaults: UserDefaults? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)
         return figureBody(level: figureAge(for: parameters, at: date, defaults: defaults), defaults: defaults)
@@ -85,7 +84,7 @@ enum WidgetStoreAccess {
     ) -> FigureAgeLevel? {
         let sketched: Bool = parameters.sketch.contains(.figureSketch)
         let recorded: FigureAgeLevel? = sketched ? nil : parameters.figureAge
-        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+        #if LONGROAD_MOTION_TEST
         let preview: FigureAgeOverride? = FigureAgeOverride.decoded(defaults?.data(forKey: "LongroadFigureAgePreview"))
         let level: FigureAgeLevel? = FigureAgeOverride.drawn(
             recorded: recorded, override: preview, sketched: sketched, at: date, calendar: .current

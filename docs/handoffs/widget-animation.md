@@ -4,6 +4,8 @@
 > he lives: [living-widget.md](living-widget.md) says how it works, and is the way in. What still holds here is what the phone taught about
 > timer fonts (relay lanes, binary alpha, nothing that holds the lanes together, a timeline that never waits for the app) and the emergency
 > stop with its build condition `LONGROAD_STILL_WIDGET`. The files, clips, bakes, words and checks named below left with that widget.
+> And since 28 December 2026 (D-UI-34) every build has the moving widget, the App Store build too, in the drawn widget's kind: what this page
+> says of "none in the public build", of `LONGROAD_FREE` and of the two Info-Prototype.plists is history.
 
 Handoff for whoever works on the moving figure in the Home Screen widget. State of the work branch
 `claude/sleepy-meitner-fcf9up` at `b528e6a1` (19 November 2026, Seattle; TestFlight 1980.2). It replaces the handoff of
@@ -131,10 +133,10 @@ Three people who had never seen the app were shown the widget alone: "a sticker"
 For the day App Review objects to how the widget moves, or a new iOS breaks it for everyone. The widget then shows one frame of his
 clip, held still in the same light picture, with the same words and the same touch. No timer is drawn anywhere in it.
 
-1. In `project.yml`, on the configuration's line under `SWIFT_ACTIVE_COMPILATION_CONDITIONS` (Beta's is the launch build's), write the
-   flag after the others: `LONGROAD_FREE LONGROAD_STILL_WIDGET`.
-2. The type-check on Linux names the same flags, and `BuildVariantGuardTests` compares the two: add `-D LONGROAD_STILL_WIDGET` to that
-   configuration's line in `tools/linux-check/app-typecheck/typecheck.sh`, `silcheck.sh` and `needles.sh`.
+1. In `project.yml`, under `SWIFT_ACTIVE_COMPILATION_CONDITIONS`, write the flag after the others on Release's line and on Beta's alike
+   (`LONGROAD_STILL_WIDGET`, `LONGROAD_FREE LONGROAD_STILL_WIDGET`): the two may differ in the purchase alone (D-UI-34), and a guard says so.
+2. The type-check on Linux names the same flags, and `BuildVariantGuardTests` compares the two: add `-D LONGROAD_STILL_WIDGET` to those
+   configurations' lines in `tools/linux-check/app-typecheck/typecheck.sh`, `silcheck.sh` and `needles.sh`.
 3. `BuildVariantGuardTests.stillWidgetBuild` says that no configuration sets the flag today: change its expectation with it.
 4. Generate the project, build and upload as always.
 

@@ -102,13 +102,20 @@ public struct DrawnFigureLife: Sendable, Equatable {
         )
         let day = DrawnFigureDayClock(timeline: timeline, day: clips.day, calendar: calendar)
         func picture(at date: Date) -> SceneWidgetEntry { timeline.picture(at: date) ?? first }
-        /// While he waits for the day he stays who he was; with no picture at all (a new install, everything deleted) nothing is known of him.
+        /// While he waits for the day he stays who he was. With no picture at all (a new install, everything deleted) nothing is known of him,
+        /// and where the trial has ended and nothing is bought nothing of the last day may show, his age neither (D-UI-34, 28 December 2026):
+        /// there he is the one Home draws without an age, on its locked page too.
         func level(at date: Date) -> FigureAgeLevel {
             let shown: SceneWidgetEntry = picture(at: date)
-            guard shown.placeholder != nil else { return age(shown) ?? .child }
-            guard shown.placeholder != .noScene else { return .child }
-            let last: SceneWidgetEntry? = timeline.entries.last { $0.placeholder == nil && $0.date <= date }
-            return last.map { age($0) ?? .child } ?? record?.age ?? .child
+            switch shown.placeholder {
+            case nil:
+                return age(shown) ?? .child
+            case .noScene, .locked:
+                return .child
+            case .stale, .needsAppUpdate, .unavailable:
+                let last: SceneWidgetEntry? = timeline.entries.last { $0.placeholder == nil && $0.date <= date }
+                return last.map { age($0) ?? .child } ?? record?.age ?? .child
+            }
         }
         func mood(at date: Date) -> DrawnFigureMood {
             choice.mood ?? DrawnFigureMood(
@@ -201,11 +208,11 @@ public struct DrawnFigureLife: Sendable, Equatable {
     }
 
     /// The turns of the minute in the day after the tenth `last` at which something may be new: the app's pictures, the hours of his day, and the end
-    /// of the dawn in the morning after those pictures.
+    /// of the dawn in the morning after those pictures. (A picture later than that is a trial that ends some day; by then he is asked for again.)
     private static func turns(of timeline: SceneWidgetTimeline, day: DrawnFigureDayClock, after last: Int, calendar: Calendar) -> [Int] {
         let from: Date = DrawnFigureMinute.date(tenths: last)
         let until: Date = from.addingTimeInterval(DrawnFigureTimeline.day)
-        let pictures: [Date] = timeline.entries.map(\.date)
+        let pictures: [Date] = timeline.entries.map(\.date).filter { $0 < until }
         let lights: [Date] = SceneDaylight.moments(after: pictures.last ?? from, before: until, calendar: calendar)
         let dawn: Date? = lights.first { SceneDaylight(at: $0, calendar: calendar) == .day }
         let dates: [Date] = pictures + day.changes(from: from, until: until) + [dawn].compactMap { $0 }
@@ -370,12 +377,12 @@ struct DrawnFigureNews: Sendable, Equatable {
     let picture: SceneWidgetEntry
     let light: SceneDaylight
 
-    /// What is new beside `before`: he (or that he waits for the day), the night, the light, or something of the picture; nil: nothing that is
-    /// drawn.
+    /// What is new beside `before`: he (or what he waits for, which VoiceOver says), the night, the light, or something of the picture; nil:
+    /// nothing that is drawn or said.
     func kind(after before: DrawnFigureNews) -> Kind? {
-        let waits: Bool = picture.placeholder != nil
-        let waited: Bool = before.picture.placeholder != nil
-        if mood.posture != before.mood.posture || mood.age != before.mood.age || waits != waited { return .himself }
+        if mood.posture != before.mood.posture || mood.age != before.mood.age || picture.placeholder != before.picture.placeholder {
+            return .himself
+        }
         if light.paintsNight != before.light.paintsNight { return .night }
         if light != before.light { return .light }
         // What he does in the app's own picture is not what he does here.

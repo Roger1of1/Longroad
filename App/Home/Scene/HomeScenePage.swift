@@ -21,8 +21,8 @@ import SwiftUI
 /// day's sentence stood at the top every day (now Details' title), and a card with "Focus 40 min" and "How do you feel?" at the foot (now a
 /// row in Details, and the mark).
 ///
-/// Used in place of `HomePage` where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the public build never)
-/// and Home is not locked (`SceneScreenContent.scenePages`). Since UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it
+/// Home in every build a person gets, the App Store's too since 28 December 2026 (D-UI-34; `SceneHome`: in DEBUG with `-DVHome scene`),
+/// wherever Home is not locked (`SceneScreenContent.scenePages`). Since UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it
 /// draws its morning without a sleep record and the entitlement's pending seconds as the page before the paint: the notebook's paper,
 /// the pencil's road and figure, the words in the notebook's inks (`SceneHomeSketch`); the locked Home and the example keep their own
 /// pages.

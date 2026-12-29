@@ -1,4 +1,3 @@
-#if LONGROAD_FREE
 import SwiftUI
 import WidgetCore
 
@@ -157,4 +156,3 @@ struct DrawnFigureGlyph: View {
             .accessibilityHidden(true)
     }
 }
-#endif

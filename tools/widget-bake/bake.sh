@@ -7,8 +7,8 @@
 #   tools/widget-bake/bake.sh --life [--lids]
 #
 # --life (26 December 2026, docs/handoffs/living-widget.md): the widget in which he lives. Every clip of drawn-minutes/life.json whose
-# drawings are there is baked, checked and put into Widget/DrawnFigure/ with its table (drawn-clips.json) and the Info.plists of the
-# Internal and Beta builds (clip_bake.py renew), then the tests that read them run: the one command after a new folder in
+# drawings are there is baked, checked and put into Widget/DrawnFigure/ with its table (drawn-clips.json), and its fonts are registered in
+# the widget's and the app's Info.plist (clip_bake.py renew), then the tests that read them run: the one command after a new folder in
 # drawn-actions/. --lids first paints the child's lids (child_lids.py): new drawings, so only once Roger has seen them. About two
 # minutes. Until 26 December 2026 `--drawn` baked the widget before it (docs/handoffs/widget-animation.md).
 #

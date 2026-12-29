@@ -2,7 +2,7 @@
 """What the bakes of timer fonts share (18 November 2026, D-UI-21): where the drawn frames lie and how they are read (`cycle_sources`), a
 frame made a tile with a binary, dithered alpha (`resample`, `dither_alpha`), a font that shows a picture by the timer's seconds
 (`build_sequence_font`, `pack_sequence`), the checks of a tile's border and of its dither, the pinned tools (`environment`) and the
-Info.plists that register the fonts (`prototype_plist`).
+Info.plists that register the fonts (`registered`).
 
 clip_bake.py bakes the clips of the widget in which he lives with it, ground_bake.py and ground_film.py the moving ground that was tried,
 and blue_noise.py makes the dither's matrix. A module: it has no command. Until 26 December 2026 it was the bake of the widget before that
@@ -14,7 +14,6 @@ import hashlib
 import json
 import math
 import os
-import plistlib
 import re
 import sys
 from pathlib import Path
@@ -44,7 +43,6 @@ FPS = 30
 # A loop's relay period: its drawn second twice (a pulse shutter's period is at least 2 s, lanes.check_sequence_plan).
 LOOP_SECONDS = 2
 PREFIX = "LRDrawn"
-PLIST = "Info-Prototype.plist"
 WIDGET = ROOT / "Widget" / "DrawnFigure"
 APP = ROOT / "App"
 # The tiles are scaled down by area averaging (Pillow's BOX filter, on premultiplied alpha): no negative lobes, so no ringing
@@ -56,8 +54,8 @@ RESAMPLE_REACH = 1
 # device pixel (WidgetCore's `DrawnFigureTile.bakedScale`; the table's `scale`).
 SCALE = 3
 # Every font the table names together, at most (bytes on disk; the review's B-16: each clip's own cap grows with its frames, so
-# a third sequence or a longer one would add megabytes unseen). Internal and Beta carry each font twice (the widget and the
-# app). Set on 20 November 2026 a little over the bake then (the six relay loops, sequences A and B, three pulse shutters):
+# a third sequence or a longer one would add megabytes unseen). A build carries each font twice (the widget and the
+# app; Internal and Beta alone until 28 December 2026, D-UI-34, every build since). Set on 20 November 2026 a little over the bake then (the six relay loops, sequences A and B, three pulse shutters):
 # raise it on purpose, never quietly.
 # Raised on purpose to 25 MB on 27 November 2026 (16 MB until then; 14.87 MB baked on 20 November 2026, 14.45 MB on 27 November
 # before the ages): Roger asked for the whole set of drawn ages on the main line for a test build ("我主要是想把整一套动画都推到主线
@@ -68,7 +66,7 @@ SCALE = 3
 # again: 15.8 MB, under the old 16 MB.
 # Raised on purpose to 30 MB on 26 December 2026: the 43 new actions of the living widget (tools/widget-bake/drawn-actions, Roger: the
 # widget must be "多变性拉满", as varied as it can be) bring the fonts from 10.5 to 27.3 MB in 200 files. What Internal and Beta carry
-# twice is about 55 MB then; no action is made smaller or worse to fit. The public build carries none of them.
+# twice is about 55 MB then; no action is made smaller or worse to fit. The public build carried none of them until 28 December 2026.
 TOTAL_FONT_BYTES_CAP = 30_000_000
 # The sequences a drawing plays (WidgetCore's `DrawnFigureSequenceName`, in its order): A for the fine stand and walk (and the
 # motion test), B for the tired drawings. Their fonts: LRDrawn<Sequence><lane>-Regular (`family`), and the pulse shutter of
@@ -524,9 +522,15 @@ def input_digest(paths: list[Path]) -> str:
 
 # MARK: - Install
 
-def prototype_plist(base: Path, files: list[str]) -> bytes:
-    """`base` (Widget/Info.plist or App/Info.plist) with the bank's font files added to UIAppFonts: the Internal and Beta
-    widget's or app's Info.plist."""
-    info = plistlib.loads(base.read_bytes())
-    info["UIAppFonts"] = list(info.get("UIAppFonts", [])) + files
-    return plistlib.dumps(info, sort_keys=True)
+FONTS_KEY = re.compile(r"(?m)^(?P<indent>[ \t]*)<key>UIAppFonts</key>\n(?P=indent)<array>\n(?P<fonts>(?:.*\n)*?)(?P=indent)</array>$")
+
+
+def registered(text: str, files: list[str]) -> str:
+    """An Info.plist's `text` (Widget/Info.plist's or App/Info.plist's) with `files` as the drawn widget's fonts, last in UIAppFonts. The
+    rest stays as it is written, comments and the other fonts too."""
+    found = FONTS_KEY.search(text)
+    if found is None:
+        raise ValueError("the Info.plist has no UIAppFonts")
+    others = [line for line in found["fonts"].splitlines(keepends=True) if f"<string>{PREFIX}" not in line]
+    ours = [f"{found['indent']}\t<string>{name}</string>\n" for name in files]
+    return text[:found.start("fonts")] + "".join(others + ours) + text[found.end("fonts"):]

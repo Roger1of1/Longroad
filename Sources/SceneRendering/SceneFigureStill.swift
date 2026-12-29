@@ -7,7 +7,7 @@ public struct SceneFigureStill: View {
     private let drawn: SceneDrawnFigure
     private let height: CGFloat
 
-    /// Nil without the drawn frames (the public build) or when their walk of `age` cannot be read: the caller draws something else.
+    /// Nil without the drawn frames or when their walk of `age` cannot be read: the caller draws something else.
     public init?(_ age: SceneFrameAge, frames: SceneFigureFrames?, height: CGFloat) {
         guard let drawn = frames?.stepStill(age) else { return nil }
         self.drawn = drawn

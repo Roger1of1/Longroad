@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Release harness check: no UI-test or DEBUG harness in any shipping build (phase 6 Task 3, ruling R-P6-17), a privacy manifest
-# in every bundle that declares the required-reason APIs its executable references, and the drawn-figure prototype's drawings in
-# the Internal and Beta widgets only.
+# in every bundle that declares the required-reason APIs its executable references, and in every one what the scene Home and the
+# moving widget draw from.
 #
 # The three shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, sections 3 and 9; project.yml):
 #   Release   the public App Store build, the one App Review sees (no WHOOP, with the trial and the one-time unlock)
-#   Internal  Release + LONGROAD_WHOOP + LONGROAD_FREE: Roger's build, uploaded as TestFlight Internal Only
-#   Beta      Release + LONGROAD_FREE: the purchase-free TestFlight build
+#   Beta      Release + LONGROAD_FREE: the TestFlight build, the same app without the purchase
+#   Internal  Beta + LONGROAD_WHOOP + LONGROAD_MOTION_TEST: Roger's build, uploaded as TestFlight Internal Only
+# Release and Beta differ in the purchase alone (Roger, 28 December 2026: "测试版总是要放到正式版上的，这是不用商量的"; D-UI-34), so
+# this check asks the same of both. Until that day it refused in Release what the Beta had of the moving widget and the scene Home
+# (RELEASE_ONLY_NEEDLES, and no drawn file, frame or coast picture).
 # Each is built for the generic iOS Simulator, unsigned, and its Longroad.app (the app with the widget extension inside) is checked:
 #
 # 1. Harness needles. No file in the bundle contains any of NEEDLES, byte for byte. The DEBUG composition (`App/Debug/`) in a
@@ -55,46 +58,16 @@
 #                             figure-body-test_*.json`, tools/figure-rig/gen_art.py): project.yml leaves those files and their
 #                             images out of every configuration but Debug (EXCLUDED_SOURCE_FILE_NAMES); found in a shipping build,
 #                             the TEST-ONLY bodies (made from the first PSD's pixels, never art) would ship
-#    Release only (RELEASE_ONLY_NEEDLES): what the Beta and Internal builds compile in on purpose and the public App Store build
-#    must not contain:
-#      TouchHintStore         the beta builds' record of the scene Home's hint, "Tap the road, the sky or the person" (25 December
-#                             2026; the count of the Notebook's openings, `NotebookOpensCount`, until then): the app's
-#                             `TouchHintStore` and the user-defaults key `LongroadTouchHint` (its other needle), under the flag
-#                             (`App/Home/Scene/HomeStyle.swift`); found in Release, the public build would keep a record for a Home
-#                             it never draws
-#      drawn-prototype        the drawn-figure widget (17 November 2026, D-UI-21; a prototype until 18 December 2026, since
-#                             then the Hillside Walker's Home Screen widget in Internal and Beta): its kind,
-#                             `com.longroad.app.widget.drawn-prototype` (`Widget/DrawnFigure/DrawnFigureWidget.swift`, compiled and
-#                             registered only under `#if LONGROAD_FREE`); found in Release, the public build would offer a
-#                             widget with AI-made drawings in the gallery, beside its own Hillside Walker and under the same name
-#      LRDrawn                the fonts he is drawn from (since 18 November 2026; `LRDrawnLife…-Regular`, written by
-#                             tools/widget-bake/clip_bake.py): every one carries the prefix in its name table, and so do their table,
-#                             `drawn-clips.json`, and their names in an Info.plist's UIAppFonts; project.yml leaves the fonts and the
-#                             table out of Release and gives only Internal and Beta the widget and app Info.plists that register them
-#      drawn-figure-life      the drawn widget's small files in the App Group container (26 December 2026, `drawn-figure-life.<widget>
-#                             .json`): what it gave the system last, which the widget writes (`DrawnFigureRecords`) and the app's Delete
-#                             All Data removes (`App/Home/DrawnFigure.swift`), both under the flag
-#      LongroadDrawnFigureStill  the drawn widgets' kill switch (20 November 2026, the review's W-4): the App Group key the app's
-#                             "Moving widget" row writes and the widget reads, both under the flag (`App/Home/DrawnFigure.swift`,
-#                             `Widget/DrawnFigure/DrawnFigureWidget.swift`)
-#      drawn-figure-stopwatch  the file of the drawn widgets' stopwatch (27 November 2026, `drawn-figure-stopwatch.json` in the App
-#                             Group container): the Internal build writes and reads it (its code is a needle for Release and Beta,
-#                             below), and the Beta, which did until 25 December 2026, still deletes it with everything else
-#    What stays in the package, in every build, is arithmetic and decisions (WidgetCore's `DrawnFigureClips`, `DrawnFigureMinute`,
-#    `DrawnFigureLooks`, `DrawnFigureProgramme`, `DrawnFigureLife`, `DrawnFigureMotion`, `DrawnFigureTesterPick`, `WidgetTouch`, `WidgetFacts`;
-#    SceneRendering's `SceneTouchPlace`, `DrawnFigureStopwatch`): their type names are in Release, unreachable, because the widget's
-#    decisions are tested there (WidgetCoreTests) and a package cannot see the flag.
 #    Release and Beta (RELEASE_AND_BETA_NEEDLES): what the Internal build alone compiles in on purpose, and neither the public
 #    build nor the build testers get must contain (17 December 2026; Roger: "把多余的widget删掉就只剩下成品"):
 #      TouchTestWidget … (MVP)  the drawn widget's touch test, a test widget (`Widget/DrawnFigure/TouchTestWidget.swift`, compiled and
-#                             registered only under `#if LONGROAD_FREE && LONGROAD_MOTION_TEST`, which project.yml sets for Internal
+#                             registered only under `#if LONGROAD_MOTION_TEST`, which project.yml sets for Internal
 #                             alone; the simulator check builds Internal and films and touches it): its type name and a word of its name
-#                             in the gallery, "Longroad — touch test (MVP)"; found in Beta, the TestFlight build would offer a test
+#                             in the gallery, "Longroad — touch test (MVP)"; found, the build would offer a test
 #                             widget in its gallery. tools/testflight-upload.sh runs this check on the archive, so such a build is not
 #                             uploaded. Until 26 December 2026 two test widgets, the motion test and the words test
 #      widget.words-test      its kind, `com.longroad.app.widget.words-test` (the words test's before it)
-#    and, since 25 December 2026 (D-UI-25: the Beta is what people see, so nothing in it says "beta"), the testers' tools, until then
-#    needles for Release only:
+#    and, since 25 December 2026 (D-UI-25: the Beta is what people see, so nothing in it says "beta"), the testers' tools:
 #      FigureAgePreview       the figure preview (the daily age's phase 2, 11 November 2026): the app's `FigureAgePreviewSetting` /
 #                             `FigureAgePreviewRow` and the App Group key `LongroadFigureAgePreview` the app and the widget read
 #                             (`App/Home/DrawnFigure.swift`, `Widget/WidgetStoreAccess.swift`); found, the build would let a person
@@ -111,10 +84,10 @@
 #                             `DrawnFigureClipPreviewSwitch` and the App Group key they share (`App/Home/DrawnFigure.swift`,
 #                             `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`); found, the build would let a person pick what he
 #                             does on the Home Screen
-#    Not a needle, on purpose: those rows' words in the strings catalog (`settings.homeStyle.*`, `settings.agePreview.*`,
-#    `settings.movingWidget`, `settings.widgetStopwatch.*`, `settings.widgetClip.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so
-#    those strings are in the Release bundle, unreachable (their rows are compiled only under the flags); taking them out needs a
-#    second, beta-only table (docs/reviews/2026-11-20-fixes-widget.md).
+#    Not a needle, on purpose: those rows' words in the strings catalog (`settings.agePreview.*`, `settings.widgetStopwatch.*`,
+#    `settings.widgetClip.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so those strings are
+#    in the Release and the Beta bundle, unreachable (their rows are compiled only under the flag); taking them out needs a second table,
+#    the Internal build's (docs/reviews/2026-11-20-fixes-widget.md).
 #
 # 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
 #    NSPrivacyAccessedAPITypes, every required-reason API category its executable references (Apple, "Describing use of required
@@ -123,27 +96,25 @@
 #    getattrlist and statfs and their relatives. Which reason codes fit is a review question; this checks only that no category is
 #    missing. A category the manifest declares but the executable no longer references is reported, not failed.
 #
-# 3. What the drawn widget plays from (`Widget/DrawnFigure/`, written by tools/widget-bake/clip_bake.py; D-UI-21, D-UI-31). Internal and
-#    Beta: the widget extension (PlugIns/LongroadWidget.appex/) carries the table of his clips, drawn-clips.json, with each age's walk,
-#    and every font file it names (LRDrawn*.ttf, his pictures and the shutters), each registered in the widget's Info.plist (UIAppFonts)
-#    and carrying the PostScript name its file is named after (a font whose name table says otherwise registers but never draws: the
-#    review's W-24); without the table the widget would quietly draw the painted scene, and with a font that is not registered he would
-#    stand still. Release: no drawn-clips.json and no LRDrawn* file anywhere in the app, on top of its needles in 1. above.
-#    Since the night of 18 November 2026 the Internal and Beta app carries the same fonts at its root, each registered in the
+# 3. What the drawn widget plays from (`Widget/DrawnFigure/`, written by tools/widget-bake/clip_bake.py; D-UI-21, D-UI-31), in every
+#    shipping build: the widget extension (PlugIns/LongroadWidget.appex/) carries the table of his clips, drawn-clips.json, with each age's
+#    walk, and every font file it names (LRDrawn*.ttf, his pictures and the shutters), each registered in the widget's Info.plist
+#    (UIAppFonts) and carrying the PostScript name its file is named after (a font whose name table says otherwise registers but never
+#    draws: the review's W-24); without the table the widget would quietly draw the painted scene, and with a font that is not registered
+#    he would stand still.
+#    Since the night of 18 November 2026 the app carries the same fonts at its root, each registered in the
 #    app's Info.plist (UIAppFonts), as the October MVP did (examples/widget-animation-mvp), so the system finds them whichever
 #    process draws the widget's timers: the check requires every font the widget's table names there too.
 #
-# 4. The drawn Home's frames (1 December 2026, D-UI-23; `App/DrawnHome/`, tools/drawn-home/pack.py): the scene Home draws its
-#    figure from them. Internal and Beta: the app carries the table, drawn-home.json, at its root and every file it names (its
-#    clips' "file", drawn-home-*.frames); without them the scene Home would quietly draw the rig (the app logs a line starting
-#    [drawn-home]). Release: no drawn-home* file anywhere in the app.
+# 4. The drawn Home's frames (1 December 2026, D-UI-23; `App/DrawnHome/`, tools/drawn-home/pack.py), in every shipping build: the scene
+#    Home draws its figure from them. The app carries the table, drawn-home.json, at its root and every file it names (its clips' "file",
+#    drawn-home-*.frames); without them the scene Home would quietly draw the rig (the app logs a line starting [drawn-home]).
 #
 # 5. The coast he walks along on the scene Home (25 December 2026; `App/Coast/`, tools/coast/bake.py): its table, coast.json, and the
 #    pictures it names (coast-*.webp), checked as the drawn Home's frames are. Without them the scene Home would quietly draw the
-#    painted hill (the app logs a line starting [coast]). Release: no coast* file anywhere in the app: the coast goes where the
-#    drawn person goes (D-UI-27), and its art's image tool and terms are not recorded (tools/coast/source/PROVENANCE.md).
-#    The drawn widget has a small set of its own (`Widget/Coast/`: coast-widget.json, coast-widget-*.webp), which Internal's and
-#    Beta's widget extension carries in the same way; without it the widget would quietly draw the painted hill.
+#    painted hill (the app logs a line starting [coast]).
+#    The drawn widget has a small set of its own (`Widget/Coast/`: coast-widget.json, coast-widget-*.webp), which the widget extension
+#    carries in the same way; without it the widget would quietly draw the painted hill.
 #
 # Usage: tools/check-release-harness.sh [--no-build] [CONFIGURATION ...]
 #        tools/check-release-harness.sh --app <path/to/Longroad.app> CONFIGURATION
@@ -164,21 +135,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks DVTouchHint DVLink DVRequestMark DVHealthSheet)
-# Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(TouchHintStore LongroadTouchHint drawn-prototype LRDrawn LongroadDrawnFigureStill drawn-figure-stopwatch drawn-figure-life)
 # Searched in Release and in Beta (see 1. above): compiled into Internal alone on purpose.
 RELEASE_AND_BETA_NEEDLES=(TouchTestWidget '(MVP)' widget.words-test FigureAgePreview DrawnFigureDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
-# The drawn widget (see 3. above): where the Internal and Beta builds carry it, the table of his clips and the file names of its fonts.
+# The drawn widget (see 3. above): where every build carries it, and the table of his clips.
 DRAWN_FIGURE_WIDGET=PlugIns/LongroadWidget.appex
 DRAWN_CLIPS_TABLE=drawn-clips.json
-DRAWN_CLIPS_FONTS='LRDrawn*'
-# The drawn Home's frames (see 4. above): their table and the names of all their files.
+# The tables of the drawn Home's frames (see 4. above) and of the coast's pictures (see 5. above).
 DRAWN_HOME_TABLE=drawn-home.json
-DRAWN_HOME_FILES='drawn-home*'
-# The coast's pictures (see 5. above), named likewise.
 COAST_TABLE=coast.json
-COAST_FILES='coast*'
 COAST_WIDGET_TABLE=coast-widget.json
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.
@@ -263,9 +228,6 @@ products_dir() {
 check_needles() {
   local config=$1 app=$2 needle hits status file needles
   needles=("${NEEDLES[@]}")
-  if [ "${config}" = Release ]; then
-    needles+=("${RELEASE_ONLY_NEEDLES[@]}")
-  fi
   if [ "${config}" != Internal ]; then
     needles+=("${RELEASE_AND_BETA_NEEDLES[@]}")
   fi
@@ -288,16 +250,7 @@ picture_files() {
 }
 
 check_drawn_figure() {
-  local config=$1 app=$2 widget found file
-  if [ "${config}" = Release ]; then
-    found=$(find "${app}" \( -name "${DRAWN_CLIPS_TABLE}" -o -name "${DRAWN_CLIPS_FONTS}" \) -print 2>/dev/null || true)
-    if [ -n "${found}" ]; then
-      while IFS= read -r file; do
-        fail "${config}: the drawn widget's file ${file#"$(dirname "${app}")"/}"
-      done <<<"${found}"
-    fi
-    return 0
-  fi
+  local config=$1 app=$2 widget
   widget="${app}/${DRAWN_FIGURE_WIDGET}"
   if [ ! -d "${widget}" ]; then
     fail "${config}: no widget extension at ${DRAWN_FIGURE_WIDGET}"
@@ -307,8 +260,8 @@ check_drawn_figure() {
   check_app_clip_fonts "${config}" "${app}" "${widget}"
 }
 
-# Internal and Beta (see 3. above): the widget `$2` carries the table of his clips with each age's walk, and every font file the table
-# names, each registered in the widget's Info.plist.
+# See 3. above: the widget `$2` carries the table of his clips with each age's walk, and every font file the table names, each registered
+# in the widget's Info.plist.
 check_drawn_clips() {
   local config=$1 widget=$2 table fonts registered name count before status age
   table="${widget}/${DRAWN_CLIPS_TABLE}"
@@ -350,8 +303,7 @@ check_drawn_clips() {
   fi
 }
 
-# Internal and Beta (see 3. above): the app `$2` carries at its root every font file the widget `$3`'s table names, each
-# registered in the app's Info.plist.
+# See 3. above: the app `$2` carries at its root every font file the widget `$3`'s table names, each registered in the app's Info.plist.
 check_app_clip_fonts() {
   local config=$1 app=$2 widget=$3 table fonts registered name count before status
   table="${widget}/${DRAWN_CLIPS_TABLE}"
@@ -414,20 +366,10 @@ referenced_categories() {
 }
 
 # A folder of pictures the scene Home or the drawn widget draws from (see 4. and 5. above): $2 the bundle that carries it (the app or
-# the widget extension), $3 its table, $4 the pattern its files' names follow, $5 and $6 what one of its files and all of them are
-# called, $7 what would be drawn without them. Release carries none of its files; Internal and Beta carry the table at the bundle's
-# root and every file it names.
+# the widget extension), $3 its table, $4 what its files are called, $5 what would be drawn without them. The bundle carries the table at
+# its root and every file it names.
 check_home_pictures() {
-  local config=$1 app=$2 table=$3 pattern=$4 one=$5 all=$6 without=$7 found file files name count before status
-  if [ "${config}" = Release ]; then
-    found=$(find "${app}" -name "${pattern}" -print 2>/dev/null || true)
-    if [ -n "${found}" ]; then
-      while IFS= read -r file; do
-        fail "${config}: ${one} ${file#"$(dirname "${app}")"/}"
-      done <<<"${found}"
-    fi
-    return 0
-  fi
+  local config=$1 app=$2 table=$3 all=$4 without=$5 files name count before status
   if [ ! -f "${app}/${table}" ]; then
     fail "${config}: $(basename "${app}") has no ${table} (${all}: ${without})"
     return 0
@@ -452,18 +394,12 @@ check_home_pictures() {
 }
 
 check_drawn_home() {
-  check_home_pictures "$1" "$2" "${DRAWN_HOME_TABLE}" "${DRAWN_HOME_FILES}" "the drawn Home's file" "the drawn Home's frames" \
-    "the scene Home would draw the rig"
+  check_home_pictures "$1" "$2" "${DRAWN_HOME_TABLE}" "the drawn Home's frames" "the scene Home would draw the rig"
 }
 
 check_coast() {
-  check_home_pictures "$1" "$2" "${COAST_TABLE}" "${COAST_FILES}" "the coast's file" "the coast's pictures" \
-    "the scene Home would draw the painted hill"
-  # The search in Release goes through the whole app, the widget extension with it.
-  if [ "$1" != Release ]; then
-    check_home_pictures "$1" "$2/${DRAWN_FIGURE_WIDGET}" "${COAST_WIDGET_TABLE}" "${COAST_FILES}" "the widget's coast file" \
-      "the widget's coast" "the widget would draw the painted hill"
-  fi
+  check_home_pictures "$1" "$2" "${COAST_TABLE}" "the coast's pictures" "the scene Home would draw the painted hill"
+  check_home_pictures "$1" "$2/${DRAWN_FIGURE_WIDGET}" "${COAST_WIDGET_TABLE}" "the widget's coast" "the widget would draw the painted hill"
 }
 
 check_manifests() {
@@ -550,12 +486,7 @@ for config in ${CONFIGS}; do
     if [ "${config}" != Internal ]; then
       searched=$((searched + ${#RELEASE_AND_BETA_NEEDLES[@]}))
     fi
-    if [ "${config}" = Release ]; then
-      searched=$((searched + ${#RELEASE_ONLY_NEEDLES[@]}))
-      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; no drawn-figure file; no drawn Home file; no coast file)"
-    else
-      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; the table of the drawn figure's clips and its registered fonts in the widget and the app; the drawn Home's frames in the app; the coast's pictures in the app and the widget)"
-    fi
+    echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; the table of the drawn figure's clips and its registered fonts in the widget and the app; the drawn Home's frames in the app; the coast's pictures in the app and the widget)"
   fi
   CHECKED="${CHECKED}${CHECKED:+, }${config}"
 done

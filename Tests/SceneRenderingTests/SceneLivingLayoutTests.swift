@@ -160,7 +160,7 @@ struct SceneLivingLayoutTests {
         }
     }
 
-    @Test("Only the two Home Screen widgets have this picture; every other family draws as framed, and the public build's widget keeps its numbers")
+    @Test("Only the two Home Screen widgets have this picture; every other family draws as framed")
     func whoHasIt() {
         for canvas in SceneCanvas.allCases {
             let lives: Bool = canvas == .systemSmall || canvas == .systemMedium

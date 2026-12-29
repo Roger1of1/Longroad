@@ -1,4 +1,3 @@
-#if LONGROAD_FREE
 import Foundation
 import os
 import SceneRendering
@@ -7,8 +6,8 @@ import SceneRendering
 /// and grass in the widget's own small pictures (tools/coast/bake.py, `Widget/Coast/`), read once from the widget's bundle. The light
 /// picture draws it standing still behind him (`SceneDrawnLightView`, the environment's `sceneCoast`).
 ///
-/// Internal and Beta alone carry the files, as they alone have this widget (project.yml, and the release harness). Where they cannot be
-/// read, `coast` is nil, with a fault in the log, and the sky's wash and the hill are painted as before.
+/// Every build carries the files (project.yml, and the release harness). Where they cannot be read, `coast` is nil, with a fault in the
+/// log, and the sky's wash and the hill are painted as before.
 enum DrawnFigureCoast {
     static let coast: SceneCoast? = {
         guard let table = Bundle.main.url(forResource: "coast-widget", withExtension: "json"),
@@ -21,4 +20,3 @@ enum DrawnFigureCoast {
         return coast
     }()
 }
-#endif

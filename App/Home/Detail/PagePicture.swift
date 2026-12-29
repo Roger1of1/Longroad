@@ -65,7 +65,7 @@ struct PageTop {
     /// A sample day's: its figure is not a beta build's preview.
     let isSample: Bool
     let parameters: SceneParameters
-    /// The scene Home's drawn figure and the coast he walks along; both nil on the classic Home, and so in the public build.
+    /// The scene Home's drawn figure and the coast he walks along; both nil on the classic Home, which is DEBUG's alone.
     let frames: SceneFigureFrames?
     let coast: SceneCoast?
 

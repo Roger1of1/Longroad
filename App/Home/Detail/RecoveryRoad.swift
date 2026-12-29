@@ -66,8 +66,8 @@ struct RecoveryRoadCard: View {
 }
 
 /// The road itself, drawn to the width it is given: the whole of it on the page, a window around the person in Details
-/// (`RecoveryRoadMark`). It is the coast's own path and grass where the build has the coast (D-UI-27, `SceneCoastRoad`), light or dark as the
-/// page is. Today's person is one drawing of his walk. The public build has neither: a plain road, and a dot in the page's pen for him.
+/// (`RecoveryRoadMark`). It is the coast's own path and grass (D-UI-27, `SceneCoastRoad`), light or dark as the page is. Today's person is one
+/// drawing of his walk. Where the one or the other cannot be read: a plain road, and a dot in the page's pen for him.
 struct RecoveryRoadPicture: View {
     let tier: StatusTier
     let person: FigureAgeLevel?
@@ -89,7 +89,7 @@ struct RecoveryRoadPicture: View {
         }
     }
 
-    /// The coast's road; nil in the public build.
+    /// The coast's road; nil where the coast cannot be read.
     static func coast(_ colorScheme: ColorScheme) -> SceneCoastRoad? {
         SceneCoastRoad(HomeCoast.coast, isDark: colorScheme == .dark)
     }
@@ -119,7 +119,7 @@ struct RecoveryRoadPicture: View {
     }
 }
 
-/// The public build's road: air, and the ground with its line in ink, along `RecoveryScale.ground`.
+/// The road where the coast cannot be read: air, and the ground with its line in ink, along `RecoveryScale.ground`.
 private struct RecoveryRoadPaint: View {
     var body: some View {
         ZStack {

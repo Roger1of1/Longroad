@@ -593,17 +593,17 @@ def cmd_install(args) -> int:
     staging.rmdir()
     registered = write_plists(widget, Path(args.app))
     print(f"clip-bake install: {len(files)} fonts, {report['bytes']:,} bytes, and {TABLE} -> {widget}; "
-          f"{len(registered)} fonts registered in the two {db.PLIST}s")
+          f"{len(registered)} fonts registered in the widget's and the app's Info.plist")
     return 0
 
 
 def write_plists(widget: Path, app: Path) -> list[str]:
-    """The Internal and Beta builds' Info.plists of the widget and of the app: the ones of the repository with every font of the widget's folder
-    registered (`UIAppFonts`), so that a timer finds its pictures."""
+    """Every font of the folder `widget` registered (`UIAppFonts`) in the widget's Info.plist, beside that folder, and in the app's, so that a
+    timer finds its pictures whichever process draws it."""
     files = sorted((path.name for path in widget.glob("LRDrawn*.ttf")),
                    key=lambda name: [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", name)])
-    (widget / db.PLIST).write_bytes(db.prototype_plist(db.WIDGET.parent / "Info.plist", files))
-    (app / db.PLIST).write_bytes(db.prototype_plist(db.APP / "Info.plist", files))
+    for plist in (widget.parent / "Info.plist", app / "Info.plist"):
+        plist.write_text(db.registered(plist.read_text(encoding="utf-8"), files), encoding="utf-8")
     return files
 
 

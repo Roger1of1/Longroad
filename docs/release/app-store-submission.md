@@ -24,6 +24,10 @@
 > (sections 3, 4, 5 and 9) say so. They describe the App Store build (Release) **after** `claude/clear-first-minute` is merged: do not paste them for an
 > older build. That build keeps its classic Home and its painted widget, so these texts promise no touchable picture, no sample day as the first
 > screen and no moving widget; those are in the Beta ([public-test.md](public-test.md), agreed on 25 December 2026).
+>
+> **Update, 28 December 2026** (Seattle). The App Store build is the Beta plus the purchase (Roger; D-UI-34): it has the scene Home, the sample day,
+> the coast and the living widget. The texts and the screenshot set below were written for the build before that: **section 10 lists what must be
+> redone** before anything is pasted or taken.
 
 ## 1. 基本信息
 
@@ -40,7 +44,7 @@
 | EU DSA trader status | Declare when App Store Connect asks (the next new-app submission, if the account has not declared it yet) | Needed "Even if you don't distribute apps in the EU". In-app purchase revenue is a trader factor. A trader distributing in the EU has an address, phone number and email address shown on the product page. **owner** decides (plan §7, item 7) |
 | Countries or regions | An explicit list, not all 175 | Ratings are per storefront. China mainland: some apps need an ICP Filing Number; leave it out until that is answered. **owner** decides (plan §7, item 8) |
 | Mac and Apple Vision Pro | Not available | HealthKit is "Not supported in macOS, tvOS, or visionOS" (HIG), yet iPhone apps appear on Apple-silicon Macs "provided no edits are made to the app availability", and on Vision Pro "unless you edit their availability". Either turn both off in Pricing and Availability, or add `healthkit` to `UIRequiredDeviceCapabilities` (neither `App/Info.plist` nor `project.yml` has it today). Apple says that entry "prevents users from purchasing or installing the app on devices that don't support HealthKit"; whether it alone keeps the app off Mac and Vision Pro is not stated, so turning availability off is the sure route. **owner** |
-| 内容版权 | 自有；美术由画师交付（D-UI-3）。The person's moving drawings (D-UI-21) and the coast behind (D-UI-27) were made with AI tools; both are in the test builds only for now. 25 December 2026: About names no illustrator today, though D-UI-3 planned it | 画师的授权已于 2026-12-05 了结（`docs/progress.md`, "Owner to-dos", item 3），不再问 owner |
+| 内容版权 | 自有；美术由画师交付（D-UI-3）。The person's moving drawings (D-UI-21) and the coast behind (D-UI-27) were made with AI tools; both are in the App Store build since 28 December 2026 (section 10, "Rights"). 25 December 2026: About names no illustrator today, though D-UI-3 planned it | 画师的授权已于 2026-12-05 了结（`docs/progress.md`, "Owner to-dos", item 3），不再问 owner |
 | 语言 | English（主）、简体中文 | 与 app 内一致 |
 | 价格 | 免费下载 + App 内购买 | 见第 2 节 |
 
@@ -143,7 +147,7 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 - **How.** The script builds the Debug app and its UI tests once, boots one simulator per size with the status bar at 9:41, full Wi-Fi and cellular bars and a full battery, and runs only `StoreScreenshotTests` (stops in `UITests/Support/StoreScreenshots.swift`; DEBUG harness in the UI-test bundle only, nothing in Release). Every stop is the public build (`-DVPublicBuild`), light, at the default text size, with the UI tests' synthetic data (guideline 2.3.9). The script fails, and leaves `docs/store-screenshots/` unchanged, on a missing stop, a wrong pixel size, anything but a PNG, transparency (an all-opaque alpha channel is removed: "Images can't include alpha channels or transparencies"), two identical shots or a blank one; the test fails a stop whose screen shows WHOOP, trial wording or a price.
 - **It waits for the final art.** Screenshots of placeholder art read as an unfinished app (D-UI-2, D-UI-3), so run it on the build that carries the illustrator's painting; the script reminds, it cannot check. Nothing is in `docs/store-screenshots/` until then. The sun, the clouds, the rain and the moon are painted again since 26 December 2026, in the public build too (D-UI-32): a set taken from an earlier build shows the old sky.
 - **Sizes** (Apple's [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/), checked on 31 October 2026; this corrects the earlier note that 6.9-inch was the required size). Apple requires "At least one screenshot for iPhone with Dynamic Island (medium display)": 1206 × 2622 (iPhone 17 Pro) or 1179 × 2556. The 6.9-inch set (Dynamic Island, large display: 1320 × 2868, iPhone 17 Pro Max) is optional, and supplying it removes the 6.5-inch set (Face ID, large display), which is "Required if app runs on iPhone and screenshots for iPhone with Dynamic Island (large display) aren't provided". Other sizes get scaled copies. So the script makes the 6.9-inch and 6.3-inch sets and **no 6.5-inch set**. Up to 10 per size, `.png` or `.jpeg`. Longroad is iPhone-only, so no iPad set.
-- **The set** (product-page order; the first three can show in search results): 01 Home on a calm day (gentle slope, sun); 02 a steep, rainy day; 03 Home with Notes open (the numbers behind the picture); 04 the Recovery page with your usual range and the last 28 nights; 05 the Body age page, one number and its 12-week chart; 06 a focus session on Home; 07 the first onboarding page ("Your day in one picture"); 08 Methods & disclaimer. The file names keep their old words (`03-notes`, `04-slope`). The set shows the App Store build's classic Home, so it does not match the videos, which are filmed on the Beta ([launch-shot-list.md](launch-shot-list.md)). Roger can drop or reorder stops: one line each in `StoreScreenshots.stops`, numbered in order.
+- **The set** (product-page order; the first three can show in search results): 01 Home on a calm day (gentle slope, sun); 02 a steep, rainy day; 03 Home with Notes open (the numbers behind the picture); 04 the Recovery page with your usual range and the last 28 nights; 05 the Body age page, one number and its 12-week chart; 06 a focus session on Home; 07 the first onboarding page ("Your day in one picture"); 08 Methods & disclaimer. The file names keep their old words (`03-notes`, `04-slope`). The stops still launch the classic Home, which the App Store build no longer has (section 10): turn them to the scene Home before the set is taken, and it matches the videos ([launch-shot-list.md](launch-shot-list.md)). Roger can drop or reorder stops: one line each in `StoreScreenshots.stops`, numbered in order.
 - **Not in the set: the Live Activity and the Home Screen widget.** The UI-test build draws no Live Activity and keeps its sample data out of the App Group the widget reads, and both live outside the app, where the tests cannot place them reliably. The focus shot shows the session on Home instead. Adding them later needs hand-made shots at the same pixel sizes or a new DEBUG route; neither is part of this pipeline.
 - **No paywall and no prices in store screenshots.** Conservative reading of guideline 2.3.7; recommended, no call needed. The guideline says: "Metadata such as app names, subtitles, screenshots, and previews should not include prices, terms, or descriptions that are not specific to the metadata type." The paywall ($12.99) is used only as the in-app purchase review screenshot (section 2). The store stops are unlocked Home screens and pages before any purchase step, and the test checks each screen.
 - **Apple-Watch-only first release:** no WHOOP screen or wording in the public screenshots (plan §4). Every store stop runs as the public build. The tour's `public-*` stations stay the review set for the rest of the public build's screens. On a device, use a Release (public) build.
@@ -317,3 +321,36 @@ Apple's five categories and the APIs in each were compared with a search of the 
 
 - [x] **Fixed.** `tools/check-release-harness.sh` builds and checks Release, Internal and Beta (section 8, item 9); `tools/mac-close-out.sh --with-app` runs it on the round's own builds and reports it in the result commit; `BuildVariantGuardTests` keeps the list equal to project.yml's release-type configurations.
 - [ ] **Mac.** The next round with `--with-app` gives the first real result (and settles 9.1's widget point).
+
+## 10. The store build since 28 December 2026, and what must be redone (D-UI-34)
+
+The App Store build is the Beta plus the purchase. Read out of the code; nobody has seen it on a phone yet.
+
+**What it shows now that it did not before:**
+
+- The first launch: a sample day over the whole screen ("One picture of how your body is doing", marked "Sample day", with "Use my data" and "Look around first"), then the Health page and the trial page. The six-page tour, the night-data page and the notifications page are gone from it.
+- Home: the coast with the drawn person. A touch on the road, the sky or the person opens its page, one mark opens Details, a small one takes a note. No sentence and no focus button stand on it.
+- The Home Screen widget (small, medium): the person who lives there, without a word; he moves, and a touch on him is answered. The three Lock Screen sizes as before.
+- After the trial with nothing bought: the notebook's locked page with the lock card, as before; on the Home Screen he sits and waits.
+- About 94 MB more on the phone (about 75 MB zipped).
+
+**Screenshots to redo** (section 4; `UITests/Support/StoreScreenshots.swift`):
+
+- [ ] Every stop launches DEBUG's classic Home: add `LaunchScenario.sceneHomeArguments` to `StoreScreenshots.scenario(for:language:)` and give 01, 02, 03 and 06 anchors that stand on the scene Home.
+- [ ] 01 and 02: Home on the coast. 03: Details in the place of Notes. 04 and 05: the same pages, now with the coast at their head. 06: the session on the scene Home. 07: the first launch's sample day in the place of the tour. 08 stays.
+- [ ] One more, by hand on a phone, and it may well be the first: the living widget on a Home Screen.
+- [ ] The two purchases' review screenshot: with the three-tier paywall.
+
+**Sentences to redo:**
+
+- [ ] Subtitle, "Your day, drawn as a hillside": he walks along a coast now. Proposed in section 3: "Your body today in one picture". **owner**
+- [ ] Description: "Tap Notes for the numbers behind it" (touch the road, the sky or the person; Details has all of them); "One sentence says what to do with the day" (it is Details' title, not on the picture); "Start a reading or work session from Home" (the last row of Details, or Shortcuts); "widgets put your picture on your Home Screen" (the person lives there, moves and answers a touch: this may be said now, and it is the best thing there is to say); "the hill is a dashed line" (the road is pale and dashed).
+- [ ] Review notes: "Tap Notes under the picture"; the whole paragraph "WITHOUT APPLE WATCH SLEEP HISTORY" (the first screen is the sample day; "Look around first" keeps it on Home and asks for nothing; Settings > How it works opens it again; "See an example" is gone); "Focus session (button on Home)"; "How do you feel? (Home)" (the small mark on Home, and Details); "Widgets" (the person on the Home Screen moves with the system's own timer text, and a touch on him is an App Intent).
+- [ ] In the app, with the three-tier paywall: seven English sentences of the purchase say "hillside" (`locked.message.refunded`, `.trialAvailable`, `.trialEnded`, `paywall.included.scene`, `paywall.terms.afterTrial`, `paywall.terms.stops`, `settings.unlock.paused`; the Chinese says 画面). They are not false, the road is still a hill, but they read as the old picture. The purchase's own review notes (section 2) say it too.
+
+**Rights, before the first submission** (new for this build, because it now carries both):
+
+- [ ] The person's drawings are AI-made: the legal review that `Widget/DrawnFigure/PROVENANCE.md` ("Rights") asks for before they ship in a Release build. It is about the image services' terms; the illustrator's consent is settled. **owner**
+- [ ] The coast: which tool made the bay, under what terms, and how the dunes, the sand and the grass were made are not on record (`tools/coast/source/PROVENANCE.md`). Write them down. **owner**
+
+**If App Review objects to how the widget moves:** a build with `LONGROAD_STILL_WIDGET` on Release's line and on Beta's ([widget-animation.md](../handoffs/widget-animation.md), "A build whose widget does not move").

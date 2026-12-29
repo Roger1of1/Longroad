@@ -21,7 +21,8 @@ come from). From them this tool writes `App/Coast/`:
 `coast.json` carries what the app draws by: each layer's length and depth, where its top edge lies over the walking line, its speed
 against the road's and its share of the road's lean, all in units (`unit` points to one where the child stands `child` points
 tall); each strip's lowest colours (`deep`), which run on down where the ground falls away under it; and every file's name and size.
-Every name starts with `coast`: project.yml leaves `coast*` out of Release, and tools/check-release-harness.sh refuses it there.
+Every name starts with `coast`; every build bundles them all (Release since 28 December 2026, D-UI-34), and
+tools/check-release-harness.sh asks for each in every shipping build.
 
 A second, small set goes to `Widget/Coast/` (`widget()`): the same four layers in the same lights at Home's places, only as much of
 each as a widget shows of it, three pixels to a point there, with a table of the same shape and no `scale`. A widget is a small process,

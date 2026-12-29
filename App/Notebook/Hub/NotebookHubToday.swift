@@ -91,7 +91,7 @@ struct NotebookHubToday: View {
         }
     }
 
-    /// His head out of his own drawing, as large as the tile; in the public build, which has no drawings, the figure's own head.
+    /// His head out of his own drawing, as large as the tile; where the drawings cannot be read, the figure's own head.
     @ViewBuilder
     private func head(_ level: FigureAgeLevel) -> some View {
         if let portrait = SceneFigurePortrait(level.frameAge, frames: DrawnHome.frames) {

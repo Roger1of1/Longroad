@@ -1,4 +1,3 @@
-#if LONGROAD_FREE
 import Foundation
 import SceneEngine
 import SceneRendering
@@ -8,10 +7,10 @@ import VitalsCore
 import WidgetCore
 import WidgetKit
 
-/// The Hillside Walker's Home Screen widget in the builds in which he moves (Internal and Beta, `LONGROAD_FREE`; the public Release build
-/// draws the painted scene, `SceneWidget`, and compiles none of this): **a picture without a word in which he lives** (26 December 2026,
-/// D-UI-31; docs/plans/2026-12-26-picture-alone-and-living-widget.md; docs/handoffs/living-widget.md, which says how it works and what was
-/// learned on phones).
+/// The Hillside Walker on the Home Screen, in every build since 28 December 2026 (D-UI-34; until then the Internal and Beta builds'
+/// alone; the Lock Screen's sizes are `SceneWidget`): **a picture without a word in which he lives** (26 December 2026, D-UI-31;
+/// docs/plans/2026-12-26-picture-alone-and-living-widget.md; docs/handoffs/living-widget.md, which says how it works and what was learned
+/// on phones).
 ///
 /// He walks along the scene Home's coast on the day's hill, under the day's sky (`SceneDrawnLightView`, `DrawnFigureCoast`), as large as the
 /// picture lets him be (`SceneComposition.living`). Every quarter of an hour he does something else, in the evening he sits by the road, at
@@ -61,7 +60,7 @@ struct DrawnFigureEntry: TimelineEntry {
     var holds: Int?
     /// Which touch in a row its timeline answers (the tester's line says it); nil: none.
     var answers: Int?
-    /// What a tester has picked in the Internal build's Settings; always nil in the Beta.
+    /// What a tester has picked in the Internal build's Settings; always nil in every other build.
     var pick: DrawnFigureTesterPick?
 
     var date: Date { scene.date }
@@ -88,7 +87,7 @@ struct DrawnFigureEntryView: View {
             showsContainerBackground: showsContainerBackground
         )
         let picture = DrawnFigurePicture(entry: entry, environment: environment)
-        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+        #if LONGROAD_MOTION_TEST
         let tester: String? = DrawnFigureDiagnostic(picture: picture, environment: environment, entry: entry).line(WidgetLanguage.current)
         // This entry drawn, once, and what it showed.
         let _: Void = DrawnFigureStopwatchLog.rendered(picture, of: DrawnFigureWidgetName(kind: kind, family: family), entry: entry)
@@ -197,9 +196,10 @@ struct DrawnFigureEntryView: View {
 /// The emergency stop (20 November 2026, the outside review's W-4): Settings' "Moving widget" turned off, or a build whose widget never
 /// moves. He then stands still in his place, and a widget that misbehaves on one phone can be stopped without a new build.
 ///
-/// `LONGROAD_STILL_WIDGET` is the condition a public Beta is built with if the moving widget may not go out (docs/release/).
+/// `LONGROAD_STILL_WIDGET` is the condition Release and Beta are both built with if the moving widget may not go out
+/// (docs/handoffs/widget-animation.md).
 enum DrawnFigureMotionSwitch {
-    /// The App Group key (the app writes the same one). tools/check-release-harness.sh fails a Release build that contains it.
+    /// The App Group key (the app writes the same one).
     static let key = "LongroadDrawnFigureStill"
 
     /// The build's own switch: its widget never moves.
@@ -237,4 +237,3 @@ extension DrawnFigureMotion.Environment {
         )
     }
 }
-#endif

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 import tempfile
 import unittest
@@ -21,6 +22,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import clip_bake as cb  # noqa: E402
+import drawn_bake  # noqa: E402
 import lanes  # noqa: E402
 import life  # noqa: E402
 
@@ -163,6 +165,30 @@ def seconds(path: Path) -> list[bool]:
     """For each seconds value whether the shutter font at `path` draws its square."""
     from fontTools.ttLib import TTFont
     return [glyph == "ligaturefull" for _, glyph in sorted(lanes.seconds_ligatures(TTFont(path)).items())]
+
+
+class Registered(unittest.TestCase):
+    """The fonts' names in the two Info.plists every build uses (`drawn_bake.registered`; one set since 28 December 2026, D-UI-34)."""
+
+    PLIST = ("<dict>\n\t<key>UIAppFonts</key>\n\t<array>\n\t\t<string>Nunito.ttf</string>\n\t\t<!-- his -->\n"
+             "\t\t<string>LRDrawnOld-Regular.ttf</string>\n\t</array>\n\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>fetch</string>\n\t</array>\n</dict>\n")
+
+    def test_the_drawn_fonts_are_replaced_and_the_rest_stays(self):
+        names = ["LRDrawnA-Regular.ttf", "LRDrawnB-Regular.ttf"]
+        text = drawn_bake.registered(self.PLIST, names)
+        self.assertEqual(text, self.PLIST.replace(
+            "\t\t<string>LRDrawnOld-Regular.ttf</string>\n", "".join(f"\t\t<string>{name}</string>\n" for name in names)))
+        self.assertEqual(drawn_bake.registered(text, names), text, "written twice")
+        with self.assertRaises(ValueError):
+            drawn_bake.registered("<dict></dict>", names)
+
+    def test_both_plists_name_the_tables_fonts(self):
+        root = HERE.parents[2]
+        table = (root / "Widget/DrawnFigure/drawn-clips.json").read_text(encoding="utf-8")
+        fonts = sorted(set(re.findall(r'"(LRDrawn[A-Za-z0-9]+-Regular\.ttf)"', table)))
+        for path in ("Widget/Info.plist", "App/Info.plist"):
+            text = (root / path).read_text(encoding="utf-8")
+            self.assertEqual(sorted(re.findall(r"<string>(LRDrawn[^<]+)</string>", text)), fonts, path)
 
 
 class Installed(unittest.TestCase):
