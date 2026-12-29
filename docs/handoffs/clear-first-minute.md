@@ -9,11 +9,10 @@
 > what Roger asked for when he had looked at both: Home is only the picture, the sky is painted again, and the widget is a picture without a word in which somebody lives.
 > On 28 December, back from his trip, he had the person's face put straight on a hill, saw the film of the forty-three new actions, and said yes to all of them.
 > Checked on Linux as one: the whole suite (4,022 tests), every target type-checked against the stub SDKs, words, art, ink and the coast's checks.
-> **Not run: anything on a Mac or on a phone.** **The next step is a Beta on Roger's phone**, before the full round (28 December, about 18:50: "你先全都放进去吧，然后给我推送一下，我自己去体验一下", put it all in, push it to me, I
-> will try it myself). In this order: the round before an archive (`tools/mac-close-out.sh --with-app --skip-replay`; this branch has never been compiled on a Mac, so mend here what the compiler finds), `tools/widget-sim-check.sh`,
-> `tools/testflight-upload.sh` (the Beta), and only then the full round (below, "What the Mac round has to show"). He writes a full report when he has used it.
-> One line runs all of it, waits where something needs mending on this branch, and goes on by itself: `tools/mac-beta.sh`
-> ([tools/README.md](../../tools/README.md), "One line from the checks to the upload window"). Running on Roger's Mac since the evening of 28 December (its first result: 19:37).
+> **State (29 December, 04:20): the Beta is made, 1.0.0 (2905.2) from `1499c667f`, and waits in the Organizer for Roger's click** (28 December, about 18:50: "你先全都放进去吧，然后给我推送一下，我自己去体验一下", put it all in, push it to me, I
+> will try it myself). The round before an archive and the widget's check are green on his Mac since that night ([progress](../progress.md), "The Beta first"). Nothing has been on a phone yet: he writes a full report when he has used it.
+> After his click comes the full round (below, "What the Mac round has to show"), on the newest commit, the App Store build of D-UI-34 in it. One line runs all of it, waits where something needs mending on this branch, and goes on by itself:
+> `tools/mac-beta.sh` ([tools/README.md](../../tools/README.md), "One line from the checks to the upload window").
 >
 > **No build from an earlier commit of this branch** (`5d9c5b53` and before): those show a Home and a widget that Roger has taken back.
 
