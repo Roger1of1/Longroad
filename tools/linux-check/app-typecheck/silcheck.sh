@@ -1,7 +1,8 @@
 #!/bin/bash
 # Step 6: SIL-level diagnostics (Swift 6 region-based isolation / `sending` checks, definite initialization, unreachable code,
 # missing returns) only run after SIL generation, which `-typecheck` skips. Emit SIL for the whole module (no object code).
-# Run typecheck.sh first (it prepares src-app / src-widget). Usage: silcheck.sh [app|widget|packages|tests|all] [debug|release|both]
+# Run typecheck.sh first (it prepares src-app / src-widget / src-uitests). Usage: silcheck.sh [app|widget|uitests|packages|tests|all] [debug|release|both]
+# `uitests` (28 December 2026): every UI test is in the one target the widget's simulator check builds first on a Mac.
 # `tests` (25 December 2026) is not part of `all`: the Mac-only test targets and the packages `packages` leaves out, as `swift test`
 # builds them (DEBUG), about 6 minutes; run build-tests.sh first (it expands SwiftData's macros). Names after it pick single ones:
 # silcheck.sh tests AppCoreTests Storage.
@@ -40,6 +41,9 @@ if [ "$which" = all ] || [ "$which" = widget ]; then
     if [ "$configs" != debug ]; then sil LongroadWidget "$OUT/src-widget" release || status=1; fi
     if [ "$configs" != debug ]; then sil LongroadWidget "$OUT/src-widget" internal -D LONGROAD_WHOOP -D LONGROAD_FREE -D LONGROAD_MOTION_TEST || status=1; fi
     if [ "$configs" != debug ]; then sil LongroadWidget "$OUT/src-widget" beta -D LONGROAD_FREE || status=1; fi
+fi
+if [ "$which" = all ] || [ "$which" = uitests ]; then
+    sil LongroadUITests "$OUT/src-uitests" debug -D DEBUG || status=1
 fi
 if [ "$which" = all ] || [ "$which" = packages ]; then
     # The Mac-only packages the Field Notebook work changed, through the same SIL diagnostics (library mode); SceneRendering since

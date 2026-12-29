@@ -3,8 +3,18 @@ import UIKit
 @_exported import CoreGraphics
 open class XCTestCase: NSObject {
     open var continueAfterFailure: Bool = true
+    open var executionTimeAllowance: TimeInterval = 600
     open var name: String { "" }
     public func add(_ attachment: XCTAttachment) {}
+}
+/// What Foundation has on Apple's systems and not on Linux: a predicate from a format (the corelibs one is marked unavailable, so this one is
+/// taken), and `NSNumber` among its arguments. With them the UI tests type-check without an error here, and go through SIL's diagnostics
+/// (`silcheck.sh uitests`, 28 December 2026).
+extension NSPredicate {
+    public convenience init(format predicateFormat: String, _ args: any CVarArg...) { self.init(value: predicateFormat.isEmpty) }
+}
+extension NSNumber: @retroactive CVarArg {
+    public var _cVarArgEncoding: [Int] { [] }
 }
 public func XCTFail(_ message: String = "", file: StaticString = #filePath, line: UInt = #line) {}
 public struct XCTSkip: Error {

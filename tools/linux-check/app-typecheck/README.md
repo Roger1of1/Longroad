@@ -65,8 +65,9 @@ TIMING="-Xfrontend -warn-long-expression-type-checking=300 -Xfrontend -warn-long
 - An error in repository code is a real finding. An error that points into `stubs/` or names an SDK API the stubs lack
   is a stub gap: add the declaration to the matching stub (`stubs/ui/SwiftUIMore*.swift` for SwiftUI) with the SDK's
   exact signature, never a catch-all overload, and rerun.
-- Known Linux-only UITests errors, ignored by `run-all.sh`: `NSPredicate(format:)` is unavailable in
-  swift-corelibs-foundation, and `NSNumber` is not `CVarArg` there. Both are valid on Darwin.
+- The UI tests have no known errors here since 28 December 2026: `stubs/ui/XCTest.swift` holds what Linux's Foundation and XCTest lack
+  (`NSPredicate(format:)`, `NSNumber` as `CVarArg`, `executionTimeAllowance`). So they go through SIL's diagnostics too (`silcheck.sh uitests`),
+  which nothing did before; the first Mac step that compiles them is the widget's simulator check.
 - Stubs follow the iOS 26 SDK, including `@MainActor` on `View`, `App`, `Widget` and UIKit classes, and the SDK's
   interpolation rules (`Logger` messages, `LocalizedStringKey`, `String.LocalizationValue`), which are real compile
   errors on the Mac.
