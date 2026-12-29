@@ -538,14 +538,15 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   argument, which on the Mac needs `import CoreGraphics` (Foundation carries it on Linux, so no check here saw it). Mended at 19:40;
   the Mac took the fix by itself and stopped at the next one two minutes later (19:42, `f386063f`): in `SceneCoastTests` a closure
   read the struct before every field was set. The Linux build of the tests (next item) had just found the same line; mended at 19:46.
-- **Four tests that had never run anywhere were red, and are mended before the Mac reached them.** They were found by running the
-  tests of AppCore, AppPresentation, InspectCore, Ingestion and WhoopClient on Linux for the first time, against stand-ins for
-  Apple's frameworks that work instead of only declaring (a store in memory, a keychain, SHA-256). The app itself was right in all
-  four; the tests still expected what it did before:
+- **Five tests that had never run anywhere were red, and are mended before the Mac reached them.** They were found by running the
+  tests of AppCore, AppPresentation, InspectCore, Ingestion, WhoopClient, WidgetCore and SceneRendering on Linux for the first time,
+  against stand-ins for Apple's frameworks that work instead of only declaring (a store in memory, a keychain, SHA-256). The app
+  itself was right in all five; the tests still expected what it did before:
   - the privacy page's sentence on TestFlight, reworded on 25 December;
   - the seven bars of "You today": the made-up person had no record for last night, so the week ended on today;
   - twice the alcohol answers of the reading-length comparison: with a session's first stretch no longer drawn, 70 days are 140
-    stretches, under the 150 a factor needs. The made-up person reads for longer now.
+    stretches, under the 150 a factor needs. The made-up person reads for longer now;
+  - the count of the scene's words: the check-in's five words for how the person feels came in on 25 December.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 

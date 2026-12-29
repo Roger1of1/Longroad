@@ -217,7 +217,10 @@ struct SceneVocabularyTests {
     func catalog() {
         let catalog = SceneVocabulary.catalog
         #expect(CopyRules.translationIssues(catalog).isEmpty, "\(CopyRules.translationIssues(catalog))")
-        #expect(catalog.count == SlopeTier.allCases.count + Weather.allCases.count + Posture.allCases.count + 5 + 3 + 4 + 1 + 3 + 6)
+        // Five words for a session's energy and five for how the person feels, three places on the hill, four spirits and the one without
+        // a reading, three body ages, six words that stand alone.
+        #expect(catalog.count == SlopeTier.allCases.count + Weather.allCases.count + Posture.allCases.count + 5 + 5 + 3 + 4 + 1 + 3 + 6)
+        #expect(Set(catalog.map(\.key)).count == catalog.count, "every key once")
         for entry in catalog {
             for language in CopyLanguage.allCases {
                 let text = entry.copy.text(language)
