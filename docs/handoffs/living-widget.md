@@ -326,3 +326,7 @@ twenty: "The touch". The folder was read and is out of the tree again; it is in 
   size with one button on white. The first that answers names the cause, and two of the eight are themselves ways out.
 - If it is the timers and neither way out holds, a finger can only be answered while he stands still: worth knowing before more is built on it, and a thing for Roger to hear plainly.
 
+**Left out of the list above, and cheaper than any of it** (28 December, 23:35): his controls differ from the page's in three things of their own. The intent is another one (`TouchHimIntent` with its three parameters; every cell of the page has `TouchKindIntent`), so
+that he fails with a button *and* a toggle does not yet clear it: both carry the same one. Both controls have an `accessibilityLabel`, no cell has. And the toggle's style ends in `contentTransition(.identity)`, no cell's does. Three more cells answer all three: a button with
+`TouchHimIntent`, one with a label, a toggle with the transition. The other way round, one `TouchKindIntent` button on him would say at once whether it is the picture. The system's log in the evidence holds the widget's own process alone; the lines of SpringBoard, `chronod` and
+`WidgetRenderer` from the second of the touch would say what was found under the finger, or that nothing was.
