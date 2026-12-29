@@ -59,8 +59,8 @@
 - **Checks:**
   - **The Mac on this branch, tonight** (the newest entry): two stops at the compile step (19:37 and 19:42), then its first whole round on
     `a8bd78e6` (result `e7cbbf26`, 20:45): the app and the widget build in Debug, Release, Internal and Beta without a warning, the release
-    harness is clean, and four of the 6,095 package tests were red, all four mended since. Still to come: the widget's simulator check, the tests
-    once more, the Beta's archive.
+    harness is clean, and four of the 6,095 package tests were red, all four mended since. The widget's simulator check failed at 21:26 on three
+    things (the newest entry). Still to come: that check again, the tests once more, the Beta's archive.
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
@@ -226,8 +226,8 @@ pages cite them; a settled one says so in a line.
 
 1. **The Beta, tonight** (the newest entry): the round before an archive on `claude/clear-first-minute` until it is green, the widget's simulator check
    until it passes, the archive, Roger's click in the Organizer (TestFlight Internal Only), its row in [release/builds.md](release/builds.md).
-2. **The full round on the same branch** (slow tests, UI tests, screenshots), which `tools/mac-beta.sh` starts after his Return. With it, once each
-   ([handoffs/clear-first-minute.md](handoffs/clear-first-minute.md), "What the Mac round has to show"):
+2. **The full round on the same branch** (slow tests, UI tests, screenshots), which `tools/mac-beta.sh` starts after his Return. After it, once each
+   ([handoffs/clear-first-minute.md](handoffs/clear-first-minute.md), "What the Mac round has to show"); the same line runs the first two by itself:
    - `DV_SLOW_TESTS=1 DV_EXPERIMENT_MC_FULL=1 swift test --filter AttritionNullSimulationTests` (about 20 minutes): the comparison stops if its
      false-verdict rate with the gate is above 7.1%;
    - the replay lab on sleep regularity, `swift run -c release EngineReplayCLI --preset full --sri-only` and `--preset holdout --sri-only`: as recorded,
@@ -332,6 +332,15 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     whole suite once they pass.
   - The widget's check is the first Mac step that compiles the UI tests. They have no known errors in the type check any more (ten until now, what
     Linux's Foundation and XCTest lack is in the stand-in), and go through the compiler's later diagnostics too: 0 errors, 0 warnings.
+- **The widget's simulator check failed** (21:14 to 21:26, on `f03a6b24`, report `b444e996`). Both widgets move, no screenshot is blank, and three things are not right:
+  - **a touch on him opens the app** instead of being answered. The likely cause: before a touch the control draws nothing at all, and on the Home Screen a finger goes through such a control. It draws a thousandth of white now
+    ([handoffs/living-widget.md](handoffs/living-widget.md), "The touch"); the next check says whether that was it;
+  - **the memory:** 72.3 MB at its highest and 66.3 steady, over the check's 58 (54.9 and 46.1 on 18 December, the build on Roger's phone). iOS ends a widget that takes too much and shows it black, so this one holds the Beta. Where it is, is not known yet;
+  - **one picture without him** 1.4 seconds after the widget was placed, in the switch from the still picture to the moving one.
+- **A check that fails now sends what there is to look at** (`tools/mac-report.sh`, a step's `evidence/` folder): the pictures of the first seconds and round each touch, what the widget's process holds, by kind and by class, its log. Until now all of
+  that stayed in a folder on the Mac. And the one line tries a mended check at once (12 minutes) instead of a whole round first.
+- **After a green full round the long runs start by themselves** (`tools/mac-close-out.sh --long-runs`, about 25 minutes): the experiment's simulations in full, with their tables in the result, and the replays on sleep regularity, compared with the
+  record.
 - **This page is brought up to date:** the current state, the to-dos and the next steps were those of 19 December. The entries of 4 to 7 December are in
   [history/progress-2026-12-04-to-2026-12-07.md](history/progress-2026-12-04-to-2026-12-07.md), moved verbatim.
 

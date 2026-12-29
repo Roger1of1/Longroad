@@ -10,9 +10,11 @@ import WidgetKit
 /// (`TouchHimIntent`, `DrawnFigureLife`).
 ///
 /// A toggle, because WidgetKit keeps both its states drawn: a touch shows the other one without waiting for this process, and the new
-/// timeline brings it back. The state everybody sees all day is empty: he and his picture lie under it, not in it. In the other one stand
-/// `look`, whose timers count whether it is seen or not, and the strokes. No word stands on it and VoiceOver passes it by: the picture is one
-/// element, whose action opens the app.
+/// timeline brings it back. The state everybody sees all day shows nothing: he and his picture lie under it, not in it. In the other one
+/// stand `look`, whose timers count whether it is seen or not, and the strokes. No word stands on it and VoiceOver passes it by: the picture
+/// is one element, whose action opens the app.
+///
+/// It shows nothing, but it is not empty (`SceneTouchArea`): a touch goes through a control of which nothing at all is drawn.
 struct DrawnFigureTouch<Look: View>: View {
     let place: SceneTouchPlace
     /// The picture's size.
@@ -41,7 +43,7 @@ struct DrawnFigureTouch<Look: View>: View {
     @ViewBuilder
     private func face(_ isOn: Bool) -> some View {
         ZStack(alignment: .topLeading) {
-            Color.clear
+            SceneTouchArea()
             if isOn {
                 // Both laid in the picture's own coordinates, which begin over and before the column's. The look goes as it came, from one
                 // tenth to the next: a fade, WidgetKit's own way from one entry to another, would be an opacity over live timers.

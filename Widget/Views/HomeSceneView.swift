@@ -29,7 +29,7 @@ struct HomeSceneView: View {
                 .sceneFigureOverlay { _ in
                     if entry.allowsAgeLineTap {
                         Button(intent: ShowAgeLineIntent()) {
-                            Color.clear.contentShape(.rect)
+                            SceneTouchArea()
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(WidgetCopy.figure.text(WidgetLanguage.current))

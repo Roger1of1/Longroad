@@ -167,6 +167,9 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
   him on from there; where even that is too much, the answer before it comes again, and at the very last he blinks at us (the sixth quick touch on a seated man who has just laughed twice).
 - **Beside him**, and wherever he stands still for good (Reduce Motion, Always-On, "Moving widget" off, no data yet), a touch opens the app.
 - **VoiceOver** has one element: the day's sentence and the picture by its names, as before; its action opens the app. The toggle is hidden from it.
+- **What shows nothing is not empty** (`SceneTouchArea`, 28 December 2026). At the first check on a simulator both touches on him opened the app: before a touch the toggle drew `Color.clear`, and on the Home Screen a finger goes through a
+  control of which nothing at all is drawn; `contentShape` changes nothing there ([a widget framework's own notes](https://docs.awaitwidget.com/guides/widget-button) say both). It draws a thousandth of white now, which nobody sees, and so does the public
+  widget's button on him. `WidgetPictureGuardTests` keeps `Color.clear` out of the widget. Not proven before the check says so; the next to suspect are the toggle's own style and `accessibilityHidden`.
 
 ## For testers
 

@@ -21,7 +21,7 @@ extension View {
     ///
     ///     SceneView(parameters: p, context: .widget(.systemSmall))
     ///         .sceneFigureOverlay { _ in
-    ///             Button(intent: ShowAgeLineIntent()) { Color.clear.contentShape(.rect) }
+    ///             Button(intent: ShowAgeLineIntent()) { SceneTouchArea() }
     ///                 .buttonStyle(.plain)
     ///         }
     ///

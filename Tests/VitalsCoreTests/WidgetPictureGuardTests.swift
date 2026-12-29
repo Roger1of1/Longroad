@@ -47,11 +47,25 @@ struct WidgetPictureGuardTests {
         let face: String = WidgetPlaceholderGuardTests.text(of: touch, from: "private func face(_ isOn: Bool) -> some View {", to: "\n    }\n")
         let lines: [String] = face.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let other: Int = try #require(lines.firstIndex(of: "if isOn {"))
-        #expect(Array(lines[..<other].suffix(2)) == ["ZStack(alignment: .topLeading) {", "Color.clear"], "before a touch nothing is drawn: \(lines[..<other])")
+        #expect(
+            Array(lines[..<other].suffix(2)) == ["ZStack(alignment: .topLeading) {", "SceneTouchArea()"],
+            "before a touch nothing is seen: \(lines[..<other])"
+        )
         #expect(!lines.contains { $0.contains("else") }, "nor is anything drawn instead of it")
         #expect(touch.components(separatedBy: "look\n").count == 2 && lines[other...].contains("look"), "drawn once, after a touch")
         let strokes: Int = try #require(lines.firstIndex(of: "if hasStrokes {"))
         #expect(lines[strokes - 1] == ".transition(.identity)", "it goes in one step: a fade is an opacity over live timers")
+    }
+
+    @Test("No control of the widget is drawn as nothing at all: a finger goes through one of Color.clear and opens the app, so what shows nothing is a thousandth of white")
+    func everyControlCanBeTouched() throws {
+        for file in try RepositorySources.swiftFiles(in: ["Widget"]) {
+            let code: String = try Self.code(file.path)
+            #expect(!code.contains("Color.clear"), "\(file.path)")
+        }
+        let area: String = try Self.code("Sources/SceneRendering/SceneTouchArea.swift")
+        #expect(area.contains("        Color.white.opacity(0.001)\n"))
+        #expect(try Self.code("Widget/Views/HomeSceneView.swift").contains("Button(intent: ShowAgeLineIntent()) {\n                            SceneTouchArea()\n"))
     }
 
     @Test("What a touch shows holds the lanes' rule: each piece of the backdrop has its two shutters and nothing else, no effect holds a timer, nothing animates, and he and what covers him are drawn by the picture's own views")
