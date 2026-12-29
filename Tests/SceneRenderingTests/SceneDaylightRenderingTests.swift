@@ -104,7 +104,9 @@ struct SceneDaylightRenderingTests {
         let card = try #require(WatercolorArt.image("moon"))
         let night = try #require(WatercolorArt.image("moon", dark: true))
         #expect(card !== night, "the night's is a file of its own")
-        #expect(WatercolorArt.image("sun", dark: true) === WatercolorArt.image("sun"), "the sun has one: it never shines at night")
+        // By the file, not by the picture: the cache may let go of one between two calls, and the same file then comes back as another object.
+        #expect(WatercolorArt.url(for: "watercolor-sun-dark") == nil, "the sun has one: it never shines at night")
+        #expect(WatercolorArt.image("sun", dark: true) != nil, "asked for at night it is that one")
     }
 
     @Test("The night's pencil reads on the night sky's colours, the day's on the day's")
