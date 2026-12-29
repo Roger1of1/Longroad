@@ -18,7 +18,8 @@
 #   4. once Roger presses Return to say it is uploaded: the full round (--skip-replay --ui-tests --slow), waiting for fixes in
 #      the same way. UI tests that were red run again alone first (about 20 minutes, LONGROAD_UI_ONLY); once they pass, all of
 #      them run again, since only the whole suite counts;
-#   5. the two long runs that need this Mac once (--long-runs, about 25 minutes): their result is reported and holds nothing.
+#   5. the two long runs that need this Mac once (--long-runs, about 25 minutes): their result is reported and holds nothing;
+#   6. the widget's check once more, where the app has changed since it passed: what the next package and a merge will ask.
 # Nothing is archived before 1 and 2 are green for what the head builds. A warning in a build does not hold the Beta (it does
 # hold the full round); a red test, a build that fails, a harness finding or a failed widget check does.
 #
@@ -539,6 +540,13 @@ the_long_runs() {
   if [ -n "${WHY}" ]; then say "长计算没跑成：${WHY}。不影响整轮检查的结果，云端会接着处理。"; else say "长计算跑完了，结果在分支上。"; fi
 }
 
+# The app has changed since the widget's check passed (the fixes of the full round): checked once more, while the window is open.
+the_check_once_more() {
+  [ -n "$(known GREEN check)" ] && due check || return 0
+  say "顺便再查一次小组件：它的代码在上次检查以后变过（大约 20 分钟）"
+  run_the_check
+}
+
 # ---- Start --------------------------------------------------------------------------------------------------------------
 if [ -z "${LONGROAD_BETA_REEXEC:-}" ]; then
   bash tools/mac-stay-awake.sh mac-beta "$$" || true
@@ -560,7 +568,12 @@ fi
 until_the_full_round_is_green
 say "整轮检查全绿，结果在分支上。"
 the_long_runs
-say "都跑完了，这个窗口可以关了。要不要合进 main，等你点头。"
+the_check_once_more
+if [ -n "$(known RED check)" ]; then
+  say "都跑完了，这个窗口可以关了。小组件检查没过的地方，云端会接着修。"
+else
+  say "都跑完了，这个窗口可以关了。要不要合进 main，等你点头。"
+fi
 rm -f "${PID_FILE}"
 exit 0
 }

@@ -388,9 +388,25 @@ class Beta(Fixture):
         self.cloud("App/a.swift")
         done = self.beta()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.steps()[5:], [self.ALL_UI])
+        # Last of all the widget's check, since the app has changed: what the next package will ask.
+        self.assertEqual(self.steps()[5:], [self.ALL_UI, self.CHECKED])
         self.assertIn("已经传过了", done.stdout)
         self.assertNotIn("TestFlight Internal Only", done.stdout)
+        self.assertIn("要不要合进 main", done.stdout)
+
+    def test_a_red_check_after_the_full_round_is_said_and_holds_nothing(self):
+        status, said = self.terminal(presses=["回到这个窗口按一下回车"])
+        self.assertEqual(status, 0, said)
+        self.cloud("Widget/a.swift")
+        self.plan(checks=["judged"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps()[5:], [self.ALL_UI, self.CHECKED])
+        self.assertIn("云端会接着修", done.stdout)
+        self.assertNotIn("要不要合进 main", done.stdout)
+        # Red, and nothing has come since: not run again for the same result.
+        self.assertEqual(self.beta().returncode, 0)
+        self.assertEqual(self.steps()[7:], [])
 
     def test_fixes_and_a_new_version_that_came_while_the_archive_waited(self):
         # After Return it pulls, goes on as the new copy of itself, and that one goes to the full round, not back to an archive.
@@ -401,7 +417,7 @@ class Beta(Fixture):
         self.plan(looks=["tools/mac-beta.sh", "App/a.swift"])
         status, said = self.terminal(presses=["回到这个窗口按一下回车"])
         self.assertEqual(status, 0, said)
-        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED, self.WHOLE, self.LONG])
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED, self.WHOLE, self.LONG, self.CHECKED])
         self.assertIn("换成新版接着跑", said)
 
     def test_results_of_another_branch_do_not_count(self):

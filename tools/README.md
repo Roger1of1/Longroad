@@ -96,7 +96,7 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 
 - **The order:** `mac-close-out.sh --with-app --skip-replay`; `widget-sim-check.sh`; `testflight-upload.sh --archive-only`,
   which opens the Organizer at the Beta; then it waits for Roger's Return ("it is uploaded") and runs the full round, and
-  after it, once green, `mac-close-out.sh --long-runs`.
+  after it, once green, `mac-close-out.sh --long-runs`; last the widget's check again, where the app has changed since.
 - **A widget check that was red comes first of all when its fix is there**: it builds the Internal app itself, in about 12
   minutes, and while it is red no shipping build is made of a head its next fix will change again. The package's tests hold
   nothing of the widget's, so where they are due they run while the check's fix is on its way.

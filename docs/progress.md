@@ -392,6 +392,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   waits for and builds again.
 - **The Mac's line keeps a package that is made.** Fixes the full round should take are pushed while the archive waits for Roger; the same line pasted again would have spent an hour on another archive first, and a new version of the script itself, taken over
   after his Return, the same. Now an archive goes to its upload whatever has come since, and after the upload the full round is next; another package is asked for with the line `Mac: new package` in a commit (`tools/mac-beta.sh`; four tests, red on the old script).
+  And last of all, after the long runs, it checks the widget once more where the app has changed since: the full round's fixes always change it, and the next package and a merge both ask for that check.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 
