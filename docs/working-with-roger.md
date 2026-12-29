@@ -277,6 +277,16 @@ preference.
     `ls -1dt ~/Library/Developer/Xcode/Archives/*/Longroad\ *.xcarchive | head -3` (the newest archives; the name
     holds the build number and the commit), and a listing of the log root's newest folders with the last lines of the
     newest `widget-sim-*/report.txt`. Asking him to find a number in the Organizer did not work ("我找不到").
+- **One line for a new Beta (since 28 December 2026).** `tools/mac-beta.sh` takes the round before an archive, the widget's
+  check and the archive in order, keeps the terminal when one is not green, waits for the fix this session pushes, and goes on
+  by itself; after Roger's Return it runs the full round the same way
+  ([tools/README.md](../tools/README.md), "One line from the checks to the upload window"). So:
+  - give Roger that one line, once, and nothing else to paste. Say what he will see at the end (the Organizer; Distribute App,
+    TestFlight Internal Only, Return), and tell him in the chat when the archive's report arrives;
+  - watch the branch in the background and mend at once what comes back red: the Mac is waiting for the push. Push one fix that
+    has passed on Linux, not several in a row: each push that is not papers starts the waiting step again;
+  - papers may be pushed at any time. For another run without a change (no room on the disk until he has cleared some, a
+    simulator that hung), push an empty commit with the line `Mac: run again`.
 - **The Mac's steps report their own outcome (since 19 December 2026).** `tools/mac-report.sh` writes a step's outcome
   and the Mac's state into the message of one empty commit on the work branch. The Mac's checkout is not touched.
   - Who calls it: the widget's simulator check and `tools/testflight-upload.sh` on every way out, and a round when it

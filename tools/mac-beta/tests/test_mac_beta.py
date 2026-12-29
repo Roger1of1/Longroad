@@ -1,0 +1,471 @@
+"""tools/mac-beta.sh: one line on Roger's Mac from the checks to the upload window (28 December 2026).
+
+Standard library only, so it runs on the Mac's own python3 too. The Mac's checkout is a clone of a bare repository; the round,
+the widget's check and the archive are stand-ins that do what the real ones do for the branch (a result commit in the round's own
+words, a report through the real tools/mac-report.sh), with the outcome each test plans. `sleep` is a stand-in too: every look at
+the branch is one step of a plan, in which the cloud pushes a fix, a paper, or nothing. So these tests show which step runs, in
+which order and how often: nothing is archived before the checks are green, a step that is not green waits for something that can
+change it, what was green is not run again, and the same line pasted again goes on where it stopped.
+
+    python3 -I tools/mac-beta/tests/test_mac_beta.py
+"""
+
+import os
+import pty
+import re
+import select
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools" / "mac-report" / "tests"))
+from test_mac_report import BRANCH, Fixture  # noqa: E402
+
+BASH = os.environ.get("LONGROAD_TEST_BASH", "bash")
+
+# One outcome off the plan `$1` (a file with a line each), or "green" when the plan is over.
+NEXT = r'''
+next() {
+  plan="$FAKE_PLANS/$1"
+  if [ -s "$plan" ]; then head -1 "$plan"; tail -n +2 "$plan" >"$plan.rest"; mv "$plan.rest" "$plan"; else echo green; fi
+}
+'''
+
+ROUND = r'''#!/bin/bash
+echo "round $*" >>"$FAKE_CALLS"
+''' + NEXT + r'''
+outcome=$(next rounds)
+[ "$outcome" != no-start ] || { echo "too little room (a stand-in)" >&2; exit 1; }
+[ "$outcome" != stopped ] || exit 130
+branch=$(git symbolic-ref --short HEAD)
+git pull -q --rebase origin "$branch" || exit 1
+sha=$(git rev-parse --short HEAD)
+suite="fast suite" tests=1 app=0 ui=0
+for a in "$@"; do
+  case "$a" in
+    --slow) suite="full suite (DV_SLOW_TESTS=1)" ;;
+    --skip-tests) tests=0 ;;
+    --with-app) app=1 ;;
+    --ui-tests) app=1 ui=1 ;;
+  esac
+done
+{
+  echo "docs(progress): Mac validation results ($branch at $sha)"
+  echo
+  if [ "$outcome" = compile ]; then
+    echo "Stopped after the compile step: nothing was tested, built for release, run on a simulator or replayed."
+    echo
+    echo "Compile step: package with tests (swift build --build-tests): FAILED (exit status 1, 2 distinct compile errors)"
+  else
+    if [ "$tests" = 0 ]; then
+      echo "swift test: not run (--skip-tests)"
+    else
+      case "$outcome" in
+        *tests*) echo "swift test: $suite: x  Test run with 5552 tests in 848 suites failed after 9.0 seconds with 3 issues. (swift test exit status 1)" ;;
+        *) echo "swift test: $suite: x  Test run with 5552 tests in 848 suites passed after 9.0 seconds with 2 known issues. (swift test exit status 0)" ;;
+      esac
+    fi
+    line="App and widget: Debug: ** BUILD SUCCEEDED ** (0 warnings)"
+    warnings=0
+    case "$outcome" in *warnings*) warnings=3 ;; esac
+    if [ "$app" = 1 ]; then
+      line="$line; Release: ** BUILD SUCCEEDED ** ($warnings warnings); Internal: ** BUILD SUCCEEDED ** (0 warnings)"
+      case "$outcome" in
+        *beta-build*) line="$line; Beta: ** BUILD FAILED ** (0 warnings)" ;;
+        *) line="$line; Beta: ** BUILD SUCCEEDED ** (0 warnings)" ;;
+      esac
+    fi
+    echo "$line"
+    if [ "$app" = 0 ]; then
+      echo "Shipping builds: Release, Internal and Beta NOT built and the release harness check NOT run (a stand-in)"
+    else
+      case "$outcome" in
+        *harness*) echo "Release harness: 2 finding(s) (Release, Internal, Beta) (exit status 1)" ;;
+        *beta-build*) echo "Release harness: clean (Release, Internal) (exit status 0); Beta not checked (its build failed)" ;;
+        *) echo "Release harness: clean (Release, Internal, Beta) (exit status 0)" ;;
+      esac
+    fi
+    if [ "$ui" = 1 ]; then
+      case "$outcome" in
+        *ui*) echo "UI tests: Executed 119 tests, with 20 tests skipped and 2 failures (0 unexpected) in 9 (9) seconds ** TEST FAILED ** ; the status bar pinned at 9:41" ;;
+        *) echo "UI tests: Executed 119 tests, with 20 tests skipped and 0 failures (0 unexpected) in 9 (9) seconds ** TEST SUCCEEDED ** ; the status bar pinned at 9:41" ;;
+      esac
+    fi
+  fi
+} >"$FAKE_PLANS/message"
+git commit -q --allow-empty -F "$FAKE_PLANS/message"
+git push -q origin "$branch" 2>/dev/null || { git pull -q --rebase origin "$branch" && git push -q origin "$branch"; }
+[ "$outcome" != compile ] || exit 1
+exit 0
+'''
+
+CHECK = r'''#!/bin/bash
+echo "check $*" >>"$FAKE_CALLS"
+''' + NEXT + r'''
+case "$(next checks)" in
+  green) status=0 ;;
+  judged) status=3 ;;
+  *) status=1 ;;
+esac
+bash tools/mac-report.sh widget-sim-check "$status" "a stand-in"
+exit "$status"
+'''
+
+ARCHIVE = r'''#!/bin/bash
+echo "archive $*" >>"$FAKE_CALLS"
+''' + NEXT + r'''
+case "$(next archives)" in
+  green) status=0; mkdir -p "$HOME/Library/Developer/Xcode/Archives/2026-12-28/Longroad Beta 1.0.0 (2860.2) abc.xcarchive" ;;
+  *) status=1 ;;
+esac
+bash tools/mac-report.sh testflight-upload "$status" "a stand-in"
+exit "$status"
+'''
+
+# One look at the branch: the next line of the plan "looks" says what the cloud does meanwhile.
+SLEEP = r'''#!/bin/bash
+case "$*" in "$LONGROAD_BETA_POLL") ;; *) exit 0 ;; esac
+''' + NEXT + r'''
+echo "look" >>"$FAKE_LOOKS"
+[ "$(grep -c . "$FAKE_LOOKS")" -le 60 ] || { echo "a test's plan ran out" >&2; kill "$PPID"; exit 1; }
+what=$(next looks)
+[ "$what" != green ] && [ "$what" != nothing ] || exit 0
+cd "$FAKE_CLOUD" && git pull -q --rebase origin "$FAKE_BRANCH" || exit 1
+case "$what" in
+  again) git commit -q --allow-empty -m "docs: nothing to mend" -m "Mac: run again" ;;
+  *) mkdir -p "$(dirname "$what")"; echo "# mended" >>"$what"; git add -A; git commit -q -m "fix: $what" ;;
+esac
+git push -q origin "$FAKE_BRANCH"
+'''
+
+
+class Beta(Fixture):
+
+    script_names = ("mac-report.sh", "mac-beta.sh")
+
+    def prepare_checkout(self):
+        for name, body in {"mac-close-out.sh": ROUND, "widget-sim-check.sh": CHECK, "testflight-upload.sh": ARCHIVE,
+                           "mac-stay-awake.sh": "#!/bin/sh\nexit 0\n"}.items():
+            path = self.repo / "tools" / name
+            path.write_text(body, encoding="utf-8")
+            path.chmod(0o755)
+        for name in ("Sources/a.swift", "Tests/a.swift", "App/a.swift", "Widget/a.swift", "UITests/a.swift", "docs/a.md",
+                     "Widget/PROVENANCE.md"):
+            path = self.repo / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("one\n")
+
+    def setUp(self):
+        super().setUp()
+        self.plans = self.tmp / "plans"
+        self.plans.mkdir()
+        self.stand_in("sleep", SLEEP)
+        self.stand_in("open", '#!/bin/sh\necho "open $(basename "$1")" >>"$FAKE_CALLS"\n')
+        self.env.update(FAKE_PLANS=str(self.plans), FAKE_LOOKS=str(self.tmp / "looks.log"), FAKE_BRANCH=BRANCH,
+                        FAKE_CLOUD=str(self.another_clone()), LONGROAD_BETA_POLL="7")
+
+    def plan(self, **plans):
+        for name, lines in plans.items():
+            (self.plans / name).write_text("".join(f"{line}\n" for line in lines))
+
+    def beta(self, *args, **variables):
+        env = dict(self.env, **variables)
+        return subprocess.run([BASH, str(self.repo / "tools" / "mac-beta.sh"), *args], cwd=self.repo, env=env,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+
+    def steps(self):
+        if not self.calls_file.exists():
+            return []
+        return [line for line in self.calls_file.read_text().splitlines() if line.split()[0] in ("round", "check", "archive", "open")]
+
+    def looks(self):
+        path = Path(self.env["FAKE_LOOKS"])
+        return len(path.read_text().splitlines()) if path.exists() else 0
+
+    FIRST = "round --skip-replay --with-app"
+    CHECKED = "check "
+    ARCHIVED = "archive --archive-only"
+
+    # ---- to the archive ----
+
+    def test_everything_green_at_once(self):
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED])
+        self.assertEqual(self.looks(), 0)
+        self.assertIn("TestFlight Internal Only", done.stdout)
+        # No terminal to press Return in: it ends at the upload window, and says how the full round is started.
+        self.assertIn("tools/mac-beta.sh --full", done.stdout)
+
+    def test_a_compile_error_waits_for_the_fix_and_papers_do_not_count(self):
+        self.plan(rounds=["compile"], looks=["nothing", "docs/a.md", "Widget/PROVENANCE.md", "nothing", "App/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.FIRST, self.CHECKED, self.ARCHIVED])
+        self.assertEqual(self.looks(), 5)
+        self.assertIn("还没编译过", done.stdout)
+
+    def test_red_tests_let_the_check_run_and_only_the_tests_come_back(self):
+        self.plan(rounds=["tests"], looks=["nothing", "Tests/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, "round --skip-replay", self.ARCHIVED])
+        self.assertIn("有测试没过", done.stdout)
+
+    def test_a_guard_test_can_be_mended_in_the_app(self):
+        # The package's guard tests read App/, Widget/ and project.yml: a fix there brings the tests back, and the builds with them.
+        self.plan(rounds=["tests"], looks=["Widget/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.FIRST, self.CHECKED, self.ARCHIVED])
+
+    def test_a_harness_finding_holds_the_check_and_the_tests_are_not_run_again(self):
+        self.plan(rounds=["harness"], looks=["App/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, "round --skip-replay --with-app --skip-tests", self.CHECKED, self.ARCHIVED])
+        self.assertIn("安装包的内容检查没过", done.stdout)
+
+    def test_a_shipping_build_that_fails(self):
+        self.plan(rounds=["beta-build"], looks=["tools/check-release-harness.sh"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, "round --skip-replay --with-app --skip-tests", self.CHECKED, self.ARCHIVED])
+        self.assertIn("Beta 没编译过", done.stdout)
+
+    def test_warnings_do_not_hold_the_beta(self):
+        self.plan(rounds=["warnings"])
+        done = self.beta()
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED], done.stdout)
+
+    def test_the_check_comes_back_for_its_own_script_alone(self):
+        self.plan(checks=["judged"], looks=["Tests/b.txt", "tools/widget-sim-check/analyze.py"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        # A change to Tests/ does not end the wait. Once the check's own fix is there, the head holds both: the package's tests
+        # run again for the one, the check for the other, and no build.
+        self.assertEqual(self.looks(), 2)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, "round --skip-replay", self.CHECKED, self.ARCHIVED])
+
+    def test_an_archive_that_fails_is_made_again_when_the_cloud_asks(self):
+        self.plan(archives=["signing"], looks=["nothing", "docs/a.md", "again"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED, self.ARCHIVED])
+
+    def test_a_round_that_cannot_start(self):
+        self.plan(rounds=["no-start"], looks=["nothing", "again"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.FIRST, self.CHECKED, self.ARCHIVED])
+        self.assertIn("没能开始", done.stdout)
+
+    def test_a_fix_pushed_while_the_step_was_still_running(self):
+        # The check fails on a head that a push has already left behind: no wait, the new head is taken at once.
+        (self.repo / "tools" / "widget-sim-check.sh").write_text(CHECK.replace(
+            "bash tools/mac-report.sh", '[ "$status" = 0 ] || (sleep "$LONGROAD_BETA_POLL")\nbash tools/mac-report.sh'))
+        self.git("commit", "-qam", "fixture: a check during which the cloud pushes")
+        self.git("push", "-q", "origin", BRANCH)
+        self.plan(checks=["judged"], looks=["Widget/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, "round --skip-replay --with-app --skip-tests", self.CHECKED,
+                                        self.ARCHIVED])
+        self.assertEqual(self.looks(), 1)
+
+    def test_it_gives_up_after_a_while_and_says_so_on_the_branch(self):
+        self.plan(rounds=["compile"])
+        done = self.beta(LONGROAD_BETA_MAX_POLLS="3")
+        self.assertEqual(done.returncode, 4, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST])
+        self.assertIn("Mac step report: mac-beta, exit status 4", self.remote_message().splitlines()[0])
+
+    # ---- the same line again ----
+
+    def test_the_same_line_goes_on_where_it_stopped(self):
+        self.plan(rounds=["compile"])
+        self.assertEqual(self.beta(LONGROAD_BETA_MAX_POLLS="1").returncode, 4)
+        # Nothing has changed: the round is not run again for the same result.
+        self.assertEqual(self.beta(LONGROAD_BETA_MAX_POLLS="1").returncode, 4)
+        self.assertEqual(self.steps(), [self.FIRST])
+        self.plan(looks=["Sources/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.FIRST, self.CHECKED, self.ARCHIVED])
+        # And once the archive is there, only the upload is left: the Organizer opens at it again.
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps()[4:], ["open Longroad Beta 1.0.0 (2860.2) abc.xcarchive"])
+
+    def test_results_of_another_branch_do_not_count(self):
+        sha = self.git("rev-parse", "--short", "HEAD")
+        self.git("commit", "-q", "--allow-empty", "-m", f"docs(progress): Mac validation results (claude/another at {sha})", "-m",
+                 "swift test: fast suite: passed (swift test exit status 0)\n"
+                 "App and widget: Debug: ** BUILD SUCCEEDED ** (0 warnings); Release: ** BUILD SUCCEEDED ** (0 warnings); "
+                 "Internal: ** BUILD SUCCEEDED ** (0 warnings); Beta: ** BUILD SUCCEEDED ** (0 warnings)\n"
+                 "Release harness: clean (Release, Internal, Beta) (exit status 0)")
+        self.git("push", "-q", "origin", BRANCH)
+        self.beta()
+        self.assertEqual(self.steps()[0], self.FIRST)
+
+    def test_the_rounds_own_words_of_december(self):
+        # The result of the round on 90bf4a71 (tests green, no shipping build) and of the one on b27a6b32 (the builds alone), as
+        # the Mac wrote them: together they are a green step 1.
+        sha = self.git("rev-parse", "--short", "HEAD")
+        title = f"docs(progress): Mac validation results ({BRANCH} at {sha})"
+        self.git("commit", "-q", "--allow-empty", "-m", title, "-m", (
+            "Mac: macOS 15.7.7 / Xcode 26.3 / 10 cores\n"
+            "Compile step: package with tests (swift build --build-tests): built; app and widget for the iOS Simulator (Debug): built\n"
+            "swift test: fast suite: \U00100883  Test run with 5554 tests in 848 suites passed after 1116.105 seconds with 2 known "
+            "issues. (swift test exit status 0)\n"
+            "Python tools' tests: the simulator check (tools/widget-sim-check/tests): Ran 82 tests in 88.233s (skipped=1) (exit status 0)\n"
+            "App and widget: Debug: ** BUILD SUCCEEDED ** (0 warnings)\n"
+            "Logs on the Mac: /Volumes/Longroad Build/close-out-logs/20261218-144438-90bf4a71"))
+        self.git("commit", "-q", "--allow-empty", "-m", title, "-m", (
+            "Mac: macOS 15.7.7 / Xcode 26.3 / 10 cores\n"
+            "Compile step: app and widget for the iOS Simulator (Debug): built\n"
+            "swift test: not run (--skip-tests)\n"
+            "App and widget: Debug: ** BUILD SUCCEEDED ** (0 warnings); Release: ** BUILD SUCCEEDED ** (0 warnings); Internal: ** "
+            "BUILD SUCCEEDED ** (0 warnings); Beta: ** BUILD SUCCEEDED ** (0 warnings)\n"
+            "Release harness: clean (Release, Internal, Beta) (exit status 0)\n"
+            "Logs on the Mac: /Volumes/Longroad Build/close-out-logs/20261218-230926-b27a6b32"))
+        self.git("push", "-q", "origin", BRANCH)
+        self.beta()
+        self.assertEqual(self.steps(), [self.CHECKED, self.ARCHIVED])
+
+    def test_a_new_version_of_this_script_is_taken_over_while_it_waits(self):
+        self.plan(rounds=["tests"], looks=["tools/mac-beta.sh", "nothing", "Tests/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        # The new copy reads the branch: the red tests wait for their fix, the green check is not run again.
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, "round --skip-replay", self.ARCHIVED])
+        self.assertIn("换成新版接着跑", done.stdout)
+
+    # ---- the full round ----
+
+    def test_the_full_round_alone(self):
+        self.plan(rounds=["ui"], looks=["docs/a.md", "UITests/a.swift"])
+        done = self.beta("--full")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), ["round --skip-replay --ui-tests --slow", "round --skip-replay --ui-tests --skip-tests"])
+        self.assertIn("有界面测试没过", done.stdout)
+        self.assertIn("整轮检查全绿", done.stdout)
+
+    def test_a_warning_holds_the_full_round(self):
+        self.plan(rounds=["warnings"], looks=["App/a.swift"])
+        done = self.beta("--full")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(self.steps()), 2)
+        self.assertIn("编译有警告", done.stdout)
+
+    # ---- with a terminal ----
+
+    def terminal(self, *args, presses=(), until=None, send=None):
+        """Runs it with a terminal for its input: presses Return at each of the words in `presses`, in order. `until` and `send`:
+        a signal once those words are there."""
+        mine, theirs = pty.openpty()
+        env = dict(self.env, LONGROAD_BETA_POLL="1")
+        done = subprocess.Popen([BASH, str(self.repo / "tools" / "mac-beta.sh"), *args], cwd=self.repo, env=env, stdin=theirs,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+        os.close(theirs)
+        said, waiting, deadline = b"", list(presses), time.monotonic() + 90
+        try:
+            while time.monotonic() < deadline:
+                if waiting and waiting[0].encode() in said:
+                    waiting.pop(0)
+                    time.sleep(2.2)  # past the second in which what was typed earlier is thrown away
+                    os.write(mine, b"\n")
+                if until and until.encode() in said:
+                    os.killpg(done.pid, send)
+                    until = None
+                if select.select([done.stdout], [], [], 0.2)[0]:
+                    piece = os.read(done.stdout.fileno(), 65536)
+                    if not piece:
+                        break
+                    said += piece
+            self.assertLess(time.monotonic(), deadline, said.decode())
+            return done.wait(timeout=20), said.decode()
+        finally:
+            if done.poll() is None:
+                os.killpg(done.pid, signal.SIGKILL)
+                done.wait()
+            done.stdout.close()
+            os.close(mine)
+
+    def test_return_after_the_upload_starts_the_full_round(self):
+        status, said = self.terminal(presses=["回到这个窗口按一下回车"])
+        self.assertEqual(status, 0, said)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED, "round --skip-replay --ui-tests --slow"])
+        subjects = self.git("log", "--format=%s", self.remote_head(), cwd=self.origin)
+        self.assertIn("Mac step report: upload, exit status 0", subjects)
+        self.assertIn("整轮检查全绿", said)
+        # The same line once more: there is nothing left to do.
+        self.assertEqual(self.beta().returncode, 0)
+        self.assertEqual(len(self.steps()), 4)
+
+    def test_return_while_it_waits_tries_again_at_once(self):
+        self.plan(rounds=["no-start"])
+        status, said = self.terminal("--full", presses=["想马上再试一次按回车"])
+        self.assertEqual(status, 0, said)
+        self.assertEqual(len(self.steps()), 2)
+
+    def test_control_c_stops_it(self):
+        self.plan(rounds=["compile"])
+        status, said = self.terminal(until="窗口留着就行", send=signal.SIGINT)
+        self.assertEqual(status, 130, said)
+        self.assertIn("停了", said)
+
+    # ---- where it does not run ----
+
+    def test_a_step_stopped_by_hand_stops_it_too(self):
+        self.plan(rounds=["stopped"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 130, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST])
+
+    def test_a_second_window(self):
+        other = subprocess.Popen([shutil.which("bash"), "-c", "exec -a mac-beta.sh sleep 60"],
+                                 env={"PATH": os.environ["PATH"]})
+        self.addCleanup(other.wait)
+        self.addCleanup(other.kill)
+        (self.repo / ".git" / "longroad-mac-beta.pid").write_text(f"{other.pid}\n")
+        time.sleep(0.3)
+        done = self.beta()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("已经在跑了", done.stderr)
+        self.assertEqual(self.steps(), [])
+
+    def test_a_word_it_does_not_know_and_main(self):
+        self.assertEqual(self.beta("--ful").returncode, 2)
+        self.git("checkout", "-q", "-b", "main")
+        self.assertEqual(self.beta().returncode, 2)
+        self.assertEqual(self.steps(), [])
+
+    # ---- the words it reads ----
+
+    def test_the_words_it_reads_are_the_scripts_own(self):
+        """The gate reads the round's result commit and the reports' titles: their words, in the scripts that write them."""
+        close_out = (ROOT / "tools" / "mac-close-out.sh").read_text(encoding="utf-8")
+        for words in ('echo "docs(progress): Mac validation results (${BRANCH} at ${HEAD_SHA})"',
+                      'STOPPED="Stopped after the compile step', '(swift test exit status ${TEST_STATUS})',
+                      'TEST_SCOPE="full suite (DV_SLOW_TESTS=1)"', 'TEST_SUMMARY="not run (--skip-tests)"', 'echo "swift test: ${TEST_SUMMARY}"',
+                      'echo "App and widget: ${APP_SUMMARY}"', '${CONFIG}: ${BUILD_RESULT} (${BUILD_WARNINGS} warnings)',
+                      "grep -E '^Release harness:'", '(exit status ${HARNESS_STATUS})', "not checked (its build failed)",
+                      'HARNESS_SUMMARY="Shipping builds:', 'echo "UI tests: ${UI_SUMMARY}"', "no TEST result line",
+                      "--with-app)", "--ui-tests)", "--slow)", "--skip-tests)", "--skip-replay)"):
+            self.assertIn(words, close_out)
+        report = (ROOT / "tools" / "mac-report.sh").read_text(encoding="utf-8")
+        self.assertTrue(re.search(r"docs\(progress\): Mac step report: ", report))
+        for script, step in (("widget-sim-check.sh", "widget-sim-check"), ("testflight-upload.sh", "testflight-upload")):
+            text = (ROOT / "tools" / script).read_text(encoding="utf-8")
+            self.assertRegex(text, rf"mac-report\.sh {step} ")
+        self.assertIn("--archive-only)", (ROOT / "tools" / "testflight-upload.sh").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

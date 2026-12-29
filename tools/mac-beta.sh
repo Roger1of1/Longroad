@@ -1,31 +1,467 @@
 #!/usr/bin/env bash
-# One line on Roger's Mac from the checks to the upload window (28 December 2026). This is its first version: it runs the round
-# before an archive and then waits. When the branch brings its next version (the widget's check, the wait for a fix, the archive
-# and the Organizer), it pulls it and goes on with that one, so the line is pasted once.
+# One line on Roger's Mac from the checks to the upload window, and on to the full round (28 December 2026).
 #
-# Usage: cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && tools/mac-beta.sh
-#   Stop it with ^C at any time. Written for the bash 3.2 macOS ships; wrapped in { ... } so that a pull that changes this file
-#   cannot make it run half old and half new lines.
+# A branch that has never been on a Mac stops the first rounds: a compile error, a test that has only run on Linux. Each stop
+# used to cost Roger a paste (the round, the round again, the widget's check, the archive). This script takes the steps in
+# order, and where one is not green it keeps the terminal, waits for the fix the cloud session pushes to the branch, pulls it
+# and goes on. So the line is pasted once:
+#
+#   cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && tools/mac-beta.sh
+#
+# What it runs, each through its own script, which leaves its outcome on the branch as before:
+#   1. tools/mac-close-out.sh --with-app --skip-replay: the package's tests, the app and widget in Debug, Release, Internal and
+#      Beta, the release harness;
+#   2. tools/widget-sim-check.sh: the drawn widget in a simulator (also while a fix for red tests is on its way: it only needs
+#      builds that passed);
+#   3. tools/testflight-upload.sh --archive-only: the Beta's archive, and the Organizer open at it. The upload is Roger's click
+#      (Distribute App, TestFlight Internal Only); this script never uploads;
+#   4. once Roger presses Return to say it is uploaded: the full round (--skip-replay --ui-tests --slow), waiting for fixes in
+#      the same way.
+# Nothing is archived before 1 and 2 are green for what the head builds. A warning in a build does not hold the Beta (it does
+# hold the full round); a red test, a build that fails, a harness finding or a failed widget check does.
+#
+# Its memory is the branch: the rounds' result commits and the steps' reports (tools/mac-report.sh), read when it starts. So the
+# same line pasted again goes on where it stopped, and a step is run again only when something it builds has changed since
+# (papers, `docs/` and other tools do not count). After a fix to the app alone, the package's tests that were green are not run
+# again, and the other way round. A step that failed waits until something that can change its outcome is pushed; for another
+# run without a change, a commit whose message has the line `Mac: run again`, or Return in the terminal.
+#
+# Usage: tools/mac-beta.sh [--full]
+#   --full   only step 4, the full round (the Beta is uploaded, or none is wanted)
+# Environment: LONGROAD_BETA_POLL (seconds between two looks at the branch, default 30), LONGROAD_BETA_MAX_POLLS (looks before
+#   it gives up waiting, default 1440: twelve hours), and what the three scripts read.
+# Exit status: 0 everything it set out to do is done (or the archive is made and there is no terminal to press Return in);
+#   1 another copy is running, or this is not a Mac; 2 a usage error, or not on a work branch; 4 it waited too long; 129, 130 and
+#   143 the terminal was closed, ^C, terminated.
+# The whole script is wrapped in { ... }: bash reads it to the end before running it, so a pull that changes this file cannot
+# make it run half old and half new lines; when a pull did change it, it goes on as the new copy (`exec`). Written for the
+# bash 3.2 macOS ships: variables are written ${VAR}, no associative arrays. Tested on Linux with stand-ins (tools/mac-beta/tests).
 {
 set -u
+
+FULL_ONLY=0
+for argument in "$@"; do
+  case "${argument}" in
+    --full) FULL_ONLY=1 ;;
+    *) echo "usage: tools/mac-beta.sh [--full]" >&2; exit 2 ;;
+  esac
+done
+if [ "$(uname -s)" != Darwin ]; then
+  echo "mac-beta: run this on the Mac (this is $(uname -s))" >&2
+  exit 1
+fi
 cd "$(git rev-parse --show-toplevel)" || exit 1
 BRANCH=$(git symbolic-ref --quiet --short HEAD || true)
 case "${BRANCH}" in
-  '' | main) echo "mac-beta: check out the work branch first (this is '${BRANCH:-a detached head}')" >&2; exit 2 ;;
+  '' | main) echo "mac-beta: check out the work branch first (this Mac is on '${BRANCH:-a detached head}')" >&2; exit 2 ;;
 esac
+POLL=${LONGROAD_BETA_POLL:-30}
+MAX_POLLS=${LONGROAD_BETA_MAX_POLLS:-1440}
 SELF=$(git hash-object tools/mac-beta.sh)
-trap 'echo; echo "停了。想接着来，再贴同一行就行。"; exit 130' INT
 
-echo "== 第 1 步：编译和测试（第一次大约一小时）"
-bash tools/mac-close-out.sh --with-app --skip-replay
-echo
-echo "== 第 1 步跑完了，结果在上面，也已经报到分支上。这个窗口别关：下一步从云端一到，它自己接着跑。想停就按 Control+C。"
-while :; do
-  git pull -q --rebase origin "${BRANCH}" || true
-  if [ "$(git hash-object tools/mac-beta.sh)" != "${SELF}" ]; then
-    echo "== 下一步到了，接着跑"
-    exec bash tools/mac-beta.sh
-  fi
-  sleep "${LONGROAD_BETA_POLL:-30}"
+say() {
+  echo "== $(date +%H:%M) $*"
+}
+
+stop() {  # $1 the exit status
+  trap - INT HUP TERM
+  echo
+  echo "== 停了。想接着来，再贴同一行就行：做过的、过了的不会重做。"
+  exit "$1"
+}
+trap 'stop 129' HUP
+trap 'stop 130' INT
+trap 'stop 143' TERM
+
+# One copy at a time in this checkout: a second window with the same line says so and ends.
+PID_FILE=$(git rev-parse --git-path longroad-mac-beta.pid)
+OTHER=$(cat "${PID_FILE}" 2>/dev/null || true)
+case "${OTHER}" in
+  '' | *[!0-9]* | "$$") ;;
+  *)
+    case "$(ps -p "${OTHER}" -o command= 2>/dev/null || true)" in
+      *mac-beta*) echo "== 另一个终端窗口里已经在跑了，这边不用再开。" >&2; exit 1 ;;
+    esac
+    ;;
+esac
+echo "$$" >"${PID_FILE}"
+
+# ---- What is known of each step -----------------------------------------------------------------------------------------
+# GREEN_<step> and RED_<step> hold the commit a step last passed or failed on. The steps: tests (the package's fast suite),
+# builds (the four configurations and the harness), check (the widget in the simulator), archive, upload (Roger's Return), and
+# of the full round slow (the package's full suite) and ui (the builds without a warning, and the UI tests).
+STEPS="tests builds check archive upload slow ui"
+for step in ${STEPS}; do
+  printf -v "GREEN_${step}" '%s' ""
+  printf -v "RED_${step}" '%s' ""
 done
+WHY=""
+
+known() {  # $1 GREEN or RED, $2 a step
+  local name="$1_$2"
+  printf '%s' "${!name}"
+}
+passed() {  # $1 a step, $2 the commit
+  printf -v "GREEN_$1" '%s' "$2"
+  printf -v "RED_$1" '%s' ""
+}
+failed() {  # $1 a step, $2 the commit
+  printf -v "GREEN_$1" '%s' ""
+  printf -v "RED_$1" '%s' "$2"
+}
+forget_the_failure() {
+  printf -v "RED_$1" '%s' ""
+}
+
+# What no step builds.
+PAPERS=(':(exclude)docs' ':(exclude)tools' ':(exclude)examples' ':(exclude).github' ':(exclude).claude' ':(exclude)*.md')
+
+# Whether the paths after $2 differ between the commits $1 and $2. A comparison git cannot make counts as a difference.
+differs() {
+  local from=$1 to=$2
+  shift 2
+  ! git diff --quiet "${from}" "${to}" -- "$@" 2>/dev/null
+}
+app_differs() {
+  differs "$1" "$2" . "${PAPERS[@]}" ':(exclude)Tests' ':(exclude)UITests'
+}
+
+# A step's last pass still stands for the head: nothing it builds has changed since.
+stands() {
+  local green
+  green=$(known GREEN "$1")
+  [ -n "${green}" ] || return 1
+  case "$1" in
+    tests | slow) ! differs "${green}" HEAD Sources Tests Package.swift ;;
+    ui) ! app_differs "${green}" HEAD && ! differs "${green}" HEAD UITests ;;
+    *) ! app_differs "${green}" HEAD ;;
+  esac
+}
+
+# Since step $1 failed, something that can change its outcome has come (up to the commit $2), or the cloud asks for another run.
+# The package's tests read the app's files too (the guard tests), and a round that stops at its first compile error tried
+# nothing after it: so anything but papers brings a failed round back.
+mended() {
+  local red
+  red=$(known RED "$1")
+  [ -n "${red}" ] || return 1
+  case "$1" in
+    tests | builds | slow | ui)
+      differs "${red}" "$2" . "${PAPERS[@]}" && return 0
+      differs "${red}" "$2" tools/mac-close-out.sh tools/check-release-harness.sh tools/generate-project.sh && return 0
+      ;;
+    check)
+      app_differs "${red}" "$2" && return 0
+      differs "${red}" "$2" UITests tools/widget-sim-check.sh tools/widget-sim-check tools/generate-project.sh && return 0
+      ;;
+    archive)
+      app_differs "${red}" "$2" && return 0
+      differs "${red}" "$2" tools/testflight-upload.sh tools/check-release-harness.sh tools/generate-project.sh docs/release/builds.md \
+        && return 0
+      ;;
+  esac
+  git log --format=%B "${red}..$2" 2>/dev/null | grep -q '^Mac: run again$'
+}
+
+due() {
+  ! stands "$1" || return 1
+  [ -z "$(known RED "$1")" ] || mended "$1" HEAD
+}
+
+# What the result commit $1 of a round says of the commit $2 it validated. WHY names what is not green, for the terminal.
+learn_from_a_round() {
+  local body tests builds config
+  body=$(git log -1 --format=%B "$1")
+  WHY=""
+  if grep -q '^Stopped after the compile step' <<<"${body}"; then
+    WHY="还没编译过"
+    for config in tests builds slow ui; do failed "${config}" "$2"; done
+    return
+  fi
+  tests=$(grep '^swift test: ' <<<"${body}" | head -1)
+  case "${tests}" in
+    '' | 'swift test: not run'*) ;;
+    *'(swift test exit status 0)')
+      passed tests "$2"
+      case "${tests}" in *'full suite'*) passed slow "$2" ;; esac
+      ;;
+    *)
+      WHY="有测试没过"
+      failed tests "$2"
+      case "${tests}" in *'full suite'*) failed slow "$2" ;; esac
+      ;;
+  esac
+  # The shipping variants were tried only when the harness has its line (a round without --with-app builds Debug alone).
+  grep -q '^Release harness: ' <<<"${body}" || return 0
+  builds=$(grep '^App and widget: ' <<<"${body}" | head -1)
+  for config in Debug Release Internal Beta; do
+    case "${builds}" in
+      *"${config}: ** BUILD SUCCEEDED **"*) ;;
+      *) WHY="${WHY}${WHY:+，}${config} 没编译过" ;;
+    esac
+  done
+  grep '^Release harness: ' <<<"${body}" | head -1 | grep '(exit status 0)' | grep -qv 'not checked' \
+    || WHY="${WHY}${WHY:+，}安装包的内容检查没过"
+  case "${WHY}" in
+    '' | 有测试没过) passed builds "$2" ;;
+    *) failed builds "$2" ;;
+  esac
+  grep -q '^UI tests: ' <<<"${body}" || return 0
+  local ui
+  ui=$(grep '^UI tests: ' <<<"${body}" | head -1)
+  case "${ui}" in
+    *'TEST FAILED'* | *'no TEST result line'* | *'not run'*) WHY="${WHY}${WHY:+，}有界面测试没过" ;;
+    *'TEST SUCCEEDED'*) ;;
+    *) WHY="${WHY}${WHY:+，}有界面测试没过" ;;
+  esac
+  grep -q '([1-9][0-9]* warnings)' <<<"${builds}" && WHY="${WHY}${WHY:+，}编译有警告"
+  case "${WHY}" in
+    '' | 有测试没过) passed ui "$2" ;;
+    *) failed ui "$2" ;;
+  esac
+}
+
+# The branch's record, oldest first: what the Mac's own commits of the last hundred say of this branch. Only the result of a
+# round and the reports of the three steps count; a step that could not start (another build running, no room) is not a failure
+# of what it would have built, so it is simply due again.
+learn_from_the_branch() {
+  local commit subject at
+  while IFS=' ' read -r commit subject; do
+    at=${subject##* at }
+    at=${at%)}
+    case "${at}" in '' | *[!0-9a-f]*) continue ;; esac
+    git cat-file -e "${at}^{commit}" 2>/dev/null || continue
+    case "${subject}" in
+      "docs(progress): Mac validation results (${BRANCH} at "*) learn_from_a_round "${commit}" "${at}" ;;
+      "docs(progress): Mac step report: widget-sim-check, exit status 0 (${BRANCH} at "*) passed check "${at}" ;;
+      "docs(progress): Mac step report: widget-sim-check, exit status 3 (${BRANCH} at "*) failed check "${at}" ;;
+      "docs(progress): Mac step report: testflight-upload, exit status 0 (${BRANCH} at "*) passed archive "${at}" ;;
+      "docs(progress): Mac step report: upload, exit status 0 (${BRANCH} at "*) passed upload "${at}" ;;
+    esac
+  done < <(git log --reverse -100 --format='%H %s')
+  WHY=""
+}
+
+# ---- The branch ---------------------------------------------------------------------------------------------------------
+# Pulls the branch, sends up a result that stayed here, and goes on as the branch's copy of this script when that changed.
+bring_up_to_date() {
+  if ! git pull -q --rebase origin "${BRANCH}"; then
+    say "分支拉不下来（原因在上面）。我每 ${POLL} 秒再试一次；想停就按 Control+C。"
+    while :; do
+      a_while || true
+      git pull -q --rebase origin "${BRANCH}" >/dev/null 2>&1 && break
+    done
+  fi
+  if [ -n "$(git rev-list "origin/${BRANCH}..HEAD" 2>/dev/null)" ]; then
+    git push -q origin "${BRANCH}" || true
+  fi
+  if [ "$(git hash-object tools/mac-beta.sh)" != "${SELF}" ]; then
+    say "这个脚本自己有新版，换成新版接着跑"
+    if [ "${FULL_ONLY}" = 1 ]; then
+      LONGROAD_BETA_REEXEC=1 exec bash tools/mac-beta.sh --full
+    fi
+    LONGROAD_BETA_REEXEC=1 exec bash tools/mac-beta.sh
+  fi
+}
+
+# One interval between two looks at the branch. Succeeds when Return was pressed in the terminal.
+a_while() {
+  if [ -t 0 ]; then
+    read -r -t "${POLL}" _
+  else
+    sleep "${POLL}"
+    return 1
+  fi
+}
+
+# Waits until one of the failed steps named can be tried again: a fix on the branch, a new version of this script, the cloud's
+# `Mac: run again`, or Return.
+wait_for_a_fix() {
+  local step looks=0
+  say "云端已经收到这个结果，正在修。窗口留着就行：修正一到，它自己拉下来接着跑。（想马上再试一次按回车，想停按 Control+C）"
+  while :; do
+    if a_while; then
+      for step in "$@"; do forget_the_failure "${step}"; done
+      say "好，再试一次"
+      return
+    fi
+    git fetch -q origin "${BRANCH}" 2>/dev/null || true
+    for step in "$@"; do
+      if mended "${step}" "origin/${BRANCH}"; then
+        say "修正到了，接着跑"
+        return
+      fi
+    done
+    [ "$(git rev-parse -q --verify "origin/${BRANCH}:tools/mac-beta.sh" 2>/dev/null)" = "${SELF}" ] || return
+    looks=$((looks + 1))
+    if [ "${looks}" -ge "${MAX_POLLS}" ]; then
+      bash tools/mac-report.sh mac-beta 4 "it waited ${looks} times ${POLL} s for a fix of: $*" || true
+      say "等太久了，先停在这里。修好以后再贴同一行，会从这一步接着来。"
+      exit 4
+    fi
+  done
+}
+
+# ---- The steps ----------------------------------------------------------------------------------------------------------
+# A step stopped by hand (the terminal closed, ^C, terminated) stops this script too.
+stopped_by_hand() {
+  case "$1" in 129 | 130 | 143) stop "$1" ;; esac
+}
+
+# One round for whichever of its two halves is due: $1 the package's tests (tests, or slow in the full round), $2 the builds
+# (builds, or ui with the UI tests).
+run_the_round() {
+  local before status result at half args="--skip-replay" halves=""
+  if due "$2"; then
+    halves="$2"
+    if [ "$2" = ui ]; then args="${args} --ui-tests"; else args="${args} --with-app"; fi
+  fi
+  if due "$1"; then
+    halves="${halves} $1"
+    [ "$1" != slow ] || args="${args} --slow"
+  else
+    args="${args} --skip-tests"
+  fi
+  for half in ${halves}; do forget_the_failure "${half}"; done
+  before=$(git rev-parse HEAD)
+  # shellcheck disable=SC2086 # a list of flags
+  bash tools/mac-close-out.sh ${args}
+  status=$?
+  stopped_by_hand "${status}"
+  WHY=""
+  result=$(git log -1 --format=%H --grep='^docs(progress): Mac validation results (' "${before}..HEAD")
+  if [ -n "${result}" ]; then
+    at=$(git log -1 --format=%s "${result}")
+    at=${at##* at }
+    learn_from_a_round "${result}" "${at%)}"
+  else
+    WHY="这一步没能开始，原因在上面"
+  fi
+  # Whatever the round did not answer for counts as failed here, so that no round is started twice for nothing.
+  for half in ${halves}; do
+    if [ -z "$(known RED "${half}")" ] && ! stands "${half}"; then failed "${half}" "${before}"; fi
+  done
+  if [ -n "${WHY}" ]; then say "这一轮没全过：${WHY}。"; else say "这一轮过了。"; fi
+}
+
+run_the_check() {
+  local at status
+  at=$(git rev-parse HEAD)
+  bash tools/widget-sim-check.sh
+  status=$?
+  stopped_by_hand "${status}"
+  if [ "${status}" = 0 ]; then
+    passed check "${at}"
+    say "小组件检查过了。"
+  else
+    failed check "${at}"
+    say "小组件检查没过（原因在上面）。"
+  fi
+}
+
+run_the_archive() {
+  local at status
+  at=$(git rev-parse HEAD)
+  bash tools/testflight-upload.sh --archive-only
+  status=$?
+  stopped_by_hand "${status}"
+  if [ "${status}" = 0 ]; then
+    passed archive "${at}"
+    JUST_ARCHIVED=1
+  else
+    failed archive "${at}"
+    say "包没出来（原因在上面）。"
+  fi
+}
+
+# Everything that must be green before an archive.
+until_the_checks_are_green() {
+  while :; do
+    bring_up_to_date
+    if due tests || due builds; then
+      say "第 1 步：编译和测试（大约 40 分钟到一小时）"
+      run_the_round tests builds
+    elif stands builds && due check; then
+      say "第 2 步：小组件在模拟器里的检查（大约 20 分钟，会弹出一个模拟器，不用管它）"
+      run_the_check
+    elif stands tests && stands builds && stands check; then
+      return
+    else
+      wait_for_a_fix tests builds check
+    fi
+  done
+}
+
+until_there_is_an_archive() {
+  while :; do
+    until_the_checks_are_green
+    if stands archive; then return; fi
+    say "检查全绿。第 3 步：出 Beta 包（大约 10 分钟）"
+    run_the_archive
+    if stands archive; then return; fi
+    wait_for_a_fix archive
+  done
+}
+
+# The upload is Roger's click. Return in the terminal says it is done; what was typed before the question does not count. For an
+# archive of an earlier start the Organizer is opened again.
+until_it_is_uploaded() {
+  local newest
+  stands upload && return 0
+  if [ "${JUST_ARCHIVED}" = 0 ]; then
+    newest=$(ls -1dt "${HOME}/Library/Developer/Xcode/Archives"/*/Longroad\ *.xcarchive 2>/dev/null | head -1)
+    [ -z "${newest}" ] || open "${newest}" || true
+  fi
+  echo
+  say "包做好了，上传窗口（Xcode 的 Organizer）已经打开，选中的就是它。请你点："
+  echo "     1. Distribute App"
+  echo "     2. TestFlight Internal Only，然后 Distribute"
+  echo "     3. 等它说上传成功，回到这个窗口按一下回车。"
+  echo "   按了回车，这台 Mac 会接着跑整轮检查（大约两个半小时），结果自动报到分支上。现在不想跑，直接关掉这个窗口就行。"
+  if [ ! -t 0 ]; then
+    say "这里没有键盘可以按回车：传好以后，整轮检查用 tools/mac-beta.sh --full"
+    exit 0
+  fi
+  while read -r -t 1 _; do :; done
+  read -r _ || stop 129
+  passed upload "$(git rev-parse HEAD)"
+  bash tools/mac-report.sh upload 0 "Roger pressed Return in the terminal: the Beta is uploaded" || true
+}
+
+until_the_full_round_is_green() {
+  while :; do
+    bring_up_to_date
+    if due slow || due ui; then
+      say "整轮检查：慢测试、界面测试、截图（大约两个半小时）"
+      run_the_round slow ui
+    elif stands slow && stands ui; then
+      return
+    else
+      wait_for_a_fix slow ui
+    fi
+  done
+}
+
+# ---- Start --------------------------------------------------------------------------------------------------------------
+if [ -z "${LONGROAD_BETA_REEXEC:-}" ]; then
+  bash tools/mac-stay-awake.sh mac-beta "$$" || true
+  if [ "${FULL_ONLY}" = 1 ]; then
+    say "这个窗口会把整轮检查跑到全绿（一轮大约两个半小时）。"
+  else
+    say "这个窗口会一步步跑到弹出上传窗口：编译和测试，小组件检查，出 Beta 包。"
+  fi
+  echo "   哪一步没过，它就停下来等云端推修正，拉下来接着跑；你不用管，也不用再贴别的。"
+  echo "   想停按 Control+C；再贴同一行，会从停的地方接着来。"
+fi
+bring_up_to_date
+learn_from_the_branch
+JUST_ARCHIVED=0
+if [ "${FULL_ONLY}" = 0 ]; then
+  until_there_is_an_archive
+  until_it_is_uploaded
+fi
+until_the_full_round_is_green
+say "整轮检查全绿，结果在分支上。要不要合进 main，等你点头。"
+rm -f "${PID_FILE}"
+exit 0
 }

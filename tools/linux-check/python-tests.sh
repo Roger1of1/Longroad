@@ -16,6 +16,9 @@
 #   - the Mac steps' own report (tools/mac-report/tests, 19 December 2026: tools/mac-report.sh with a bare repository for
 #     the remote, what it takes out of every line, and what the round, the archive and the simulator check leave on the
 #     branch on each way out); standard library only;
+#   - the one line from the checks to the upload window (tools/mac-beta/tests, 28 December 2026: tools/mac-beta.sh with
+#     stand-ins for the round, the widget's check and the archive: which step runs, in which order, what it waits for);
+#     standard library only;
 #   - the drawn figure's moves table (tools/drawn-moves/tests, 2 December 2026: moves.py, the one reader the app's packer and
 #     the widget's bake share, its seeded draws the app's); standard library only;
 #   - the round's screenshots kept when unchanged (tools/screenshot-diff/tests, 6 December 2026: its PNG reader against
@@ -74,6 +77,8 @@ suite "the room on the Mac's own disk (tools/mac-disk-room/tests)" mac-disk-room
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-disk-room/tests" -p 'test_*.py'
 suite "the Mac steps' own report (tools/mac-report/tests)" mac-report \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-report/tests" -p 'test_*.py'
+suite "one line from the checks to the upload window (tools/mac-beta/tests)" mac-beta \
+  "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-beta/tests" -p 'test_*.py'
 suite "the drawn figure's moves table (tools/drawn-moves/tests)" drawn-moves \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/drawn-moves/tests" -p 'test_*.py'
 suite "the table of the living widget's life (tools/widget-bake/tests)" widget-life "${PYTHON}" -I -B "${ROOT}/tools/widget-bake/tests/test_life.py"

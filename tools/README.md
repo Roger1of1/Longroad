@@ -52,7 +52,7 @@
 | [mac-stay-awake.sh](mac-stay-awake.sh) | Keeps the Mac fully awake while a build runs (30 November 2026): `caffeinate -i` alone does not hold a dark wake | Mac, called by the same scripts |
 | [mac-disk-room.sh](mac-disk-room.sh) | Room on the Mac's own disk before a script builds (25 November 2026): with too little, clears the caches a round may clear, else stops with what to free | Mac, called by the same scripts |
 | [mac-report.sh](mac-report.sh) | What a step on the Mac leaves on the work branch by itself (19 December 2026): the step's outcome and the Mac's state (the checkout, a build that is running, the newest archives and log folders, the room) as the message of one empty commit, with the IDs and names taken out; also one line Roger can run alone ([below](#what-a-mac-step-leaves-on-the-branch-by-itself)); tests in `mac-report/tests/` | Mac, called by the round, the upload and the widget check, or alone |
-| [mac-beta.sh](mac-beta.sh) | One line on Roger's Mac from the checks to the upload window (28 December 2026): the round before an archive (`mac-close-out.sh --with-app --skip-replay`), then what the branch brings next, without a second paste. Its first version runs the round and waits for the next one | Mac |
+| [mac-beta.sh](mac-beta.sh) | One line on Roger's Mac from the checks to the upload window, and on to the full round (28 December 2026): the round before an archive, the widget's simulator check, the Beta's archive with the Organizer open at it, and after Roger's Return the full round. A step that is not green keeps the terminal waiting for the fix on the branch, pulls it and goes on; what was green is not run again while nothing it builds has changed. `--full` runs the full round alone (below, and tests in `mac-beta/tests`) | Mac |
 | [xcode-cloud.py](xcode-cloud.py) | Reads and starts Xcode Cloud builds through the App Store Connect API ([docs/xcode-cloud.md](../docs/xcode-cloud.md)); the key comes from the environment, never from the repository | Anywhere the key is set (standard library, Python 3.9) |
 
 ## Mac 上的验证
@@ -83,6 +83,27 @@ thread's first 30 frames go into the commit), and re-runs every test target in i
 failed. The result commit and its summary lines are in English; the known CoreData checksum noise is left out of the failing
 lines.
 
+## One line from the checks to the upload window
+
+Since 28 December 2026 (`mac-beta.sh`). A branch that has never been on a Mac stops its first rounds, and each stop cost Roger
+a paste. Now the line is pasted once:
+
+```sh
+cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && tools/mac-beta.sh
+```
+
+- **The order:** `mac-close-out.sh --with-app --skip-replay`; `widget-sim-check.sh`; `testflight-upload.sh --archive-only`,
+  which opens the Organizer at the Beta; then it waits for Roger's Return ("it is uploaded") and runs the full round.
+- **When a step is not green** it keeps the terminal and looks at the branch every 30 seconds. A push that can change the
+  step's outcome brings it back: anything but papers for a round, the app or the check's own files for the widget's check,
+  the app or the archive's scripts for the archive. For another run without a change, push a commit whose message has the
+  line `Mac: run again`; Return in the terminal does the same.
+- **Its memory is the branch**: the rounds' result commits and the steps' reports. The same line pasted again goes on where it
+  stopped. After a fix to the tests alone no build is repeated, and after a fix to the app alone the package's tests are not.
+- **What holds the Beta:** a red test, a build that fails, a finding of the release harness, a failed widget check. A warning
+  does not; it holds the full round.
+- It never uploads and never merges.
+
 ## What a Mac step leaves on the branch by itself
 
 Since 19 December 2026 (`mac-report.sh`). Until then only a round that reached its last step pushed anything. The widget's
@@ -96,6 +117,7 @@ terminal. On 17 and 18 December nothing was pasted: the record spoke for two day
 | `mac-close-out.sh` | Its result commit, as before. A round that stops before that commit is pushed (a refused argument, a failed push and ^C included): a report with how far it got |
 | `widget-sim-check.sh` | A report on every way out: the verdict line, or the step that failed |
 | `testflight-upload.sh` | A report on every way out: what stopped it, or the archive's name and the row for `docs/release/builds.md`. An upload made by hand in the Organizer comes after the script has ended, so this report cannot see it; the next report shows what Xcode wrote into the archive |
+| `mac-beta.sh` | What its steps leave (above); a report of its own when Roger presses Return after the upload (`upload`), and when it gave up waiting for a fix (`mac-beta`, exit status 4) |
 | `mac-report.sh` alone | The Mac's state now, with no step |
 
 - **The report** is the message of one empty commit, titled `docs(progress): Mac step report: <step>, exit status <N> (…)` or

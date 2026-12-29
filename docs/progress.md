@@ -521,9 +521,15 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   upload window open for Roger (TestFlight Internal Only) and its row in [release/builds.md](release/builds.md); then the
   full round; the two terms pages of Owner to-do 17; no merge into `main` before that round is green and Roger says yes.
 - No Mac can be reached from the cloud session, and this branch has never been compiled on one, so the first rounds may
-  stop. Instead of a paste for each, `tools/mac-beta.sh` is one line for the terminal that runs the round, waits for the
-  branch and goes on by itself. Its first version, pushed so that the first round can start at once, only runs the round and
-  waits for the next version.
+  stop. Instead of a paste for each, `tools/mac-beta.sh` is one line for the terminal ([tools/README.md](../tools/README.md),
+  "One line from the checks to the upload window"): it runs the round, the widget's check and the Beta's archive in order;
+  where one is not green it waits for the fix on this branch, pulls it and goes on; at the archive the Organizer opens for
+  Roger, and after his Return the full round runs the same way. It never uploads and never merges.
+  - Its first version (`86678f77`, 19:15) only ran the round and waited for the branch, so that the first round could start at
+    once; Roger was given the line then. The whole of it followed at about 19:25: a Mac that is in its first round takes it
+    over by itself.
+  - Checked on Linux with stand-ins for the three scripts, with today's bash and the Mac's own 3.2: 25 tests
+    (`tools/mac-beta/tests`). Not run on a Mac yet.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 
