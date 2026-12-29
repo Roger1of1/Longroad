@@ -13,6 +13,7 @@ what it prints before.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -304,13 +305,14 @@ fi
     def test_the_built_resource_bundles_are_taken_away_before_the_package_is_built(self):
         # SwiftPM leaves a deleted resource in the bundle it once copied it to (28 December 2026: the sun's old night picture).
         products = self.tmp / "swiftpm" / "arm64-apple-macosx" / "debug"
-        for name in ("Longroad_SceneRendering.bundle/watercolor-sun-dark.png", "Other_Package.bundle/a.png", "Longroad.swiftmodule/a"):
+        package = re.search(r'let package = Package\(\s*name: "(\w+)"', (ROOT / "Package.swift").read_text())[1]
+        for name in (f"{package}_SceneRendering.bundle/watercolor-sun-dark.png", f"{package}_AgeEngine.bundle/a.json", "SceneEngine.swiftmodule/a"):
             (products / name).parent.mkdir(parents=True)
             (products / name).write_text("x")
         self.run_tool("mac-close-out.sh", "--skip-replay", FAKE_COMPILE_ERROR="1", FAKE_BUNDLES=str(products),
                       LONGROAD_SWIFT_SCRATCH=str(self.tmp / "swiftpm"))
-        self.assertIn("bundles: 1", self.calls(), "the other package's alone, when swift build starts")
-        self.assertEqual(sorted(path.name for path in products.iterdir()), ["Longroad.swiftmodule", "Other_Package.bundle"])
+        self.assertIn("bundles: 0", self.calls(), "when swift build starts")
+        self.assertEqual(sorted(path.name for path in products.iterdir()), ["SceneEngine.swiftmodule"])
 
     def test_a_round_whose_result_is_refused_says_that_it_stays_on_the_mac(self):
         # The remote refuses the round's result (and nothing else): its push fails, the rebase finds nothing new, the second

@@ -320,7 +320,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   clean, and 6,091 of 6,095 tests passed. None of the four red ones was a fault of the app:
   - the count of the scene's words, mended while the round ran;
   - two about the sky's pictures. SwiftPM never takes a file out of a resource bundle it has built, so the Mac still found the sun's night picture
-    that was deleted on 26 December. The round now takes the built bundles away first, and they are copied afresh;
+    that was deleted on 26 December. The round takes the built bundles away first now, and they are copied afresh (its first version looked for
+    them under a wrong name, so the two were red once more; below);
   - "Wear your watch to bed" is half a point wider than the twelve characters the small widget's line is reckoned in, 0.007 pt more than the test
     let pass. The widget draws such a line 1% smaller, so the test's allowance is a point now, and says why (`SubtitleWidth.slack`).
   - Two of the Python tools' suites were red there as well. The sky's painter was held to the last bit, and the Mac's `exp` rounds it the other way:
@@ -337,6 +338,9 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     ([handoffs/living-widget.md](handoffs/living-widget.md), "The touch"); the next check says whether that was it;
   - **the memory:** 72.3 MB at its highest and 66.3 steady, over the check's 58 (54.9 and 46.1 on 18 December, the build on Roger's phone). iOS ends a widget that takes too much and shows it black, so this one holds the Beta. Where it is, is not known yet;
   - **one picture without him** 1.4 seconds after the widget was placed, in the switch from the still picture to the moving one.
+- **The second run of the tests** (21:26 to 21:56, on `b444e996`, result `61a50c86`): 6,093 of 6,095 passed, every suite of the Python tools is green
+  on the Mac too, the one line's own among them. The two red ones are the sky's pictures again: the built bundles are called `LongroadKit_…`, after the package, and the
+  round looked for `Longroad_…`. A test takes the name from `Package.swift` now.
 - **A check that fails now sends what there is to look at** (`tools/mac-report.sh`, a step's `evidence/` folder): the pictures of the first seconds and round each touch, what the widget's process holds, by kind and by class, its log. Until now all of
   that stayed in a folder on the Mac. And the one line tries a mended check at once (12 minutes) instead of a whole round first.
 - **After a green full round the long runs start by themselves** (`tools/mac-close-out.sh --long-runs`, about 25 minutes): the experiment's simulations in full, with their tables in the result, and the replays on sleep regularity, compared with the

@@ -324,8 +324,9 @@ LINK_RETRY=""
 if [ "${RUN_TESTS}" = 1 ] || [ "${COMPILE_ONLY}" = 1 ]; then
   echo "== 先编译：swift build --build-tests（日志 ${LOG_DIR}/compile-package.log）"
   # SwiftPM never takes a file out of a built resource bundle: one deleted from the repository goes on being found by the tests
-  # (28 December 2026: the sun's old night picture, two red tests). So the bundles are copied afresh, a second's work.
-  rm -rf "${SWIFT_SCRATCH:-.build}"/*/debug/Longroad_*.bundle
+  # (28 December 2026: the sun's old night picture, two red tests). So the bundles are copied afresh, a second's work: all of
+  # them, whatever the package is called (LongroadKit_<target>.bundle; the first version of this line looked for another name).
+  rm -rf "${SWIFT_SCRATCH:-.build}"/*/debug/*.bundle
   set +e
   swift build ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
   PACKAGE_STATUS=${PIPESTATUS[0]}
