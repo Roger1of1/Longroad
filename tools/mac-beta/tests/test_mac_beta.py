@@ -386,7 +386,7 @@ class Beta(Fixture):
         done = subprocess.Popen([BASH, str(self.repo / "tools" / "mac-beta.sh"), *args], cwd=self.repo, env=env, stdin=theirs,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
         os.close(theirs)
-        said, waiting, deadline = b"", list(presses), time.monotonic() + 90
+        said, waiting, deadline, watched = b"", list(presses), time.monotonic() + 90, [done.stdout, mine]
         try:
             while time.monotonic() < deadline:
                 if waiting and waiting[0].encode() in said:
@@ -396,7 +396,16 @@ class Beta(Fixture):
                 if until and until.encode() in said:
                     os.killpg(done.pid, send)
                     until = None
-                if select.select([done.stdout], [], [], 0.2)[0]:
+                ready = select.select(watched, [], [], 0.2)[0]
+                if mine in ready:
+                    # The terminal's echo of each Return, read as a terminal's window does: a Mac can hold an ending process in its
+                    # last close of the terminal while that is unread (bugs.ruby-lang.org/issues/20682). This suite was red there
+                    # twice on 28 December 2026 and never here; nothing else in it depends on the system.
+                    try:
+                        os.read(mine, 65536)
+                    except OSError:
+                        watched.remove(mine)
+                if done.stdout in ready:
                     piece = os.read(done.stdout.fileno(), 65536)
                     if not piece:
                         break
