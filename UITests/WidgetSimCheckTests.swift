@@ -141,8 +141,8 @@ final class WidgetSimCheckTests: XCTestCase {
     /// What keeps a finger from him (28 December 2026): the touch test's medium size, put on the Home Screen here, has a button for each way of
     /// taking his picture apart under the control (`TouchKind` in the widget); this touches a button, waits until the small one is drawn so,
     /// touches him, and goes on to the next. A line `KIND <name> ...` each: `answered after <ms> ms`, `opened the app after <ms> ms`, or
-    /// `nothing`, and whether the toggle's other state was seen at once; where the app opened he is touched once more. For information: it fails
-    /// only where the kinds cannot be had.
+    /// `nothing`, and whether the toggle's other state was seen at once; where the app opened he is touched once more. `MOVES <name> yes|no`
+    /// before it: whether two pictures of it, 0.6 s apart, differ. For information: it fails only where the kinds cannot be had.
     @MainActor
     func testTouchKinds() throws {
         try skipUnlessAsked()
@@ -188,8 +188,12 @@ final class WidgetSimCheckTests: XCTestCase {
                 continue
             }
             // A touch before the picture has come to rest is one the system lets through to the app.
-            Thread.sleep(forTimeInterval: 1.5)
-            drawn.append(cut(small.picture, outOf: XCUIScreen.main.screenshot(), screen: springboard.frame))
+            Thread.sleep(forTimeInterval: 1)
+            let earlier: UIImage? = cut(small.picture, outOf: XCUIScreen.main.screenshot(), screen: springboard.frame)
+            Thread.sleep(forTimeInterval: 0.6)
+            let now: UIImage? = cut(small.picture, outOf: XCUIScreen.main.screenshot(), screen: springboard.frame)
+            drawn.append(now)
+            log("MOVES \(name) \(earlier?.pngData() == now?.pngData() ? "no" : "yes")")
             let first: String = touchKind(name, at: him, app: app, in: springboard)
             log("KIND \(name) \(first)")
             if first.hasPrefix("opened") { log("KIND \(name) \(touchKind(name, at: him, app: app, in: springboard)) (again)") }
