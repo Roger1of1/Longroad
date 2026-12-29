@@ -50,7 +50,7 @@ By day he walks (the old person with a cane and half as fast), and from 8 PM he 
 | More taps, each within a minute | another of the three each time, and then he has had enough: folds his arms and looks away | then a flat hand | then a wagging finger |
 | At night: from your usual bedtime (11 PM until Longroad knows it) to 6 AM | sleeps where he sits; a tap opens his eyes for a moment | the same | the same |
 
-- With every tap three short pencil strokes should stand over him at once; a second or two later he turns his head to you and does something. (Until 29 December he was to turn it with the finger. That did not work and may come back: [living-widget.md](../handoffs/living-widget.md), "The touch". If it does, the first four seconds of Video 1 are quicker.) In the middle of something he finishes that first, so tap him while he walks (by
+- With every tap three short pencil strokes should stand over him at once; a second or two later he turns his head to you and does something. (Until 29 December he was to turn it with the finger. That did not work and is to come back in the next build: [living-widget.md](../handoffs/living-widget.md), "The touch". If it does, the first four seconds of Video 1 are quicker.) In the middle of something he finishes that first, so tap him while he walks (by
   himself he may stop about 10 and 40 seconds past the minute). A tap beside him opens the app, on Home.
 - **What he does first goes round:** a wave, a laugh, a wave, his trick, one for each time you come back after a minute without a tap. So wait the minute, tap, and keep the take with
   the wave: it is every other one. After the wave the next tap is a laugh one time and his trick the other.
