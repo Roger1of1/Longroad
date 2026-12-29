@@ -344,7 +344,8 @@ public enum MeshProbe {
                     if maps[key] == nil {
                         maps[key] = tileMap(part, i: i, j: j, size: size) { ci, cj in
                             let index = ci * (part.across + 1) + cj
-                            return toFigure.apply(frame.skin.deform(part.restPoints[index], part.bindings[index]))
+                            let corner = part.corners!.corner(index)
+                            return toFigure.apply(frame.skin.deform(corner.rest, corner.binding))
                         }
                     }
                     return maps[key]!.apply(s.local)

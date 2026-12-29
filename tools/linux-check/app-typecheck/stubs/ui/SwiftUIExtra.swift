@@ -66,6 +66,15 @@ extension ToggleStyle where Self == SwitchToggleStyle {
     public static var `switch`: SwitchToggleStyle { SwitchToggleStyle() }
 }
 
+public struct ButtonToggleStyle: ToggleStyle {
+    nonisolated public init() {}
+    public func makeBody(configuration: Configuration) -> Never { fatalError() }
+}
+
+extension ToggleStyle where Self == ButtonToggleStyle {
+    public static var button: ButtonToggleStyle { ButtonToggleStyle() }
+}
+
 public struct Toggle<Label: View>: View {
     nonisolated public init(isOn: SwiftUI.Binding<Bool>, @ViewBuilder label: () -> Label) {}
     public var body: Never { fatalError() }

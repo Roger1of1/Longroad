@@ -457,7 +457,7 @@ struct BuildVariantGuardTests {
     @Test("The drawn widget is registered in every build, its touch test and the testers' tools compiled under LONGROAD_MOTION_TEST alone (none of it in the package), its provenance ships in no build, and the release harness looks for the test and the tools in Release and Beta")
     func drawnFigureWidget() throws {
         // The touch test's own names: compiled in the Internal build alone.
-        let touchTestTokens: [String] = ["TouchTestWidget", "TouchTestCopy", "TouchTestDay", "(MVP)", "words-test"]
+        let touchTestTokens: [String] = ["TouchTestWidget", "TouchTestCopy", "TouchTestDay", "TouchKind", "(MVP)", "words-test"]
         // The testers' tools (the Internal build's alone since 25 December 2026): the diagnostic line, the stopwatch's writer in the
         // widget, its row and page in the app.
         let testerTokens: [String] = [

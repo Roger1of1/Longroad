@@ -23,9 +23,14 @@ few to tell a leak from a cache filling once.
     memory.py sample UDID LOG LABEL          append one sample (every LongroadWidget process of that simulator) to LOG (JSON lines)
     memory.py report LOG [--budget-mb MB]    print the summary; exit 0 within budget or not measured, 3 over it
     memory.py regions UDID FILE              what the largest of those processes holds, by kind, into FILE
+    memory.py archives UDID FILE             the timelines the system keeps drawn, how large each is and what is in it, into FILE
 
 `regions` (28 December 2026) says where the memory is, so that a reading over the budget can be mended without guessing:
 `vmmap --summary`'s region types and malloc zones by what they hold that is dirty, and `heap`'s classes by their bytes.
+
+`archives` (the same day): WidgetKit draws a whole timeline at once, every entry in every light and ink it may need, and keeps it in a file.
+The process holds that file's contents while it is made, and the phone's Home Screen reads it, so its size is a second measure of what a
+timeline costs, and one that is the same on a phone.
 
 Standard library only (the Mac's python3); `ps`, `vmmap`, `heap` and `footprint` are macOS's. Tested on Linux with stand-ins
 (tests/test_memory.py).
@@ -167,6 +172,41 @@ def regions(udid: str, run=subprocess.run) -> str:
     return "\n".join(lines) + "\n"
 
 
+CHRONO = "com.apple.chrono"
+# How a picture begins, and the names of his fonts, as they stand in a timeline's file where it is not compressed.
+MARKS = {"png": b"\x89PNG\r\n\x1a\n", "jpeg": b"\xff\xd8\xff\xe0", "heic": b"ftyphei", "webp": b"WEBPVP8", "font names": b"LRDrawn"}
+ARCHIVES_SHOWN = 40
+
+
+def archives(udid: str, devices: Path | None = None) -> str:
+    """The files the system keeps of the widgets' timelines in the simulator, the largest first: each one's size, how many pictures of a kind
+    and how many of his fonts' names stand in it, and its name from the system's folder on (no path of the Mac's)."""
+    data = (devices or Path.home() / "Library/Developer/CoreSimulator/Devices") / udid / "data"
+    found = []
+    for folder, _, names in os.walk(data):
+        parts = Path(folder).parts
+        if CHRONO not in parts:
+            continue
+        inside = "/".join(parts[parts.index(CHRONO) + 1:])
+        for name in names:
+            path = Path(folder) / name
+            try:
+                content = path.read_bytes()
+            except OSError:
+                continue
+            if content:
+                found.append((len(content), f"{inside}/{name}".lstrip("/"), content))
+    if not found:
+        return "no timeline is kept (no file under " + CHRONO + ")\n"
+    found.sort(key=lambda one: (-one[0], one[1]))
+    lines = [f"{sum(one[0] for one in found) / 1024 ** 2:.2f} MB in {len(found)} files; MB, what is in it, name:"]
+    for size, name, content in found[:ARCHIVES_SHOWN]:
+        counted = {what: content.count(mark) for what, mark in MARKS.items()}
+        said = ", ".join(f"{count} {what}" for what, count in counted.items() if count) or "begins " + content[:8].hex()
+        lines.append(f"  {size / 1024 ** 2:6.2f}  {said}  {name[:200]}")
+    return "\n".join(lines) + "\n"
+
+
 def summarize(samples: list[dict], budget_mb: float = BUDGET_MB) -> dict:
     """The peak (the largest peak or footprint any process showed), the steady footprint (the median of the last three samples
     that found the process), the growth across the render rounds, and the verdict."""
@@ -205,9 +245,10 @@ def main(argv=None) -> int:
     p.add_argument("udid")
     p.add_argument("log")
     p.add_argument("label")
-    p = sub.add_parser("regions")
-    p.add_argument("udid")
-    p.add_argument("file")
+    for name in ("regions", "archives"):
+        p = sub.add_parser(name)
+        p.add_argument("udid")
+        p.add_argument("file")
     p = sub.add_parser("report")
     p.add_argument("log")
     p.add_argument("--budget-mb", type=float, default=float(os.environ.get("WIDGET_SIM_MEMORY_BUDGET_MB") or BUDGET_MB))
@@ -221,8 +262,8 @@ def main(argv=None) -> int:
                           f" (peak {r['peak'] and round(r['peak'] / 1024 ** 2, 1)})" for r in readings) or "no process"
         print(f"memory {args.label}: {shown}")
         return 0
-    if args.command == "regions":
-        text = regions(args.udid)
+    if args.command in ("regions", "archives"):
+        text = regions(args.udid) if args.command == "regions" else archives(args.udid)
         Path(args.file).write_text(text)
         print(text.splitlines()[0])
         return 0

@@ -21,13 +21,14 @@ widget showed in each:
   count as ink, the night's grey on its dark sky, or a frame the lanes dropped);
 - `nothing`: no ink at all (an empty platter, black or grey, or the gallery's sheet still sliding away).
 
-The widget has settled at the first SETTLED_SHOTS pictures in a row (the sheet can carry the gallery's preview of the widget
-across the crop for a shot or two). FIRST FRAMES CLEAN needs, for every widget filmed: a settled picture within the film, no box
-in any screenshot, no figureless screenshot before it once the gallery's sheet has gone (SHEET_MS after the tap: the backdrop
-drawn without its figure is the masked placeholder too, where its grey is too faint against a night sky to count as ink), and
-every screenshot after it a picture (a widget that went back to black or to a box). The time to the first picture is reported,
-not failed, and so is `nothing` before it: an empty platter while the extension starts is the system's (to be bounded once the
-first Mac runs have measured it).
+The widget has settled at the first SETTLED_SHOTS pictures in a row from SHEET_MS after the tap: until then what stands there is the
+gallery's own, its sheet and the sample of the widget it carries over, which dissolves into the widget (28 December 2026: the sample
+until 1.35 s, the widget's own picture whole at 2.1 s; a screenshot in the middle of that dissolve had failed a check). FIRST FRAMES
+CLEAN needs, for every widget filmed: a settled picture within the film, no box in any screenshot, no figureless screenshot between
+SHEET_MS and it (the backdrop drawn without its figure is the masked placeholder too, where its grey is too faint against a night sky
+to count as ink), and every screenshot after it a picture (a widget that went back to black or to a box). The time to the first
+picture is reported, not failed, and so is `nothing` before it: an empty platter while the extension starts is the system's (to be
+bounded once the first Mac runs have measured it).
 
 Writes DIR/first-frames.json, DIR/first-<tag>.png (each widget's crops in order, at one pixel a point) and prints one line a
 widget and the verdict last. Exit 0 clean (or with --report-only), 3 not clean, 1 nothing filmed or unreadable, 2 usage.
@@ -54,7 +55,7 @@ INSET_PT = 6.0          # left out at the widget's edges: edit mode rocks it abo
 REFERENCE_SHARE = 0.4   # the reference: the median ink height of the last 40 % of the film's screenshots that have ink
 FIGURE_SHARE = 0.6      # a picture's ink is at least this share of the reference's height (the drawings stand 38-81 pt tall)
 SETTLED_SHOTS = 3       # this many pictures in a row: settled
-SHEET_MS = 1000         # after this (ms from the tap) the gallery's sheet has slid away and the widget is in view
+SHEET_MS = 2000         # after this (ms from the tap) the gallery's sheet and its sample have gone and the widget is in view
 BLOCK_PT = 20.0         # a flat block at least this wide and tall (points) ...
 BLOCK_FILL = 0.7        # ... whose own box is at least this full of its one colour
 BLOCK_QUANT = 16        # one colour: the same in every channel to within one step of this many levels
@@ -177,23 +178,23 @@ def classify(ink_height: float, reference: float, block: dict | None) -> str:
 
 
 def judge(classes: list[str], times_ms: list[int]) -> dict:
-    """One widget's verdict from its screenshots' classes in order: when it settled, what came before and after."""
+    """One widget's verdict from its screenshots' classes in order: when it settled, what came before (since SHEET_MS; a box at any
+    time) and after."""
     settled = next((i for i in range(len(classes) - SETTLED_SHOTS + 1)
-                    if all(c == "picture" for c in classes[i:i + SETTLED_SHOTS])), None)
+                    if times_ms[i] >= SHEET_MS and all(c == "picture" for c in classes[i:i + SETTLED_SHOTS])), None)
     problems = []
     boxes = [i for i, c in enumerate(classes) if c == "box"]
     if boxes:
         problems.append(f"{len(boxes)} box screenshot(s), at {[times_ms[i] for i in boxes][:8]} ms")
     waiting = len(classes) if settled is None else settled
+    before = Counter(classes[i] for i in range(waiting) if times_ms[i] >= SHEET_MS or classes[i] == "box")
     bare = [i for i in range(waiting) if classes[i] == "figureless" and times_ms[i] >= SHEET_MS]
     if bare:
         problems.append(f"{len(bare)} screenshot(s) without the figure before the picture, at {[times_ms[i] for i in bare][:8]} ms")
     if settled is None:
         problems.append(f"no settled picture within {round(times_ms[-1] / 1000, 2) if times_ms else 0} s")
-        before: Counter = Counter(classes)
         after: list[int] = []
     else:
-        before = Counter(classes[:settled])
         after = [i for i in range(settled, len(classes)) if classes[i] != "picture"]
         if after:
             shown = [f"{classes[i]} at {times_ms[i]} ms" for i in after[:6]]

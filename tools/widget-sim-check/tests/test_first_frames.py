@@ -3,8 +3,8 @@
 picture a few seconds after adding the drawn widget), on synthetic first-seconds screenshots of one widget: an empty platter is
 `nothing`, the sky and a ground line without the figure `figureless`, a flat grey block where the figure stands (an image
 WidgetKit masked) `box`, the figure in many colours `picture`, one-colour text strokes no box; the verdict (settled after three
-pictures in a row, a box anywhere and anything but a picture after it not clean, a film that never settles not clean); the UI
-test's lines; and the tool end to end with its exit status, its JSON and its contact sheet.
+pictures in a row once the gallery's sheet and sample have gone, a box anywhere and anything but a picture after it not clean, a film
+that never settles not clean); the UI test's lines; and the tool end to end with its exit status, its JSON and its contact sheet.
 
     python3 -I tools/widget-sim-check/tests/test_first_frames.py
 """
@@ -110,49 +110,62 @@ class Kinds(unittest.TestCase):
 
 class Judge(unittest.TestCase):
 
-    def times(self, count: int) -> list[int]:
-        return [250 * i for i in range(count)]
+    def times(self, count: int, early: int = 0) -> list[int]:
+        """A screenshot every 250 ms, the first `early` of them before the gallery's sheet and sample have gone."""
+        return [ff.SHEET_MS + 250 * (i - early) for i in range(count)]
 
     def test_settles_after_three_pictures_and_reports_what_came_before(self):
-        classes = ["nothing", "nothing", "figureless", "picture", "picture", "picture", "picture"]
-        result = ff.judge(classes, self.times(len(classes)))
+        classes = ["nothing", "nothing", "nothing", "picture", "picture", "picture", "picture"]
+        result = ff.judge(classes, self.times(len(classes), early=1))
         self.assertTrue(result["clean"], result["problems"])
         self.assertEqual(result["settledAt"], 3)
-        self.assertEqual(result["firstPictureMs"], 750)
-        self.assertEqual(result["before"], {"nothing": 2, "figureless": 1, "box": 0, "picture": 0})
+        self.assertEqual(result["firstPictureMs"], 2500)
+        self.assertEqual(result["before"], {"nothing": 2, "figureless": 0, "box": 0, "picture": 0})
 
-    def test_a_picture_or_two_while_the_gallery_slides_away_is_not_settled(self):
+    def test_a_picture_or_two_is_not_settled(self):
         classes = ["picture", "nothing", "picture", "picture", "nothing", "picture", "picture", "picture"]
         result = ff.judge(classes, self.times(len(classes)))
         self.assertTrue(result["clean"], result["problems"])
         self.assertEqual(result["settledAt"], 5)
 
+    def test_the_gallerys_sample_is_not_the_widgets_picture_nor_its_dissolve_a_missing_figure(self):
+        # 28 December 2026, on a Mac: the sample for a second and a third, one screenshot of it going over into the widget at 1370 ms.
+        times = [120, 370, 620, 870, 1120, 1370, 1620, 1870, 2120, 2370, 2620, 2870]
+        classes = ["picture"] * 5 + ["figureless"] + ["picture"] * 6
+        result = ff.judge(classes, times)
+        self.assertTrue(result["clean"], result["problems"])
+        self.assertEqual(result["firstPictureMs"], 2120)
+        self.assertEqual(result["before"], {"nothing": 0, "figureless": 0, "box": 0, "picture": 0})
+        # A sample is no sign that the widget came: a film that has nothing else has not settled.
+        self.assertFalse(ff.judge(["picture"] * 7 + ["nothing"] * 5, times)["clean"])
+
     def test_the_backdrop_without_its_figure_once_the_sheet_has_gone_is_not_clean(self):
         # The masked still on a night sky: its grey too faint to count as ink, so the widget shows its sky and ground only.
         classes = ["nothing", "figureless", "figureless", "figureless", "figureless", "figureless", "picture", "picture", "picture"]
-        result = ff.judge(classes, self.times(len(classes)))
+        result = ff.judge(classes, self.times(len(classes), early=4))
         self.assertFalse(result["clean"])
-        self.assertIn("2 screenshot(s) without the figure before the picture, at [1000, 1250] ms", result["problems"])
+        self.assertIn("2 screenshot(s) without the figure before the picture, at [2000, 2250] ms", result["problems"])
 
     def test_a_box_anywhere_is_not_clean(self):
         classes = ["nothing", "box", "box", "picture", "picture", "picture"]
-        result = ff.judge(classes, self.times(len(classes)))
+        result = ff.judge(classes, self.times(len(classes), early=2))
         self.assertFalse(result["clean"])
-        self.assertIn("2 box screenshot(s), at [250, 500] ms", result["problems"])
+        self.assertIn("2 box screenshot(s), at [1750, 2000] ms", result["problems"])
+        self.assertEqual(result["before"]["box"], 2)
 
     def test_going_back_after_the_picture_is_not_clean(self):
         classes = ["picture", "picture", "picture", "nothing", "picture", "figureless"]
         result = ff.judge(classes, self.times(len(classes)))
         self.assertFalse(result["clean"])
         self.assertEqual(result["afterNotPicture"], 2)
-        self.assertIn("after the first picture: nothing at 750 ms, figureless at 1250 ms", result["problems"])
+        self.assertIn("after the first picture: nothing at 2750 ms, figureless at 3250 ms", result["problems"])
 
     def test_a_film_that_never_settles_is_not_clean(self):
         classes = ["nothing", "picture", "picture", "figureless"]
         result = ff.judge(classes, self.times(len(classes)))
         self.assertFalse(result["clean"])
         self.assertIsNone(result["firstPictureMs"])
-        self.assertIn("no settled picture within 0.75 s", result["problems"])
+        self.assertIn("no settled picture within 2.75 s", result["problems"])
 
 
 class Steps(unittest.TestCase):
@@ -190,7 +203,7 @@ class Tool(unittest.TestCase):
         self.addCleanup(shutil.rmtree, run, True)
         (run / "ui-test").mkdir()
         for number, kind in enumerate(kinds):
-            name = f"widget_sim_first_prototype_{number:02d}_{100 + 250 * number}ms.bmp"
+            name = f"widget_sim_first_prototype_{number:02d}_{1600 + 250 * number}ms.bmp"
             shutil.copy(Pictures.path(kind), run / "ui-test" / name)
         x, y, w, h = RECT
         if lines is None:
@@ -205,7 +218,7 @@ class Tool(unittest.TestCase):
         report = json.loads((run / "first-frames.json").read_text())
         self.assertTrue(report["clean"])
         result = report["widgets"]["prototype"]
-        self.assertEqual(result["firstPictureMs"], 600)
+        self.assertEqual(result["firstPictureMs"], 2100)
         self.assertEqual(result["classes"][:2], ["nothing", "nothing"])
         self.assertTrue((run / "first-prototype.png").read_bytes().startswith(b"\x89PNG"))
 

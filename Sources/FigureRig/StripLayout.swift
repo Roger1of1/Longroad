@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// How the parts are cut into strips, and how a frame's strips are placed.
 ///
@@ -109,6 +110,59 @@ struct StripLayout: Sendable {
         }
     }
 
+    /// A lattice's corners: each one's rest point (lab space) and its binding to bones and curve.
+    ///
+    /// A pose reads a few hundred of a body's sixty thousand, which weigh 8 MB. A figure that moves asks frame after frame, so all of
+    /// them are worked out when it first does, once, and kept (`all`). A still (`StripLayout.keepsCorners` false) works out the ones
+    /// it reads and keeps none. The widget draws stills alone, and the system ends a widget at some 30 MB: until 28 December 2026
+    /// every body it had drawn a pool of shadow under had cost it 15.
+    final class Corners: Sendable {
+        /// Every corner of a lattice, in its order.
+        final class Table: Sendable {
+            let restPoints: [Vec2]
+            let bindings: [FigureSkin.Binding]
+
+            fileprivate init(count: Int, _ work: (Int) -> (rest: Vec2, binding: FigureSkin.Binding)) {
+                var restPoints: [Vec2] = []
+                var bindings: [FigureSkin.Binding] = []
+                restPoints.reserveCapacity(count)
+                bindings.reserveCapacity(count)
+                for index in 0..<count {
+                    let corner = work(index)
+                    restPoints.append(corner.rest)
+                    bindings.append(corner.binding)
+                }
+                self.restPoints = restPoints
+                self.bindings = bindings
+            }
+        }
+
+        private let count: Int
+        private let work: @Sendable (Int) -> (rest: Vec2, binding: FigureSkin.Binding)
+        private let table = Mutex<Table?>(nil)
+
+        init(count: Int, _ work: @escaping @Sendable (Int) -> (rest: Vec2, binding: FigureSkin.Binding)) {
+            self.count = count
+            self.work = work
+        }
+
+        /// The corner at `index`, worked out now.
+        func corner(_ index: Int) -> (rest: Vec2, binding: FigureSkin.Binding) { work(index) }
+
+        /// All of them, worked out the first time and kept.
+        var all: Table {
+            table.withLock { known in
+                if let known { return known }
+                let made = Table(count: count, work)
+                known = made
+                return made
+            }
+        }
+
+        /// Whether they are all worked out and kept.
+        var areKept: Bool { table.withLock { $0 != nil } }
+    }
+
     /// What a lattice lays out: one of the first PSD's parts, or (rig v2) one image of a step 2 slot, `slot` or
     /// `slot.attachment`.
     enum Piece: Sendable, Equatable {
@@ -130,9 +184,8 @@ struct StripLayout: Sendable {
         let roots: [Leaf]
         let paint: PaintIndex?
         let origin: Vec2
-        /// Per lattice corner (index `i × (across + 1) + j`): its rest point (lab space) and its binding to bones and curve.
-        let restPoints: [Vec2]
-        let bindings: [FigureSkin.Binding]
+        /// Its corners (index `i × (across + 1) + j`); nil for a rigid part.
+        let corners: Corners?
         /// The part-space rect a tile's source may cover: nil, the image's box (a rigid part's lattice for a deformation reaches
         /// `rigidReach` past it).
         var bounds: RigRect? = nil
@@ -191,19 +244,23 @@ struct StripLayout: Sendable {
     /// A body drawn in its own step 2 slots (`FigureBody`, not the reference): its slots' lattices, which `pose(_:)` places
     /// instead of `parts`; nil for the reference.
     let bodySlots: [SlotSkin.Slot]?
+    /// Whether every corner of its lattices is worked out at the first frame and kept (`Corners`): a figure that moves. False for a
+    /// still, which cuts one frame. The strips are the same, bit for bit.
+    let keepsCorners: Bool
     /// Tiles to place instead of cutting afresh (`placing(_:)`): the bending first-PSD parts it holds are placed from them; nil,
     /// every part is cut for its frame.
     var given: FigureTiling?
 
     /// `tolerance`: how far (px) a tile's map may stray from the lab's deformation before the tile splits (at least 0.25);
-    /// `levels`: how many times the largest tile may split; `hairBends`: see the property; `body`: whose art it cuts (the
-    /// reference's 20 parts, or another body's slots).
+    /// `levels`: how many times the largest tile may split; `hairBends`, `keepsCorners`: see the properties; `body`: whose art it cuts
+    /// (the reference's 20 parts, or another body's slots).
     init(tolerance: Double = StripLayout.defaultTolerance, levels: Int = StripLayout.defaultLevels, hairBends: Bool = false,
-         body: FigureBody = .reference) {
+         keepsCorners: Bool = true, body: FigureBody = .reference) {
         self.tolerance = max(0.25, tolerance)
         overlap = max(Self.minimumOverlap, self.tolerance)
         self.levels = max(0, levels)
         self.hairBends = hairBends
+        self.keepsCorners = keepsCorners
         if let lattices = body.slots {
             parts = []
             if self.levels == Self.defaultLevels {
@@ -224,9 +281,11 @@ struct StripLayout: Sendable {
     var drawsSlots: Bool { bodySlots != nil }
 
     /// The lattices depend only on the art, the levels and the hair; the reference's default ones are built once (another
-    /// body's, with the body: `FigureBody.slots`).
+    /// body's, with the body: `FigureBody.slots`). Only the hair's own differ where it bends, so the two sets share the others.
     private static let defaultParts = layOut(levels: defaultLevels, hairBends: false)
-    private static let defaultPartsBendingHair = layOut(levels: defaultLevels, hairBends: true)
+    private static let defaultPartsBendingHair = defaultParts.map {
+        $0.part == .hair ? layOut(FigurePart.hair, levels: defaultLevels, hairBends: true) : $0
+    }
 
     private static func layOut(levels: Int, hairBends: Bool) -> [Part] {
         FigureSkin.drawOrder.map { layOut($0, levels: levels, hairBends: hairBends) }
@@ -253,10 +312,10 @@ struct StripLayout: Sendable {
     /// A lattice: one strip on `rigid` without a bending `bone` (PSD px, the line the tiles are laid along); else tiles over
     /// the painted cells of `mask`, each corner bound by `binding`.
     static func layOut(_ piece: Piece, rigid: BoneID, box: RigRect, axis bone: (from: Vec2, to: Vec2)?, levels: Int,
-                       mask paintMask: () -> PaintMask, binding: (Vec2) -> FigureSkin.Binding) -> Part {
+                       mask paintMask: () -> PaintMask, binding: @escaping @Sendable (Vec2) -> FigureSkin.Binding) -> Part {
         guard let bone else {
             return Part(piece: piece, rigid: rigid, box: box, axis: .rows, along: 0, across: 0, roots: [], paint: nil, origin: .zero,
-                        restPoints: [], bindings: [])
+                        corners: nil)
         }
         let direction = bone.to - bone.from
         let axis: PaintAxis = abs(direction.y) >= abs(direction.x) ? .rows : .columns
@@ -276,26 +335,24 @@ struct StripLayout: Sendable {
         let origin = axis == .rows ? Vec2(x: acrossFirst, y: alongFirst) : Vec2(x: alongFirst, y: acrossFirst)
         let paint = PaintIndex(mask)
         let grid = Part(piece: piece, rigid: rigid, box: box, axis: axis, along: along, across: across, roots: [], paint: paint,
-                        origin: origin, restPoints: [], bindings: [], unit: step, creases: creases, folds: folds)
+                        origin: origin, corners: nil, unit: step, creases: creases, folds: folds)
         var roots: [Leaf] = []
         for i in stride(from: 0, to: along, by: base) {
             for j in stride(from: 0, to: across, by: base) where paint.anyPaint(grid.rect(i, j, base, margin: 0)) {
                 roots.append(Leaf(i: i, j: j, size: base))
             }
         }
-        var restPoints: [Vec2] = []
-        var bindings: [FigureSkin.Binding] = []
-        restPoints.reserveCapacity(grid.cornerCount)
-        bindings.reserveCapacity(grid.cornerCount)
-        for i in 0...along {
-            for j in 0...across {
-                let rest = rest(grid.point(i, j), box: box)
-                restPoints.append(rest)
-                bindings.append(binding(rest))
-            }
-        }
         return Part(piece: piece, rigid: rigid, box: box, axis: axis, along: along, across: across, roots: roots, paint: paint,
-                    origin: origin, restPoints: restPoints, bindings: bindings, unit: step, creases: creases, folds: folds)
+                    origin: origin, corners: corners(of: grid, binding), unit: step, creases: creases, folds: folds)
+    }
+
+    /// The corners of `grid`, each bound by `binding`.
+    private static func corners(of grid: Part, _ binding: @escaping @Sendable (Vec2) -> FigureSkin.Binding) -> Corners {
+        let row = grid.across + 1
+        return Corners(count: grid.cornerCount) { index in
+            let point = rest(grid.point(index / row, index % row), box: grid.box)
+            return (point, binding(point))
+        }
     }
 
     /// Whether a part on `rigid` that bends is a shoe creasing at the ball (`FigureSkin.binding`): a foot bone.
@@ -337,16 +394,11 @@ struct StripLayout: Sendable {
         }
         var binding = FigureSkin.Binding()
         binding.add(FigureSkin.rigidBone(part), 1)
+        let bound = binding
         let grid = Part(piece: .part(part), rigid: FigureSkin.rigidBone(part), box: box, axis: .rows, along: along, across: across,
-                        roots: [], paint: .everywhere, origin: origin, restPoints: [], bindings: [], bounds: bounds)
-        var restPoints: [Vec2] = []
-        restPoints.reserveCapacity(grid.cornerCount)
-        for i in 0...along {
-            for j in 0...across { restPoints.append(rest(grid.point(i, j), box: box)) }
-        }
+                        roots: [], paint: .everywhere, origin: origin, corners: nil, bounds: bounds)
         return Part(piece: .part(part), rigid: FigureSkin.rigidBone(part), box: box, axis: .rows, along: along, across: across,
-                    roots: roots, paint: .everywhere, origin: origin, restPoints: restPoints,
-                    bindings: [FigureSkin.Binding](repeating: binding, count: restPoints.count), bounds: bounds)
+                    roots: roots, paint: .everywhere, origin: origin, corners: corners(of: grid) { _ in bound }, bounds: bounds)
     }
 
     // MARK: - One frame
@@ -366,7 +418,7 @@ struct StripLayout: Sendable {
         return FigurePose(parts: parts.map { layout in
             guard let part = layout.part, let terms = deformation.parts[part], !terms.isEmpty else { return strips(for: layout, skin) }
             let lattice = layout.bends ? layout : Self.rigidLattice(part, levels: levels)
-            var corners = CornerCache(lattice, skin, skin.joints.toFigure, deform: terms)
+            var corners = CornerCache(lattice, skin, skin.joints.toFigure, keeps: keepsCorners, deform: terms)
             let strips = leaves(lattice, &corners).map { leaf in
                 StripPose(source: lattice.rect(leaf.i, leaf.j, leaf.size, margin: leaf.margin), transform: place(leaf, lattice, &corners))
             }
@@ -387,7 +439,7 @@ struct StripLayout: Sendable {
             let whole = RigRect(x: 0, y: 0, width: layout.box.width, height: layout.box.height)
             return [StripPose(source: whole, transform: map)]
         }
-        var corners = CornerCache(layout, skin, toFigure)
+        var corners = CornerCache(layout, skin, toFigure, keeps: keepsCorners)
         let given: [Leaf]? = layout.part.flatMap { self.given?.leaves($0, levels: levels) }
         return (given ?? leaves(layout, &corners)).map { leaf in
             StripPose(source: layout.rect(leaf.i, leaf.j, leaf.size, margin: leaf.margin), transform: place(leaf, layout, &corners))
@@ -400,7 +452,7 @@ struct StripLayout: Sendable {
         var entries: [FigureTiling.Entry] = []
         for layout in parts where layout.bends && !Self.stillHair(layout, skin) {
             guard let part = layout.part else { continue }
-            var corners = CornerCache(layout, skin, toFigure)
+            var corners = CornerCache(layout, skin, toFigure, keeps: keepsCorners)
             entries.append(FigureTiling.Entry(part: part, leaves: leaves(layout, &corners)))
         }
         return FigureTiling(entries: entries, levels: levels)
@@ -420,7 +472,7 @@ struct StripLayout: Sendable {
 
     /// The frame's tiles of one bending part, in order along the bone (as `strips(for:_:)` places them).
     func leaves(for layout: Part, _ skin: FigureSkin) -> [Leaf] {
-        var corners = CornerCache(layout, skin, skin.joints.toFigure)
+        var corners = CornerCache(layout, skin, skin.joints.toFigure, keeps: keepsCorners)
         return leaves(layout, &corners)
     }
 
@@ -481,15 +533,19 @@ struct StripLayout: Sendable {
         let toFigure: RigAffine
         /// Version 5: the part's deformation this frame, or nil.
         let deform: [DeformTerm]?
+        /// Every corner of the lattice, where they are kept; nil, each is worked out when it is read (a still).
+        private let kept: Corners.Table?
         private let stride: Int
         /// Not yet mapped: x is NaN.
         private var placed: [Vec2]
 
-        init(_ layout: Part, _ skin: FigureSkin, _ toFigure: RigAffine, deform: [DeformTerm]? = nil) {
+        /// `keeps`: the layout's `keepsCorners`. `layout` is a lattice, not one rigid strip: it has corners.
+        init(_ layout: Part, _ skin: FigureSkin, _ toFigure: RigAffine, keeps: Bool, deform: [DeformTerm]? = nil) {
             self.layout = layout
             self.skin = skin
             self.toFigure = toFigure
             self.deform = deform
+            kept = keeps ? layout.corners?.all : nil
             stride = layout.across + 1
             placed = [Vec2](repeating: Vec2(x: .nan, y: 0), count: layout.cornerCount)
         }
@@ -498,16 +554,21 @@ struct StripLayout: Sendable {
             let key = i * stride + j
             let known = placed[key]
             if !known.x.isNaN { return known }
-            let rest = layout.restPoints[key]
-            let skinned: Vec2
-            if let deform {
-                skinned = skin.deform(rest, layout.bindings[key], displacedBy: FigureDeformation.displacement(deform, at: rest))
-            } else {
-                skinned = skin.deform(rest, layout.bindings[key])
-            }
-            let mapped = toFigure.apply(skinned)
+            let mapped = toFigure.apply(skinned(key))
             placed[key] = mapped
             return mapped
+        }
+
+        /// The corner at `key` where this frame's skeleton takes it (lab space).
+        private func skinned(_ key: Int) -> Vec2 {
+            if let kept { return skinned(kept.restPoints[key], kept.bindings[key]) }
+            let corner = layout.corners!.corner(key)
+            return skinned(corner.rest, corner.binding)
+        }
+
+        private func skinned(_ rest: Vec2, _ binding: FigureSkin.Binding) -> Vec2 {
+            guard let deform else { return skin.deform(rest, binding) }
+            return skin.deform(rest, binding, displacedBy: FigureDeformation.displacement(deform, at: rest))
         }
     }
 

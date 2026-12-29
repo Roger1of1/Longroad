@@ -21,11 +21,21 @@ struct TouchHimIntent: AppIntent {
     @Parameter(title: "Size")
     var size: String
 
+    /// Which of the two controls on him the finger found (`Control`): for the widget's log alone.
+    @Parameter(title: "Control")
+    var control: String
+
+    /// `DrawnFigureTouch`'s: the toggle that shows him looking at us at once, and the button under it.
+    enum Control: String {
+        case toggle, button
+    }
+
     init() {}
 
-    init(_ widget: DrawnFigureWidgetName) {
+    init(_ widget: DrawnFigureWidgetName, through control: Control) {
         self.kind = widget.kind
         self.size = widget.size
+        self.control = control.rawValue
     }
 
     func perform() async throws -> some IntentResult {
@@ -35,7 +45,7 @@ struct TouchHimIntent: AppIntent {
         if let defaults = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) {
             WidgetTouch.touch(widget: widget.full, at: now, peace: peace, in: defaults)
         }
-        DrawnFigureRequestLog.touch(widget, at: now)
+        DrawnFigureRequestLog.touch(widget, through: control, at: now)
         return .result()
     }
 }

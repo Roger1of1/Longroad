@@ -61,7 +61,8 @@
   - **The Mac on this branch, tonight** (the newest entry): two stops at the compile step (19:37 and 19:42), then its first whole round on
     `a8bd78e6` (result `e7cbbf26`, 20:45): the app and the widget build in Debug, Release, Internal and Beta without a warning, the release
     harness is clean, and four of the 6,095 package tests were red, all four mended since. The widget's simulator check failed at 21:26 on three
-    things (the newest entry). Still to come: that check again, the tests once more, the Beta's archive.
+    things and at 22:09 on two of them, the touch and the memory (the newest entry); both are mended since. Still to come: its third run, the
+    tests once more, the Beta's archive.
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
@@ -276,7 +277,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## The App Store build is the Beta plus the purchase: built (28 December 2026, from 22:11, Seattle; branch `claude/release-is-beta`)
+## The App Store build is the Beta plus the purchase: built (28 December 2026, 22:11 to about 23:30, Seattle; branch `claude/release-is-beta`)
 
 - **The rule** (D-UI-34; Roger's words are in the entry below): Release = Beta + the purchase, Internal = Beta + WHOOP + the testers' tools. The specification is his sentence; nothing of it was reopened.
 - **What a person who installs the store build sees now:** the sample day as the first screen, then Health and the trial; the scene Home with the drawn person on the coast, and its pages; on the Home Screen the person who lives
@@ -296,10 +297,12 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   lost: the line that the trial ends within a day opens the paywall from the new Home, and restoring stands on the trial page, the lock card and in Settings. Seven English sentences of the purchase still say "hillside"; they wait for the
   three-tier paywall ([release/app-store-submission.md](release/app-store-submission.md), section 10, with the screenshots and store texts to redo).
 - **Size:** about 94 MB more in the App Store build, about 75 MB zipped: the fonts 29.97 MB twice (the app and the widget), the drawn Home 29.64, the coast 3.49 and 0.67, the clips' table 0.09.
-- **Checks on Linux** so far: the 73 tests of the guards, of the widget's entitlement and of his day; the packages, the app and the widget in all four builds and the UI tests type-checked without an error; the harness's own four tests, among
-  them the repository's tables and Info.plists as each of the three shipping builds. The whole suite, the needles and the Mac-only packages' tests: running.
+- **Checks on Linux** (on `9765d774`): the whole suite, 4,027 tests; the Mac-only packages' tests against the stand-ins, 2,841 with the 20 known gaps and nothing new; every target type-checked and through SIL in the four builds, no error and no
+  warning; the harness's needles, 43 in Release and Beta and 34 in Internal, none found; the pictures' checks and the Python suites (`repo-check` cannot pass in that checkout, which leaves files out: every link it names is in the index). The
+  harness itself has only run on a stand-in bundle, where the repository's tables and Info.plists pass as each of the three shipping builds. After the merge of `claude/clear-first-minute` at `57be98c8`: 112 filtered tests, the simulator
+  check's 83, and the app, the widget and the UI tests type-checked again.
 - **Owed on the Mac:** the four builds without a warning, the harness on the three that ship, the package tests of WidgetCore and SceneRendering, the UI suite (in Debug, Settings has the row "Moving widget" now and the card on how to add a widget one line more: their pictures change). **On a phone**, with the scheme `Longroad` and a sandbox account: the first run, the
-  widget at the trial's end and after a purchase, the locked page. The store build inherits what the widget still owes on `claude/clear-first-minute` (the touch that opened the app, 72.3 MB of memory where 58 are allowed; the entry of 28 December below).
+  widget at the trial's end and after a purchase, the locked page. The store build inherits what the widget still owes there (the touch that opened the app and the memory over 58 MB, both mended in `57be98c8` and not yet seen on a Mac; the entry "The Beta first" below).
 - **For the main line: lines of `CLAUDE.md` that are out of date now** ("Read first when resuming"; not edited here): item 7, "only the scene Home is limited to the Internal and Beta builds (their default, with a Settings row back to the classic
   Home); Release always draws the classic Home"; item 9, "The drawn-figure Home Screen widget (Internal and Beta builds only, D-UI-21)", whose way in is [handoffs/living-widget.md](handoffs/living-widget.md) since 26 December; and item 8's
   "D-UI-1 through D-UI-23", which are thirty-four.
@@ -381,6 +384,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **The second run of the tests** (21:26 to 21:56, on `b444e996`, result `61a50c86`): 6,093 of 6,095 passed, every suite of the Python tools is green
   on the Mac too, the one line's own among them. The two red ones are the sky's pictures again: the built bundles are called `LongroadKit_…`, after the package, and the
   round looked for `Longroad_…`. A test takes the name from `Package.swift` now.
+- **The widget's second check** (21:57 to 22:09, on `d9ee4dd3`, report `d0dcdd6d`): the first seconds are clean and nothing is blank; two things were still not right, and this is what was found and done:
+  - **the touch:** the app opened again at both touches on him, and the widget's log says that his intent never ran, so the thousandth of white was not the cause, or not alone. Two controls lie on him now, both drawn by their label and open to VoiceOver: the
+    toggle, which shows him looking at us at once, and under it a button with the same intent, for a touch the toggle lets through; he then answers about half a second later, without the look. The check says which of the two took a touch. And so that no
+    further guess costs a run, the touch test's medium size holds twenty ways of laying a control over a picture, and the check touches every one and says which the system takes (`CONTROLS ...`; it fails nothing). If the look at once does not work
+    in this Beta, Roger is to be told: he said yes to it;
+  - **the memory** (67.5 MB at its highest, 63.9 steady, over 58): the evidence says where it was. For the pool of shadow under him the widget poses the old rig once, and that still kept the corners of its whole skin, twice: 29 MB for two bodies. A still keeps
+    none now, in the widget and in the app. Measured here: half a megabyte a body in place of fifteen, and no pose changed by a bit;
+  - **the picture without him** of the first check was the gallery's own sample going over into the widget. The gallery has the first two seconds, and the check judges from then on.
 - **A check that fails now sends what there is to look at** (`tools/mac-report.sh`, a step's `evidence/` folder): the pictures of the first seconds and round each touch, what the widget's process holds, by kind and by class, its log. Until now all of
   that stayed in a folder on the Mac. And the one line tries a mended check at once (12 minutes) instead of a whole round first.
 - **After a green full round the long runs start by themselves** (`tools/mac-close-out.sh --long-runs`, about 25 minutes): the experiment's simulations in full, with their tables in the result, and the replays on sleep regularity, compared with the

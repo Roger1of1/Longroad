@@ -116,6 +116,26 @@ class Parsing(unittest.TestCase):
         self.assertIn("  COUNT IS NOW A WORD", said, "a table of another shape goes in as it came")
         self.assertIn("  not read", memory.regions(UDID, FakeRun()))
 
+    def test_the_kept_timelines_by_size_with_what_is_in_them_and_no_path_of_the_macs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            devices = Path(folder)
+            self.assertEqual(memory.archives(UDID, devices), "no timeline is kept (no file under com.apple.chrono)\n")
+            kept = devices / UDID / "data/Containers/Data/PluginKitPlugin/AB-12/SystemData/com.apple.chrono/timelines"
+            (kept / "com.longroad.app.widget.drawn-prototype").mkdir(parents=True)
+            (kept / "com.longroad.app.widget.touch-test").mkdir()
+            small = kept / "com.longroad.app.widget.drawn-prototype" / "systemSmall--1.chrono-timeline"
+            small.write_bytes(b"x" * MB + memory.MARKS["png"] * 2 + b"LRDrawnLifeChildSeat0-Regular")
+            (kept / "com.longroad.app.widget.touch-test" / "systemSmall--1.chrono-timeline").write_bytes(b"bvx2" + b"y" * 3 * MB)
+            (kept / "empty").write_bytes(b"")
+            (devices / UDID / "data" / "another.png").write_bytes(memory.MARKS["png"])
+            said = memory.archives(UDID, devices)
+        lines = said.splitlines()
+        self.assertEqual(lines[0], "4.00 MB in 2 files; MB, what is in it, name:")
+        self.assertEqual(lines[1], "    3.00  begins 6276783279797979  timelines/com.longroad.app.widget.touch-test/systemSmall--1.chrono-timeline")
+        self.assertEqual(lines[2], "    1.00  2 png, 1 font names  "
+                                   "timelines/com.longroad.app.widget.drawn-prototype/systemSmall--1.chrono-timeline")
+        self.assertNotIn(folder, said)
+
     def test_footprint_as_the_fallback(self):
         self.assertEqual(memory.parse_footprint("LongroadWidget [1]: 64-bit    Footprint: 17 MB (16384 bytes per page)"),
                          {"footprint": 17 * MB, "peak": None})

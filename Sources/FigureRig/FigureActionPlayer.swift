@@ -275,9 +275,10 @@ public struct FigureActionPlayer: Sendable {
     }
 
     /// `clipsOnBody`: the clips are already on the body (a still of a clip the player has retargeted), so they are not again.
+    /// `keepsCorners`: false for a still's player, which cuts one frame (`StripLayout.keepsCorners`).
     init(
         parameters: WalkParameters, clips: FigureClipLibrary, seed: UInt32 = 1, options: Options, stripTolerance: Double,
-        time: Double = 0, body: FigureBody, clipsOnBody: Bool
+        time: Double = 0, body: FigureBody, clipsOnBody: Bool, keepsCorners: Bool = true
     ) {
         var walk = parameters.walkable
         walk.loopSeconds = nil
@@ -293,8 +294,8 @@ public struct FigureActionPlayer: Sendable {
         let tolerance: Double = max(0.25, stripTolerance)
         fixed = Fixed(
             options: options, retarget: body.isReference ? nil : ClipRetarget(body: body.skeleton, parameters: walk),
-            layout: tolerance == FigureRig.defaultStripTolerance && body.isReference
-                ? Self.defaultLayout : StripLayout(tolerance: tolerance, hairBends: true, body: body)
+            layout: tolerance == FigureRig.defaultStripTolerance && body.isReference && keepsCorners
+                ? Self.defaultLayout : StripLayout(tolerance: tolerance, hairBends: true, keepsCorners: keepsCorners, body: body)
         )
         tangent = tan(walk.slopeDegrees * RigMath.degree)
         // Each boxed value is made in the box's own frame (`making:`), not in this one, which stays on the stack while the

@@ -37,34 +37,41 @@ struct WidgetPictureGuardTests {
         #expect(lanes.contains(".contentTransition(.identity)"))
     }
 
-    @Test("The touch's view is empty until a finger touches it: the one view it is handed, him looking at us, stands in the other state alone; it names nothing that draws him and puts no effect on what it draws")
+    @Test("The touch's view is empty until a finger touches it: the one view it is handed, him looking at us, stands in the toggle's other state alone; it names nothing that draws him and puts no effect on what it draws")
     func theTouchIsEmptyBeforeOne() throws {
         let touch: String = try Self.code("Widget/DrawnFigure/DrawnFigureTouch.swift")
         for name in Self.picture { #expect(!touch.contains(name), "\(name)") }
         for effect in Self.effects { #expect(!touch.contains(effect), "\(effect)") }
         let handed: String = WidgetPlaceholderGuardTests.text(of: touch, from: "struct DrawnFigureTouch<Look: View>: View {", to: "var body: some View {")
         #expect(handed.components(separatedBy: "ViewBuilder").count == 2 && handed.contains("@ViewBuilder let look: Look") && !handed.contains("AnyView"))
-        let face: String = WidgetPlaceholderGuardTests.text(of: touch, from: "private func face(_ isOn: Bool) -> some View {", to: "\n    }\n")
-        let lines: [String] = face.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        let other: Int = try #require(lines.firstIndex(of: "if isOn {"))
-        #expect(
-            Array(lines[..<other].suffix(2)) == ["ZStack(alignment: .topLeading) {", "SceneTouchArea()"],
-            "before a touch nothing is seen: \(lines[..<other])"
-        )
-        #expect(!lines.contains { $0.contains("else") }, "nor is anything drawn instead of it")
-        #expect(touch.components(separatedBy: "look\n").count == 2 && lines[other...].contains("look"), "drawn once, after a touch")
-        let strokes: Int = try #require(lines.firstIndex(of: "if hasStrokes {"))
-        #expect(lines[strokes - 1] == ".transition(.identity)", "it goes in one step: a fade is an opacity over live timers")
+        // Before a touch: two controls, each of the one area nobody sees.
+        let body: String = WidgetPlaceholderGuardTests.text(of: touch, from: "    var body: some View {\n", to: "\n    }\n")
+        for control in ["Button(intent: TouchHimIntent(widget, through: .button)) {", "Toggle(isOn: false, intent: TouchHimIntent(widget, through: .toggle)) {"] {
+            #expect(body.contains("            \(control)\n                SceneTouchArea()\n            }\n"), "\(control)")
+        }
+        #expect(body.components(separatedBy: "SceneTouchArea()").count == 3)
+        // The toggle's style draws that area, and what a touch shows in the other state alone; nothing is drawn instead of it before.
+        #expect(body.contains(".toggleStyle(DrawnFigureTouchStyle { shown })"))
+        let style: String = WidgetPlaceholderGuardTests.text(of: touch, from: "    func makeBody(configuration: Configuration) -> some View {\n", to: "\n    }\n")
+        let lines: [String] = style.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        #expect(lines.dropLast().suffix(5) == [
+            "ZStack(alignment: .topLeading) {", "configuration.label", "if configuration.isOn { shown }", "}", ".contentTransition(.identity)",
+        ], "\(lines)")
+        #expect(body.components(separatedBy: "shown").count == 2 && touch.components(separatedBy: "look\n").count == 2, "drawn once, after a touch")
+        let shown: String = WidgetPlaceholderGuardTests.text(of: touch, from: "    private var shown: some View {\n", to: "\n    }\n")
+        let shownLines: [String] = shown.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        let strokes: Int = try #require(shownLines.firstIndex(of: "if hasStrokes {"))
+        #expect(shownLines[strokes - 1] == ".transition(.identity)", "it goes in one step: a fade is an opacity over live timers")
     }
 
-    @Test("No control of the widget is drawn as nothing at all: a finger goes through one of Color.clear and opens the app, so what shows nothing is a thousandth of white")
+    @Test("No control of the widget is drawn as nothing at all: a finger goes through one of Color.clear and opens the app, so what shows nothing is one step of white")
     func everyControlCanBeTouched() throws {
         for file in try RepositorySources.swiftFiles(in: ["Widget"]) {
             let code: String = try Self.code(file.path)
             #expect(!code.contains("Color.clear"), "\(file.path)")
         }
         let area: String = try Self.code("Sources/SceneRendering/SceneTouchArea.swift")
-        #expect(area.contains("        Color.white.opacity(0.001)\n"))
+        #expect(area.contains("public init(opacity: Double = 0.005) {") && area.contains("        Color.white.opacity(opacity)\n"))
         #expect(try Self.code("Widget/Views/HomeSceneView.swift").contains("Button(intent: ShowAgeLineIntent()) {\n                            SceneTouchArea()\n"))
     }
 
@@ -105,6 +112,9 @@ struct WidgetPictureGuardTests {
             switch file.path {
             case "Widget/DrawnFigure/DrawnFigureMinuteView.swift":
                 #expect(texts == ["self.text = Text(date, style: .timer)", "self.text = Text(verbatim: text)"])
+            case "Widget/DrawnFigure/TouchTestWidget.swift":
+                // Live timers in the state one of the kinds of control shows after a touch (`TouchKindsView`), in the Internal build.
+                #expect(texts == ["Text(Date(), style: .timer)"])
             case "Widget/DrawnFigure/DrawnFigureWidget.swift":
                 #expect(!texts.isEmpty && texts.allSatisfy { $0 == ".accessibilityLabel(Text(verbatim: label(tester)))" }, "\(texts)")
             default:
@@ -135,10 +145,11 @@ struct WidgetPictureGuardTests {
     @Test("A touch works through one intent in the widget's process, which opens nothing and names no one's day")
     func oneIntent() throws {
         let widget: String = try Self.code("Widget/DrawnFigure/DrawnFigureWidget.swift")
-        #expect(widget.components(separatedBy: "TouchHimIntent(").count == 2, "made in one place")
+        #expect(!widget.contains("TouchHimIntent"), "made where the controls are")
         let touch: String = try Self.code("Widget/DrawnFigure/DrawnFigureTouch.swift")
-        #expect(touch.components(separatedBy: "Toggle(").count == 2, "one control")
-        for control in ["Button(", "Link(", "widgetURL("] { #expect(!touch.contains(control), "\(control)") }
+        #expect(touch.components(separatedBy: "TouchHimIntent(widget, through: ").count == 3, "the toggle's and the button's")
+        #expect(touch.components(separatedBy: "Toggle(").count == 2 && touch.components(separatedBy: "Button(").count == 2, "two controls")
+        for control in ["Link(", "widgetURL("] { #expect(!touch.contains(control), "\(control)") }
         let intent: String = try Self.code("Widget/Intents/TouchHimIntent.swift")
         #expect(intent.contains("struct TouchHimIntent: AppIntent"))
         #expect(!intent.contains("openAppWhenRun") && !intent.contains("OpenIntent") && !intent.contains("OpensIntent"))

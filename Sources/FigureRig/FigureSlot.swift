@@ -236,9 +236,11 @@ enum SlotSkin {
 
     /// The slots `art` draws on the skeleton `K` (the lab's `slotSet`): each attachment's image, the real art winning over a
     /// stand-in (the default may also be the bare `slot` image); a slot without its default's art (the toes, the props, the
-    /// tufts) is left out.
-    static func layOut(levels: Int, hairBends: Bool, art: FigureBodyArt, skeleton K: RigSkeleton) -> [Slot] {
+    /// tufts) is left out. `sharing`: the same body's slots laid out before with the hair the other way, whose lattices these go on
+    /// with; only the hair's own differ (`rule(_:hairBends:art:)`).
+    static func layOut(levels: Int, hairBends: Bool, art: FigureBodyArt, skeleton K: RigSkeleton, sharing: [Slot] = []) -> [Slot] {
         FigureSlot.allCases.compactMap { slot -> Slot? in
+            if slot != .hair, let known = sharing.first(where: { $0.slot == slot }) { return known }
             let manifest = art.slotManifest(slot.rawValue)
             let defaultAttachment = manifest?.default ?? slot.attachments.first
             var attachments = slot.attachments
@@ -279,9 +281,9 @@ enum SlotSkin {
                 case .skirt:
                     // its tiles laid down the pelvis's axis from the hip (PSD px, y down)
                     let hip = K.landmark("hip"), down = Vec2(x: K.restHip.x - K.restMid.x, y: K.restMid.y - K.restHip.y) * RigSkeleton.unit
-                    let axis = (from: hip, to: hip + down)
-                    lattice = StripLayout.layOut(.slotImage(slot, key), rigid: .pelvis, box: image.box, axis: axis, levels: levels,
-                                                 mask: image.paint, binding: { skirtBinding(at: $0, box: image.box, K) })
+                    let axis = (from: hip, to: hip + down), box = image.box
+                    lattice = StripLayout.layOut(.slotImage(slot, key), rigid: .pelvis, box: box, axis: axis, levels: levels,
+                                                 mask: image.paint, binding: { skirtBinding(at: $0, box: box, K) })
                 }
                 images[name] = Slot.Image(key: key, standIn: image.standIn, lattice: lattice)
             }
