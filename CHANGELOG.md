@@ -18,7 +18,7 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
 - A clear first minute (from 24 December 2026; Roger: after using the app people have no idea what it is about; D-UI-25 to
-  D-UI-32; the plans of [24](docs/plans/2026-12-24-clear-first-minute.md), [25](docs/plans/2026-12-25-coast-and-pages.md) and [26 December](docs/plans/2026-12-26-picture-alone-and-living-widget.md)). Being built on `claude/clear-first-minute`, which is not
+  D-UI-33; the plans of [24](docs/plans/2026-12-24-clear-first-minute.md), [25](docs/plans/2026-12-25-coast-and-pages.md) and [26 December](docs/plans/2026-12-26-picture-alone-and-living-widget.md)). Being built on `claude/clear-first-minute`, which is not
   merged into the work branch yet. In it so far:
   - body age opens at once, as one number and one sentence, on its page, the Notebook's card, the classic Home's entry and the
     sample: "By our formula, your body age is 33", "3 years younger than your real age, 36". Gone: the veil and the tap that
@@ -100,7 +100,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     with the very picture on the screen, and where the system is late the evening, the night and the morning come all the same
     ([handoffs/living-widget.md](docs/handoffs/living-widget.md); [an independent review](docs/reviews/2026-12-26-living-widget.md) found seven faults, all mended). The fonts are 10.51 MB in 154 files (20.13 in 415). The Internal
     build has a second one to touch, "Longroad — touch test (MVP)", in the place of the motion test and the words test. `LONGROAD_STILL_WIDGET`, set nowhere, builds a widget that does not
-    move. The public build's painted widget is unchanged but for its sky;
+    move. The public build's painted widget is unchanged but for its sky. On a hill the person's face stays straight (28 December, D-UI-33; Roger: "整个脸是歪着的"): the slope is in the
+    drawing at the soles and gone under the eyes, where the whole of it was slanted with the road;
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
     the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md));
   - what four independent reviews found on 25 December, mended (the plan's 3.14). A night is "last night" for twenty hours after it ended; after
@@ -163,9 +164,10 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       on the pages behind it the coast stands where the sky's wash, the hill and the pencil line stood, on the same ground line; the pictures
       at the top of the pages are new, 196 pt high; the drawn walks and runs show 30 drawings a second. Release's poses are the same bit for
       bit. No stored byte and no replay number moves.
-    - SceneRendering 3.42.0 → 3.46.0: 3.43.0 the widget's words on the coast (gone again with 3.46.0); 3.44.0 (`claude/quiet-home`) the scene Home's composition, a larger person on
+    - SceneRendering 3.42.0 → 3.47.0: 3.43.0 the widget's words on the coast (gone again with 3.46.0); 3.44.0 (`claude/quiet-home`) the scene Home's composition, a larger person on
       a lower road, and the ink of its two marks; 3.45.0 (`claude/soft-sky`) the pieces of the sky and the light round them, in every picture with a sky; 3.46.0
-      (`claude/living-widget`) the moving widget's own picture, its road and the three strokes. The paragraphs are in `SceneRendering.swift`. No stored byte and no replay number moves.
+      (`claude/living-widget`) the moving widget's own picture, its road and the three strokes; 3.47.0 his face straight on a hill in that widget
+      (`SceneFigureBend`). The paragraphs are in `SceneRendering.swift`. No stored byte and no replay number moves.
 - One Hillside Walker on the test builds' Home Screen, the one that moves (18 December 2026; Roger, asked which of the two
   widgets left is the finished one: "只留会动的"). Internal and Beta only; Release is as it was (the painted scene's Hillside
   Walker in all five sizes, no drawn widget):

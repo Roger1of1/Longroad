@@ -296,6 +296,12 @@ public struct DrawnFigureClips: Sendable, Equatable {
         return Box(widthPx: left + right, heightPx: above + below, originPx: [left, above])
     }
 
+    /// How high he stands, from the ground to his hair, in figure units; nil where he is not drawn standing.
+    public func tall(_ age: FigureAgeLevel) -> Double? {
+        guard let pixels = clip(age, DrawnFigurePosture.stand.action)?.tops.heights.max(), pixels > 0 else { return nil }
+        return Double(pixels) / pxPerUnit
+    }
+
     /// Whether every clip of `steps` is drawn for `age`.
     public func plays(_ steps: [DrawnFigureStep], _ age: FigureAgeLevel) -> Bool {
         steps.allSatisfy { step in

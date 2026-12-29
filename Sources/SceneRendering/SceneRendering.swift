@@ -652,6 +652,12 @@ import SwiftUI
 /// small one's ends (0.247 to 0.405 of the width, 0.10 to 0.66 before) where every clip in the widget's table keeps 2 pt from the sky's
 /// piece. A day not known yet has the pale coast and its dashes, he the drawn person on it with his pool of shadow. Every other picture, and
 /// Release, is as in 3.45.0 (`release-poses` unchanged).
+/// 3.47.0 (28 December 2026, D-UI-33): his face stays straight on a hill in the Home Screen widget in which he lives. The slope is in him where
+/// he touches the road and gone under his eyes (`SceneFigureBend`: a projection over his lanes), where the whole drawing was sheared until then
+/// and his face with it. The marks at a finger's touch stand by the hair as it is now bent, and the lighthouse keeps clear of him so. The
+/// seated child is wider behind his foot on a road that climbs, so there he begins his day further along it, by up to 7 pt on a picture 170 pt
+/// high (`SceneLayoutMetrics.livingBehind`); the road, the sky and the coast stay. On level ground, on the scene Home (whose frames bend at
+/// the feet alone, `SceneFrameGround`), in every other picture and in Release nothing changes (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.46.0"
+    public static let version = "3.47.0"
 }

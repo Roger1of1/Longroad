@@ -1225,7 +1225,7 @@ Record:
 - (Internal) the preview changes Home ___ and the widgets ___ (□ at once　□ within a minute　□ not), and is back to Today the next day: □ yes　□ no
 - body age off: the person still follows the nights: □ yes　□ no ___
 
-## 84. The picture alone and the living widget on the phone (D-UI-25 to D-UI-32, 26 December 2026)
+## 84. The picture alone and the living widget on the phone (D-UI-25 to D-UI-33, 26 to 28 December 2026)
 
 What a stranger meets in the Beta build, and what has to be known before the videos are filmed (12 to 14 January 2027). Where they disagree, the
 [plan of 26 December](plans/2026-12-26-picture-alone-and-living-widget.md) wins over [the coast's and the pages'](plans/2026-12-25-coast-and-pages.md), and that one over
@@ -1316,6 +1316,8 @@ Body age:
 The widget "Hillside Walker" (D-UI-31; small and medium, added from the gallery). Look at it first: nobody has seen it on a phone, and the first video hangs on it:
 - No word, no number and no button on it, by day, at night and after a touch: □ yes　□ also ___
 - He walks, stops and sets off smoothly: no flicker, no black, no box, no second person: □ yes　□ no ___
+- On a road that climbs, and best on the steepest, he is there and moves, his face is straight, also when he sits, and his soles lie on the road: □ yes　□ no ___. If not: Internal, Settings >
+  "Widget clip (beta)" > "Slanted on a hill, as before": □ now he is there, slanted　□ no change ___
 - A touch on him brings three pencil strokes over his head at once: □ yes　□ after ___ s　□ no ___
 - Then he does something. Ten touches, a minute apart: the soonest after ___ s, the latest after ___ s, not at all ___ times (Internal: Settings > "Widget start times (beta)" has the
   latest tap)

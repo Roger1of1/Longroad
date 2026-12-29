@@ -743,7 +743,8 @@
   bend for the slope: the legs follow the ground and the body stays upright, as the rig's legs do; a seated figure turns with
   the slope and leans back a little. The drawn widget, which cannot bend its frames, stood on a short level landing in the
   road, easing into the slope on each side; since 4 December 2026 (Roger: "坡度完全没有看到", the slope not seen at all) its
-  whole figure is bent to the slope, upright, and the line runs straight under it. How: [handoffs/drawn-home.md](../handoffs/drawn-home.md),
+  whole figure is bent to the slope, upright, and the line runs straight under it (since 28 December his face stays straight:
+  D-UI-33). How: [handoffs/drawn-home.md](../handoffs/drawn-home.md),
   "The ground", and [handoffs/widget-animation.md](../handoffs/widget-animation.md), "The landing".
 - **The drawn figure leans into the slope** (6 December 2026, SceneRendering 3.35.0; Roger chose A after the 18° sheet and the
   child's walk on 18°: "a看着可以", A looks fine). On the scene Home the walks and runs lean into the road from the ground point,
@@ -896,6 +897,13 @@
 - **The rule.** No ink line, no strokes for rays: soft washes with the bay's own colours, a soft light round the sun and the moon. They stay the same signs at the same places and are told apart by shape and lightness. Painted by our own code: the AI-made bay
   (D-UI-27) stays the one exception. The specification is the plan's [section 3](../plans/2026-12-26-picture-alone-and-living-widget.md).
 - **As built** ([handoffs/soft-sky.md](../handoffs/soft-sky.md), SceneRendering 3.45.0): five pieces, sun, moon, cloud, rain cloud and rain, in every build and every picture with a sky, the Lock Screen's and the classic Home's too.
+
+## D-UI-33 His face stays straight on a hill (28 December 2026)
+
+- **Roger, about 17:05, having seen the widget's person wave:** "他脸是扁的 … 他上坡和下坡 … 整个脸是歪着的，就很不自然。你这一点要改一下" (his face is flat; uphill and downhill the whole face is crooked, which looks unnatural; change it).
+- **What it was.** The drawings are made on level ground, and the widget slanted the whole of him to the road, from 4 December on. In profile nobody noticed; when he turns his face to you, 18 degrees of slant make it crooked. The drawings themselves are straight.
+- **The rule.** On a hill the slope is in him where he touches the road and gone where his face is. No picture of him is slanted from his soles to his hair. The scene Home has kept to this since 2 December: only his feet and legs follow the road there.
+- **As built** (SceneRendering 3.47.0; [handoffs/widget-animation.md](../handoffs/widget-animation.md), "His face straight"): one transform in the place of another, in the Home Screen widget that moves. No drawing, no font and no cost changed. Every other polish of the figure waits (Roger, in the same message).
 
 ## 附：美术路线调研（2026-10-07）
 

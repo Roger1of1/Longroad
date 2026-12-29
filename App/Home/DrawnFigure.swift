@@ -551,7 +551,7 @@ final class DrawnFigureClipPreviewSetting {
     /// The ages, postures and layers in the order the row lists them.
     static let ages: [String] = ["child", "middle", "old"]
     static let postures: [String] = ["walk", "stand", "seat", "run", "knees", "sleep"]
-    static let layers: [String] = ["off.scenes", "off.blinks", "off.coast", "off.strokes"]
+    static let layers: [String] = ["off.scenes", "off.blinks", "off.coast", "off.strokes", "off.straightFace"]
 
     /// From the widget extension's `drawn-clips.json` (the app bundles none of its own); empty when it cannot be read.
     static func readPicks() -> [String] {
@@ -619,6 +619,7 @@ struct DrawnFigureClipPreviewRow: View {
         case "off.blinks": String(localized: "settings.widgetClip.noBlinks")
         case "off.coast": String(localized: "settings.widgetClip.noCoast")
         case "off.strokes": String(localized: "settings.widgetClip.noStrokes")
+        case "off.straightFace": String(localized: "settings.widgetClip.slanted")
         default: nil
         }
     }

@@ -65,6 +65,8 @@ struct DrawnFigurePicture {
     let still: DrawnFigureMotion.Still?
     /// Him as the scene lays him on the road.
     let motion: SceneDrawnFigure.Motion
+    /// How high he stands, in figure units: his face is kept straight on a hill by it. nil: it is not, as a tester can ask.
+    let tall: Double?
 
     init?(entry: DrawnFigureEntry, environment: DrawnFigureMotion.Environment) {
         guard let table = DrawnFigureTable.clips, let minute = entry.minute, let box = table.box(minute.age) else { return nil }
@@ -91,13 +93,15 @@ struct DrawnFigurePicture {
             let reference: Date = DrawnFigureMinute.reference(for: entry.date)
             content = { size in AnyView(DrawnFigureMinuteView(minute: minute, box: box, reference: reference, size: size)) }
         }
+        let tall: Double? = entry.pick?.leavesOut(.straightFace) == true ? nil : table.tall(minute.age)
         guard let motion = SceneDrawnFigure.Motion(
             pixelSize: CGSize(width: box.widthPx, height: box.heightPx), pixelsPerUnit: table.pxPerUnit,
-            originPixel: CGPoint(x: box.originPx[0], y: box.originPx[1]), content: content
+            originPixel: CGPoint(x: box.originPx[0], y: box.originPx[1]), tall: tall, content: content
         ) else { return nil }
         self.minute = minute
         self.still = still
         self.motion = motion
+        self.tall = tall
     }
 
     /// Whether a touch on him is answered: he moves, or will in a moment. Where he stands still for good, it opens the app.

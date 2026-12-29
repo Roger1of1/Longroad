@@ -24,16 +24,18 @@ enum HomeScreenWidgets {
         )
     }
 
-    /// His ink on the picture, whichever frame is shown: the measured outline (`SceneFigureRoom.Outline`), each column from its top down
-    /// to the ground under it, which bends him to the slope.
+    /// His ink on the picture, whichever frame and whichever of the three is shown: the measured outline (`SceneFigureRoom.Outline`), each
+    /// column from its top down to the ground under it, bent to the slope (`SceneFigureBend`) as the smallest and as the tallest is.
     static func ink(_ outline: SceneFigureRoom.Outline, on layout: PlaceholderLayout, at u: Double) -> [CGRect] {
         let foot: CGPoint = layout.groundPoint(at: u)
         let height: CGFloat = layout.figureHeight
         let width: CGFloat = SceneFigureRoom.Outline.column * height
-        return outline.tops.enumerated().map { index, top in
-            let x: CGFloat = foot.x + (outline.start + CGFloat(index) * SceneFigureRoom.Outline.column) * height
-            let ground: CGFloat = min(layout.groundY(at: x), layout.groundY(at: x + width))
-            return CGRect(x: x, y: ground - top * height, width: width, height: top * height)
+        return [SceneFigureRoom.smallest, SceneFigureRoom.tallest].flatMap { tall -> [CGRect] in
+            let bend = SceneFigureBend(gradient: layout.figureShear, tall: tall * height)
+            return outline.tops.enumerated().map { index, top in
+                let x: CGFloat = (outline.start + CGFloat(index) * SceneFigureRoom.Outline.column) * height
+                return bend.bounds(of: CGRect(x: x, y: -top * height, width: width, height: top * height)).offsetBy(dx: foot.x, dy: foot.y)
+            }
         }
     }
 
@@ -54,6 +56,12 @@ enum HomeScreenWidgets {
         let pxPerUnit: Double
         let scale: Double
         let clips: [String: Clip]
+
+        /// How high he stands whose clip `name` is ("old.walk"), in pixels.
+        func tall(_ name: String) -> Double? {
+            let age: Substring = name.prefix { $0 != "." }
+            return clips[age + ".stand"]?.tops.heights.max().map(Double.init)
+        }
     }
 
     static let clips: Clips? = {
@@ -63,17 +71,19 @@ enum HomeScreenWidgets {
         return try? JSONDecoder().decode(Clips.self, from: data)
     }()
 
-    /// A clip's ink on the picture of `layout` where he stands at `u`, over all its pictures: each column from its top down to the ground
-    /// under it.
-    static func ink(_ clip: Clips.Clip, scale: Double, on layout: PlaceholderLayout, at u: Double) -> [CGRect] {
+    /// The ink of the clip `name` on the picture of `layout` where he stands at `u`, over all its pictures: each column from its top down to
+    /// the ground under it, bent to the slope as the widget bends him (`SceneFigureBend`).
+    static func ink(_ name: String, of clips: Clips, on layout: PlaceholderLayout, at u: Double) -> [CGRect] {
+        guard let clip = clips.clips[name] else { return [] }
         let foot: CGPoint = layout.groundPoint(at: u)
-        let pixel: CGFloat = layout.size.height / 170 / CGFloat(scale)
+        let pixel: CGFloat = layout.size.height / 170 / CGFloat(clips.scale)
         let width: CGFloat = CGFloat(clip.tops.column) * pixel
+        let bend = SceneFigureBend(gradient: layout.figureShear, tall: clips.tall(name).map { CGFloat($0) * pixel })
         return clip.tops.heights.enumerated().compactMap { index, height in
             guard height > 0 else { return nil }
-            let x: CGFloat = foot.x + CGFloat(clip.tops.from + index * clip.tops.column) * pixel
-            let ground: CGFloat = min(layout.groundY(at: x), layout.groundY(at: x + width))
-            return CGRect(x: x, y: ground - CGFloat(height) * pixel, width: width, height: CGFloat(height) * pixel)
+            let x: CGFloat = CGFloat(clip.tops.from + index * clip.tops.column) * pixel
+            let top: CGFloat = CGFloat(height) * pixel
+            return bend.bounds(of: CGRect(x: x, y: -top, width: width, height: top)).offsetBy(dx: foot.x, dy: foot.y)
         }
     }
 }

@@ -57,19 +57,21 @@ public struct SceneTouchPlace: Sendable, Equatable {
         static let hair: CGFloat = 0.08
     }
 
-    /// `body`: the drawing he is shown in, column by column; nil for one without ink.
-    public init?(parameters: SceneParameters, canvas: SceneCanvas, size: CGSize, body: [Column]) {
+    /// `body`: the drawing he is shown in, column by column; nil for one without ink. `tall`: how high he stands, in the same units, as the
+    /// picture is given it (`SceneDrawnFigure.Motion.tall`).
+    public init?(parameters: SceneParameters, canvas: SceneCanvas, size: CGSize, body: [Column], tall: Double?) {
         let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier, composition: .living)
         let foot: CGPoint = layout.groundPoint(at: parameters.position)
         let unit: CGFloat = layout.figureHeight / CGFloat(Self.childUnits)
         let scale: CGFloat = size.height / Measure.picture
 
-        // His picture is bent to the slope about the point he stands on (`PlaceholderLayout.figureShear`), and his hair with it: on a hill
-        // its highest point is not over its middle.
-        let shear: CGFloat = layout.figureShear
+        // His picture is bent to the slope about the point he stands on (`SceneFigureBend`), and his hair with it: on a hill its highest
+        // point is not over its middle.
+        let bend = SceneFigureBend(gradient: layout.figureShear, tall: tall.map { CGFloat($0) * unit })
         let tops: [CGPoint] = body.filter { $0.top > 0 }.map { column in
             let middle: CGFloat = CGFloat(column.left + column.right) / 2 * unit
-            return CGPoint(x: foot.x + middle, y: foot.y - CGFloat(column.top) * unit + middle * shear)
+            let top: CGPoint = bend.place(CGPoint(x: middle, y: -CGFloat(column.top) * unit))
+            return CGPoint(x: foot.x + top.x, y: foot.y + top.y)
         }
         guard let highest = tops.map(\.y).min() else { return nil }
         let hair: [CGFloat] = tops.filter { $0.y <= highest + Measure.hair * (foot.y - highest) }.map(\.x)
@@ -77,8 +79,10 @@ public struct SceneTouchPlace: Sendable, Equatable {
 
         let half: CGFloat = Measure.width * scale / 2
         let reach: (left: Double, right: Double) = (body.map(\.left).min() ?? 0, body.map(\.right).max() ?? 0)
-        let left: CGFloat = max(foot.x + min(CGFloat(reach.left) * unit, -half), 0)
-        let right: CGFloat = min(foot.x + max(CGFloat(reach.right) * unit, half), size.width)
+        let back: CGFloat = bend.place(CGPoint(x: CGFloat(reach.left) * unit, y: 0)).x
+        let ahead: CGFloat = bend.place(CGPoint(x: CGFloat(reach.right) * unit, y: 0)).x
+        let left: CGFloat = max(foot.x + min(back, -half), 0)
+        let right: CGFloat = min(foot.x + max(ahead, half), size.width)
         let bottom: CGFloat = min(foot.y + Measure.underFoot * scale, size.height)
         column = CGRect(x: left, y: 0, width: max(right - left, 0), height: max(bottom, 0))
 

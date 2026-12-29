@@ -138,7 +138,7 @@ struct DrawnFigureEntryView: View {
     @ViewBuilder
     private func touch(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
         let place = SceneTouchPlace(
-            parameters: entry.scene.content.parameters, canvas: canvas, size: size, body: picture.outline
+            parameters: entry.scene.content.parameters, canvas: canvas, size: size, body: picture.outline, tall: picture.tall
         )
         if let place {
             DrawnFigureTouch(
