@@ -1,0 +1,40 @@
+[widget-sim] launched the app
+[widget-sim] step 01: home
+[widget-sim] step 02: edit-mode
+[widget-sim] edit mode after a long press at 0.5, 0.78
+[widget-sim] step 03: edit-menu
+[widget-sim] tapped Edit, then "Add Widget"
+[widget-sim] step 04: gallery
+[widget-sim] searched the gallery for Longroad
+[widget-sim] step 05: gallery-search
+[widget-sim] no Longroad in SpringBoard's tree: tapping the first result row at 119 254 2 2
+[widget-sim] step 06: gallery-longroad
+[widget-sim] opened Longroad's widgets
+[widget-sim] "Longroad — touch test (MVP)" on screen after 2 swipe(s)
+[widget-sim] step 07: widget-touch-kinds
+[widget-sim] step 08: added-touch-kinds
+[widget-sim] added "Longroad — touch test (MVP)"
+[widget-sim] tapped Done
+[widget-sim] KINDS 26 89 349 164 5 x 4
+[widget-sim] step 09: kinds
+[widget-sim] KIND button answered after 6607 ms, button
+[widget-sim] KIND button-2-percent answered after 6594 ms, button-2-percent
+[widget-sim] KIND button-faint answered after 6716 ms, button-faint
+[widget-sim] KIND button-thousandth answered after 6605 ms, button-thousandth
+[widget-sim] KIND button-faint-borderless answered after 6425 ms, button-faint-borderless
+[widget-sim] KIND toggle-system answered after 6576 ms, toggle-system
+[widget-sim] KIND toggle-label answered after 6616 ms, toggle-label, its other state seen after 804 ms
+[widget-sim] KIND toggle-face answered after 6579 ms, toggle-face, its other state seen after 786 ms
+[widget-sim] KIND toggle-inner-button answered after 6629 ms, toggle-inner-button, its other state seen after 782 ms
+[widget-sim] KIND toggle-label-hidden answered after 6470 ms, toggle-label-hidden, its other state seen after 819 ms
+[widget-sim] KIND toggle-2-percent answered after 6569 ms, toggle-2-percent, its other state seen after 800 ms
+[widget-sim] KIND toggle-faint nothing, its other state seen after 799 ms
+[widget-sim] KIND toggle-thousandth answered after 6522 ms, toggle-thousandth, its other state seen after 787 ms
+[widget-sim] KIND toggle-faint-face answered after 6540 ms, toggle-faint-face, its other state seen after 810 ms
+[widget-sim] KIND toggle-faint-hidden answered after 6542 ms, toggle-faint-hidden, its other state seen after 820 ms
+[widget-sim] KIND toggle-faint-offset answered after 6522 ms, toggle-faint-offset, its other state seen after 825 ms
+[widget-sim] KIND toggle-as-it-was answered after 6594 ms, toggle-as-it-was, its other state seen after 851 ms
+[widget-sim] KIND toggle-over-button answered after 6904 ms, toggle-over-button, its other state seen after 1152 ms
+[widget-sim] KIND button-faint-hidden answered after 6433 ms, button-faint-hidden
+[widget-sim] KIND toggle-live-look answered after 6593 ms, toggle-live-look, its other state seen after 899 ms
+[widget-sim] step 10: kinds-touched

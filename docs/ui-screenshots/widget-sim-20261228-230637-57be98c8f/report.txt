@@ -1,0 +1,12 @@
+48 screenshots of 1206 x 2622 px (3.0 px a point), 1.305 s apart over 61.37 s
+widget touch-test at (211, 89) 164 x 164 pt: 15 distinct picture(s), 47 change(s): MOVES; 0 change(s) of action: ONE ACTION (figure 131-156 pt wide, 118-118 pt high; changes at [] s); 0 blank screenshot(s) (ink under 1071 of a median 2142 sq pt)  [sheet-touch-test.png]
+widget prototype at (26, 89) 164 x 164 pt: 4 distinct picture(s), 5 change(s): MOVES; 0 change(s) of action: ONE ACTION (figure 59-59 pt wide, 51-51 pt high; changes at [] s); 0 blank screenshot(s) (ink under 631.5 of a median 1263 sq pt)  [sheet-prototype.png]
+region 1 that changed, at (232, 132) 48 x 104 pt: 15 distinct picture(s), 47 change(s)  [sheet-region-1.png]
+region 2 that changed, at (24, 172) 72 x 64 pt: 4 distinct picture(s), 5 change(s)  [sheet-region-2.png]
+CHECK PASSED: touch-test: each moves and shows the figure in every screenshot; prototype: there, the figure in every screenshot
+FIRST FRAMES CLEAN: every widget's first settled picture came within the film and stayed
+MEMORY OK: the widget extension's peak 39.8 MB, steady 35.5 MB (budget 58 MB; renders [35.5, 35.5, 35.5, 35.5, 35.5, 35.5, 35.5, 35.5])
+TOUCHES NOT OK: 1 of 3 held (xcodebuild exit 65): TOUCHED him FAILED: the app opened;TOUCHED again FAILED: the app opened;FAILED touches that did not do what they should: him, again; labels seen (type:label): 2:  | 44:Maps | 44:Calendar | 44:Calendar | 44:Photos | 44:Reminders | 44
+memory after-the-touches: pid 30398: 35.0 MB (peak 40.0) (after the touches: not judged)
+CONTROLS (for information): answered: button, button-2-percent, button-faint, button-thousandth, button-faint-borderless, toggle-system, toggle-label (shown at once), toggle-face (shown at once), toggle-inner-button (shown at once), toggle-label-hidden (shown at once), toggle-2-percent (shown at once), toggle-thousandth (shown at once), toggle-faint-face (shown at once), toggle-faint-hidden (shown at once), toggle-faint-offset (shown at once), toggle-as-it-was (shown at once), toggle-over-button (shown at once), button-faint-hidden, toggle-live-look (shown at once); opened the app: ; nothing: toggle-faint (shown at once)
+CHECK FAILED: a touch on the touch test did not do what it should (/Volumes/Longroad Build/close-out-logs/widget-sim-20261228-230637-57be98c8f/touches.log, /Volumes/Longroad Build/close-out-logs/widget-sim-20261228-230637-57be98c8f/touches/)
