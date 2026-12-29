@@ -18,7 +18,8 @@
 #   4. once Roger presses Return to say it is uploaded: the full round (--skip-replay --ui-tests --slow), waiting for fixes in
 #      the same way. UI tests that were red run again alone first (about 20 minutes, LONGROAD_UI_ONLY); once they pass, all of
 #      them run again, since only the whole suite counts;
-#   5. the two long runs that need this Mac once (--long-runs, about 25 minutes): their result is reported and holds nothing.
+#   5. the two long runs that need this Mac once (--long-runs, about 25 minutes): their result is reported and holds nothing;
+#   6. the widget's check once more, where the app has changed since it passed: what the next package and a merge will ask.
 # Nothing is archived before 1 and 2 are green for what the head builds. A warning in a build does not hold the Beta (it does
 # hold the full round); a red test, a build that fails, a harness finding or a failed widget check does.
 #
@@ -27,6 +28,11 @@
 # (papers, `docs/` and other tools do not count). After a fix to the app alone, the package's tests that were green are not run
 # again, and the other way round. A step that failed waits until something that can change its outcome is pushed; for another
 # run without a change, a commit whose message has the line `Mac: run again`, or Return in the terminal.
+#
+# A package that is made goes to its upload whatever has come to the branch since, and after the upload the full round is next:
+# later fixes are for the next package. That one is asked for by a commit whose message has the line `Mac: new package`; the
+# line pasted again then begins with the checks (29 December 2026: fixes for the full round wait on the branch while the archive
+# waits for Roger, and the same line would have spent an hour on another one before it opened this one).
 #
 # Usage: tools/mac-beta.sh [--full]
 #   --full   only step 4, the full round (the Beta is uploaded, or none is wanted)
@@ -90,14 +96,16 @@ echo "$$" >"${PID_FILE}"
 
 # ---- What is known of each step -----------------------------------------------------------------------------------------
 # GREEN_<step> and RED_<step> hold the commit a step last passed or failed on. The steps: tests (the package's fast suite),
-# builds (the four configurations and the harness), check (the widget in the simulator), archive, upload (Roger's Return), and
-# of the full round slow (the package's full suite) and ui (the builds without a warning, and the UI tests).
-STEPS="tests builds check archive upload slow ui"
+# builds (the four configurations and the harness), check (the widget in the simulator), archive, and of the full round slow
+# (the package's full suite) and ui (the builds without a warning, and the UI tests).
+STEPS="tests builds check archive slow ui"
 for step in ${STEPS}; do
   printf -v "GREEN_${step}" '%s' ""
   printf -v "RED_${step}" '%s' ""
 done
 WHY=""
+# Where the package is: wanted (none is made yet, or a newer one is asked for), made (it waits for its upload), uploaded.
+PACKAGE=wanted
 # The UI tests that were red in the last result that ran any, as LONGROAD_UI_ONLY takes them. More than so many are run with all.
 UI_RED_ONES=""
 UI_RED_AT_MOST=40
@@ -255,8 +263,10 @@ learn_from_a_round() {
 # round and the reports of the three steps count; a step that could not start (another build running, no room) is not a failure
 # of what it would have built, so it is simply due again.
 learn_from_the_branch() {
-  local commit subject at
+  local commit subject at asked
+  asked=" $(git log -100 --format=%H --grep='^Mac: new package$' | tr '\n' ' ')"
   while IFS=' ' read -r commit subject; do
+    case "${asked}" in *" ${commit} "*) PACKAGE=wanted; printf -v GREEN_archive '%s' "" ;; esac
     at=${subject##* at }
     at=${at%)}
     case "${at}" in '' | *[!0-9a-f]*) continue ;; esac
@@ -265,8 +275,8 @@ learn_from_the_branch() {
       "docs(progress): Mac validation results (${BRANCH} at "*) learn_from_a_round "${commit}" "${at}" ;;
       "docs(progress): Mac step report: widget-sim-check, exit status 0 (${BRANCH} at "*) passed check "${at}" ;;
       "docs(progress): Mac step report: widget-sim-check, exit status 3 (${BRANCH} at "*) failed check "${at}" ;;
-      "docs(progress): Mac step report: testflight-upload, exit status 0 (${BRANCH} at "*) passed archive "${at}" ;;
-      "docs(progress): Mac step report: upload, exit status 0 (${BRANCH} at "*) passed upload "${at}" ;;
+      "docs(progress): Mac step report: testflight-upload, exit status 0 (${BRANCH} at "*) passed archive "${at}"; PACKAGE=made ;;
+      "docs(progress): Mac step report: upload, exit status 0 (${BRANCH} at "*) PACKAGE=uploaded ;;
     esac
   done < <(git log --reverse -100 --format='%H %s')
   WHY=""
@@ -459,21 +469,26 @@ until_the_checks_are_green() {
 }
 
 until_there_is_an_archive() {
+  [ "${PACKAGE}" = wanted ] || return 0
   while :; do
     until_the_checks_are_green
-    if stands archive; then return; fi
+    if stands archive; then break; fi
     say "检查全绿。第 3 步：出 Beta 包（大约 10 分钟）"
     run_the_archive
-    if stands archive; then return; fi
+    if stands archive; then break; fi
     wait_for_a_fix archive
   done
+  PACKAGE=made
 }
 
 # The upload is Roger's click. Return in the terminal says it is done; what was typed before the question does not count. For an
 # archive of an earlier start the Organizer is opened again.
 until_it_is_uploaded() {
   local newest
-  stands upload && return 0
+  if [ "${PACKAGE}" = uploaded ]; then
+    say "这个包已经传过了，接着跑整轮检查。"
+    return 0
+  fi
   if [ "${JUST_ARCHIVED}" = 0 ]; then
     newest=$(ls -1dt "${HOME}/Library/Developer/Xcode/Archives"/*/Longroad\ *.xcarchive 2>/dev/null | head -1)
     [ -z "${newest}" ] || open "${newest}" || true
@@ -490,7 +505,7 @@ until_it_is_uploaded() {
   fi
   while read -r -t 1 _; do :; done
   read -r _ || stop 129
-  passed upload "$(git rev-parse HEAD)"
+  PACKAGE=uploaded
   bash tools/mac-report.sh upload 0 "Roger pressed Return in the terminal: the Beta is uploaded" || true
 }
 
@@ -525,6 +540,13 @@ the_long_runs() {
   if [ -n "${WHY}" ]; then say "长计算没跑成：${WHY}。不影响整轮检查的结果，云端会接着处理。"; else say "长计算跑完了，结果在分支上。"; fi
 }
 
+# The app has changed since the widget's check passed (the fixes of the full round): checked once more, while the window is open.
+the_check_once_more() {
+  [ -n "$(known GREEN check)" ] && due check || return 0
+  say "顺便再查一次小组件：它的代码在上次检查以后变过（大约 20 分钟）"
+  run_the_check
+}
+
 # ---- Start --------------------------------------------------------------------------------------------------------------
 if [ -z "${LONGROAD_BETA_REEXEC:-}" ]; then
   bash tools/mac-stay-awake.sh mac-beta "$$" || true
@@ -546,7 +568,12 @@ fi
 until_the_full_round_is_green
 say "整轮检查全绿，结果在分支上。"
 the_long_runs
-say "都跑完了，这个窗口可以关了。要不要合进 main，等你点头。"
+the_check_once_more
+if [ -n "$(known RED check)" ]; then
+  say "都跑完了，这个窗口可以关了。小组件检查没过的地方，云端会接着修。"
+else
+  say "都跑完了，这个窗口可以关了。要不要合进 main，等你点头。"
+fi
 rm -f "${PID_FILE}"
 exit 0
 }

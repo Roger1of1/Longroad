@@ -1317,9 +1317,8 @@ The widget "Hillside Walker" (D-UI-31; small and medium, added from the gallery)
 - He walks, stops and sets off smoothly: no flicker, no black, no box, no second person: □ yes　□ no ___
 - On a road that climbs, and best on the steepest, he is there and moves, his face is straight, also when he sits, and his soles lie on the road: □ yes　□ no ___. If not: Internal, Settings >
   "Widget clip (beta)" > "Slanted on a hill, as before": □ now he is there, slanted　□ no change ___
-- A touch on him as he walks: he turns his head and looks at you in the same moment, his legs go on, and three pencil strokes stand over his head: □ yes　□ after ___ s　□ his legs stand still　□ he is gone for a
-  moment　□ no ___
-- Then he does something. Ten touches, a minute apart: the soonest after ___ s, the latest after ___ s, not at all ___ times (Internal: Settings > "Widget start times (beta)" has the
+- A touch on him as he walks: three pencil strokes stand over his head in the same moment, and he walks on: □ yes　□ after ___ s　□ he is gone for a moment　□ the app opens　□ no ___
+- A second or two later he turns his head, looks at you and does something. Ten touches, a minute apart: the soonest after ___ s, the latest after ___ s, not at all ___ times (Internal: Settings > "Widget start times (beta)" has the
   latest tap)
 - Four touches in a row as he walks are all answered, each with something else: he waves, laughs, does his trick (the kid jumps for joy, the grown-up dances, the old person bows), and
   the last says enough. After a minute of peace he greets you with another one than the time before (a wave, a laugh, a wave, his trick, and round again): □ yes　□ no ___

@@ -5,6 +5,9 @@ import WidgetCore
 /// docs/handoffs/living-widget.md, "The touch"): a piece of the backdrop over the place where he walks, stands or sits, and on it he in the
 /// same step or the same seat, his head turned to us.
 ///
+/// On the widget it is not drawn at present: in the control it kept the finger out (29 December 2026, `DrawnFigureTouch`), and he looks at
+/// us with the new timeline. The touch test draws it, to find what may stay.
+///
 /// Drawn in the picture's own coordinates by the views that draw the picture: the piece is the backdrop itself, cut to `frame`, so every
 /// pixel of it is the one that lies there already, but where he stood; and he is laid on the road as the picture lays him, so that of all of
 /// him only the head is another.

@@ -37,10 +37,11 @@
 #   6. (26 December 2026, D-UI-31) the touch, after the memory's judged readings: a second UI test, `testTouchHim`, touches him in
 #      the touch test, touches him again, and touches beside him: he answers, he answers the second one, the app opens. Its steps
 #      go into touches.log, its pictures into touches/ (the pencil strokes over his head are in the first after a touch), and the
-#      widget's log says which of the two controls on him took each. One more memory reading after them is said and not judged;
-#   6b. (28 December 2026, until the control on him is settled) which controls over a picture the system touches at all: a third UI
-#      test, `testTouchKinds`, puts the touch test's medium size on the Home Screen, which has one of each way, and touches every one
-#      (touch-kinds.log, kinds/). Said in one line, `CONTROLS ...`, and judged by nothing.
+#      widget's log says which of the two controls on him took each. What two taps at once came to, and one more memory reading
+#      after them all, are said and not judged;
+#   6b. (29 December 2026, for the next build) what a touch may show at once: a third UI test, `testTouchKinds`, puts the touch test's
+#      medium size on the Home Screen, whose buttons put him looking at us into the control's other state, whole and part by part, and
+#      touches him in each (touch-kinds.log, kinds/). Said in one line, `THE LOOK TAKEN APART ...`, and judged by nothing.
 # Each step is logged and the simulator's screen kept after it; a step that fails stops the run with what it saw. The long
 # commands are stopped after a time limit, and on every exit the status bar's override is cleared and the screenshots are made
 # PNG (as BMP they take about 600 MB) (review B-25, 20 November 2026).
@@ -497,27 +498,37 @@ if [ "${RUN_TEST}" = 1 ]; then
     touch_line="TOUCHES NOT OK: ${held} of ${TOUCHES} held (xcodebuild exit ${touch_status}): ${touch_failed:-see xcodebuild-touches.log}"
     touch_status=1
   fi
+  # For information: what two taps at once came to.
+  twice=$(sed -n 's/^\[widget-sim\] TWICE //p' "${OUT}/touches.log" | tail -1 || true)
+  [ -z "${twice}" ] || touch_line="${touch_line}; two taps at once: ${twice}"
 fi
 
-# ---- 3d. Which controls the system touches (for information) --------------------------------------------------------------
+# ---- 3d. What a touch may show at once (for information) ------------------------------------------------------------------
 kinds_line=""
 if [ "${RUN_TEST}" = 1 ]; then
-  step "3d. which controls over a picture the system touches: one of each, in the touch test's medium size (for information)"
+  step "3d. him looking at us taken apart in the control's other state, and a touch on him in every way of it (for information)"
   run_ui_test testTouchKinds xcodebuild-kinds.log touch-kinds.log widget-kinds.xcresult kinds || true
   keep_screen after-the-kinds
-  # The names of the kinds of which the test said $1, each with what the rest of its line adds of its other state.
+  # The kinds in which the better of his one or two touches came to $1 (the first word of what the test says), with whether what the kind has
+  # for a touch was seen at once.
   kinds_of() {
-    awk -v said="$1" '$2 == "KIND" && index($0, " " $3 " " said) {
-      name = $3
-      if (match($0, /, [a-z0-9-]+(,|$)/)) { by = substr($0, RSTART + 2, RLENGTH - 2); sub(/,$/, "", by); if (by != name) name = name " (by its " by ")" }
-      if (index($0, "its other state seen")) name = name " (shown at once)"
-      names = names (names == "" ? "" : ", ") name
-    } END { print names }' "${OUT}/touch-kinds.log"
+    awk -v wanted="$1" '$2 == "KIND" {
+      name = $3; what = $4; sub(/,$/, "", what)
+      if (!(name in best)) { order[++n] = name; best[name] = what; first[name] = what } else if (what == "answered") best[name] = what
+      if (index($0, "its other state seen")) seen[name] = 1
+    } END {
+      for (i = 1; i <= n; i++) {
+        name = order[i]
+        if (best[name] != wanted) continue
+        names = names (names == "" ? "" : ", ") name (seen[name] ? " (shown at once)" : "") (first[name] != best[name] ? " (the second touch)" : "")
+      }
+      print names
+    }' "${OUT}/touch-kinds.log"
   }
   if grep -q ' KIND ' "${OUT}/touch-kinds.log"; then
-    kinds_line="CONTROLS (for information): answered: $(kinds_of answered); opened the app: $(kinds_of 'opened the app'); nothing: $(kinds_of nothing)"
+    kinds_line="THE LOOK TAKEN APART (for information): answered: $(kinds_of answered); opened the app: $(kinds_of opened); nothing: $(kinds_of nothing); not tried: $(kinds_of not)"
   else
-    kinds_line="CONTROLS NOT TRIED: $(grep -E 'FAILED ' "${OUT}/touch-kinds.log" | sed 's/^\[widget-sim\] //' | cut -c1-200 | head -1 || true)"
+    kinds_line="THE LOOK NOT TAKEN APART: $(grep -E 'FAILED ' "${OUT}/touch-kinds.log" | sed 's/^\[widget-sim\] //' | cut -c1-200 | head -1 || true)"
   fi
 fi
 
@@ -572,7 +583,7 @@ if [ -n "${UDID}" ]; then
     || say "  (the widget's log could not be read)"
   requests=$(grep -c 'drawn-figure-requests' "${OUT}/widget-log.txt" 2>/dev/null || true)
   say "  the widget's log: widget-log.txt (${requests:-0} request line(s))"
-  # Which of the two controls on him took each touch (`TouchHimIntent`): the toggle, which shows him looking at us at once, or the button.
+  # Which of the two controls on him took each touch (`TouchHimIntent`): the toggle, which shows the strokes at once, or the button.
   through=$(sed -n 's/^.*\] touch [^ ]* through the \([a-z]*\).*$/\1/p' "${OUT}/widget-log.txt" 2>/dev/null | paste -s -d ',' - | sed 's/,/, /g' || true)
   [ -z "${through}" ] || touch_line="${touch_line} (through the ${through})"
   # What WidgetKit itself said in the widget's process: what it drew ahead, how large, and what it refused.
@@ -612,28 +623,35 @@ if grep -q -E '^CHECK FAILED' "${OUT}/report.txt"; then
 else
   verdict=$(grep -E '^CHECK (PASSED|FAILED)' "${OUT}/report.txt" || echo "CHECK FAILED: report.txt has no verdict")
 fi
-# What a check that failed leaves to be looked at from the cloud (28 December 2026; tools/mac-report.sh puts `evidence/` into the
-# report's commit): the numbers, the contact sheets, and the pictures round each touch, as small JPEGs.
+# What the check leaves to be looked at from the cloud (28 December 2026; tools/mac-report.sh puts `evidence/` into the report's
+# commit). One that failed: the numbers, the contact sheets, and the pictures round each touch, as small JPEGs. One that passed:
+# what the kinds of 3d came to, if they were tried.
 leave_the_evidence() {
   local evidence="${OUT}/evidence" file tag picture count=0
   mkdir -p "${evidence}"
-  for file in report.txt first-frames.json memory.json memory-regions.txt timeline-archives.txt ui-test-steps.log touches.log touch-kinds.log \
-    widget-log.txt widget-system-log.txt; do
-    [ ! -s "${OUT}/${file}" ] || head -c 60000 "${OUT}/${file}" >"${evidence}/${file/.log/.txt}"
+  for file in "$@"; do
+    [ ! -s "${OUT}/${file}" ] || head -c 120000 "${OUT}/${file}" >"${evidence}/${file/.log/.txt}"
   done
-  for tag in ${WIDGETS}; do
-    for picture in "${OUT}/first-${tag}.png" "${OUT}/sheet-${tag}.png"; do
-      [ -f "${picture}" ] || continue
-      sips -s format jpeg -s formatOptions 80 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true
+  if [ "${analyzed}" = 3 ]; then
+    for tag in ${WIDGETS}; do
+      for picture in "${OUT}/first-${tag}.png" "${OUT}/sheet-${tag}.png"; do
+        [ -f "${picture}" ] || continue
+        sips -s format jpeg -s formatOptions 80 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true
+      done
     done
-  done
-  for picture in "${OUT}"/touches/widget_sim_touch_*.png "${OUT}"/kinds/widget_sim_*_kinds*.png; do
+  fi
+  for picture in "${OUT}"/kinds/widget_sim_*_kinds*.png "${OUT}"/touches/widget_sim_touch_*.png; do
     [ -f "${picture}" ] && [ "${count}" -lt 10 ] || continue
     count=$((count + 1))
-    sips -s format jpeg -s formatOptions 70 -Z 1000 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true
+    sips -s format jpeg -s formatOptions 70 -Z 1400 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true
   done
 }
-[ "${analyzed}" != 3 ] || leave_the_evidence || true
+if [ "${analyzed}" = 3 ]; then
+  leave_the_evidence report.txt first-frames.json memory.json memory-regions.txt timeline-archives.txt ui-test-steps.log touches.log \
+    touch-kinds.log widget-log.txt || true
+elif grep -q ' KIND ' "${OUT}/touch-kinds.log" 2>/dev/null; then
+  leave_the_evidence touches.log touch-kinds.log || true
+fi
 
 say "VERDICT ${touch_test}"
 say "VERDICT ${prototype}"

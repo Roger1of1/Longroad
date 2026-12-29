@@ -18,15 +18,16 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (28 December 2026, late evening, Seattle)
+## Current state (29 December 2026, after midnight, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
   [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md).
   - **Home is only the picture:** the person walks along a coast that moves with his steps; a touch on the road, the sky or the person opens a
     page in plain words, with every number behind "See the numbers". The first launch is a sample day.
-  - **The Home Screen widget is a picture without a word in which somebody lives.** He looks at whoever touches him in that very picture and
-    answers from there, not the same way twice running; forty-three new actions since 28 December (245 fonts, 29.97 of the 30 MB allowed;
+  - **The Home Screen widget is a picture without a word in which somebody lives.** A touch on him brings three pencil strokes at once; a second or
+    two later he looks at you and answers, not the same way twice running. Forty-three new actions since 28 December (245 fonts, 29.97 of the
+    30 MB allowed;
     [handoffs/living-widget.md](handoffs/living-widget.md), [handoffs/living-actions.md](handoffs/living-actions.md)).
   - One name per reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes.
   - **Roger's yes:** on 25 December to the formula, the timer, the coast, the pages and a public TestFlight link for at most 200 people
@@ -60,9 +61,11 @@
 - **Checks:**
   - **The Mac on this branch, tonight** (the newest entry): two stops at the compile step (19:37 and 19:42), then its first whole round on
     `a8bd78e6` (result `e7cbbf26`, 20:45): the app and the widget build in Debug, Release, Internal and Beta without a warning, the release
-    harness is clean, and four of the 6,095 package tests were red, all four mended since. The widget's simulator check failed at 21:26 on three
-    things and at 22:09 on two of them, the touch and the memory (the newest entry); both are mended since. Still to come: its third run, the
-    tests once more, the Beta's archive.
+    harness is clean. **The package's tests are green, for the first time on this branch: 6,098 in 924 suites**, on `ef5217f4` (result `032a6fcd`,
+    01:12 on 29 December), and every suite of the Python tools with them. **The widget's simulator check is green too** (report
+    `b2ca4ad2`, 01:27), after five red ones (21:26 to 00:39): he answers a touch after 2.1 and 2.5 s, two taps at once are both taken, a touch beside him
+    opens the app, 39.2 MB at the highest. **The shipping builds are green, all four, without a warning, and the release harness is clean** (02:24, on
+    `c02c6fc1d`, result `1499c667f`; the Internal one had failed once at 01:49 without a word of why). Still to come: the Beta's archive and its upload.
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
@@ -396,12 +399,43 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - **the memory** (67.5 MB at its highest, 63.9 steady, over 58): the evidence says where it was. For the pool of shadow under him the widget poses the old rig once, and that still kept the corners of its whole skin, twice: 29 MB for two bodies. A still keeps
     none now, in the widget and in the app. Measured here: half a megabyte a body in place of fifteen, and no pose changed by a bit;
   - **the picture without him** of the first check was the gallery's own sample going over into the widget. The gallery has the first two seconds, and the check judges from then on.
+- **The widget's third check** (23:06 to 23:21, on `57be98c8`, report `ebae24d6`): the memory is right (39.8 MB at its highest, 35.5 steady, of 58), both widgets move, nothing is blank, the first seconds are clean. All twenty ways of laying a control
+  over a plain page took the finger, the one that is on him among them, and a touch on him still opened the app. So the control is not at fault but what it lies on, and that is taken apart now, in one run: twenty-four ways of drawing him, with one thing less each or
+  timers alone or the picture in another place, and a touch on him in every one ([handoffs/living-widget.md](handoffs/living-widget.md), "The touch"). Two of the ways out are on the widget itself already: the picture takes no touches of its own, and he is in the accent's layer only on a tinted or clear Home Screen.
+  - While that was written the Mac was not left waiting: a red check no longer holds back the package's tests, which have nothing to do with it (`tools/mac-beta.sh`).
+- **The third run of the tests** (23:26 to 23:58, on `93550504`, result `5c5f0139`): 6,097 of 6,098, and every suite of the Python tools. The sky's sheets are right since the built bundles are taken away first. The one red test asked whether the sun's picture is the same object
+  by night as by day; the pictures lie in a cache that may let go of one between two calls, and the same file then comes back as another object. It asks for the file now.
+- **The widget's fourth check** (23:58 to 00:19, on `5c5f0139`, report `1dad5f5a`) **says what keeps the finger from him: he himself, looking at you inside the control.** Of the twenty-four ways of drawing him, the nine whose control held nothing that moves were all answered, three of them
+  over his whole moving picture; the fifteen whose control held him all opened the app, whatever lay under it. (The Mac ran the same check once more before the mend was there, 00:19 to 00:39, report `ef5217f4`: the same nine, the same fifteen.) All else is right: both widgets are there, nothing is blank, the first seconds are clean, 41.0 MB at the highest of 58. So for this Beta he is out of the control:
+  - **a touch brings the three pencil strokes at once, and a second or two later he looks at you and answers.** Roger said yes to a head that turns with the finger, so this is to be told to Roger plainly with the Beta;
+  - the two ways out of the third check did nothing and are taken back (the picture takes touches again, and he is in the accent's layer everywhere);
+  - the touch test asks at the next check which part of the look is to blame (its timers, its shutters, its pictures, the view round it), and tries three ways of showing it all the same. For information: it holds nothing up, and it is in no Beta
+    ([handoffs/living-widget.md](handoffs/living-widget.md), "The touch"). The papers for testers and for the videos say what a touch does now.
+- **The fourth run of the tests is green** (00:40 to 01:12 on 29 December, on `ef5217f4`, result `032a6fcd`): 6,098 tests in 924 suites, the red one of the third run among them, and every suite of the Python tools. The mend of the touch (`e799a469`) came after it and changes the widget,
+  the check and papers only; the tests that read the widget's sources are green on it on Linux (107), and the full round after the upload runs all of it again.
+- **The widget's sixth check is green** (01:12 to 01:27 on 29 December, on `032a6fcd`, report `b2ca4ad2`): he answers a touch (2.1 s after the tap began, the next one 2.5 s), the strokes stand over him in the first picture after it, two taps at once are both taken, a touch beside him opens the app; no
+  blank picture, the first seconds clean, 39.2 MB at the highest (54.9 on the build that is on Roger's phone). It also says why he could not look at you with the finger: **timers that tick at ten different tenths of a second inside a control keep the finger out**, whatever they draw. A still
+  picture of him does not, and the system holds the picture for that moment anyway. So the look comes back in the next build: whole, if a view that waits for the new timeline outside of the control can show it (the touch test's own root may have hidden that one; asked again at the next check), and else as a
+  still one, after a film for Roger ([handoffs/living-widget.md](handoffs/living-widget.md), "The touch").
 - **A check that fails now sends what there is to look at** (`tools/mac-report.sh`, a step's `evidence/` folder): the pictures of the first seconds and round each touch, what the widget's process holds, by kind and by class, its log. Until now all of
   that stayed in a folder on the Mac. And the one line tries a mended check at once (12 minutes) instead of a whole round first.
 - **After a green full round the long runs start by themselves** (`tools/mac-close-out.sh --long-runs`, about 25 minutes): the experiment's simulations in full, with their tables in the result, and the replays on sleep regularity, compared with the
   record.
 - **This page is brought up to date:** the current state, the to-dos and the next steps were those of 19 December. The entries of 4 to 7 December are in
   [history/progress-2026-12-04-to-2026-12-07.md](history/progress-2026-12-04-to-2026-12-07.md), moved verbatim.
+- **The shipping builds: Beta and Release green, Internal failed and nobody could say why** (01:27 to 01:49, on `b2ca4ad2`, result `a050579f`). The harness is clean for the two that are for people. The Internal build, the Mac's own (the widget's check runs on it, and had
+  built it at 01:12), failed without one line that says `error:`, and the round brought back only such lines: so its result named no reason. A compiler that crashes or is killed, a script and a step of the packaging fail in that way. Now a build that fails so is made once more at
+  once, in case the Mac and not the code was the reason, and the first one's own words (the commands that failed, a crash's own account, the end of the log) go into the result either way (`tools/mac-close-out.sh`, `build_app`; three tests). The Mac's line takes this push for the mend it
+  waits for and builds again.
+- **The Mac's line keeps a package that is made.** Fixes the full round should take are pushed while the archive waits for Roger; the same line pasted again would have spent an hour on another archive first, and a new version of the script itself, taken over
+  after his Return, the same. Now an archive goes to its upload whatever has come since, and after the upload the full round is next; another package is asked for with the line `Mac: new package` in a commit (`tools/mac-beta.sh`; four tests, red on the old script).
+  And last of all, after the long runs, it checks the widget once more where the app has changed since: the full round's fixes always change it, and the next package and a merge both ask for that check.
+- **The shipping builds are green, all four** (01:55 to 02:24, on `c02c6fc1d`, result `1499c667f`): Debug, Release, Internal and Beta without a warning, the release harness clean for the three it looks at. The Internal build came through at the first try, with not a line of
+  the app or the widget changed since it failed: so that failure was the Mac's, a passing one, and what it was is not known. Should it come again, the round builds it a second time and brings back its words. Everything the archive waits for is green; the archive is being made.
+- **Two mends wait for the package to be out** (branch-local until the archive's report is there, so that nothing is built twice). Reading the UI tests against the app for the full round found them, both checked on Linux (`tools/check.sh` green):
+  - the first screen's one line, "Tap the road, the sky or the person", is left out on the four commonest iPhone sizes since 26 December: it needs 49.8 pt and had 45.8, because eight points of air that belong to the foot were counted as card. **So the package now being made
+    does not show it to a new user.** Roger's own phone, which has data, never sees that screen;
+  - in Debug, a mark the UI tests look for on the road lay under the card at the largest text size.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 

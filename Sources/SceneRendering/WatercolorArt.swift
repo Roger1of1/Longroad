@@ -128,7 +128,8 @@ enum WatercolorArt {
         return loaded
     }
 
-    private static func url(for name: String) -> URL? {
+    /// The package's file of that name, or nil (the tests ask which art has a dark one).
+    static func url(for name: String) -> URL? {
         Bundle.module.url(forResource: name, withExtension: "png")
     }
 

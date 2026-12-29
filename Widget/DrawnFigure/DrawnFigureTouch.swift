@@ -4,17 +4,21 @@ import SwiftUI
 import WidgetCore
 import WidgetKit
 
-/// A finger on him (26 December 2026, D-UI-31; docs/plans/2026-12-26-picture-alone-and-living-widget.md, 4.4): at once he turns his head
-/// and looks at us, three short pencil strokes over his hair, and with the next timeline, a moment later, he goes on from there and answers
-/// (`TouchHimIntent`, `DrawnFigureLife`).
+/// A finger on him (26 December 2026, D-UI-31; docs/plans/2026-12-26-picture-alone-and-living-widget.md, 4.4): at once three short pencil
+/// strokes stand over his hair, and with the next timeline, a second or two later, he looks at us and answers (`TouchHimIntent`,
+/// `DrawnFigureLife`).
 ///
 /// A toggle, because WidgetKit keeps both its states drawn: a touch shows the other one without waiting for this process, and the new
 /// timeline brings it back. The state everybody sees all day shows nothing: he and his picture lie under it, not in it. In the other one
-/// stand `look`, whose timers count whether it is seen or not, and the strokes. No word stands on it.
+/// stand `look` and the strokes. No word stands on it.
 ///
-/// Under the toggle lies a button with the same intent, for a touch the toggle does not take: he answers then too, only without the look at
-/// once. At its first two checks on a simulator (28 December 2026) the toggle took none and the app opened. The widget's log says which of the
-/// two a finger found (`TouchHimIntent.Control`); `TouchKindsView` asks the system which controls it touches at all.
+/// **What moves keeps the finger out** (29 December 2026). With him looking at us in the other state, his timers counting, the app opened at
+/// every touch, at five simulator checks out of five and whatever lay under the control; with the strokes alone he answered, over the same
+/// moving picture. So the widget hands in an empty `look` (`DrawnFigureEntryView`), and he turns his head with the new timeline, not with the
+/// finger. Which part of it is to blame, and how it could be shown all the same, `TouchKind` asks.
+///
+/// Under the toggle lies a button with the same intent, for a touch the toggle does not take. The widget's log says which of the two a
+/// finger found (`TouchHimIntent.Control`).
 ///
 /// Neither shows anything, but neither is empty (`SceneTouchArea`), and neither is hidden from VoiceOver.
 struct DrawnFigureTouch<Look: View>: View {
@@ -27,7 +31,7 @@ struct DrawnFigureTouch<Look: View>: View {
     let hasStrokes: Bool
     /// Whose touch it is.
     let widget: DrawnFigureWidgetName
-    /// Him looking at us, over his place in a picture `size` large (`DrawnFigureLooksView`); nothing where he does not.
+    /// What stands under the strokes from the touch on, in a picture `size` large: nothing on the widget; the touch test's kinds try what may.
     @ViewBuilder let look: Look
 
     var body: some View {

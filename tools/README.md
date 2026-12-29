@@ -47,7 +47,7 @@
 | [coast/](coast/) | `bake.py` (25 December 2026): `bake` makes the coast the scene Home walks along (`App/Coast/`: the bay, the dunes, the path and the grass by day, by night and pale, the Recovery page's one road that steepens, the table the app draws by) and the small set of the Home Screen widget in which he lives (`Widget/Coast/`, held to 1.2 MB and to 4.6 MB decoded for one light) from the four strips in `source/`; `check` compares both folders with them. Where the art comes from: [source/PROVENANCE.md](coast/source/PROVENANCE.md) | Linux or Mac, in the bake's pinned environment (`tools/check.sh` runs the check) |
 | [drawn-moves/](drawn-moves/) | `moves.json`, the one table of the drawn figure's idle moves (2 December 2026), and `moves.py`, its reader and checks; the app's scheduler and the widget's idle cycles are composed from it ([README](drawn-moves/README.md)) | Linux or Mac |
 | [figure-frames/ingest/](figure-frames/ingest/) | `matte.py` (with `fflib.py`): a figure on a plain background becomes the figure with a soft alpha; the widget bake's generation kit mattes its clips with it (`widget-bake/generation/lib/extract.py`) | Linux or Mac (Pillow, NumPy) |
-| [widget-sim-check.sh](widget-sim-check.sh) | The drawn widgets' simulator check (18 November 2026): a simulator of its own with the status bar pinned, the Internal build, one UI test that places both drawn widgets, then the screenshots' analysis (`widget-sim-check/`: in phase, first frames, memory), then a second UI test that touches him (D-UI-31) and, until the control on him is settled, a third that touches each of twenty kinds of control in the touch test's medium size (`CONTROLS ...`, for information); its verdict goes to the work branch by itself (`mac-report.sh`), and with a failed one what there is to look at: the contact sheets, the pictures round each touch, where the memory is (`memory.py regions`), how large the timelines are that the system keeps drawn (`memory.py archives`), the widget's log | Mac |
+| [widget-sim-check.sh](widget-sim-check.sh) | The drawn widgets' simulator check (18 November 2026): a simulator of its own with the status bar pinned, the Internal build, one UI test that places both drawn widgets, then the screenshots' analysis (`widget-sim-check/`: in phase, first frames, memory), then a second UI test that touches him (D-UI-31) and, until he can look at whoever touches him in the same moment, a third that tries what a touch may show at once, in twelve kinds (`THE LOOK TAKEN APART ...`, for information; its lines and its sheet go with a passed check too); its verdict goes to the work branch by itself (`mac-report.sh`), and with a failed one what there is to look at: the contact sheets, the pictures round each touch, where the memory is (`memory.py regions`), how large the timelines are that the system keeps drawn (`memory.py archives`), the widget's log | Mac |
 | [mac-build-lock.sh](mac-build-lock.sh) | One Longroad build at a time on the Mac (27 November 2026): the scripts that build take this lock before anything else | Mac, called by the round, the upload and the widget check |
 | [mac-build-volume.sh](mac-build-volume.sh) | The build cache volume on Roger's T7 ("Longroad Build"), mounted and readable before a script uses it (28 November 2026) | Mac, called by the same scripts |
 | [mac-stay-awake.sh](mac-stay-awake.sh) | Keeps the Mac fully awake while a build runs (30 November 2026): `caffeinate -i` alone does not hold a dark wake | Mac, called by the same scripts |
@@ -96,7 +96,7 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 
 - **The order:** `mac-close-out.sh --with-app --skip-replay`; `widget-sim-check.sh`; `testflight-upload.sh --archive-only`,
   which opens the Organizer at the Beta; then it waits for Roger's Return ("it is uploaded") and runs the full round, and
-  after it, once green, `mac-close-out.sh --long-runs`.
+  after it, once green, `mac-close-out.sh --long-runs`; last the widget's check again, where the app has changed since.
 - **A widget check that was red comes first of all when its fix is there**: it builds the Internal app itself, in about 12
   minutes, and while it is red no shipping build is made of a head its next fix will change again. The package's tests hold
   nothing of the widget's, so where they are due they run while the check's fix is on its way.
@@ -106,6 +106,10 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
   line `Mac: run again`; Return in the terminal does the same.
 - **Its memory is the branch**: the rounds' result commits and the steps' reports. The same line pasted again goes on where it
   stopped. After a fix to the tests alone no build is repeated, and after a fix to the app alone the package's tests are not.
+- **A package that is made is kept** (since 29 December 2026). The archive goes to its upload whatever has come to the branch
+  since, and once it is uploaded the full round is next: so fixes for the full round may be pushed while the archive waits for
+  Roger. The next package is asked for by a commit whose message has the line `Mac: new package`; the line pasted after that
+  begins with the checks again.
 - **Red UI tests** run again alone first, about 20 minutes (the result commit names them on its line `Red UI tests:`, and
   `LONGROAD_UI_ONLY` takes them), and the whole suite, an hour and a half, only once they pass. More than 40 run with all.
 - **What holds the Beta:** a red test, a build that fails, a finding of the release harness, a failed widget check. A warning

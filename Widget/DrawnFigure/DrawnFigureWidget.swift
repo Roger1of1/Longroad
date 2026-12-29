@@ -157,12 +157,15 @@ struct DrawnFigureEntryView: View {
                 place: place, size: size, daylight: daylight, isOneInk: isOneInk, hasStrokes: entry.pick?.leavesOut(.strokes) != true,
                 widget: DrawnFigureWidgetName(kind: kind, family: family)
             ) {
-                look(picture, size: size)
+                // Not `look(picture, size: size)`: with it in the control a finger goes through to the app (29 December 2026,
+                // `DrawnFigureTouch`). He turns to us with the new timeline.
+                EmptyView()
             }
         }
     }
 
-    /// Him looking at us over his place in the picture, in the same two inks.
+    /// Him looking at us over his place in the picture, in the same two inks: for the moment of a touch, once there is a way to show it that
+    /// leaves the control its finger (docs/handoffs/living-widget.md, "The touch").
     @ViewBuilder
     private func look(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
         if let looking = picture.looking, let room = picture.roomLookedFrom {

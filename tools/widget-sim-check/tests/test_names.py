@@ -72,23 +72,28 @@ class Names(unittest.TestCase):
         touches = len(re.findall(r'\(\d+, "[a-z-]+"\)', answering.group(1))) + len(re.findall(r"opensTheApp\(app, touching:", ui_test))
         self.assertEqual(re.search(r"^TOUCHES=(\d+)$", script, re.M).group(1), str(touches))
 
-    def test_the_kinds_of_control_are_read_as_they_are_written(self):
-        # `TouchKindsView`'s label, "KINDS <columns> <rows> <a name each> LAST <touches> <name>", is what the UI test reads.
-        kinds = TOUCH_TEST.read_text()
+    def test_the_ways_he_is_taken_apart_are_read_as_they_are_written(self):
+        # `TouchKindsView`'s label, "KINDS <columns> <rows> <a name each> LAST <milliseconds> <name>", is what the UI test reads, and how the
+        # small picture is drawn it reads after " KIND " in that one's.
+        kinds, ui_test = TOUCH_TEST.read_text(), UI_TEST.read_text()
         self.assertIn("run_ui_test testTouchKinds ", SCRIPT.read_text())
-        self.assertIn("func testTouchKinds()", UI_TEST.read_text())
-        self.assertIn('static let kindsLabel = "KINDS "', UI_TEST.read_text())
+        self.assertIn("func testTouchKinds()", ui_test)
+        self.assertIn('static let kindsLabel = "KINDS "', ui_test)
         self.assertIn('"KINDS \\(columns) \\(rows) " + TouchKind.allCases.map(\\.rawValue).joined(separator: " ") + " LAST " + '
                       "TouchKindRecord.last", kinds)
-        self.assertIn('defaults?.string(forKey: key) ?? "0 none"', kinds)
+        self.assertIn('return "\\(milliseconds) \\(picked.rawValue)"', kinds)
+        label = re.search(r'static let touchTestLabel = "([^"]+)"', ui_test).group(1)
+        self.assertIn(f'private var name: String {{ "{label}. KIND " + kind.rawValue }}', kinds)
+        self.assertIn('label.range(of: " KIND ")', ui_test)
         cases = re.findall(r"^    case (\w+)(?: = \"([^\"]+)\")?$", kinds, re.M)
         names = [value or case for case, value in cases]
+        self.assertEqual(names[0], "as-he-is")
+        self.assertIn('else { return "as-he-is" }', ui_test, "the widget itself says no kind")
         self.assertEqual(len(names), len(set(names)))
         columns, rows = (int(re.search(rf"static let {what} = (\d+)$", kinds, re.M).group(1)) for what in ("columns", "rows"))
         self.assertEqual(len(names), columns * rows)
         for name in names:
-            self.assertRegex(name, r"^[a-z0-9-]+$", "one word, of the letters tools/widget-sim-check.sh reads a name by")
-            self.assertRegex(name, r"^(button|toggle)", "what it is, first")
+            self.assertRegex(name, r"^[a-z-]+$", "one word, as tools/widget-sim-check.sh reads a name")
 
     def test_the_drawn_widget_is_the_only_hillside_walker_in_the_home_screen_gallery(self):
         # The painted scene's widget shows the same name: in the build this check films, it must offer no Home Screen size, or
