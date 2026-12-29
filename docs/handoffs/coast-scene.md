@@ -22,7 +22,7 @@ below, that it leaves the pictures out and paints the hill, is history.)
 ## State
 
 - Done: 1, the art. `tools/coast/bake.py bake|check` writes and checks `App/Coast/` (28 pictures and `coast.json`, 3.30 MB of the
-  5 MB allowed); the folder is a resource of Debug, Internal and Beta, left out of Release by name and by the release harness.
+  5 MB allowed); the folder is a resource of every build (of Release too since 28 December 2026, D-UI-34), and the release harness asks for it in each that ships.
 - Done: 2, the pack. `App/DrawnHome/` carries the walks and runs at 30 drawings a second and, for every clip that walks, the ground
   each drawing covers (`road`; `tools/drawn-home/road.py`, `pack.py road|check`); the app reads it (`SceneFrameTable.Clip.road`).
   The folder grows from 27 to 29.6 MB. The child's walking day plays `child.walk`.
@@ -76,8 +76,8 @@ A page's header is a `SceneView` in one of the close-up compositions; these envi
   `SCALE_...` numbers: a child of 22 pt, three pixels to a point) and runs its lowest colours on under it; `scale()` lays the path and the
   grass on Home's own bay so (on plain air until 26 December 2026; the bay stands under them at 0.8 of its strength now). For a widget give `bent` the widget's own straight road (`PlaceholderLayout.groundPolyline`) and size, lay the
   bay's part behind it at the same scale, and the dunes with 0.4 of the road's lean about the point he stands on (`SceneCoastLayout.init`).
-  A new picture wants its line in `everything()`, so that `check` and `test_bake.py` hold it, and a name that starts with `coast`, which
-  keeps it out of Release.
+  A new picture wants its line in `everything()`, so that `check` and `test_bake.py` hold it, and a name that starts with `coast`, by
+  which the release harness finds it.
 - **The size**: one unit is 0.874 pt where the child stands 196 pt tall, and scales with him (`figureHeight / 196 * 0.874`). Beside a
   widget's child of 60 pt the path is 35 pt deep and one copy of it 370 pt long.
 - **His shadow** on the path is an ellipse of `WatercolorArt.Shadow.path` (#482E1C), its strength 0.42 in the middle, 0.26 at 0.55 of

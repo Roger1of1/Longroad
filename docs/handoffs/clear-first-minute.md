@@ -147,8 +147,8 @@ against stub SDKs. New or changed tests worth reading first when something is re
 - **Home:** `HomeTouchTests` (a touch opens its page; the line over the grabber goes after the first; a pull from the road opens Details; the widget's link opens Home), `CheckInTests.testTheQuickNoteIsOneTouch`,
   `HomeTests.testDetailsFromTheSceneHome`, `NotebookFitTests.testTheSceneHomesSheetsFit`, `AccessibilityAuditTests.testQuickNote`, and the unit tests that have never run, `HomeReadoutsModelTests` and `AppLinkTests`; the tour's
   `home-scene-*` stops, with the new ones for the quick note, Details and the pages. Every `home-scene*` picture changes: no words, no card, a larger person, the coast, the new sky.
-- **The coast:** the lists in [coast-scene.md](coast-scene.md) and, for the widget, [coast-widget.md](coast-widget.md); the release harness, which looks for the coast's pictures in Release and must
-  find none.
+- **The coast:** the lists in [coast-scene.md](coast-scene.md) and, for the widget, [coast-widget.md](coast-widget.md); the release harness, which looks for the coast's pictures in every
+  shipping build (Release too since D-UI-34).
 - **The pages:** the lists in [coast-pages.md](coast-pages.md): the tests of each page, "See the numbers" closed when a page opens, the pages at the largest text sizes, in the dark and on the smallest
   phone.
 - **The first launch:** `SampleDayTests` (ten), `HomeTests.testSceneFirstRunIsTheSampleDay`, the audits `testSampleFirstScreen`, `testSampleFirstScreenDark`,
@@ -156,8 +156,8 @@ against stub SDKs. New or changed tests worth reading first when something is re
 - **The hill:** `SceneDrawnFigureTests` and the renderers' tests; most stored screenshots with a hill change, and should. Look at the small widget with the person near the
   middle of the road on a Recover day, in sun and in cloud; at the hand, the seat, the stick and both feet on the line at the two ends of the road; and at the Lock Screen's
   rectangular widget on the four slopes.
-- **The widget:** the lists in [living-widget.md](living-widget.md), "For the Mac round and the phone": the four builds, the package tests of SceneRendering, WidgetCore and AppCore, the release harness (Release: no `LRDrawn` font
-  and no table; Beta: no touch test), then `tools/widget-sim-check.sh`. The Internal build's touch test must move and say "answers touch 1", then "2"; the memory line stays under 58 MB (54.9 at the last reading before this branch, 18 December; 72.3 and 67.5 at its first two here, 28 December, the cause found and mended after the second): a check that fails leaves `memory-regions.txt` with its report, which says where the memory is.
+- **The widget:** the lists in [living-widget.md](living-widget.md), "For the Mac round and the phone": the four builds, the package tests of SceneRendering, WidgetCore and AppCore, the release harness (every shipping build: the fonts and the table of
+  the drawn clips; Release and Beta: no touch test), then `tools/widget-sim-check.sh`. The Internal build's touch test must move and say "answers touch 1", then "2"; the memory line stays under 58 MB (54.9 at the last reading before this branch, 18 December; 72.3 and 67.5 at its first two here, 28 December, the cause found and mended after the second): a check that fails leaves `memory-regions.txt` with its report, which says where the memory is.
 - **The sky:** `SceneDaylightRenderingTests` and `SceneCoastTests`, which read the drawn colours; every stored picture with a sun, a cloud or a moon changes, the classic Home's and the Lock Screen's too.
 - **Details, the pages, focus and feeling:** `HomeReadoutsModelTests`, `SceneScreenModelTests`, `SceneScreenFocusTests`, `ExampleHomeTests`, `CheckInModelTests`,
   `FigureAgeReadoutTests`, `NotebookWeekTests`, `FocusSessionServiceTests`, `FeelCheckInServiceTests`, `SceneCurrentEnergyTests`, `SessionPresentationTests` and `AppCopyLanguageTests`;

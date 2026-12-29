@@ -157,7 +157,7 @@ project.yml     Xcode project definition (XcodeGen)
 
 - [Review guide](docs/handoffs/2026-11-20-review-guide.md): the way in to the current work branch, its areas, the validation still owed and the branches not merged.
 - [Figure animation handoff](docs/handoffs/figure-animation.md): the walk, the action clips, the parts lab and its tools.
-- [Widget animation handoff](docs/handoffs/widget-animation.md): how the drawn-figure Home Screen widget moves (Internal and Beta builds only): the timer-font technique, the loop and relay lanes, the bake, the checks and the known limits.
+- [Widget animation handoff](docs/handoffs/widget-animation.md): how the drawn-figure Home Screen widget moves (in every build since 28 December 2026): the timer-font technique, the loop and relay lanes, the bake, the checks and the known limits.
 - [Standalone widget animation MVP](examples/widget-animation-mvp/): the independent app/extension example of October 2026 the technique came from, artwork exporter, fonts and measured playback evidence.
 - [Builds](docs/release/builds.md): every upload to App Store Connect.
 - [Product v3 plan](docs/plans/2026-11-13-product-v3.md) and the [subscription and analytics plan](docs/plans/2026-11-20-subscription-analytics-plan.md) (a proposal; the pricing baseline is in CLAUDE.md).
