@@ -138,11 +138,12 @@ final class WidgetSimCheckTests: XCTestCase {
         }
     }
 
-    /// What keeps a finger from him (28 December 2026): the touch test's medium size, put on the Home Screen here, has a button for each way of
-    /// taking his picture apart under the control (`TouchKind` in the widget); this touches a button, waits until the small one is drawn so,
-    /// touches him, and goes on to the next. A line `KIND <name> ...` each: `answered after <ms> ms`, `opened the app after <ms> ms`, or
-    /// `nothing`, and whether the toggle's other state was seen at once; where the app opened he is touched once more. `MOVES <name> yes|no`
-    /// before it: whether two pictures of it, 0.6 s apart, differ. For information: it fails only where the kinds cannot be had.
+    /// What a touch may show at once (29 December 2026): the touch test's medium size, put on the Home Screen here, has a button for each part of
+    /// him looking at us in the control's other state, and for the ways round it (`TouchKind` in the widget). This touches a button, waits until
+    /// the small one is drawn so, touches him, and goes on to the next. A line `KIND <name> ...` each: `answered after <ms> ms`, `opened the app
+    /// after <ms> ms`, or `nothing`, and whether what the kind has for a touch was seen; where the app opened he is touched once more. The first
+    /// pictures after the touch, one a kind, are the sheet `widget_sim_90_kinds-sheet`. For information: it fails only where the kinds cannot be
+    /// had.
     @MainActor
     func testTouchKinds() throws {
         try skipUnlessAsked()
@@ -161,7 +162,6 @@ final class WidgetSimCheckTests: XCTestCase {
         else { throw stop("no picture on the Home Screen begins with \"\(Self.kindsLabel)\"", springboard) }
         log("KINDS \(describe(page.picture)) \(page.columns) x \(page.rows), him in \(describe(small.picture))")
         snap("kinds")
-        reportTree(of: small.picture, in: springboard)
         let him = CGPoint(
             x: small.picture.minX + Self.him.x * small.picture.width, y: small.picture.minY + Self.him.y * small.picture.height
         )
@@ -188,15 +188,12 @@ final class WidgetSimCheckTests: XCTestCase {
                 continue
             }
             // A touch before the picture has come to rest is one the system lets through to the app.
-            Thread.sleep(forTimeInterval: 1)
-            let earlier: UIImage? = cut(small.picture, outOf: XCUIScreen.main.screenshot(), screen: springboard.frame)
-            Thread.sleep(forTimeInterval: 0.6)
-            let now: UIImage? = cut(small.picture, outOf: XCUIScreen.main.screenshot(), screen: springboard.frame)
-            drawn.append(now)
-            log("MOVES \(name) \(earlier?.pngData() == now?.pngData() ? "no" : "yes")")
-            let first: String = touchKind(name, at: him, app: app, in: springboard)
-            log("KIND \(name) \(first)")
-            if first.hasPrefix("opened") { log("KIND \(name) \(touchKind(name, at: him, app: app, in: springboard)) (again)") }
+            Thread.sleep(forTimeInterval: 1.6)
+            let first = touchKind(name, at: him, in: small.picture, app: app, springboard: springboard)
+            drawn.append(first.drawn)
+            log("KIND \(name) \(first.said)")
+            guard first.said.hasPrefix("opened") else { continue }
+            log("KIND \(name) \(touchKind(name, at: him, in: small.picture, app: app, springboard: springboard).said) (again)")
         }
         snap("kinds-touched")
         attachSheet(of: drawn, columns: page.columns)
@@ -503,22 +500,25 @@ final class WidgetSimCheckTests: XCTestCase {
         return String(label[found.upperBound...])
     }
 
-    /// Touches him in the kind `name` and says what came of it. The Home Screen is in front again afterwards, at rest.
+    /// Touches him in the kind `name`: what came of it, and how he was drawn right after, with what the kind has for a touch where it was seen. The
+    /// Home Screen is in front again afterwards, at rest.
     @MainActor
-    private func touchKind(_ name: String, at point: CGPoint, app: XCUIApplication, in springboard: XCUIApplication) -> String {
+    private func touchKind(
+        _ name: String, at point: CGPoint, in picture: CGRect, app: XCUIApplication, springboard: XCUIApplication
+    ) -> (said: String, drawn: UIImage?) {
         let before: Int = kinds(springboard)?.touched ?? 0
         let touched = Date()
         touch(point, in: springboard)
         func milliseconds() -> Int { Int((Date().timeIntervalSince(touched) * 1000).rounded()) }
-        // The other state is the toggle's until the next timeline: looked for at once.
+        // It is there until the next timeline, a second or two: looked for at once.
         var shown: Int?
-        for _ in 0..<3 where shown == nil {
+        var drawn: UIImage?
+        for _ in 0..<4 where shown == nil {
             let screenshot: XCUIScreenshot = XCUIScreen.main.screenshot()
             let taken: Int = milliseconds()
             if isOtherState(at: point, in: screenshot, screen: springboard.frame) { shown = taken }
+            if shown != nil || drawn == nil { drawn = cut(picture, outOf: screenshot, screen: springboard.frame) }
         }
-        // For the script, which cuts the system's log to it.
-        log("WINDOW \(name) \(clock(touched.addingTimeInterval(-0.3))) \(clock(touched.addingTimeInterval(1.7)))")
         let seen: String = shown.map { ", its other state seen after \($0) ms" } ?? ""
         var answered = false
         var opened = false
@@ -527,26 +527,18 @@ final class WidgetSimCheckTests: XCTestCase {
             answered = !opened && (self.kinds(springboard)?.touched ?? 0) > before
             return opened || answered
         }
-        let result: String
+        let said: String
         if opened {
-            result = "opened the app after \(milliseconds()) ms" + seen
+            said = "opened the app after \(milliseconds()) ms" + seen
             XCUIDevice.shared.press(.home)
             waitUntil { app.state != .runningForeground && self.kinds(springboard) != nil }
         } else if answered {
-            result = "answered after \(milliseconds()) ms" + seen
+            said = "answered after \(milliseconds()) ms" + seen
         } else {
-            result = "nothing" + seen
+            said = "nothing" + seen
         }
         Thread.sleep(forTimeInterval: 1)
-        return result
-    }
-
-    /// `date` as the simulator's log writes it.
-    private func clock(_ date: Date) -> String {
-        let clock = DateFormatter()
-        clock.locale = Locale(identifier: "en_US_POSIX")
-        clock.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
-        return clock.string(from: date)
+        return (said, drawn)
     }
 
     /// The part `place` (points) of a screenshot.
@@ -558,8 +550,8 @@ final class WidgetSimCheckTests: XCTestCase {
         return image.cropping(to: pixels).map { UIImage(cgImage: $0) }
     }
 
-    /// How he was drawn in every kind, side by side in the page's order (attachment `widget_sim_90_kinds-sheet`); a kind that was not tried
-    /// leaves its place empty.
+    /// How he was drawn right after the touch in every kind, side by side in the page's order (attachment `widget_sim_90_kinds-sheet`); a kind that
+    /// was not tried leaves its place empty.
     @MainActor
     private func attachSheet(of pictures: [UIImage?], columns: Int) {
         guard !pictures.isEmpty, columns > 0 else { return }
@@ -578,20 +570,6 @@ final class WidgetSimCheckTests: XCTestCase {
         attachment.name = "widget_sim_90_kinds-sheet"
         attachment.lifetime = .keepAlways
         add(attachment)
-    }
-
-    /// Every element SpringBoard's tree has for the widget in `picture`, in its order (the first drawn first), as `TREE <type> x y w h <label>`:
-    /// where the controls are, and what comes after them. An element inside a widget is placed in the widget's own coordinates.
-    @MainActor
-    private func reportTree(of picture: CGRect, in springboard: XCUIApplication) {
-        var isInside = false
-        var count = 0
-        for element in seen(springboard) {
-            if element.type == .icon { isInside = element.frame.insetBy(dx: -4, dy: -4).contains(picture) }
-            guard isInside, count < 80 else { continue }
-            count += 1
-            log("TREE \(element.type.rawValue) \(describe(element.frame)) \(element.label.prefix(60))")
-        }
     }
 
     /// Whether the screenshot has, at `point`, the colour of a kind's other state (`TouchKindPicture.on` in the widget: all red and blue, no

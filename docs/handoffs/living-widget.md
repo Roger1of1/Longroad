@@ -10,8 +10,8 @@ The Home Screen widget of the Internal and Beta builds is a picture without a wo
 1. No word in any state, the person at 0.6 of the widget's height, and three pencil strokes over his head as the answer to a finger. **Done.**
 2. The engine: a clip of any length up to a minute plays on 20 lanes (60 texts); a clip goes from a posture to a posture; holds; chain fonts; budgets held by code. **Done.**
 3. The scenes and the day: a minute that repeats with up to two short scenes in it, a new minute about every quarter of an hour, the evening on the seat, the night asleep. **Done.**
-4. The touch: he looks at you in the very picture the finger touches, and the new timeline goes on from there with his answer. Stored with its count, touches in a row growing. **Done**; the look and the answers that begin on it since the morning
-   of 26 December (`claude/instant-answer`).
+4. The touch: three pencil strokes in the very picture the finger touches, and with the new timeline, a second or two later, he looks at you and answers. Stored with its count, touches in a row growing. **Done.** That he looks at you at the
+   finger is built (`claude/instant-answer`, 26 December) and **out of the widget again since 29 December**: it kept the finger out ("The touch").
 5. Films of it, drawn from the baked fonts by the lanes' own arithmetic. **Left for later** (below).
 6. The new actions ([living-actions.md](living-actions.md)): **Done**, in since 28 December 2026, about 18:50 (Roger: "你先全都放进去吧"). The ground's strip: **left for later** (below).
 
@@ -143,14 +143,12 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
 
 ## The touch
 
-- **At once he looks at you.** The place over him is a `Toggle` that is always off. WidgetKit has both its states drawn, and the one a finger brings has live timers too: he walks on by the same clock, or stands or sits as he did, his head
-  turned to us, smiling. Of all of him only the head is another. His own lanes stay outside of the toggle, where the picture everybody sees all day takes no new risk; so a piece of the backdrop covers him while he looks at us (the same view with the
-  pool of shadow, cut to a box round his tiles, no wider than high because a shutter is a square), and he is drawn on it. On a tinted or clear Home Screen the piece is of the backdrop's ink and he of the accent's.
-- **Three pencil strokes** stand about 5 pt over his hair, in the ink of the sky's light (dark by day, pale at night). WidgetKit draws them once for the whole entry, so they lie over the highest of the postures he is in during it, looking at us too
-  (`DrawnFigureMinute.tops`): never on him, and a little high while he sits in a minute in which he also stands. In the middle of a clip, asleep, running, out of breath and in the still first second of a new widget they are all there is at once.
-- **Then he answers.** `TouchHimIntent` stores the touch with its count (`WidgetTouch`, by the widget's kind and size). The timeline asked for after it goes on with the very picture the finger brought, by the same clock, so nobody sees the change
-  (`DrawnFigureProgramme.meetings`): he looks at you until the first join at least 0.6 s after the touch (`life.json`, `touch.soonest`) and 1.5 s after the timeline was made (`touch.margin`), walking the end of a round, at rest any tenth, and answers from
-  there. The margin is for the phone, which has to draw the timeline before anyone sees it. After four seconds he goes back by himself to what the day has him do.
+- **At once three pencil strokes** stand about 5 pt over his hair, in the ink of the sky's light (dark by day, pale at night). The place over him is a `Toggle` that is always off: WidgetKit has both its states drawn, and the finger brings the other one
+  without waiting for the widget's process. The strokes are drawn once for the whole entry, so they lie over the highest of the postures he is in during it, looking at us too (`DrawnFigureMinute.tops`): never on him, and a little high while he sits in a
+  minute in which he also stands. The state everybody sees all day shows nothing; the scene and he lie under the toggle.
+- **Then he looks at you and answers.** `TouchHimIntent` stores the touch with its count (`WidgetTouch`, by the widget's kind and size). The timeline asked for after it goes on by the same clock with him in the same step or the same seat, his head turned to
+  you, smiling (`DrawnFigureProgramme.meetings`); on a simulator it is there about two seconds after the finger. He looks at you until the first join at least 0.6 s after the touch (`life.json`, `touch.soonest`) and 1.5 s after the timeline was made
+  (`touch.margin`), walking the end of a round, at rest any tenth, and answers from there. The margin is for the phone, which has to draw the timeline before anyone sees it. After four seconds he goes back by himself to what the day has him do.
 
   | the table's answers | he walks | he stands | he sits |
   | --- | --- | --- | --- |
@@ -174,23 +172,21 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
 - **Beside him**, and wherever he stands still for good (Reduce Motion, Always-On, "Moving widget" off, no data yet), a touch opens the app.
 - **VoiceOver** has the day's sentence and the picture by its names, as before, whose action opens the app, and him ("Figure"), where a double tap is a finger's touch. (Until the evening of 28 December the control on him was hidden from it; that is one of the
   suspects in the next item, and somebody who cannot see him may touch him too.)
-- **What keeps a finger from him** (28 December 2026; not settled). At three checks on a simulator that evening a touch on him opened the app, and the widget's log says that the intent never ran: the finger went through the control to the app. It is not the
-  control: at the third check the touch test's medium size held twenty ways of laying one over a plain page, seen and unseen, the one that is on him among them, and all twenty took the finger (`ebae24d6`). So it is what the control lies on or near: his sixty live
-  timers, each on its own tenth of a second, their masks and wide texts, the bend, the accent's layer, the piece that looks at us in the toggle's other state, or the one element VoiceOver has.
-- **His picture is taken apart to find it** (`TouchKind` in `TouchTestWidget.swift`, the Internal build's alone). The touch test's medium size has twenty-four buttons, and each sets how its small size is drawn: as he is; nothing under the control; the backdrop alone; he
-  alone; he standing still; the picture less one thing at a time; timers and nothing else, one, sixty, sixty in step, sixty beside the finger; and the ways out: the scene takes no touches, it is the control's background, or the widget's own, or the button's label. The check
-  goes through all of them, touches him in each (twice where the app opened), and says in one line which answered (`HIM TAKEN APART ...`; it fails nothing). It keeps a sheet of how he was drawn in each, the places of the controls in SpringBoard's tree, and what
-  SpringBoard, `chronod` and the renderer said in the two seconds round a touch (`touch-system.txt`).
-- **On him until then:** two controls, each drawn by its label and open to VoiceOver: the toggle, which brings the look at once, and under it a button with the same intent. Two of the ways out are tried on
-  the widget itself: the scene under them takes no touches (`allowsHitTesting(false)`), and he is in the accent's layer only where the Home Screen paints in one ink (the system may lay that layer over all others). When the check has spoken, one control stays on him, the public widget's button on him (`HomeSceneView`) follows it, and the taking apart goes (`TouchKind` and all after it, `testTouchKinds`, step 3d of
-  `tools/widget-sim-check.sh`).
+- **He was to look at you at the finger, and does not yet** (29 December 2026). It is built (`DrawnFigureLooks`, `DrawnFigureLooksView`): the toggle's other state would hold him as he looks at you, his legs going on by the same clock, over a piece of the backdrop
+  that covers him as he was (the same view with the pool of shadow, cut to a box round his tiles, no wider than high because a shutter is a square). **With that inside the control the finger goes through it and the app opens.** Five simulator checks in one night say so.
+  The last two drew him in twenty-four ways (`1dad5f5a`, `ef5217f4`), and came to the same: in all fifteen whose control held the look, or had his picture for its label, the app opened, whatever lay under the control; in all nine others the finger was taken, over his whole moving picture too, with its sixty
+  timers, shutters, bend, accent and voice. So the widget hands the toggle nothing but the strokes, and he turns to you with the new timeline.
+- **What in the look is to blame, and how it may come back,** the touch test asks at every check from now on, for information (`TouchKind` in `TouchTestWidget.swift`, the Internal build's alone; `testTouchKinds`; one line, `THE LOOK TAKEN APART ...`, and a sheet of the first picture
+  after each touch). Its medium size has twelve buttons. The widget as it is, and the whole look; the look with its pictures held, he without the backdrop, his lanes without the scene's view, these without shutters; sixty timers each on its own tenth, sixty on the same second, the
+  backdrop alone. And three ways out: the toggle's place said to be a rectangle for fingers (`contentShape(.interaction, ...)`), a look that takes no touches, and the look outside of every control, there while the widget waits for the new timeline (`invalidatableContent`). When the
+  look is back, or given up, all of this goes, and so does the button that still lies under the toggle with the same intent.
 - **What shows nothing is not empty** (`SceneTouchArea`): half a hundredth of white, one step of the 255 a screen has, which nobody sees. A control of which nothing at all is drawn lets the finger through, and `contentShape` changes nothing there
   ([a widget framework's own notes](https://docs.awaitwidget.com/guides/widget-button) say both). `WidgetPictureGuardTests` keeps `Color.clear` out of the widget.
 
 ## For testers
 
-In the Internal build's Settings: "Widget clip (beta)" steps through his day as it is, each posture of each age, each scene of each age (every three minutes), and his day without the scenes, the blinks, the coast, the strokes or the look at a tap; "No look at a tap while he walks" keeps it where he stands or sits, and then no timer counts in the state a finger brings.
-VoiceOver's line of the build says how many texts that state has ("34 more at a touch"). "Widget start times (beta)" shows each start and the latest touch in milliseconds. The gallery there has a second widget, "Longroad — touch test (MVP)": the same widget over a made-up morning, to touch before there is a night's data; he walks in it at every hour. Its medium size is the table of controls ("The touch").
+In the Internal build's Settings: "Widget clip (beta)" steps through his day as it is, each posture of each age, each scene of each age (every three minutes), and his day without the scenes, the blinks, the coast, the strokes or the look at a tap; "No look at a tap while he walks" keeps it where he stands or sits.
+"Widget start times (beta)" shows each start and the latest touch in milliseconds. The gallery there has a second widget, "Longroad — touch test (MVP)": the same widget over a made-up morning, to touch before there is a night's data; he walks in it at every hour. Its medium size has the kinds of look at a finger to pick from ("The touch").
 `LONGROAD_STILL_WIDGET` and "Moving widget" keep working: he then stands in the same picture.
 
 ## Decisions
@@ -205,7 +201,7 @@ VoiceOver's line of the build says how many texts that state has ("34 more at a 
 - **The strokes cannot be kept to 0.7 s:** nothing of ours runs in a widget; they stand until the system brings the new timeline.
 - **The toggle, not a button:** a button's answer comes only with the new timeline. (One lies under it all the same since 28 December, for a touch the toggle does not take: "The touch".)
 - **He looks with a closed smile,** not with the open laugh he has when he glances at us of his own accord: a mouth that stands open while he looks reads as talking, and his trick and his enough begin on the closed one.
-- **Every entry has the look,** the minutes for a system that comes late too: the texts of a timeline by day (least, middle, most) go from 2,121, 2,950, 3,068 to 2,573, 3,800, 3,978 for the child, from 2,103, 2,974, 3,056 to
+- **Every entry has the look,** the minutes for a system that comes late too (reckoned with it in the toggle; since 29 December it is not drawn there, and a timeline has the lower numbers): the texts of a timeline by day (least, middle, most) go from 2,121, 2,950, 3,068 to 2,573, 3,800, 3,978 for the child, from 2,103, 2,974, 3,056 to
   2,547, 3,811, 3,964 for the grown-up and from 2,393, 2,710, 2,930 to 2,983, 3,482, 3,837 for the older man: 31 of a hundred at most, less than the third that was the limit for it. Without the late minutes it would be 21.
 - **A pause shorter than a second has no look:** his head would turn to us and away again in the blink of an eye.
 - **A laugh is four pictures that come again,** standing and seated: with every tenth of it drawn for itself the fonts were 312 KB over the 30 million bytes, and the number stays. They are 35 KB under it now: **the next new drawing needs room first.**
@@ -257,7 +253,7 @@ you is measured with the same bend as he is; `SceneTouchPlaceTests` holds it to 
 ## For the Mac round and the phone
 
 - **The Mac:** the four builds without a warning; the package tests of SceneRendering, WidgetCore and AppCore; the release harness (Release: no `LRDrawn` font, no table; Beta: no touch test); then `tools/widget-sim-check.sh`: it places the touch test
-  and the Hillside Walker, films a minute of them, touches him twice and beside him once, and then every kind of control in the touch test's medium size. The touch test must move, at any hour of the Mac's clock, and say "answers touch 1", "answers touch 2" in its label; the simulator's
+  and the Hillside Walker, films a minute of them, touches him twice and beside him once, and then once in each of the kinds in the touch test's medium size. The touch test must move, at any hour of the Mac's clock, and say "answers touch 1", "answers touch 2" in its label; the simulator's
   Hillside Walker has no day, so he waits and need not move. The memory's highest reading stays under 58 MB.
 - **The phone, before all else:** the picture is there after a minute, an hour and a night, and never black: iOS ends a widget's process at about 30 MB, and what this one holds has only been read on a simulator.
 - **The phone, first:** (1) he moves smoothly and nothing flickers, goes black or shows as a box, walking and when he stops and sets off, on a level road and on a steep one, where his face has to be straight and his soles on the road; (2) touch him: the strokes at once, and how long until he answers (Settings, "Widget start times (beta)"): **this
@@ -266,7 +262,7 @@ you is measured with the same bend as he is; `SceneTouchPlaceTests` holds it to 
   uses from the afternoon on; (5) small and medium at the same time, with memory's worst case, a minute with two scenes; (6) a tinted and a
   clear Home Screen; (7) after some days: never black; (8) how long an ordinary timeline takes to come up now that it has half as many texts again (the lever: `DrawnFigureLife.laterAtMost` and `waysAtMost`), and whether about 21 a day and the touches
   stay within the system's budget.
-- **The phone, the look at a finger** (what only a phone can say): (1) **does the drawn other state count its timers?** Touch him as he walks: he looks at you and his legs go on. If they stand still, or he vanishes, pick "No look at a tap while he walks"
+- **The phone, the look at a finger** (for the build that has it again: it is out since 29 December, "The touch"; what only a phone can say): (1) **does the drawn other state count its timers?** Touch him as he walks: he looks at you and his legs go on. If they stand still, or he vanishes, pick "No look at a tap while he walks"
   and touch again; if that is right, `DrawnFigureLife.Choice.looks` is `.still` for everybody, one word; (2) how soon the look is there, the first time after the widget was drawn too; (3) whether the change to the new timeline shows: it should not; (4) a
   quick second touch before the new timeline probably brings the first state back, he looks away and with the timeline looks again (the suspicion (a) below); (5) the edge of the piece: none may be seen, by day, at dusk and at night, on a tinted and
   on a clear Home Screen too, where the simulator and our pictures say nothing; (6) whether a timeline is later on the screen than before. If it is later
@@ -340,6 +336,9 @@ that he fails with a button *and* a toggle does not yet clear it: both carry the
 ## Notes on the fourth check
 
 (29 December 2026, 00:30, Seattle; from the outside session, read out of report `1dad5f5a` and the code. The notes on the third check guessed wrong: it is neither the timers under the control nor his intent.)
+
+(Answered the same hour by the main line, which had read it the same way: the look is out of the toggle, the cells and the three ways out are among the touch test's twelve kinds, and the system's log is no longer asked. The folder was read and is out of the tree again; it is in
+the report's commit, `1dad5f5a`.)
 
 - **What parts the nine that answered from the fifteen that did not is what the control itself holds.** Every kind with the look in the toggle's other state let the finger through, whatever lay under it, the still backdrop too (`backdrop`); so did the two whose button has his picture for a label (`label`, `him-label`). Every kind without
   the look took it: `no-look` and `button-alone` over his whole moving picture, with its lanes, masks, bend, accent and voice; `still`, which has no look either (`DrawnFigurePicture.looking` is nil there). So the picture under the control is innocent and need not change, and a button under such a toggle does not help.

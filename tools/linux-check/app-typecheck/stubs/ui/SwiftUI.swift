@@ -666,6 +666,8 @@ extension View {
     public func border<S: ShapeStyle>(_ content: S, width: CGFloat = 1) -> some View { _Modified<Self>() }
     public func clipShape<S: Shape>(_ shape: S, style: FillStyle = FillStyle()) -> some View { _Modified<Self>() }
     public func contentShape<S: Shape>(_ shape: S, eoFill: Bool = false) -> some View { _Modified<Self>() }
+    /// `View.contentShape(_:_:eoFill:)` (iOS 15).
+    public func contentShape<S: Shape>(_ kind: ContentShapeKinds, _ shape: S, eoFill: Bool = false) -> some View { _Modified<Self>() }
     public func shadow(color: Color = Color("shadow"), radius: CGFloat, x: CGFloat = 0, y: CGFloat = 0) -> some View { _Modified<Self>() }
     public func opacity(_ opacity: Double) -> some View { _Modified<Self>() }
     /// `View.hidden()` (iOS 13).

@@ -98,8 +98,6 @@ struct DrawnFigureEntryView: View {
         ZStack(alignment: .topLeading) {
             if let picture {
                 scene(picture)
-                    // A finger is for the control over him alone.
-                    .allowsHitTesting(false)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: label(tester)))
                 if picture.answersTouches, entry.scene.content.placeholder == nil, !entry.scene.isSample {
@@ -140,11 +138,10 @@ struct DrawnFigureEntryView: View {
             .environment(\.sceneCoast, coast)
     }
 
-    /// He alone: as the minute has him, or looking at us. Of the accent's layer only where the Home Screen paints in one ink: the system may
-    /// lay that layer over all others, and a finger has to come to the control.
+    /// He alone: as the minute has him, or looking at us.
     private func figure(_ motion: SceneDrawnFigure.Motion) -> some View {
         SceneDrawnLightView(parameters: entry.scene.content.parameters, context: context(.figure), motion: motion)
-            .widgetAccentable(isOneInk)
+            .widgetAccentable()
     }
 
     private func context(_ layers: SceneLayers) -> SceneRenderContext {
@@ -161,12 +158,15 @@ struct DrawnFigureEntryView: View {
                 place: place, size: size, daylight: daylight, isOneInk: isOneInk, hasStrokes: entry.pick?.leavesOut(.strokes) != true,
                 widget: DrawnFigureWidgetName(kind: kind, family: family)
             ) {
-                look(picture, size: size)
+                // Not `look(picture, size: size)`: with it in the control a finger goes through to the app (29 December 2026,
+                // `DrawnFigureTouch`). He turns to us with the new timeline.
+                EmptyView()
             }
         }
     }
 
-    /// Him looking at us over his place in the picture, in the same two inks.
+    /// Him looking at us over his place in the picture, in the same two inks: for the moment of a touch, once there is a way to show it that
+    /// leaves the control its finger (docs/handoffs/living-widget.md, "The touch").
     @ViewBuilder
     private func look(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
         if let looking = picture.looking, let room = picture.roomLookedFrom {

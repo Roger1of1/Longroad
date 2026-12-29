@@ -95,7 +95,7 @@ Asked for with each build. A length limit is not verified (an old forum post say
 > 1. The first minute. Tap the road, the sky and the person, then "Use my data". Was there a step you didn't understand?
 > 2. Your own picture. Tap the same three again. Is there a page you don't understand, or don't believe?
 > 3. Details (the small page at the upper right, or swipe up), then Body age. Is it clear where the number comes from?
-> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: the person looks at you at once, with three pencil strokes overhead, and a moment later does something. How many seconds does it take? Tap a few times in a row, and look again in the evening and at night. Does anything flicker, jump or go blank?
+> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: three pencil strokes appear overhead at once, and a moment later the person looks at you and does something. How many seconds does it take? Tap a few times in a row, and look again in the evening and at night. Does anything flicker, jump or go blank?
 > 5. After a few days, look at Settings > Battery. Is Longroad near the top?
 >
 > Something wrong or confusing? Take a screenshot and send it with a sentence through TestFlight. It shows your readings, so look at it first.

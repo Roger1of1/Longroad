@@ -46,11 +46,11 @@ By day he walks (the old person with a cane and half as fast), and from 8 PM he 
 | | Kid | Grown-up | Old person |
 |---|---|---|---|
 | Now and then, by himself | looks at you as he walks; stops and looks out over the water, a hand at his brow; stretches, scratches his head; yawns on a tired day; dozes off where he sits | the same | the same, slower; he strokes his chin where the others scratch their heads |
-| A tap, while he walks | turns his head to you at once, and then waves as he walks on, or stops and laughs, or stops and does his trick: jumps for joy | the same; his trick: a few dance steps on the spot | the same; his trick: a bow |
+| A tap, while he walks | three pencil strokes over him at once; a second or two later he turns his head to you, and then waves as he walks on, or stops and laughs, or stops and does his trick: jumps for joy | the same; his trick: a few dance steps on the spot | the same; his trick: a bow |
 | More taps, each within a minute | another of the three each time, and then he has had enough: folds his arms and looks away | then a flat hand | then a wagging finger |
 | At night: from your usual bedtime (11 PM until Longroad knows it) to 6 AM | sleeps where he sits; a tap opens his eyes for a moment | the same | the same |
 
-- With every tap he should turn his head to you at once, three short pencil strokes over it; what he does comes a moment later. In the middle of something he finishes that first, so tap him while he walks (by
+- With every tap three short pencil strokes should stand over him at once; a second or two later he turns his head to you and does something. (Until 29 December he was to turn it with the finger. That did not work and may come back: [living-widget.md](../handoffs/living-widget.md), "The touch". If it does, the first four seconds of Video 1 are quicker.) In the middle of something he finishes that first, so tap him while he walks (by
   himself he may stop about 10 and 40 seconds past the minute). A tap beside him opens the app, on Home.
 - **What he does first goes round:** a wave, a laugh, a wave, his trick, one for each time you come back after a minute without a tap. So wait the minute, tap, and keep the take with
   the wave: it is every other one. After the wave the next tap is a laugh one time and his trick the other.
@@ -76,7 +76,7 @@ among them.
 
 | s | Hand and camera | On the screen | Caption | 中文（可选） | Said | Why this shot |
 |---|---|---|---|---|---|---|
-| 0–4 | Camera, close on the widget. He walks. The finger taps his shoes within the first second and leaves | He turns his head to you at once, three pencil strokes over it. Then he waves, and walks on without stopping | Someone lives on my Home Screen. | 我的主屏幕上住了个人 | "Somebody lives on my Home Screen." | Nobody expects a widget to feel a finger |
+| 0–4 | Camera, close on the widget. He walks. The finger taps his shoes within the first second and leaves | Three pencil strokes stand over him at once. He turns his head to you, waves, and walks on without stopping | Someone lives on my Home Screen. | 我的主屏幕上住了个人 | "Somebody lives on my Home Screen." | Nobody expects a widget to feel a finger |
 | 4–8 | Camera, the same take. Tap him again | He stops, turns to you and laughs. (Or his trick, if you like it better: the kid jumps for joy, the grown-up dances a few steps, the old person bows) | Tap him again. He laughs. | 再点一下，他笑了 | "Tap him again, and he laughs." | It was no accident, and it is not the same twice |
 | 8–12 | Camera. Tap beside him, near the widget's edge; the app opens; tap him there too | The same picture over the whole screen, without a word. Then the page "You today", for example "You slept longer. You may feel like a kid today", and "8h 20m asleep, usually 7h 36m" | He's me, after last night. | 他就是昨晚之后的我 | "And he's me, after last night." | The turn: not a game, but how I am |
 | 12–15 | Recording. Close the page and touch the sun or the cloud | The page "Energy", for example "High energy now", under the sky of the day ("From 2:45 PM") | The sky: my energy now. | 天：现在的精力 | "The sky is my energy right now." | Without it, people read the weather |
@@ -224,4 +224,4 @@ words. Then show the whole video and ask: "Who is he?" Good is "you, after last 
 
 ## A second loop (6 s, your own day, no sound)
 
-He walks; a tap; he turns his head, the strokes over it; he waves and walks on. The end joins the beginning in his walk. Caption: "Tap him. He waves." / 点点他，他挥挥手
+He walks; a tap; the strokes over his head; he turns to you, waves and walks on. The end joins the beginning in his walk. Caption: "Tap him. He waves." / 点点他，他挥挥手

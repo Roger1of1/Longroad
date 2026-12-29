@@ -18,15 +18,16 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (28 December 2026, late evening, Seattle)
+## Current state (29 December 2026, after midnight, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
   [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md).
   - **Home is only the picture:** the person walks along a coast that moves with his steps; a touch on the road, the sky or the person opens a
     page in plain words, with every number behind "See the numbers". The first launch is a sample day.
-  - **The Home Screen widget is a picture without a word in which somebody lives.** He looks at whoever touches him in that very picture and
-    answers from there, not the same way twice running; forty-three new actions since 28 December (245 fonts, 29.97 of the 30 MB allowed;
+  - **The Home Screen widget is a picture without a word in which somebody lives.** A touch on him brings three pencil strokes at once; a second or
+    two later he looks at you and answers, not the same way twice running. Forty-three new actions since 28 December (245 fonts, 29.97 of the
+    30 MB allowed;
     [handoffs/living-widget.md](handoffs/living-widget.md), [handoffs/living-actions.md](handoffs/living-actions.md)).
   - One name per reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes.
   - **Roger's yes:** on 25 December to the formula, the timer, the coast, the pages and a public TestFlight link for at most 200 people
@@ -59,9 +60,9 @@
 - **Checks:**
   - **The Mac on this branch, tonight** (the newest entry): two stops at the compile step (19:37 and 19:42), then its first whole round on
     `a8bd78e6` (result `e7cbbf26`, 20:45): the app and the widget build in Debug, Release, Internal and Beta without a warning, the release
-    harness is clean, and four of the 6,095 package tests were red, all four mended since. The widget's simulator check has failed three times
-    (21:26, 22:09, 23:21); the first seconds and the memory are right since, and one thing is left: a touch on the person opens the app instead of
-    being answered (the newest entry). Still to come: a green check, the tests once more, the Beta's archive.
+    harness is clean. The package's third run had one red test in 6,098 (23:58), mended since. The widget's simulator check has failed five times
+    (21:26, 22:09, 23:21, 00:19, 00:39), the last three for one thing: a touch on the person opened the app instead of being answered. Why is known now,
+    and it is mended (the newest entry). Still to come: a green check, the tests once more, the Beta's archive.
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
@@ -365,6 +366,12 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - While that was written the Mac was not left waiting: a red check no longer holds back the package's tests, which have nothing to do with it (`tools/mac-beta.sh`).
 - **The third run of the tests** (23:26 to 23:58, on `93550504`, result `5c5f0139`): 6,097 of 6,098, and every suite of the Python tools. The sky's sheets are right since the built bundles are taken away first. The one red test asked whether the sun's picture is the same object
   by night as by day; the pictures lie in a cache that may let go of one between two calls, and the same file then comes back as another object. It asks for the file now.
+- **The widget's fourth check** (23:58 to 00:19, on `5c5f0139`, report `1dad5f5a`) **says what keeps the finger from him: he himself, looking at you inside the control.** Of the twenty-four ways of drawing him, the nine whose control held nothing that moves were all answered, three of them
+  over his whole moving picture; the fifteen whose control held him all opened the app, whatever lay under it. (The Mac ran the same check once more before the mend was there, 00:19 to 00:39, report `ef5217f4`: the same nine, the same fifteen.) All else is right: both widgets are there, nothing is blank, the first seconds are clean, 41.0 MB at the highest of 58. So for this Beta he is out of the control:
+  - **a touch brings the three pencil strokes at once, and a second or two later he looks at you and answers.** Roger said yes to a head that turns with the finger, so this is to be told to Roger plainly with the Beta;
+  - the two ways out of the third check did nothing and are taken back (the picture takes touches again, and he is in the accent's layer everywhere);
+  - the touch test asks at the next check which part of the look is to blame (its timers, its shutters, its pictures, the view round it), and tries three ways of showing it all the same. For information: it holds nothing up, and it is in no Beta
+    ([handoffs/living-widget.md](handoffs/living-widget.md), "The touch"). The papers for testers and for the videos say what a touch does now.
 - **A check that fails now sends what there is to look at** (`tools/mac-report.sh`, a step's `evidence/` folder): the pictures of the first seconds and round each touch, what the widget's process holds, by kind and by class, its log. Until now all of
   that stayed in a folder on the Mac. And the one line tries a mended check at once (12 minutes) instead of a whole round first.
 - **After a green full round the long runs start by themselves** (`tools/mac-close-out.sh --long-runs`, about 25 minutes): the experiment's simulations in full, with their tables in the result, and the replays on sleep regularity, compared with the

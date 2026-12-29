@@ -15,8 +15,8 @@ import WidgetKit
 /// simulator, or a phone before its first night, has no day: its Hillside Walker waits by the road, and a touch on him opens the app. Here
 /// he walks from the start and at every hour, in the evening and at night too (`DrawnFigureLife.Choice.walking`), so that a touch can be tried
 /// and the check on the Mac says the same whenever it runs: tools/widget-sim-check.sh (`WidgetSimCheckTests.testTouchHim`), and a finger on
-/// Roger's phone. It asks no store, the day is no one's, and its touches are its own (`WidgetTouch`). Its medium size takes his picture apart
-/// under the control, to find what keeps a finger from him (`TouchKind`).
+/// Roger's phone. It asks no store, the day is no one's, and its touches are its own (`WidgetTouch`). Its medium size takes apart what a touch
+/// was to show at once, to find what of it keeps the finger out (`TouchKind`).
 ///
 /// Its kind is that of the test it took the place of (the words test, 25 December 2026), so one already on a phone stays where it is.
 struct TouchTestWidget: Widget {
@@ -31,7 +31,7 @@ struct TouchTestWidget: Widget {
                 .widgetLanguageEnvironment()
                 .widgetURL(WidgetCoreConstants.sceneURL)
                 .containerBackground(for: .widget) {
-                    TouchKindContainer(entry: entry)
+                    SceneContainerBackground()
                 }
         }
         .configurationDisplayName(TouchTestCopy.name.text(WidgetLanguage.current))
@@ -79,16 +79,6 @@ enum TouchTestDay {
         return SceneWidgetTimeline(entries: [morning], policy: .never, morningEnds: now.addingTimeInterval(2 * 86_400))
     }
 
-    /// The same morning where the road does not climb.
-    static func onLevelGround(_ morning: SceneParameters) -> SceneParameters {
-        SceneParameters(
-            slopeTier: .steady, position: morning.position, projectedPosition: nil, weather: morning.weather, body: morning.body,
-            spirit: morning.spirit, posture: morning.posture, keyframePhase: 0, sketch: morning.sketch, figureOpacity: 1, subtitle: "",
-            ageLine: "", sceneVersion: morning.sceneVersion, figureAge: morning.figureAge, figureAgeCause: morning.figureAgeCause,
-            readout: morning.readout
-        )
-    }
-
     private static let parameters = SceneParameters(
         slopeTier: .care, position: 0.08, projectedPosition: nil, weather: .cloudy, body: .level,
         spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .walking, keyframePhase: 0, sketch: [], figureOpacity: 1,
@@ -97,51 +87,41 @@ enum TouchTestDay {
     )
 }
 
-// MARK: - What keeps a finger from him
+// MARK: - What a touch may show at once
 
-/// His picture taken apart under the control (28 December 2026). At the simulator check's third run a touch opened the app a third time, while
-/// each of the twenty ways of laying a control over a plain page took it, the one on him among them: so the cause is not the control but what
-/// it lies on. The medium size has a button for each of these; it sets how the small one is drawn, and the check touches him in every one
-/// (`WidgetSimCheckTests.testTouchKinds`). For information, so it fails nothing. It goes when he answers (docs/handoffs/living-widget.md,
-/// "The touch").
+/// Him looking at us, taken apart in the toggle's other state (29 December 2026). It was to come with the finger; but with it in there the
+/// finger went through to the app, at five simulator checks out of five and whatever lay under the control. So the widget does without it,
+/// and he looks at us with the new timeline (`DrawnFigureTouch`). These ask which part of it is to blame, and whether it can be shown all
+/// the same.
+///
+/// The medium size has a button for each; it sets how the small one is drawn, and the check touches him in every one
+/// (`WidgetSimCheckTests.testTouchKinds`). For information, so it fails nothing. It goes when the look is back, or given up
+/// (docs/handoffs/living-widget.md, "The touch").
 enum TouchKind: String, CaseIterable {
-    // What lies under the control: the widget itself, the same put together here, nothing, all but him, him alone, him standing still.
+    // The widget itself, the strokes alone; and the whole look in the toggle, which has kept the finger out.
     case asHeIs = "as-he-is"
-    case takenApart = "taken-apart"
-    case white
-    case backdrop
+    case look
+    // The look with one thing less: its pictures held, so that no timer counts in it; he alone, without the piece of the backdrop; his lanes
+    // without the scene's view round them; these without their shutters.
+    case lookStill = "look-still"
     case him
-    case still
-    // The picture with one thing less: the accent's layer, the one element VoiceOver has, him looking at us in the toggle's other state, his
-    // shutters, the hill, what keeps his face straight on it.
-    case noAccent = "no-accent"
-    case noVoiceOver = "no-voiceover"
-    case noLook = "no-look"
-    case noMasks = "no-masks"
-    case level
-    case slant
-    // Timers and nothing else: one; sixty, each on its own tenth of a second; sixty on the same second; sixty beside the finger. And the whole
-    // picture under a button one can see, and under the button alone.
-    case oneTimer = "one-timer"
+    case lanes
+    case noShutters = "no-shutters"
+    // Nothing of him: sixty timers, each on its own tenth of a second; sixty on the same second; the piece of the backdrop alone, a still one.
     case timers
     case timersInStep = "timers-in-step"
-    case timersBeside = "timers-beside"
-    case buttonSeen = "button-seen"
-    case buttonAlone = "button-alone"
-    // Ways out: the picture takes no touches, it is the control's background, or the widget's own; it is the button's label, or he alone is;
-    // the control is of the accent's layer too.
+    case backdrop
+    // Ways out, with the whole look: the toggle says that its place is a rectangle for fingers; what it shows takes none; and the look stands
+    // outside of every control, there while the widget waits for the new timeline.
+    case shape
     case noHits = "no-hits"
-    case behind
-    case container
-    case label
-    case himLabel = "him-label"
-    case accented
+    case waiting
 }
 
 /// The buttons, one each in reading order, plain ones one can see: on this page the system takes every touch.
 struct TouchKindsView: View {
     private static let columns = 6
-    private static let rows = 4
+    private static let rows = 2
 
     var body: some View {
         let kinds: [TouchKind] = TouchKind.allCases
@@ -172,7 +152,7 @@ struct TouchKindsView: View {
     }
 }
 
-/// The small picture taken apart: the drawn widget's own pieces (`DrawnFigureEntryView`), put together again without one of them.
+/// The small picture: the drawn widget's own pieces (`DrawnFigureEntryView`) with the look, or a part of it, where a kind has it.
 struct TouchKindPicture: View {
     let entry: DrawnFigureEntry
     let kind: TouchKind
@@ -180,12 +160,12 @@ struct TouchKindPicture: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.displayScale) private var displayScale
 
-    /// What the check knows the toggle's other state by, where it touches (`WidgetSimCheckTests.him`): a colour nothing else here has.
+    /// What the check knows a look by, where it touches (`WidgetSimCheckTests.him`): a colour nothing else here has.
     private static let on = Color(red: 1, green: 0, blue: 1)
     private static let widget = DrawnFigureWidgetName(kind: TouchTestWidget.kind, size: "small")
 
     var body: some View {
-        if let picture = DrawnFigurePicture(entry: drawn, environment: .reading(
+        if let picture = DrawnFigurePicture(entry: entry, environment: .reading(
             renderingMode: renderingMode, luminanceReduced: false, reduceMotion: false, showsContainerBackground: true
         )) {
             GeometryReader { proxy in
@@ -194,97 +174,39 @@ struct TouchKindPicture: View {
         }
     }
 
-    /// The entry as this kind has it.
-    private var drawn: DrawnFigureEntry {
-        var drawn: DrawnFigureEntry = entry
-        if kind == .still { drawn.holds = DrawnFigureMinute.tenth(at: entry.date) }
-        if kind == .slant { drawn.pick = .without(.straightFace) }
-        return drawn
-    }
-
-    private var parameters: SceneParameters {
-        let parameters: SceneParameters = entry.scene.content.parameters
-        return kind == .level ? TouchTestDay.onLevelGround(parameters) : parameters
-    }
-
-    @ViewBuilder
     private func laid(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
-        switch kind {
-        case .behind:
-            control(picture, size: size)
-                .frame(width: size.width, height: size.height, alignment: .topLeading)
-                .background(alignment: .topLeading) { scene(picture) }
-        case .label:
-            Button(intent: TouchHimIntent(Self.widget, through: .button)) { scene(picture) }
-                .buttonStyle(.plain)
-        case .himLabel:
+        ZStack(alignment: .topLeading) {
             ZStack(alignment: .topLeading) {
                 backdrop(picture)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(name)
-                Button(intent: TouchHimIntent(Self.widget, through: .button)) { figure(picture.motion) }
-                    .buttonStyle(.plain)
+                figure(picture.motion)
             }
-        default:
-            ZStack(alignment: .topLeading) {
-                under(picture, size: size)
-                over(picture, size: size)
-            }
-        }
-    }
-
-    // MARK: What lies under the control
-
-    @ViewBuilder
-    private func under(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
-        switch kind {
-        case .white: page
-        case .container: SceneTouchArea().accessibilityElement().accessibilityLabel(name)
-        case .backdrop: backdrop(picture).accessibilityElement(children: .ignore).accessibilityLabel(name)
-        case .him:
-            page
-            figure(picture.motion)
-        case .noVoiceOver:
-            page
-            both(picture)
-        case .noMasks:
-            page
-            backdrop(picture)
-            if let bare = bare(picture) { figure(bare) }
-        case .oneTimer:
-            page
-            Text(Date(), style: .timer)
-        case .timers, .timersInStep, .timersBeside:
-            page
-            timers
-                .frame(width: size.width / 2, height: size.height, alignment: .topLeading)
-                .offset(x: kind == .timersBeside ? size.width / 2 : 0)
-        case .noHits: scene(picture).allowsHitTesting(false)
-        default: scene(picture)
-        }
-    }
-
-    /// A white page that says to the check which kind it is.
-    private var page: some View {
-        Color.white
-            .accessibilityElement()
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(name)
+            if kind == .waiting {
+                TouchKindWaiting { tried(picture, size: size) }
+                    .invalidatableContent()
+            }
+            if let place = SceneTouchPlace(parameters: parameters, canvas: .systemSmall, size: size, body: picture.outline, tall: picture.tall) {
+                if kind == .shape {
+                    shaped(picture, at: place.column, size: size)
+                } else {
+                    // The very control that is on him.
+                    DrawnFigureTouch(
+                        place: place, size: size, daylight: daylight, isOneInk: renderingMode != .fullColor, hasStrokes: true, widget: Self.widget
+                    ) {
+                        switch kind {
+                        case .waiting: EmptyView()
+                        case .noHits: tried(picture, size: size).allowsHitTesting(false)
+                        default: tried(picture, size: size)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private var name: String { "Slept 5h 50m, so you look old. KIND " + kind.rawValue }
-
-    /// The picture as `DrawnFigureEntryView` lays it, one element for VoiceOver.
-    private func scene(_ picture: DrawnFigurePicture) -> some View {
-        ZStack(alignment: .topLeading) { both(picture) }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(name)
-    }
-
-    @ViewBuilder
-    private func both(_ picture: DrawnFigurePicture) -> some View {
-        backdrop(picture)
-        figure(picture.motion)
-    }
+    private var parameters: SceneParameters { entry.scene.content.parameters }
 
     private func backdrop(_ picture: DrawnFigurePicture) -> some View {
         SceneDrawnLightView(parameters: parameters, context: context(.backdrop), motion: picture.motion)
@@ -292,123 +214,136 @@ struct TouchKindPicture: View {
             .environment(\.sceneCoast, DrawnFigureCoast.coast)
     }
 
-    @ViewBuilder
     private func figure(_ motion: SceneDrawnFigure.Motion) -> some View {
-        if kind == .noAccent {
-            SceneDrawnLightView(parameters: parameters, context: context(.figure), motion: motion)
-        } else {
-            SceneDrawnLightView(parameters: parameters, context: context(.figure), motion: motion)
-                .widgetAccentable()
+        SceneDrawnLightView(parameters: parameters, context: context(.figure), motion: motion)
+            .widgetAccentable()
+    }
+
+    /// The control with the whole look, its style's place a rectangle for fingers whatever it draws.
+    private func shaped(_ picture: DrawnFigurePicture, at column: CGRect, size: CGSize) -> some View {
+        Toggle(isOn: false, intent: TouchHimIntent(Self.widget, through: .toggle)) {
+            SceneTouchArea()
+        }
+        .toggleStyle(TouchKindShapedStyle {
+            tried(picture, size: size)
+                .frame(width: size.width, height: size.height, alignment: .topLeading)
+                .offset(x: -column.minX, y: -column.minY)
+                .frame(width: column.width, height: column.height, alignment: .topLeading)
+        })
+        .accessibilityLabel(WidgetCopy.figure.text(WidgetLanguage.current))
+        .frame(width: column.width, height: column.height)
+        .offset(x: column.minX, y: column.minY)
+    }
+
+    // MARK: What a touch shows
+
+    /// What this kind has for a touch, and over it the square the check looks for; laid in the picture's own coordinates.
+    private func tried(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
+        ZStack(alignment: .topLeading) {
+            part(picture, size: size)
+            Self.on
+                .frame(width: 16, height: 16)
+                .offset(x: 0.26 * size.width - 8, y: 0.6 * size.height - 8)
         }
     }
 
-    /// His lanes without their shutters, every picture of them seen at once.
-    private func bare(_ picture: DrawnFigurePicture) -> SceneDrawnFigure.Motion? {
-        let minute: DrawnFigureMinute = picture.minute
-        guard let table = DrawnFigureTable.clips, let box = table.box(minute.age) else { return nil }
-        let layers: [DrawnFigureMinute.Layer] = minute.layers.map { layer in
-            DrawnFigureMinute.Layer(pack: layer.pack, font: layer.font, picture: layer.picture, masks: [])
+    @ViewBuilder
+    private func part(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
+        if let looking = picture.looking {
+            switch kind {
+            case .him:
+                figure(looking.motion)
+            case .lanes:
+                lanes(looking.looks.layers, of: looking, size: size)
+            case .noShutters:
+                lanes(looking.looks.layers.map { Self.bare($0) }, of: looking, size: size)
+            case .timers, .timersInStep:
+                timers
+            case .backdrop:
+                look(picture, covers: [[]], size: size) { EmptyView() }
+            case .lookStill:
+                look(picture, covers: [[]], size: size) {
+                    if let held = held(looking, tall: picture.tall) { figure(held) }
+                }
+            default:
+                look(picture, covers: looking.looks.covers, size: size) { figure(looking.motion) }
+            }
         }
-        let reference: Date = DrawnFigureMinute.reference(for: entry.date)
+    }
+
+    /// The look as the widget would lay it (`DrawnFigureEntryView.look`): pieces of the backdrop under `covers`, and `him` on them.
+    @ViewBuilder
+    private func look<Him: View>(
+        _ picture: DrawnFigurePicture, covers: [[DrawnFigureMinute.Layer.Mask]], size: CGSize, @ViewBuilder him: () -> Him
+    ) -> some View {
+        if let room = picture.roomLookedFrom {
+            let frame: CGRect = SceneTouchPlace.frame(
+                of: room, tall: picture.tall, parameters: parameters, canvas: .systemSmall, size: size, displayScale: Double(displayScale)
+            )
+            DrawnFigureLooksView(covers: covers, frame: frame, size: size, reference: reference) {
+                backdrop(picture)
+            } figure: {
+                him()
+            }
+        }
+    }
+
+    /// `layers` with nothing of the scene round them, in the picture's upper left corner.
+    @ViewBuilder
+    private func lanes(_ layers: [DrawnFigureMinute.Layer], of looking: DrawnFigurePicture.Looking, size: CGSize) -> some View {
+        if let box = DrawnFigureTable.clips?.box(looking.looks.age) {
+            DrawnFigureMinuteView(
+                layers: layers, clip: { looking.looks.clip($0) }, box: box, reference: reference, size: CGSize(width: size.width, height: size.width)
+            )
+        }
+    }
+
+    private static func bare(_ layer: DrawnFigureMinute.Layer) -> DrawnFigureMinute.Layer {
+        DrawnFigureMinute.Layer(pack: layer.pack, font: layer.font, picture: layer.picture, masks: [])
+    }
+
+    /// Him looking at us in the first picture of it, held, laid on the road as the counting one is.
+    private func held(_ looking: DrawnFigurePicture.Looking, tall: Double?) -> SceneDrawnFigure.Motion? {
+        guard let table = DrawnFigureTable.clips, let box = table.box(looking.looks.age), let layer = looking.looks.layers.first,
+              let clip = looking.looks.clip(layer), let place = clip.lanes.first
+        else { return nil }
+        let still = DrawnFigureMinute.Layer(pack: layer.pack, font: clip.fonts[place.font], picture: .held(value: place.value), masks: [])
+        let looks: DrawnFigureLooks = looking.looks
+        let reference: Date = reference
         return SceneDrawnFigure.Motion(
             pixelSize: CGSize(width: box.widthPx, height: box.heightPx), pixelsPerUnit: table.pxPerUnit,
-            originPixel: CGPoint(x: box.originPx[0], y: box.originPx[1]), tall: picture.tall
+            originPixel: CGPoint(x: box.originPx[0], y: box.originPx[1]), tall: tall
         ) { size in
-            AnyView(DrawnFigureMinuteView(layers: layers, clip: { minute.clip($0) }, box: box, reference: reference, size: size))
+            AnyView(DrawnFigureMinuteView(layers: [still, still], clip: { looks.clip($0) }, box: box, reference: reference, size: size))
         }
     }
 
-    /// Sixty timers in one of the system's fonts, in six columns.
+    /// Sixty timers in the system's letters. On the same second: as a toggle over a plain page held them, and took the finger (the third
+    /// check). Or each on its own tenth of a second, laid out as his lanes are, in six columns.
+    @ViewBuilder
     private var timers: some View {
-        let reference: Date = DrawnFigureMinute.reference(for: entry.date)
-        return VStack(spacing: 0) {
-            ForEach(0..<10, id: \.self) { row in
-                HStack(spacing: 0) {
-                    ForEach(0..<6, id: \.self) { column in
-                        let tenths: Int = kind == .timersInStep ? 0 : row
-                        DrawnFigureGlyph(
-                            date: reference.addingTimeInterval(-Double(tenths) / 10), font: "HelveticaNeue", size: CGSize(width: 13, height: 13)
-                        )
-                        .id(column)
+        if kind == .timersInStep {
+            ForEach(0..<60, id: \.self) { _ in
+                Text(Date(), style: .timer)
+                    .font(.caption2)
+                    .lineLimit(1)
+            }
+        } else {
+            VStack(spacing: 0) {
+                ForEach(0..<10, id: \.self) { row in
+                    HStack(spacing: 0) {
+                        ForEach(0..<6, id: \.self) { _ in
+                            DrawnFigureGlyph(
+                                date: reference.addingTimeInterval(-Double(row) / 10), font: "HelveticaNeue", size: CGSize(width: 13, height: 13)
+                            )
+                        }
                     }
                 }
             }
         }
     }
 
-    // MARK: What lies over it
-
-    @ViewBuilder
-    private func over(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
-        switch kind {
-        case .buttonSeen:
-            placed(picture, size: size) {
-                Button(intent: TouchHimIntent(Self.widget, through: .button)) { Color(red: 1, green: 0.75, blue: 0.2) }
-                    .buttonStyle(.plain)
-            }
-        case .buttonAlone:
-            placed(picture, size: size) {
-                Button(intent: TouchHimIntent(Self.widget, through: .button)) { SceneTouchArea() }
-                    .buttonStyle(.borderless)
-            }
-        case .accented: control(picture, size: size).widgetAccentable()
-        default: control(picture, size: size)
-        }
-    }
-
-    private func place(_ picture: DrawnFigurePicture, size: CGSize) -> SceneTouchPlace? {
-        SceneTouchPlace(parameters: parameters, canvas: .systemSmall, size: size, body: picture.outline, tall: picture.tall)
-    }
-
-    @ViewBuilder
-    private func placed<Control: View>(_ picture: DrawnFigurePicture, size: CGSize, @ViewBuilder control: () -> Control) -> some View {
-        if let column = place(picture, size: size)?.column {
-            control()
-                .frame(width: column.width, height: column.height)
-                .offset(x: column.minX, y: column.minY)
-        }
-    }
-
-    /// The very control that is on him.
-    @ViewBuilder
-    private func control(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
-        if let place = place(picture, size: size) {
-            DrawnFigureTouch(
-                place: place, size: size, daylight: daylight, isOneInk: renderingMode != .fullColor, hasStrokes: true, widget: Self.widget
-            ) {
-                ZStack(alignment: .topLeading) {
-                    if showsTheLook { look(picture, size: size) }
-                    Self.on
-                        .frame(width: 16, height: 16)
-                        .offset(x: 0.26 * size.width - 8, y: 0.6 * size.height - 8)
-                }
-            }
-        }
-    }
-
-    private var showsTheLook: Bool {
-        switch kind {
-        case .white, .noLook, .oneTimer, .timers, .timersInStep, .timersBeside: false
-        default: true
-        }
-    }
-
-    @ViewBuilder
-    private func look(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
-        if let looking = picture.looking, let room = picture.roomLookedFrom {
-            let frame: CGRect = SceneTouchPlace.frame(
-                of: room, tall: picture.tall, parameters: parameters, canvas: .systemSmall, size: size, displayScale: Double(displayScale)
-            )
-            DrawnFigureLooksView(
-                covers: looking.looks.covers, frame: frame, size: size, reference: DrawnFigureMinute.reference(for: entry.date)
-            ) {
-                backdrop(picture)
-            } figure: {
-                figure(looking.motion)
-            }
-        }
-    }
-
+    private var reference: Date { DrawnFigureMinute.reference(for: entry.date) }
     private var daylight: SceneDaylight { SceneDaylight(at: entry.date, calendar: .autoupdatingCurrent) }
 
     private func context(_ layers: SceneLayers) -> SceneRenderContext {
@@ -416,39 +351,34 @@ struct TouchKindPicture: View {
     }
 }
 
-/// The widget's own background: in one of the kinds his whole picture, behind the control alone.
-struct TouchKindContainer: View {
-    let entry: DrawnFigureEntry
+/// The toggle's style (`DrawnFigureTouchStyle`) whose place is a rectangle for fingers, whatever it draws.
+private struct TouchKindShapedStyle<Shown: View>: ToggleStyle {
+    @ViewBuilder let shown: Shown
 
-    @Environment(\.widgetFamily) private var family
-
-    var body: some View {
-        if family == .systemSmall, TouchKindRecord.picked == .container {
-            TouchKindBackground(entry: entry)
-        } else {
-            SceneContainerBackground()
+    func makeBody(configuration: Configuration) -> some View {
+        ZStack(alignment: .topLeading) {
+            configuration.label
+            if configuration.isOn { shown }
         }
+        .contentTransition(.identity)
+        .contentShape(.interaction, Rectangle())
     }
 }
 
-private struct TouchKindBackground: View {
-    let entry: DrawnFigureEntry
+/// What it holds is there while the widget waits for the timeline a touch asked for: the system marks what is `invalidatableContent` so.
+private struct TouchKindWaiting<Shown: View>: View {
+    @ViewBuilder let shown: Shown
+
+    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
-        if let picture = DrawnFigurePicture(entry: entry, environment: .reading(
-            renderingMode: .fullColor, luminanceReduced: false, reduceMotion: false, showsContainerBackground: true
-        )) {
-            let parameters: SceneParameters = entry.scene.content.parameters
-            let daylight = SceneDaylight(at: entry.date, calendar: .autoupdatingCurrent)
-            ForEach([SceneLayers.backdrop, .figure], id: \.rawValue) { layers in
-                SceneDrawnLightView(
-                    parameters: parameters,
-                    context: .widget(.systemSmall, monochrome: false, layers: layers, daylight: daylight, composition: .living), motion: picture.motion
-                )
-            }
-            .environment(\.sceneFigureBody, WidgetStoreAccess.figureBody(level: picture.minute.age))
-            .environment(\.sceneCoast, DrawnFigureCoast.coast)
+        ZStack(alignment: .topLeading) {
+            // Something of it is always there to be marked.
+            SceneTouchArea()
+            if redactionReasons.contains(.invalidated) { shown.unredacted() }
         }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

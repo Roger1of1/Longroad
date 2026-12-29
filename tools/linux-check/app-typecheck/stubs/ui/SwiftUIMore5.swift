@@ -322,3 +322,12 @@ public struct RedactionReasons: OptionSet, Sendable {
 extension EnvironmentValues {
     public var redactionReasons: RedactionReasons { get { [] } set {} }
 }
+
+// MARK: - A control whose place is a rectangle for fingers (29 December 2026, `Widget/DrawnFigure/TouchTestWidget.swift`)
+
+/// `ContentShapeKinds` (iOS 15), the kinds this code names.
+public struct ContentShapeKinds: OptionSet, Sendable {
+    public let rawValue: Int
+    nonisolated public init(rawValue: Int) { self.rawValue = rawValue }
+    public static let interaction = ContentShapeKinds(rawValue: 1 << 0)
+}

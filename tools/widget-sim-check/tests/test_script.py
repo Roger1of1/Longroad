@@ -150,15 +150,15 @@ STUBS = {
     "ps": '#!/bin/sh\n[ ! -f "$FAKE_STATE/ps.txt" ] || cat "$FAKE_STATE/ps.txt"\n',
     "vmmap": '#!/bin/sh\necho "vmmap $*" >> "$FAKE_STATE/vmmap.log"\ncat "$FAKE_STATE/vmmap.txt"\n',
     # The result bundle, when the fake UI test kept attachments (the first seconds' screenshots, FAKE_STATE/attachments).
-    # The second UI test, the touches, says what touches.txt says and ends with touches-status; the third, his picture taken apart, what
+    # The second UI test, the touches, says what touches.txt says and ends with touches-status; the third, the look taken apart, what
     # kinds.txt says, and its status counts for nothing.
     "xcodebuild": ('#!/bin/sh\necho "$*" >> "$FAKE_STATE/xcodebuild.log"\n'
-                   'case "$*" in *testTouchHim*) cat "$FAKE_STATE/touches.txt"; exit "$(cat "$FAKE_STATE/touches-status")" ;;\n'
-                   '  *testTouchKinds*) cat "$FAKE_STATE/kinds.txt"; exit 65 ;; esac\n'
-                   'cat "$FAKE_STATE/ui-steps.txt"\n'
                    'prev=""\nfor a in "$@"; do\n'
                    '  [ "$prev" != -resultBundlePath ] || [ ! -d "$FAKE_STATE/attachments" ] || mkdir -p "$a"\n'
                    '  prev=$a\ndone\n'
+                   'case "$*" in *testTouchHim*) cat "$FAKE_STATE/touches.txt"; exit "$(cat "$FAKE_STATE/touches-status")" ;;\n'
+                   '  *testTouchKinds*) cat "$FAKE_STATE/kinds.txt"; exit 65 ;; esac\n'
+                   'cat "$FAKE_STATE/ui-steps.txt"\n'
                    'exit "$(cat "$FAKE_STATE/xcodebuild-status")"\n'),
     "xcrun": r'''#!/bin/bash
 echo "$*" >> "$FAKE_STATE/xcrun.log"
@@ -168,7 +168,6 @@ case "$1 $2" in
   "simctl spawn")
     [ "$4 $5" != "defaults read" ] || printf '(\n    en\n)\n'
     [ "$4 $5" != "log show" ] || [ ! -f "$FAKE_STATE/widget-log.txt" ] || cat "$FAKE_STATE/widget-log.txt"
-    [ "$4 $5" != "log stream" ] || [ ! -f "$FAKE_STATE/system-log.txt" ] || cat "$FAKE_STATE/system-log.txt"
     ;;
   "simctl io")
     if [ "$5" = --type=bmp ]; then
@@ -261,15 +260,13 @@ class Script(unittest.TestCase):
         (self.state / "xcodebuild-status").write_text("0\n")
         self.ui_steps(3.0)
         self.touches()
-        (self.state / "kinds.txt").write_text("[widget-sim] KINDS 5 20 90 40 3 x 2, him in 5 70 40 40\n" + "".join(
+        (self.state / "kinds.txt").write_text("[widget-sim] KINDS 5 20 90 40 5 x 1, him in 5 70 40 40\n" + "".join(
             f"[widget-sim] {line}\n" for line in (
-                "WINDOW as-he-is 2026-12-28 23:40:10.200 2026-12-28 23:40:12.200", "KIND as-he-is opened the app after 900 ms",
-                "WINDOW as-he-is 2026-12-28 23:40:16.200 2026-12-28 23:40:18.200", "KIND as-he-is opened the app after 880 ms (again)",
-                "WINDOW white 2026-12-28 23:40:30.000 2026-12-28 23:40:32.000",
-                "KIND white answered after 4310 ms, its other state seen after 420 ms",
-                "WINDOW timers 2026-12-28 23:40:50.000 2026-12-28 23:40:52.000", "KIND timers opened the app after 910 ms",
-                "KIND timers answered after 4120 ms (again)", "KIND no-look nothing, its other state seen after 380 ms",
-                "KIND label not tried: the small picture is timers after 15 s")))
+                "KIND as-he-is answered after 1810 ms", "KIND look opened the app after 900 ms",
+                "KIND look opened the app after 880 ms (again)", "KIND waiting answered after 2310 ms, its other state seen after 420 ms",
+                "KIND timers opened the app after 910 ms", "KIND timers answered after 4120 ms (again)",
+                "KIND shape nothing, its other state seen after 380 ms",
+                "KIND no-hits not tried: the small picture is shape after 15 s")))
         # Without the Longroad variables a Mac round sets (it runs these tests with LONGROAD_DERIVED_DATA on the T7's volume).
         inherited = {key: value for key, value in os.environ.items() if not key.startswith("LONGROAD_")}
         self.volume = self.tmp / "Volumes" / "Longroad Build"
@@ -369,12 +366,12 @@ class Script(unittest.TestCase):
         self.assertIn(f"VERDICT {said}", done.stdout)
         self.assertIn(said, (out / "report.txt").read_text())
 
-    def test_his_picture_taken_apart_is_said_in_one_line_and_fails_nothing(self):
+    def test_the_look_taken_apart_is_said_in_one_line_and_fails_nothing(self):
         self.frames(FILM)
         done, out = self.run_script()
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
-        said = ("HIM TAKEN APART (for information): answered: white (shown at once), timers (the second touch); opened the app: as-he-is; "
-                "nothing: no-look (shown at once); not tried: label\n")
+        said = ("THE LOOK TAKEN APART (for information): answered: as-he-is, waiting (shown at once), timers (the second touch); "
+                "opened the app: look; nothing: shape (shown at once); not tried: no-hits\n")
         self.assertIn(f"VERDICT {said}", done.stdout)
         self.assertIn(said, (out / "report.txt").read_text())
         self.assertIn("CHECK PASSED", done.stdout.strip().splitlines()[-1])
@@ -384,22 +381,7 @@ class Script(unittest.TestCase):
         (self.state / "kinds.txt").write_text("[widget-sim] FAILED the page has no further page\n")
         done, _ = self.run_script()
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
-        self.assertIn("VERDICT HIM NOT TAKEN APART: FAILED the page has no further page\n", done.stdout)
-
-    def test_what_the_system_said_is_cut_to_the_touches(self):
-        self.frames(FILM)
-        line = "2026-12-28 23:40:{} Db SpringBoard[812:1a2b] [com.apple.SpringBoard:Widgets] {}\n"
-        (self.state / "system-log.txt").write_text(
-            "Filtering the log data\n" + line.format("09.900", "before the touch")
-            + "".join(line.format(f"10.{300 + number}", f"round the touch {number}") for number in range(250))
-            + line.format("17.000", "round the second touch") + line.format("30.500", "tap in /Users/someone/Library/Developer")
-            + "".join(line.format(f"50.{300 + number}", f"timers {number}") for number in range(20)))
-        _, out = self.run_script()
-        kept = (out / "touch-system.txt").read_text().splitlines()
-        self.assertEqual([len([row for row in kept if row.startswith(f"{name}: ")]) for name in ("as-he-is", "white", "timers")], [200, 1, 8])
-        self.assertEqual(len(kept), 209, "nothing between the touches")
-        self.assertIn("white: 2026-12-28 23:40:30.500 Db SpringBoard[812:1a2b] [com.apple.SpringBoard:Widgets] tap in ~/Library/Developer", kept)
-        self.assertNotIn("someone", (out / "touch-system.txt").read_text())
+        self.assertIn("VERDICT THE LOOK NOT TAKEN APART: FAILED the page has no further page\n", done.stdout)
 
     def test_a_touch_that_does_nothing_fails_with_3_after_the_film_was_judged(self):
         self.frames(FILM)
@@ -420,6 +402,7 @@ class Script(unittest.TestCase):
         done, out = self.run_script()
         self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
         left = sorted(path.name for path in (out / "evidence").iterdir())
+        self.assertEqual(len([name for name in left if name.startswith("widget_sim_touch_him")]), 10, "the pictures of the touches, ten at most")
         self.assertEqual([name for name in left if not name.startswith("widget_sim_touch")], [
             "first-frames.json", "first-prototype.jpg", "first-touch-test.jpg", "memory-regions.txt", "memory.json", "report.txt",
             "sheet-prototype.jpg", "sheet-touch-test.jpg", "timeline-archives.txt", "touch-kinds.txt", "touches.txt",
@@ -428,8 +411,18 @@ class Script(unittest.TestCase):
         self.assertIn("MEMORY OVER BUDGET", (out / "evidence" / "report.txt").read_text())
         self.assertIn("footprint 52.0 MB, peak 61.5 MB", (out / "evidence" / "memory-regions.txt").read_text())
 
-    def test_a_check_that_passed_leaves_nothing(self):
+    def test_a_check_that_passed_leaves_what_the_kinds_came_to(self):
         self.frames(FILM)
+        self.first_seconds({"touch-test": ["picture"] * 5, "prototype": ["picture"] * 5})
+        (self.state / "attachments" / "widget_sim_90_kinds-sheet.png").write_bytes(b"a picture")
+        done, out = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertEqual(sorted(path.name for path in (out / "evidence").iterdir()),
+                         ["touch-kinds.txt", "touches.txt", "widget_sim_90_kinds-sheet.jpg"])
+
+    def test_a_check_that_passed_without_the_kinds_leaves_nothing(self):
+        self.frames(FILM)
+        (self.state / "kinds.txt").write_text("[widget-sim] FAILED the page has no further page\n")
         done, out = self.run_script()
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
         self.assertFalse((out / "evidence").exists())
