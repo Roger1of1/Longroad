@@ -1,0 +1,51 @@
+footprint 35.5 MB, peak 41.0 MB
+region types, by what they hold (dirty and swapped), MB:
+     8.6  MALLOC_SMALL
+     6.8  MALLOC_NANO
+     6.5  __DATA
+     4.9  __DATA_CONST
+     4.6  MALLOC_TINY
+     2.7  unused but dirty shlib __DATA
+     1.9  page table in kernel
+     0.9  MALLOC_LARGE
+     0.9  dyld private memory
+     0.6  MALLOC_TINY (empty)
+     0.5  MALLOC_SMALL (empty)
+     0.4  Stack
+     0.3  MALLOC metadata
+     0.1  __DATA_DIRTY
+malloc zones (as vmmap prints them):
+  MALLOC ZONE                                 SIZE       SIZE       SIZE       SIZE      COUNT  ALLOCATED  FRAG SIZE  % FRAG   COUNT
+  DefaultMallocZone_0x103c14000             512.0M         0K         0K      6976K      36413      2904K      4072K     59%       1
+  MallocHelperZone_0x103c0c000               91.9M         0K         0K      14.0M       3150      6625K      7695K     54%      32
+classes on the heap, by their bytes (MB, how many, class):
+    2.10     8281  non-object
+    1.19       76  Swift Metadata
+    1.15     6030  CFString (Storage)
+    0.59      731  Swift._ContiguousArrayStorage<FigureRig.FigureClip.Key>
+    0.57      501  NSMutableDictionary (Storage)
+    0.55       37  CFData (Bytes Storage)
+    0.45     9354  CFString
+    0.40       26  Swift._ContiguousArrayStorage<Swift.Int32>
+    0.22        3  Swift._DictionaryStorage<Swift.String, Swift.String>
+    0.13       12  NSHashTable (Weak Object Storage)
+    0.12      925  Class.methodCache._buckets (bucket_t)
+    0.12      286  TFPFont
+    0.10       62  Swift._ContiguousArrayStorage<FigureRig.StripPose>
+    0.09      801  Swift.StringStorage
+    0.08     2670  Class.data (class_rw_t)
+    0.08       36  Swift._ContiguousArrayStorage<Swift.Bool>
+    0.06      281  TTrueTypeDataForkFont
+    0.05       59  NSDictionary
+    0.05        1  Swift._DictionaryStorage<WidgetCore.DrawnFigurePack, WidgetCore.DrawnFigureClip>
+    0.04      431  Swift._DictionaryStorage<FigureRig.FigureClip.Channel, Swift.Array<FigureRig.FigureClip.Key>>
+    0.04      216  CFData
+    0.04      229  Swift._ContiguousArrayStorage<Swift.Int>
+    0.03      286  CGFont
+    0.03      281  TFileDataReference
+    0.02      103  Swift._ContiguousArrayStorage<WidgetCore.DrawnFigureClip.Place>
+    0.02      371  NSMutableArray (Storage)
+    0.02       36  TBaseFont
+    0.02        1  Swift._DictionaryStorage<Swift.String, FigureRig.FigureClip>
+    0.02       91  Swift._ContiguousArrayStorage<Swift.Double>
+    0.02      425  Closure context (unknown layout)
