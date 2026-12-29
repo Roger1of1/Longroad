@@ -1,0 +1,43 @@
+{
+ "action": "old-stand-laugh",
+ "age": "old",
+ "from": "faceStand",
+ "to": "S",
+ "source": "clips/old-startle-1.mp4 (the laughing head) and clips/old-wave-walk-2.mp4 (the head that turns away) on the standing rest",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 22,
+ "fps": 10,
+ "seconds": 2.1,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  242,
+  704
+ ],
+ "originPx": [
+  121,
+  696
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

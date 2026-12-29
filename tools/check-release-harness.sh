@@ -81,7 +81,7 @@
 #                             Group container): the Internal build writes and reads it (its code is a needle for Release and Beta,
 #                             below), and the Beta, which did until 25 December 2026, still deletes it with everything else
 #    What stays in the package, in every build, is arithmetic and decisions (WidgetCore's `DrawnFigureClips`, `DrawnFigureMinute`,
-#    `DrawnFigureProgramme`, `DrawnFigureLife`, `DrawnFigureMotion`, `DrawnFigureTesterPick`, `WidgetTouch`, `WidgetFacts`;
+#    `DrawnFigureLooks`, `DrawnFigureProgramme`, `DrawnFigureLife`, `DrawnFigureMotion`, `DrawnFigureTesterPick`, `WidgetTouch`, `WidgetFacts`;
 #    SceneRendering's `SceneTouchPlace`, `DrawnFigureStopwatch`): their type names are in Release, unreachable, because the widget's
 #    decisions are tested there (WidgetCoreTests) and a package cannot see the flag.
 #    Release and Beta (RELEASE_AND_BETA_NEEDLES): what the Internal build alone compiles in on purpose, and neither the public

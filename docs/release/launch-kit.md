@@ -118,7 +118,7 @@ Say so, and write down what they would want to hear.
 | What TestFlight shows a developer: the device and its iOS version, crash logs, sessions, installation date, feedback; people from a public link stay anonymous | Apple, "Invite external testers", "View build status and metrics", "Beta tester feedback", read on 25 December 2026 |
 | Hill: the last 7 nights against your own last weeks; 28 scored nights for the first usual; the first launch reads 90 days back | `EngineParameters.SWC`, `BackfillPlanner.windowDays`, `docs/specs/ui-scene-elements.md` |
 | Person: the best quarter of your own recent days a kid, the hardest quarter an old person (27 to 29 in 100 days in the simulation) | `docs/plans/2026-11-10-figure-daily-age-design.md` |
-| The person on the widget: walks by day, sits from 8 PM, sleeps at night (not yet when drawn as a kid), answers a tap; how soon is not known before a phone has shown it | [living-widget.md](../handoffs/living-widget.md), "What he does today" |
+| The person on the widget: walks by day, sits from 8 PM, sleeps at night, answers a tap; how soon is not known before a phone has shown it | [living-actions.md](../handoffs/living-actions.md), "What is in it" |
 | Body age: the four signals; no number without a recent fitness reading or under 7 scored nights | the plan, sections 4.2 and 4.3; AgeEngine 3.7.1 |
 | Cardio fitness is the biggest reason for an older number in 64 to 88 of 100 simulated cases, by age and sex | `tools/age-sim/simulate.py`, its formula and people, counted on 25 December 2026 |
 | Nothing to buy in the test build | `LONGROAD_FREE` in `App/BuildVariant.swift`; CLAUDE.md, "Pricing baseline" |

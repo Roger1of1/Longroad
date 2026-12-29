@@ -133,7 +133,9 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
             SceneWidgetTimeline(entries: life.entries.map(\.scene), policy: .after(life.reload), freshPicture: alone.freshPicture)
         )
         let entries: [DrawnFigureEntry] = zip(scenes, life.entries).map { scene, shown in
-            DrawnFigureEntry(scene: scene, minute: shown.minute, holds: shown.holds, answers: life.answers, pick: picked)
+            DrawnFigureEntry(
+                scene: scene, minute: shown.minute, looks: shown.looks, holds: shown.holds, answers: life.answers, pick: picked
+            )
         }
         return Answer(entries: entries, reload: life.reload, record: life.record)
     }

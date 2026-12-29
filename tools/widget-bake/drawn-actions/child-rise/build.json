@@ -1,0 +1,140 @@
+{
+ "action": "child-rise",
+ "age": "child",
+ "from": "T",
+ "to": "S",
+ "source": "clips/child-rise-1.mp4",
+ "pictures": [
+  "key",
+  {
+   "b": 1
+  },
+  {
+   "b": 3.5
+  },
+  {
+   "b": 6
+  },
+  {
+   "b": 8.5
+  },
+  {
+   "b": 11
+  },
+  {
+   "b": 13.5
+  },
+  {
+   "b": 16
+  },
+  {
+   "b": 18.5
+  },
+  {
+   "b": 20.8
+  },
+  {
+   "b": 23
+  },
+  {
+   "b": 25
+  },
+  {
+   "b": 27
+  },
+  {
+   "b": 29,
+   "tone": 0.1
+  },
+  {
+   "b": 31,
+   "tone": 0.2
+  },
+  {
+   "b": 33,
+   "tone": 0.3
+  },
+  {
+   "b": 35,
+   "tone": 0.4
+  },
+  {
+   "b": 37.5,
+   "tone": 0.55
+  },
+  {
+   "b": 40,
+   "tone": 0.7
+  },
+  {
+   "b": 42.5,
+   "tone": 0.85
+  },
+  {
+   "b": 45,
+   "tone": 1
+  },
+  {
+   "b": 47,
+   "tone": 1
+  },
+  {
+   "b": 49,
+   "tone": 1
+  },
+  {
+   "b": 6.5,
+   "c": "child-sit-1"
+  },
+  {
+   "b": 4.5,
+   "c": "child-sit-1"
+  },
+  {
+   "b": 2.5,
+   "c": "child-sit-1"
+  },
+  "key"
+ ],
+ "footTravelPxPerFrame": [
+  0,
+  -1,
+  -1,
+  -1,
+  -1,
+  -2,
+  -2,
+  -2,
+  -3,
+  -2,
+  -3,
+  -2,
+  -3,
+  -3,
+  -2,
+  -3,
+  -2,
+  -3,
+  -2,
+  -2,
+  -2,
+  -1,
+  -1,
+  -1,
+  -1,
+  0
+ ],
+ "frames": 27,
+ "fps": 10,
+ "seconds": 2.6,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  471,
+  616
+ ],
+ "originPx": [
+  281,
+  607
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

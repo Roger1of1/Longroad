@@ -1,0 +1,245 @@
+{
+ "action": "old-enough",
+ "age": "old",
+ "from": "S",
+ "to": "S",
+ "source": "clips/old-enough-1.mp4",
+ "pictures": [
+  "key",
+  {
+   "f": 70
+  },
+  {
+   "f": 66
+  },
+  {
+   "f": 62.5,
+   "arm": 7,
+   "armclip": "old-enough-1"
+  },
+  {
+   "f": 36,
+   "arm": 9,
+   "armclip": "old-enough-1"
+  },
+  {
+   "f": 36,
+   "arm": 11,
+   "armclip": "old-enough-1"
+  },
+  {
+   "f": 36,
+   "arm": 13,
+   "armclip": "old-enough-1"
+  },
+  {
+   "f": 36,
+   "arm": 15,
+   "armclip": "old-enough-1"
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": 3,
+   "wrist": 6,
+   "nod": 0.5
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": 6,
+   "wrist": 13,
+   "nod": 1.5
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": 3,
+   "wrist": 6,
+   "nod": 1
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": -3,
+   "wrist": -5,
+   "nod": -0.5
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": -5,
+   "wrist": -10,
+   "nod": -1.5
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": -1,
+   "wrist": -3,
+   "nod": 0
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": 5,
+   "wrist": 10,
+   "nod": 1.5
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": 5,
+   "wrist": 12,
+   "nod": 1.5
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": -1,
+   "wrist": -2,
+   "nod": 0
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": -5,
+   "wrist": -10,
+   "nod": -1.5
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": -2,
+   "wrist": -5,
+   "nod": -0.5
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": 4,
+   "wrist": 9,
+   "nod": 1
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": 5,
+   "wrist": 12,
+   "nod": 1.5
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": 0,
+   "wrist": 0,
+   "nod": 0
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": -4,
+   "wrist": -7,
+   "nod": -1
+  },
+  {
+   "f": 36,
+   "arm": 20,
+   "armclip": "old-enough-1",
+   "deg": -1,
+   "wrist": -2,
+   "nod": 0
+  },
+  {
+   "f": 36,
+   "arm": 52.5,
+   "armclip": "old-enough-1"
+  },
+  {
+   "f": 36,
+   "arm": 54.6,
+   "armclip": "old-enough-1"
+  },
+  {
+   "f": 62.5,
+   "arm": 56.6,
+   "armclip": "old-enough-1"
+  },
+  {
+   "f": 66,
+   "arm": 58.4,
+   "armclip": "old-enough-1"
+  },
+  {
+   "f": 68
+  },
+  {
+   "f": 70
+  },
+  {
+   "f": 74
+  },
+  "key"
+ ],
+ "footTravelPxPerFrame": [
+  0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 32,
+ "fps": 10,
+ "seconds": 3.1,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  329,
+  690
+ ],
+ "originPx": [
+  121,
+  682
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

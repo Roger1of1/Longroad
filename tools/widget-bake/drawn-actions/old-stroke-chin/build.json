@@ -1,0 +1,177 @@
+{
+ "action": "old-stroke-chin",
+ "age": "old",
+ "from": "S",
+ "to": "S",
+ "source": "clips/old-stroke-chin-1.mp4",
+ "pictures": [
+  "key",
+  {
+   "b": 3
+  },
+  {
+   "b": 5.3
+  },
+  {
+   "b": 7.6
+  },
+  {
+   "b": 10
+  },
+  {
+   "b": 12.4
+  },
+  {
+   "b": 14.8
+  },
+  {
+   "b": 17
+  },
+  {
+   "b": 19.5,
+   "lean": -0.3,
+   "stroke": -3
+  },
+  {
+   "b": 21.5,
+   "lean": -0.6,
+   "stroke": 1
+  },
+  {
+   "b": 23.5,
+   "lean": -0.9,
+   "stroke": 6
+  },
+  {
+   "b": 25.5,
+   "lean": -1.1,
+   "stroke": 9
+  },
+  {
+   "b": 27.5,
+   "lean": -1.2,
+   "stroke": 4
+  },
+  {
+   "b": 29.5,
+   "lean": -1.2,
+   "stroke": -2
+  },
+  {
+   "b": 31.5,
+   "lean": -1.2,
+   "stroke": -3
+  },
+  {
+   "b": 33.5,
+   "lean": -1.1,
+   "stroke": 2
+  },
+  {
+   "b": 35.5,
+   "lean": -1,
+   "stroke": 7
+  },
+  {
+   "b": 37.5,
+   "lean": -0.9,
+   "stroke": 9
+  },
+  {
+   "b": 39.5,
+   "lean": -0.8,
+   "stroke": 4
+  },
+  {
+   "b": 41.5,
+   "lean": -0.6,
+   "stroke": -2
+  },
+  {
+   "b": 43.5,
+   "lean": -0.4,
+   "stroke": 2
+  },
+  {
+   "b": 45.5,
+   "lean": -0.2,
+   "stroke": 7
+  },
+  {
+   "b": 48,
+   "lean": 0,
+   "stroke": 3
+  },
+  {
+   "b": 52.5
+  },
+  {
+   "b": 55
+  },
+  {
+   "b": 57.5
+  },
+  {
+   "b": 60
+  },
+  {
+   "b": 62.5
+  },
+  {
+   "b": 65
+  },
+  {
+   "b": 67.6
+  },
+  {
+   "b": 71
+  },
+  "key"
+ ],
+ "footTravelPxPerFrame": [
+  0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 32,
+ "fps": 10,
+ "seconds": 3.1,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  302,
+  691
+ ],
+ "originPx": [
+  122,
+  683
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

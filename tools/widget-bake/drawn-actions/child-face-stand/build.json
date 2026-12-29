@@ -1,0 +1,21 @@
+{
+ "action": "child-face-stand",
+ "age": "child",
+ "from": "faceStand",
+ "to": "faceStand",
+ "source": "the standing rest with the head of the key F (clips/child-wave-walk-1.mp4, its mouth closed: keys/child-face.webp)",
+ "footTravelPxPerFrame": [],
+ "frames": 1,
+ "fps": 10,
+ "seconds": 0.0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  194,
+  613
+ ],
+ "originPx": [
+  124,
+  605
+ ],
+ "play": "one picture, held"
+}

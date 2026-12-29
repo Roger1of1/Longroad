@@ -16,6 +16,13 @@ public enum DrawnFigurePosture: String, Sendable, Codable, CaseIterable, Hashabl
     case knees
     /// Seated and asleep, the eyes closed.
     case sleep
+    /// He walks on and looks at us: the walk's own legs, by the same clock, under a head that is turned. Only a finger brings it, and the two
+    /// below (`DrawnFigureLooks`): no scene, nothing of the day and nothing on Home.
+    case faceWalk
+    /// The standing rest, his head turned to us.
+    case faceStand
+    /// The seated rest, his head turned to us.
+    case faceSeat
 
     /// The clip that shows him in this posture for as long as one likes: a loop or a rest.
     public var action: DrawnFigureAction { DrawnFigureAction(rawValue: rawValue) }
@@ -76,7 +83,7 @@ public struct DrawnFigureClip: Sendable, Equatable {
 
         /// The highest of `all`, column by column: the room of whoever is in one of them and then in another. The bake measures every clip of a
         /// table on one grid of columns.
-        static func highest(_ all: [Tops]) -> Tops {
+        public static func highest(_ all: [Tops]) -> Tops {
             let drawn: [Tops] = all.filter { !$0.heights.isEmpty }
             guard let column = drawn.first?.column, let from = drawn.map(\.from).min() else { return .none }
             let ends: Int = drawn.map { $0.from + $0.heights.count * column }.max() ?? from
@@ -235,6 +242,8 @@ public struct DrawnFigureClips: Sendable, Equatable {
     public let scenes: [DrawnFigureScene]
     public let answers: [DrawnFigureAnswer]
     public let rests: [DrawnFigurePosture: DrawnFigureRest]
+    /// The posture in which he looks at us out of each one, as the table says it (`look(_:_:)`: where he has it).
+    public let looks: [DrawnFigurePosture: DrawnFigurePosture]
     public let day: DrawnFigureDay
     public let touch: DrawnFigureTouchRule
     /// What the file has and cannot be read or played, by name, for the log.
@@ -243,8 +252,8 @@ public struct DrawnFigureClips: Sendable, Equatable {
     public init(
         pxPerUnit: Double, scale: Int, trains: [Shutter], twice: [Shutter], holds: [Shutter],
         clips: [DrawnFigurePack: DrawnFigureClip], scenes: [DrawnFigureScene] = [], answers: [DrawnFigureAnswer] = [],
-        rests: [DrawnFigurePosture: DrawnFigureRest] = [:], day: DrawnFigureDay = DrawnFigureDay(),
-        touch: DrawnFigureTouchRule = DrawnFigureTouchRule(), leftOut: [String] = []
+        rests: [DrawnFigurePosture: DrawnFigureRest] = [:], looks: [DrawnFigurePosture: DrawnFigurePosture] = [:],
+        day: DrawnFigureDay = DrawnFigureDay(), touch: DrawnFigureTouchRule = DrawnFigureTouchRule(), leftOut: [String] = []
     ) {
         self.pxPerUnit = pxPerUnit
         self.scale = scale
@@ -255,6 +264,7 @@ public struct DrawnFigureClips: Sendable, Equatable {
         self.scenes = scenes
         self.answers = answers
         self.rests = rests
+        self.looks = looks
         self.day = day
         self.touch = touch
         self.leftOut = leftOut
@@ -275,6 +285,18 @@ public struct DrawnFigureClips: Sendable, Equatable {
         return clip
     }
 
+    /// The posture in which `age` looks at us out of `posture`: drawn as the posture is, picture by picture, and with an answer to follow it.
+    /// nil: he has none there, and a finger finds him as he is.
+    public func look(_ age: FigureAgeLevel, _ posture: DrawnFigurePosture) -> DrawnFigurePosture? {
+        guard let look = looks[posture], let own = held(age, posture), let other = held(age, look), own.kind == other.kind,
+              own.frames == other.frames, answers.contains(where: { $0.on == look && $0.ages.contains(age) && plays($0.steps, age) })
+        else { return nil }
+        return look
+    }
+
+    /// Whether he looks at us in `posture`: where only a finger brings him.
+    public func isLook(_ posture: DrawnFigurePosture) -> Bool { looks.values.contains(posture) }
+
     /// The box every tile of `age` lies in, ground point on ground point (pixels): one for all he does, so that his place on the picture is
     /// rounded to the screen's pixels alike in every entry.
     public struct Box: Sendable, Equatable {
@@ -288,8 +310,10 @@ public struct DrawnFigureClips: Sendable, Equatable {
         }
     }
 
-    public func box(_ age: FigureAgeLevel) -> Box? {
-        let tiles: [DrawnFigureClip] = clips.filter { $0.key.age == age }.map(\.value)
+    public func box(_ age: FigureAgeLevel) -> Box? { Self.box(of: clips.filter { $0.key.age == age }.map(\.value)) }
+
+    /// The box the tiles of `clips` lie in, ground point on ground point; nil: there are none.
+    static func box(of tiles: [DrawnFigureClip]) -> Box? {
         guard let left = tiles.map({ $0.originPx[0] }).max(), let above = tiles.map({ $0.originPx[1] }).max(),
               let right = tiles.map({ $0.widthPx - $0.originPx[0] }).max(), let below = tiles.map({ $0.heightPx - $0.originPx[1] }).max()
         else { return nil }
@@ -313,7 +337,7 @@ public struct DrawnFigureClips: Sendable, Equatable {
 
 extension DrawnFigureClips: Decodable {
     private enum CodingKeys: String, CodingKey {
-        case format, version, fps, pxPerUnit, scale, trains, twice, holds, clips, scenes, answers, rests, day, touch
+        case format, version, fps, pxPerUnit, scale, trains, twice, holds, clips, scenes, answers, rests, looks, day, touch
     }
 
     /// One entry, nil where it cannot be read.
@@ -360,10 +384,15 @@ extension DrawnFigureClips: Decodable {
             guard let posture = DrawnFigurePosture(rawValue: name) else { continue }
             rests[posture] = rest
         }
+        var looks: [DrawnFigurePosture: DrawnFigurePosture] = [:]
+        for (name, look) in try table.decodeIfPresent([String: String].self, forKey: .looks) ?? [:] {
+            guard let posture = DrawnFigurePosture(rawValue: name), let face = DrawnFigurePosture(rawValue: look) else { continue }
+            looks[posture] = face
+        }
         self.init(
             pxPerUnit: try table.decode(Double.self, forKey: .pxPerUnit), scale: try table.decode(Int.self, forKey: .scale),
             trains: trains, twice: twice, holds: holds, clips: clips, scenes: scenes.compactMap(\.value),
-            answers: answers.compactMap(\.value), rests: rests,
+            answers: answers.compactMap(\.value), rests: rests, looks: looks,
             day: try table.decodeIfPresent(DrawnFigureDay.self, forKey: .day) ?? DrawnFigureDay(),
             touch: try table.decodeIfPresent(DrawnFigureTouchRule.self, forKey: .touch) ?? DrawnFigureTouchRule(),
             leftOut: leftOut.sorted()
@@ -513,17 +542,30 @@ public struct DrawnFigureDay: Sendable, Equatable, Decodable {
 /// **Why the margin:** the system has still to draw that timeline before anyone sees it. An answer that began the moment the timeline was made
 /// would be under way, or over, when it comes on the screen. The strokes over him cover the wait. How long the drawing takes only a phone can
 /// say: its first touch test sets this number (`life.json`, `touch.margin`).
+///
+/// **Why `orders`:** a person who greets you the same way every time is a button. Every row of touches takes the next order of the table's answers.
 public struct DrawnFigureTouchRule: Sendable, Equatable, Decodable {
     public let soonest: Int
     public let margin: Int
     public let wait: Int
     public let peace: Int
+    /// Which of the table's answers (`DrawnFigureAnswer.touch`) the first, second, third and fourth touch in a row get, one order for each row of
+    /// touches, round and round. Empty: every row begins with the first and goes on in the table's order.
+    public let orders: [[Int]]
 
-    public init(soonest: Int = 6, margin: Int = 15, wait: Int = 40, peace: Int = 600) {
+    public init(soonest: Int = 6, margin: Int = 15, wait: Int = 40, peace: Int = 600, orders: [[Int]] = []) {
         self.soonest = soonest
         self.margin = margin
         self.wait = wait
         self.peace = peace
+        self.orders = orders
+    }
+
+    /// The table's answer for the `row`th touch in a row, after `earlier` rows of touches; the last of an order holds for all that follow.
+    func answer(row: Int, earlier: Int) -> Int {
+        guard !orders.isEmpty else { return row }
+        let order: [Int] = orders[max(earlier, 0) % orders.count]
+        return order.indices.contains(row - 1) ? order[row - 1] : order.last ?? row
     }
 
     /// The first tenth at which the answer to a finger at `touched` may begin in a timeline made at `now`.

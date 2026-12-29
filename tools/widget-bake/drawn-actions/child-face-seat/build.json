@@ -1,0 +1,21 @@
+{
+ "action": "child-face-seat",
+ "age": "child",
+ "from": "faceSeat",
+ "to": "faceSeat",
+ "source": "the seated rest with the head of the key F (clips/child-wave-walk-1.mp4, its mouth closed: keys/child-face.webp)",
+ "footTravelPxPerFrame": [],
+ "frames": 1,
+ "fps": 10,
+ "seconds": 0.0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  471,
+  412
+ ],
+ "originPx": [
+  281,
+  404
+ ],
+ "play": "one picture, held"
+}

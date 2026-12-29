@@ -1,0 +1,47 @@
+{
+ "action": "child-look-enough",
+ "age": "child",
+ "from": "faceStand",
+ "to": "S",
+ "source": "clips/child-enough-1.mp4, without the pictures in which he turned to us",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 26,
+ "fps": 10,
+ "seconds": 2.5,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  309,
+  617
+ ],
+ "originPx": [
+  169,
+  608
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

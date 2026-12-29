@@ -1318,15 +1318,16 @@ The widget "Hillside Walker" (D-UI-31; small and medium, added from the gallery)
 - He walks, stops and sets off smoothly: no flicker, no black, no box, no second person: □ yes　□ no ___
 - On a road that climbs, and best on the steepest, he is there and moves, his face is straight, also when he sits, and his soles lie on the road: □ yes　□ no ___. If not: Internal, Settings >
   "Widget clip (beta)" > "Slanted on a hill, as before": □ now he is there, slanted　□ no change ___
-- A touch on him brings three pencil strokes over his head at once: □ yes　□ after ___ s　□ no ___
+- A touch on him as he walks: he turns his head and looks at you in the same moment, his legs go on, and three pencil strokes stand over his head: □ yes　□ after ___ s　□ his legs stand still　□ he is gone for a
+  moment　□ no ___
 - Then he does something. Ten touches, a minute apart: the soonest after ___ s, the latest after ___ s, not at all ___ times (Internal: Settings > "Widget start times (beta)" has the
   latest tap)
-- Four touches in a row are all answered, and the second does more than the first: the kid stretches, the grown-up and the old person sit down and get up. After a minute of peace it
-  begins again from the first: □ yes　□ no ___
+- Four touches in a row as he walks are all answered, each with something else: he waves, laughs, does his trick (the kid jumps for joy, the grown-up dances, the old person bows), and
+  the last says enough. After a minute of peace he greets you with another one than the time before (a wave, a laugh, a wave, his trick, and round again): □ yes　□ no ___
 - A touch beside him, on the hill or in the sky, opens plain Home: □ yes　□ no ___
 - The person, the road and the sky are Home's: □ yes　□ differ: ___
 - By day he walks also when the phone's owner sits, and now and then he does something by himself: □ yes　□ no ___
-- At 8 PM he sits down, at night he sleeps (the kid sits with open eyes), and in the morning he is up again: □ yes　□ no ___
+- At 8 PM he sits down, at night he sleeps with shut eyes, and in the morning he is up again: □ yes　□ no ___
 - Small and medium on one page at the same time: both keep moving: □ yes　□ no ___
 - On a tinted and on a clear Home Screen he can be made out, and he moves: □ yes　□ no ___
 - Reduce Motion, the Always-On display, or "Moving widget" off in Settings: a still picture; with the first and the last a tap on him opens the app. Low Power Mode and StandBy: he

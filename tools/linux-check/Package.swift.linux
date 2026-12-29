@@ -73,8 +73,8 @@ let pureSceneRenderingTests = [
 /// SceneRendering's pure files), and since 25 December 2026 what the Live Activity says (`FocusActivityPresentation`, D-UI-28) and the
 /// Lock Screen's line, with their tests.
 let pureWidgetCore = [
-    "DrawnFigureClips.swift", "DrawnFigureLife.swift", "DrawnFigureMinute.swift", "DrawnFigureMotion.swift", "DrawnFigurePack.swift",
-    "DrawnFigureProgramme.swift", "DrawnFigureTesterPick.swift", "DrawnFigureTimeline.swift", "WidgetTouch.swift",
+    "DrawnFigureClips.swift", "DrawnFigureLife.swift", "DrawnFigureLooks.swift", "DrawnFigureMinute.swift", "DrawnFigureMotion.swift",
+    "DrawnFigurePack.swift", "DrawnFigureProgramme.swift", "DrawnFigureTesterPick.swift", "DrawnFigureTimeline.swift", "WidgetTouch.swift",
     "SceneWidgetEntry.swift", "SceneWidgetPlaceholder.swift", "SceneWidgetCaption.swift", "SceneWidgetFocus.swift",
     "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+Alone.swift",
     "SceneWidgetTimeline+Entitlement.swift", "SceneWidgetRelevance.swift", "EntitlementAccess.swift", "WidgetCopy.swift",
@@ -83,8 +83,9 @@ let pureWidgetCore = [
 ]
 let pureWidgetCoreTests = [
     "TestSupport.swift", "DrawnFigureLanesSeen.swift", "DrawnFigureMinuteTests.swift", "DrawnFigureProgrammeTests.swift",
-    "DrawnFigureLifeTests.swift", "DrawnFigureTimelineTests.swift", "SceneWidgetPlannerTests.swift", "EveningSubtitleCopyTests.swift",
-    "WidgetFactsTests.swift", "WidgetOneNameTests.swift", "FocusActivityPresentationTests.swift", "WidgetCopyTests.swift",
+    "DrawnFigureLifeTests.swift", "DrawnFigureLooksTests.swift", "DrawnFigureTimelineTests.swift", "SceneWidgetPlannerTests.swift",
+    "EveningSubtitleCopyTests.swift", "WidgetFactsTests.swift", "WidgetOneNameTests.swift", "FocusActivityPresentationTests.swift",
+    "WidgetCopyTests.swift",
 ]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its
@@ -132,7 +133,8 @@ let package = Package(
             name: "WidgetCore", dependencies: ["SceneEngine", "VitalsCore", "SceneRendering", "FocusSession"], sources: pureWidgetCore
         ),
         .testTarget(
-            name: "WidgetCoreTests", dependencies: ["WidgetCore", "SceneEngine", "VitalsCore", "SceneRendering", "FocusSession"],
+            name: "WidgetCoreTests",
+            dependencies: ["WidgetCore", "SceneEngine", "VitalsCore", "SceneRendering", "FocusSession", "TestSupport"],
             sources: pureWidgetCoreTests
         ),
         // The notebook's motion (10 November 2026, docs/specs/notebook-motion.md): its numbers, timing curves, the settling

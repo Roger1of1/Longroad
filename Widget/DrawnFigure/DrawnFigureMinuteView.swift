@@ -9,7 +9,11 @@ import WidgetCore
 /// **Nothing may hold the lanes together**, no mask, opacity, blend mode, drawing group or animation: over live timers it cost the widget its
 /// picture on a phone (20 November 2026). Each lane has its own two masks, and the scene bends the whole to the slope, a transform.
 struct DrawnFigureMinuteView: View {
-    let minute: DrawnFigureMinute
+    /// From the back to the front: a minute's, or those of him looking at us (`DrawnFigureLooks`), which count the same clock in the same
+    /// box.
+    let layers: [DrawnFigureMinute.Layer]
+    /// The clip a layer's tile is of.
+    let clip: (DrawnFigureMinute.Layer) -> DrawnFigureClip?
     let box: DrawnFigureClips.Box
     /// What every timer counts from (`DrawnFigureMinute.reference(for:)` of the entry's date).
     let reference: Date
@@ -17,9 +21,9 @@ struct DrawnFigureMinuteView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            ForEach(0..<minute.layers.count, id: \.self) { index in
-                let layer: DrawnFigureMinute.Layer = minute.layers[index]
-                if let clip = minute.clip(layer) {
+            ForEach(0..<layers.count, id: \.self) { index in
+                let layer: DrawnFigureMinute.Layer = layers[index]
+                if let clip = clip(layer) {
                     let tile: CGRect = box.tile(of: clip, size: size)
                     DrawnFigureLane(layer: layer, reference: reference, size: tile.size)
                         .offset(x: tile.minX, y: tile.minY)
@@ -61,7 +65,7 @@ private extension DrawnFigureClips.Box {
     }
 }
 
-private extension View {
+extension View {
     /// The box round his tiles: its size, and no animation and no content transition for what is in it (19 November 2026; Roger, TestFlight
     /// 1970.2: "有时候打开widget会闪烁"). WidgetKit may animate a widget's change from one entry to the next; a shutter's square would then
     /// fade in or out, and for a moment two lanes would draw, or none.
@@ -118,7 +122,7 @@ private struct DrawnFigureLane: View {
 /// fills the slot from top to bottom, and every glyph is the tile's width (its em is the tile's height). The shutter's square is one em, and
 /// no tile is wider than it is high (tools/widget-bake/clip_bake.py), so it covers the slot; its line ("1:00:00", five ems) still fits the
 /// nine. Always the regular weight: Bold Text may thicken text, and these glyphs are pictures and squares (the outside review's W-17).
-private struct DrawnFigureGlyph: View {
+struct DrawnFigureGlyph: View {
     /// A timer, or a plain text that stands for one.
     let text: Text
     let font: String

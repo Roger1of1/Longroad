@@ -316,18 +316,30 @@ public struct DrawnFigureProgramme {
         steps.reduce(0) { sum, step in
             switch step {
             case .stay(let tenths): sum + tenths.lowerBound
-            case .act(let action): sum + (clips.clip(age, action)?.frames ?? 0)
+            case .act(let action): sum + length(action, age)
             }
         }
     }
 
+    /// How long the clip `action` lasts; none where it is a look he turns to from one tenth to the next (`DrawnFigureMinute`).
+    private func length(_ action: DrawnFigureAction, _ age: FigureAgeLevel) -> Int {
+        guard let clip = clips.clip(age, action), clip.kind == .act else { return 0 }
+        return clip.frames
+    }
+
     /// `steps` as a minute from `begins` on, blinking wherever he rests from the step number `first` on, or where that would be more than the phone
-    /// draws in his last rest alone, from which the next part follows. nil where that is too much still.
+    /// draws in his last rest alone, from which the next part follows. An answer's (`isPassing`), where that is too much as well, blinks there no
+    /// longer than it takes until the next part has followed, however late (`stays`): the rest of that minute is never on the screen, and with
+    /// its blinks a stop and a laugh out of the walk would be more than the phone draws. nil where that is too much still.
     private func laid(
-        _ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at begins: Int, age: FigureAgeLevel, blinkingSince first: Int = 0
+        _ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at begins: Int, age: FigureAgeLevel, blinkingSince first: Int = 0,
+        isPassing: Bool = false
     ) -> DrawnFigureMinute? {
-        for since in [first, steps.endIndex - 1] {
-            let alive: [DrawnFigureStep] = blinking(steps, from: posture, at: begins, age: age, since: since)
+        let last: Int = steps.endIndex - 1
+        var tries: [(since: Int, atMost: Int?)] = [(first, nil), (last, nil)]
+        if isPassing { tries.append((last, Self.stays)) }
+        for (since, atMost) in tries {
+            let alive: [DrawnFigureStep] = blinking(steps, from: posture, at: begins, age: age, since: since, atMost: atMost)
             let minute = try? DrawnFigureMinute(clips: clips, age: age, posture: posture, begins: begins, steps: alive)
             if let minute, minute.isWithinBudget { return minute }
         }
@@ -637,9 +649,10 @@ public struct DrawnFigureProgramme {
         return search([]) ?? [half / 2]
     }
 
-    /// `steps` with a blink at each of the rest's moments that lies inside a stay, from the step number `first` on.
+    /// `steps` with a blink at each of the rest's moments that lies inside a stay, from the step number `first` on; `atMost`: only at those in the
+    /// first so many tenths of a stay.
     private func blinking(
-        _ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at begins: Int, age: FigureAgeLevel, since first: Int
+        _ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at begins: Int, age: FigureAgeLevel, since first: Int, atMost: Int? = nil
     ) -> [DrawnFigureStep] {
         var found: [DrawnFigureStep] = []
         var now: DrawnFigurePosture = posture
@@ -649,7 +662,7 @@ public struct DrawnFigureProgramme {
                 found.append(step)
                 if case .act(let action) = step, let clip = clips.clip(age, action) {
                     now = clip.to
-                    passed += clip.frames
+                    passed += length(action, age)
                 }
                 continue
             }
@@ -661,8 +674,9 @@ public struct DrawnFigureProgramme {
                 continue
             }
             let half: Int = DrawnFigureMinute.frames / 2
+            let until: Int = min(ends - clip.frames - Self.awake + 1, atMost.map { passed + $0 } ?? ends)
             var open: Int = passed
-            for tenth in passed + Self.awake..<max(ends - clip.frames - Self.awake + 1, passed + Self.awake) {
+            for tenth in passed + Self.awake..<max(until, passed + Self.awake) {
                 guard moments.contains(((tenth % half) + half) % half), tenth >= open else { continue }
                 if tenth > open { found.append(.stay(tenth - open...tenth - open)) }
                 found.append(.act(blink))
@@ -691,6 +705,12 @@ public struct DrawnFigureProgramme {
         let unspoken: Int = max(Self.quiet, clips.touch.earliest(touched: 0, now: 0) + round + 1)
         for tenth in now..<end {
             let posture: DrawnFigurePosture = minute.posture(at: tenth)
+            // He looks at a finger, and is about to answer it.
+            guard !clips.isLook(posture) else {
+                since = tenth + 1
+                resting = nil
+                continue
+            }
             if resting?.posture != posture {
                 since = tenth
                 resting = self.minute(DrawnFigureMood(age: minute.age, posture: posture), Choice(), quietAt: nil).map { (posture, $0) }
@@ -714,49 +734,128 @@ public struct DrawnFigureProgramme {
 // MARK: - A touch
 
 extension DrawnFigureProgramme {
-    /// `shown` with his answer to a touch (plan 4.4): he finishes the clip he is in, and at the first join at least `touch.soonest` after
-    /// the touch and `touch.margin` from now he answers, in the middle of his walk or where he stands or sits. Then he waits a little and goes
-    /// back by himself to what the day has him do. nil: there is nothing drawn that he could answer with, and the strokes over him are the
+    /// Where his answer to a finger begins, and what he does until then: a minute from the tenth `begins`, before now, in which he is in `from`
+    /// and goes on by `steps` until `at`. There, at a join of the table, he is in `posture`, and what he does next is the answer.
+    struct Meeting: Equatable {
+        let begins: Int
+        let from: DrawnFigurePosture
+        let steps: [DrawnFigureStep]
+        let at: Int
+        let posture: DrawnFigurePosture
+    }
+
+    /// Where a timeline made at `now` over the minute `shown` can go on to an answer to the finger that touched him at `touched`, the best first.
+    /// Until there he does what the finger found, which is on the screen since: the toggle's other state (`DrawnFigureLooks.stretches`). The answer
+    /// begins no sooner than `touch.soonest` after the touch and `touch.margin` from now, because the phone has to draw this timeline first.
+    ///
+    /// - **He looks at us** (he walks, stands or sits): he goes on looking until then, on his way to the end of a round of the clock. What he would
+    ///   have begun after that he does not begin: he is looking at you.
+    /// - **He is in the middle of a clip,** or begins one before this timeline is sure to be on the screen: he finishes it, and answers at the join
+    ///   after it, still in the posture it ends in; or, where the answer cannot begin so soon, he goes on as the toggle does until it can.
+    /// - **Second best,** for an answer that is more than the phone draws after a clip: he looks at us and does not begin it. Where this timeline is
+    ///   late, the toggle has shown the clip's first pictures by then, and he jumps.
+    func meetings(in shown: Part, touched: Int, now: Int) -> [Meeting] {
+        let minute: DrawnFigureMinute = shown.minute
+        let earliest: Int = clips.touch.earliest(touched: touched, now: now)
+        // A tenth more than the margin, for a timer that is early.
+        let seen: Int = now + clips.touch.margin + 1
+        let stretches: [DrawnFigureMinute.Stretch] = DrawnFigureLooks.stretches(of: minute, clips: clips)
+        func stretch(at tenth: Int) -> DrawnFigureMinute.Stretch? {
+            stretches.first { DrawnFigureMinute.inMinute(tenth - $0.begins) < $0.frames }
+        }
+        guard let here = stretch(at: now) else { return [] }
+
+        // From where the clip he is in began, or from a moment ago: the minute is cut there.
+        let since: Int = DrawnFigureMinute.inMinute(now - here.begins)
+        let round: Int = clips.held(minute.age, here.posture)?.frames ?? 0
+        let ago: Int = round > 0 ? DrawnFigureMinute.inMinute(now) % round : 0
+        let begins: Int
+        if here.act != nil {
+            begins = now - since
+        } else if clips.isLook(here.posture) {
+            begins = round > 0 ? now - ago - round : now - Self.lead
+        } else {
+            begins = round > 0 ? now - ago - (since >= 2 * round ? round : 0)
+                : max(open(before: now - Self.lead, minute.age, here.posture), now - since)
+        }
+
+        var second: [Meeting] = []
+        var steps: [DrawnFigureStep] = []
+        var posture: DrawnFigurePosture = here.posture
+        var at: Int = begins
+        var next: DrawnFigureMinute.Stretch = here
+        var ends: Int = now + here.frames - since
+        for _ in 0...stretches.count {
+            // His head turns to us, or away again, from one tenth to the next.
+            if posture != next.posture { steps.append(.act(next.posture.action)) }
+            posture = next.posture
+            if let act = next.act {
+                steps.append(.act(act))
+                posture = clips.clip(minute.age, act)?.to ?? posture
+                if ends >= earliest { return [Meeting(begins: begins, from: here.posture, steps: steps, at: ends, posture: posture)] + second }
+            } else {
+                let join: Int = onStep(earliest, DrawnFigureMood(age: minute.age, posture: posture))
+                let staying = Meeting(begins: begins, from: here.posture, steps: steps + [.stay(join - at...join - at)], at: join, posture: posture)
+                if ends > seen || next.frames == DrawnFigureMinute.frames { return [staying] + second }
+                if clips.isLook(posture) { second.append(staying) }
+                steps.append(.stay(ends - at...ends - at))
+            }
+            at = ends
+            guard let after = stretch(at: at) else { break }
+            next = after
+            ends = at + after.frames - DrawnFigureMinute.inMinute(at - after.begins)
+        }
+        return second
+    }
+
+    /// `shown` with his answer to a touch (plan 4.4): what he does until the join at which it can begin (`meetings(in:touched:now:)`), and there
+    /// what the table has for a finger in the posture he is in, in the middle of his walk or where he stands or sits. Then he waits a little and
+    /// goes back by himself to what the day has him do. nil: there is nothing drawn that he could answer with, and the strokes over him are the
     /// whole answer.
     ///
     /// - `touched`, `now`: when the finger touched him, and when this timeline is made.
-    /// - `row`: how many touches in a row this is.
+    /// - `row`: which of the table's answers the touch gets (`DrawnFigureTouchRule.answer`).
     /// - returns: the part that begins at `now`, and the moment from which on the day's may follow (`course(from:until:moments:shown:atMost:)`
     ///   finds it by itself).
     public func answer(row: Int, touched: Int, now: Int, shown: Part, mood: DrawnFigureMood) -> Part? {
-        let minute: DrawnFigureMinute = shown.minute
-        let rule: DrawnFigureTouchRule = clips.touch
-        guard minute.age == mood.age, let here = minute.stretch(at: now) else { return nil }
-        // From where the clip he is in began, or from a moment ago.
-        let since: Int = DrawnFigureMinute.inMinute(now - here.begins)
-        let round: Int = clips.held(mood.age, here.posture)?.frames ?? 0
-        var begins: Int = now - since
-        if here.act == nil {
-            begins = round > 0 ? now - DrawnFigureMinute.inMinute(now) % round - (since >= 2 * round ? round : 0)
-                : max(open(before: now - Self.lead, mood.age, here.posture), now - since)
+        answered(row: row, touched: touched, now: now, shown: shown, mood: mood)?.part
+    }
+
+    /// `answer(row:touched:now:shown:mood:)`, and where in it the answer begins.
+    func answered(row: Int, touched: Int, now: Int, shown: Part, mood: DrawnFigureMood) -> (part: Part, met: Meeting)? {
+        guard shown.minute.age == mood.age else { return nil }
+        let meetings: [Meeting] = meetings(in: shown, touched: touched, now: now)
+        for isShorter in [false, true] {
+            for met in meetings {
+                for answer in answers(to: row, in: met.posture, age: mood.age, isShorter: isShorter) {
+                    if let minute = laid(answer, at: met, mood: mood) { return (Part(at: now, minute: minute), met) }
+                }
+            }
         }
-        guard let join = Self.join(in: minute, clips: clips, atLeast: rule.earliest(touched: touched, now: now)) else { return nil }
-        let posture: DrawnFigurePosture = join.posture
-        let rows: [DrawnFigureAnswer] = clips.answers.filter { answer in
-            answer.on == posture && answer.ages.contains(mood.age) && clips.plays(answer.steps, mood.age)
-        }
-        // The row's own answer, or the last one before it; of two in the table's order the first. Where one is more than the phone draws after
-        // what he is doing, the one before it again: a finger is always answered.
+        return nil
+    }
+
+    /// What the table has for the finger `row` in `posture`, the best first: the row's own answer, or the last one before it; of two in the table's
+    /// order the first. Where one is more than the phone draws after what he is doing, the one before it again; and where every one is, as when he
+    /// has just laughed twice, one of the shorter ones that stand after the first (`isShorter`), and he blinks at us: a finger is always answered.
+    private func answers(to row: Int, in posture: DrawnFigurePosture, age: FigureAgeLevel, isShorter: Bool) -> [DrawnFigureAnswer] {
+        let rows: [DrawnFigureAnswer] = clips.answers.filter { $0.on == posture && $0.ages.contains(age) && clips.plays($0.steps, age) }
         let earlier: [Int] = Set(rows.map(\.touch)).filter { $0 <= row }.sorted(by: >)
         let touches: [Int] = earlier.isEmpty ? rows.map(\.touch).min().map { [$0] } ?? [] : earlier
-        let before: [DrawnFigureStep] = Self.steps(of: minute, from: begins, to: join.at)
-        for touch in touches {
-            guard let answer = rows.first(where: { $0.touch == touch }),
-                  let said = settledFromHere(answer.steps, from: posture, at: join.at, age: mood.age)
-            else { continue }
-            for steps in endings(of: said, from: posture, at: join.at, mood: mood) {
-                let left: Int = begins + DrawnFigureMinute.frames - join.at - frames(steps, mood.age)
-                guard left >= Self.stays else { continue }
-                let whole: [DrawnFigureStep] = before + steps + [.stay(left...left)]
-                // (Until the join he blinks as he does on the screen, or does not.)
-                if let minute = laid(whole, from: here.posture, at: begins, age: mood.age, blinkingSince: before.count) {
-                    return Part(at: now, minute: minute)
-                }
+        if isShorter { return touches.reversed().flatMap { touch in rows.filter { $0.touch == touch }.dropFirst() } }
+        return touches.compactMap { touch in rows.first { $0.touch == touch } }
+    }
+
+    /// The minute in which he goes on until `met` and gives `answer` there; nil: it is more than the phone draws.
+    private func laid(_ answer: DrawnFigureAnswer, at met: Meeting, mood: DrawnFigureMood) -> DrawnFigureMinute? {
+        guard let said = settledFromHere(answer.steps, from: met.posture, at: met.at, age: mood.age) else { return nil }
+        for steps in endings(of: said, from: met.posture, at: met.at, mood: mood) {
+            let left: Int = met.begins + DrawnFigureMinute.frames - met.at - frames(steps, mood.age)
+            guard left >= Self.stays else { continue }
+            let whole: [DrawnFigureStep] = met.steps + steps + [.stay(left...left)]
+            // (Until the join he blinks as he does on the screen, or does not.)
+            if let minute = laid(whole, from: met.from, at: met.begins, age: mood.age, blinkingSince: met.steps.count, isPassing: true) {
+                return minute
             }
         }
         return nil
@@ -781,41 +880,12 @@ extension DrawnFigureProgramme {
 
     /// `steps` without the clip at their end by which he goes on to another posture, and without the wait before it, if there is a clip before that.
     private func staying(_ steps: [DrawnFigureStep], age: FigureAgeLevel) -> [DrawnFigureStep] {
-        guard case .act(let last)? = steps.last, let clip = clips.clip(age, last), clip.from != clip.to else { return steps }
+        // (From a look back to its own posture he does not go anywhere.)
+        guard case .act(let last)? = steps.last, let clip = clips.clip(age, last), clip.from != clip.to, clips.looks[clip.to] != clip.from
+        else { return steps }
         var kept: [DrawnFigureStep] = Array(steps.dropLast())
         while case .stay? = kept.last { kept.removeLast() }
         return kept.isEmpty ? steps : kept
-    }
-
-    /// The first moment from `tenth` on at which another clip may begin, and the posture he is in there.
-    static func join(in minute: DrawnFigureMinute, clips: DrawnFigureClips, atLeast tenth: Int) -> (at: Int, posture: DrawnFigurePosture)? {
-        guard let stretch = minute.stretch(at: tenth) else { return nil }
-        let since: Int = DrawnFigureMinute.inMinute(tenth - stretch.begins)
-        let ends: Int = tenth + stretch.frames - since
-        if let act = stretch.act {
-            return (since == 0 ? tenth : ends, since == 0 ? stretch.posture : clips.clip(minute.age, act)?.to ?? stretch.posture)
-        }
-        let round: Int = clips.held(minute.age, stretch.posture)?.frames ?? 0
-        guard round > 0 else { return (tenth, stretch.posture) }
-        return (tenth + (round - DrawnFigureMinute.inMinute(tenth) % round) % round, stretch.posture)
-    }
-
-    /// What `minute` has him do from the tenth `from`, at which a clip or a stay is under way or begins, until `to`.
-    static func steps(of minute: DrawnFigureMinute, from: Int, to: Int) -> [DrawnFigureStep] {
-        var steps: [DrawnFigureStep] = []
-        var at: Int = from
-        while at < to, let stretch = minute.stretch(at: at) {
-            let left: Int = stretch.frames - DrawnFigureMinute.inMinute(at - stretch.begins)
-            if let act = stretch.act {
-                steps.append(.act(act))
-                at += left
-            } else {
-                let length: Int = min(left, to - at)
-                steps.append(.stay(length...length))
-                at += length
-            }
-        }
-        return steps
     }
 }
 

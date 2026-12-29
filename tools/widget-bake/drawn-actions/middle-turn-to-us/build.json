@@ -1,0 +1,26 @@
+{
+ "action": "middle-turn-to-us",
+ "age": "middle",
+ "from": "S",
+ "to": "faceStand",
+ "source": "the first pictures of the trick as it was: the head from clips/middle-wave-walk-1.mp4",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 5,
+ "fps": 10,
+ "seconds": 0.4,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  368,
+  723
+ ],
+ "originPx": [
+  156,
+  713
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

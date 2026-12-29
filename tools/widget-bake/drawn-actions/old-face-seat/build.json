@@ -1,0 +1,21 @@
+{
+ "action": "old-face-seat",
+ "age": "old",
+ "from": "faceSeat",
+ "to": "faceSeat",
+ "source": "the seated rest with the head of the key F (clips/old-wave-walk-2.mp4, its mouth closed: keys/old-face.webp)",
+ "footTravelPxPerFrame": [],
+ "frames": 1,
+ "fps": 10,
+ "seconds": 0.0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  390,
+  450
+ ],
+ "originPx": [
+  195,
+  442
+ ],
+ "play": "one picture, held"
+}
