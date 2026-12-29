@@ -140,10 +140,11 @@ struct DrawnFigureEntryView: View {
             .environment(\.sceneCoast, coast)
     }
 
-    /// He alone: as the minute has him, or looking at us.
+    /// He alone: as the minute has him, or looking at us. Of the accent's layer only where the Home Screen paints in one ink: the system may
+    /// lay that layer over all others, and a finger has to come to the control.
     private func figure(_ motion: SceneDrawnFigure.Motion) -> some View {
         SceneDrawnLightView(parameters: entry.scene.content.parameters, context: context(.figure), motion: motion)
-            .widgetAccentable()
+            .widgetAccentable(isOneInk)
     }
 
     private func context(_ layers: SceneLayers) -> SceneRenderContext {
