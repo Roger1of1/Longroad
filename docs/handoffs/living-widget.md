@@ -180,6 +180,9 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
   after each touch). Its medium size has twelve buttons. The widget as it is, and the whole look; the look with its pictures held, he without the backdrop, his lanes without the scene's view, these without shutters; sixty timers each on its own tenth, sixty on the same second, the
   backdrop alone. And three ways out: the toggle's place said to be a rectangle for fingers (`contentShape(.interaction, ...)`), a look that takes no touches, and the look outside of every control, there while the widget waits for the new timeline (`invalidatableContent`). When the
   look is back, or given up, all of this goes, and so does the button that still lies under the toggle with the same intent.
+- **If none of the three ways out does it,** two are left that need nothing new of the system, because a still picture of him in the control was answered and seen at once (the kind `still`, both checks). Where he stands or sits the look may be still as it is: nothing of him
+  goes on there but the blinks. Where he walks, only his head: a still piece with the head turned to you, laid over his own, while the body and the legs under it go on by the clock. That one wants a cut along the scarf in the bake, wide enough for every step's head, and a film
+  for Roger before any code (his rule of 10 December).
 - **What shows nothing is not empty** (`SceneTouchArea`): half a hundredth of white, one step of the 255 a screen has, which nobody sees. A control of which nothing at all is drawn lets the finger through, and `contentShape` changes nothing there
   ([a widget framework's own notes](https://docs.awaitwidget.com/guides/widget-button) say both). `WidgetPictureGuardTests` keeps `Color.clear` out of the widget.
 
