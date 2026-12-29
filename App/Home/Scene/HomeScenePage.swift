@@ -242,7 +242,8 @@ struct HomeScenePage: View {
     }
 
     /// A card above the home indicator. Its height is measured (the marks and the text's scroll view keep above it): on the card itself, so
-    /// that nothing is placed by the height of a foot without one.
+    /// that nothing is placed by the height of a foot without one, and from its upper edge: the air its footer keeps over it is ground (with
+    /// that counted in, the first screen's line of words was 4 pt short of its room and was left out; 29 December 2026).
     private func card<Content: View>(bottomInset: CGFloat, @ViewBuilder content: () -> Content) -> some View {
         content()
             .padding(.bottom, max(bottomInset - 6, 0))
@@ -251,7 +252,7 @@ struct HomeScenePage: View {
             .accessibilityElement(children: .contain)
             .accessibilitySortPriority(10)
             .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.height
+                proxy.size.height - NotebookMetrics.footerAir
             } action: { height in
                 if footHeight != height { footHeight = height }
             }

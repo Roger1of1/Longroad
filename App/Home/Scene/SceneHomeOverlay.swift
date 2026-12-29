@@ -599,7 +599,9 @@ struct SceneHomeOverlay: View {
         let zones: [CGRect] = geometry.figureZones
         let isLeft: Bool = geometry.figureGround.x < size.width / 2
         let hillX: CGFloat = size.width * (isLeft ? 0.9 : 0.1)
-        let hill = CGRect(x: hillX - 10, y: geometry.groundY(at: hillX) + 12, width: 20, height: 20)
+        // On the road; where a card stands higher than that (the largest text sizes), over the card, in the ground that still answers there
+        // (`SceneTouchMap`).
+        let hill = CGRect(x: hillX - 10, y: min(geometry.groundY(at: hillX) + 12, map.footTop - 32), width: 20, height: 20)
         return ZStack(alignment: .topLeading) {
             ForEach(zones.indices, id: \.self) { index in
                 mark(on: zones[index], label: "figure reach \(index)", identifier: AccessibilityID.Scene.figureReach(index))

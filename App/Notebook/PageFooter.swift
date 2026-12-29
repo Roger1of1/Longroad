@@ -30,7 +30,7 @@ struct PageFooter<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 8)
+        .padding(.top, NotebookMetrics.footerAir)
         .padding(.leading, leading)
         .padding(.trailing, trailing)
         .padding(.bottom, 12)
