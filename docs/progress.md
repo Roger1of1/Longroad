@@ -60,9 +60,10 @@
 - **Checks:**
   - **The Mac on this branch, tonight** (the newest entry): two stops at the compile step (19:37 and 19:42), then its first whole round on
     `a8bd78e6` (result `e7cbbf26`, 20:45): the app and the widget build in Debug, Release, Internal and Beta without a warning, the release
-    harness is clean. The package's third run had one red test in 6,098 (23:58), mended since. The widget's simulator check has failed five times
+    harness is clean. **The package's tests are green, for the first time on this branch: 6,098 in 924 suites**, on `ef5217f4` (result `032a6fcd`,
+    01:12 on 29 December), and every suite of the Python tools with them. The widget's simulator check has failed five times
     (21:26, 22:09, 23:21, 00:19, 00:39), the last three for one thing: a touch on the person opened the app instead of being answered. Why is known now,
-    and it is mended (the newest entry). Still to come: a green check, the tests once more, the Beta's archive.
+    and it is mended (the newest entry). Still to come: a green check, the shipping builds once more, the Beta's archive.
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
@@ -372,6 +373,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - the two ways out of the third check did nothing and are taken back (the picture takes touches again, and he is in the accent's layer everywhere);
   - the touch test asks at the next check which part of the look is to blame (its timers, its shutters, its pictures, the view round it), and tries three ways of showing it all the same. For information: it holds nothing up, and it is in no Beta
     ([handoffs/living-widget.md](handoffs/living-widget.md), "The touch"). The papers for testers and for the videos say what a touch does now.
+- **The fourth run of the tests is green** (00:40 to 01:12 on 29 December, on `ef5217f4`, result `032a6fcd`): 6,098 tests in 924 suites, the red one of the third run among them, and every suite of the Python tools. The mend of the touch (`e799a469`) came after it and changes the widget,
+  the check and papers only; the tests that read the widget's sources are green on it on Linux (107), and the full round after the upload runs all of it again.
 - **A check that fails now sends what there is to look at** (`tools/mac-report.sh`, a step's `evidence/` folder): the pictures of the first seconds and round each touch, what the widget's process holds, by kind and by class, its log. Until now all of
   that stayed in a folder on the Mac. And the one line tries a mended check at once (12 minutes) instead of a whole round first.
 - **After a green full round the long runs start by themselves** (`tools/mac-close-out.sh --long-runs`, about 25 minutes): the experiment's simulations in full, with their tables in the result, and the replays on sleep regularity, compared with the
