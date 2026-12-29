@@ -10,8 +10,9 @@ fails with 3, and a UI test that filmed nothing is said and fails nothing. Since
 (tools/mac-build-volume.sh, a stand-in here): checked after the build lock, it holds the build cache when it can be had, and a
 variable pointing into it when it cannot stops the check before anything starts. Since 25 December 2026 also the touches (a second UI
 test): three that hold are said with their times and with the control that took each (the widget's log), one that does not fails with 3,
-and so does a second test that ends before it could touch, each after the film has been judged. Since 28 December 2026 also the kinds of
-control (a third): what answered, what opened the app and what did nothing in one line, which fails nothing.
+and so does a second test that ends before it could touch, each after the film has been judged. Since 28 December 2026 also his picture
+taken apart under the control (a third): the ways of it in which he answered, the app opened or nothing came of the touch, in one line
+which fails nothing, and what the system said meanwhile, cut to the touches.
 
     python3 -I tools/widget-sim-check/tests/test_script.py
 """
@@ -149,7 +150,7 @@ STUBS = {
     "ps": '#!/bin/sh\n[ ! -f "$FAKE_STATE/ps.txt" ] || cat "$FAKE_STATE/ps.txt"\n',
     "vmmap": '#!/bin/sh\necho "vmmap $*" >> "$FAKE_STATE/vmmap.log"\ncat "$FAKE_STATE/vmmap.txt"\n',
     # The result bundle, when the fake UI test kept attachments (the first seconds' screenshots, FAKE_STATE/attachments).
-    # The second UI test, the touches, says what touches.txt says and ends with touches-status; the third, the kinds of control, what
+    # The second UI test, the touches, says what touches.txt says and ends with touches-status; the third, his picture taken apart, what
     # kinds.txt says, and its status counts for nothing.
     "xcodebuild": ('#!/bin/sh\necho "$*" >> "$FAKE_STATE/xcodebuild.log"\n'
                    'case "$*" in *testTouchHim*) cat "$FAKE_STATE/touches.txt"; exit "$(cat "$FAKE_STATE/touches-status")" ;;\n'
@@ -167,6 +168,7 @@ case "$1 $2" in
   "simctl spawn")
     [ "$4 $5" != "defaults read" ] || printf '(\n    en\n)\n'
     [ "$4 $5" != "log show" ] || [ ! -f "$FAKE_STATE/widget-log.txt" ] || cat "$FAKE_STATE/widget-log.txt"
+    [ "$4 $5" != "log stream" ] || [ ! -f "$FAKE_STATE/system-log.txt" ] || cat "$FAKE_STATE/system-log.txt"
     ;;
   "simctl io")
     if [ "$5" = --type=bmp ]; then
@@ -259,12 +261,15 @@ class Script(unittest.TestCase):
         (self.state / "xcodebuild-status").write_text("0\n")
         self.ui_steps(3.0)
         self.touches()
-        (self.state / "kinds.txt").write_text("[widget-sim] KINDS 5 20 90 40 2 x 2\n" + "".join(
-            f"[widget-sim] KIND {line}\n" for line in (
-                "button-2-percent answered after 2310 ms, button-2-percent",
-                "toggle-label answered after 2450 ms, toggle-label, its other state seen after 420 ms",
-                "toggle-over-button answered after 2280 ms, button-under-toggle", "toggle-face opened the app after 900 ms",
-                "toggle-inner-button nothing, its other state seen after 380 ms")))
+        (self.state / "kinds.txt").write_text("[widget-sim] KINDS 5 20 90 40 3 x 2, him in 5 70 40 40\n" + "".join(
+            f"[widget-sim] {line}\n" for line in (
+                "WINDOW as-he-is 2026-12-28 23:40:10.200 2026-12-28 23:40:12.200", "KIND as-he-is opened the app after 900 ms",
+                "WINDOW as-he-is 2026-12-28 23:40:16.200 2026-12-28 23:40:18.200", "KIND as-he-is opened the app after 880 ms (again)",
+                "WINDOW white 2026-12-28 23:40:30.000 2026-12-28 23:40:32.000",
+                "KIND white answered after 4310 ms, its other state seen after 420 ms",
+                "WINDOW timers 2026-12-28 23:40:50.000 2026-12-28 23:40:52.000", "KIND timers opened the app after 910 ms",
+                "KIND timers answered after 4120 ms (again)", "KIND no-look nothing, its other state seen after 380 ms",
+                "KIND label not tried: the small picture is timers after 15 s")))
         # Without the Longroad variables a Mac round sets (it runs these tests with LONGROAD_DERIVED_DATA on the T7's volume).
         inherited = {key: value for key, value in os.environ.items() if not key.startswith("LONGROAD_")}
         self.volume = self.tmp / "Volumes" / "Longroad Build"
@@ -364,13 +369,12 @@ class Script(unittest.TestCase):
         self.assertIn(f"VERDICT {said}", done.stdout)
         self.assertIn(said, (out / "report.txt").read_text())
 
-    def test_the_kinds_of_control_are_said_in_one_line_and_fail_nothing(self):
+    def test_his_picture_taken_apart_is_said_in_one_line_and_fails_nothing(self):
         self.frames(FILM)
         done, out = self.run_script()
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
-        said = ("CONTROLS (for information): answered: button-2-percent, toggle-label (shown at once), "
-                "toggle-over-button (by its button-under-toggle); opened the app: toggle-face; "
-                "nothing: toggle-inner-button (shown at once)\n")
+        said = ("HIM TAKEN APART (for information): answered: white (shown at once), timers (the second touch); opened the app: as-he-is; "
+                "nothing: no-look (shown at once); not tried: label\n")
         self.assertIn(f"VERDICT {said}", done.stdout)
         self.assertIn(said, (out / "report.txt").read_text())
         self.assertIn("CHECK PASSED", done.stdout.strip().splitlines()[-1])
@@ -380,7 +384,22 @@ class Script(unittest.TestCase):
         (self.state / "kinds.txt").write_text("[widget-sim] FAILED the page has no further page\n")
         done, _ = self.run_script()
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
-        self.assertIn("VERDICT CONTROLS NOT TRIED: FAILED the page has no further page\n", done.stdout)
+        self.assertIn("VERDICT HIM NOT TAKEN APART: FAILED the page has no further page\n", done.stdout)
+
+    def test_what_the_system_said_is_cut_to_the_touches(self):
+        self.frames(FILM)
+        line = "2026-12-28 23:40:{} Db SpringBoard[812:1a2b] [com.apple.SpringBoard:Widgets] {}\n"
+        (self.state / "system-log.txt").write_text(
+            "Filtering the log data\n" + line.format("09.900", "before the touch")
+            + "".join(line.format(f"10.{300 + number}", f"round the touch {number}") for number in range(250))
+            + line.format("17.000", "round the second touch") + line.format("30.500", "tap in /Users/someone/Library/Developer")
+            + "".join(line.format(f"50.{300 + number}", f"timers {number}") for number in range(20)))
+        _, out = self.run_script()
+        kept = (out / "touch-system.txt").read_text().splitlines()
+        self.assertEqual([len([row for row in kept if row.startswith(f"{name}: ")]) for name in ("as-he-is", "white", "timers")], [200, 1, 8])
+        self.assertEqual(len(kept), 209, "nothing between the touches")
+        self.assertIn("white: 2026-12-28 23:40:30.500 Db SpringBoard[812:1a2b] [com.apple.SpringBoard:Widgets] tap in ~/Library/Developer", kept)
+        self.assertNotIn("someone", (out / "touch-system.txt").read_text())
 
     def test_a_touch_that_does_nothing_fails_with_3_after_the_film_was_judged(self):
         self.frames(FILM)

@@ -174,13 +174,16 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
 - **Beside him**, and wherever he stands still for good (Reduce Motion, Always-On, "Moving widget" off, no data yet), a touch opens the app.
 - **VoiceOver** has the day's sentence and the picture by its names, as before, whose action opens the app, and him ("Figure"), where a double tap is a finger's touch. (Until the evening of 28 December the control on him was hidden from it; that is one of the
   suspects in the next item, and somebody who cannot see him may touch him too.)
-- **Which control a finger finds** (28 December 2026; not settled). At both checks on a simulator that evening a touch on him opened the app, and the widget's log says that the intent never ran: the finger went through the control to the app. The toggle's style
-  then drew a face of its own (`Color.clear` at the first check, a thousandth of white at the second), its label was empty and it was hidden from VoiceOver; Apple's pages on controls in widgets say nothing about any of the three. Until it is known which it was,
-  two controls lie on him, each drawn by its label and open to VoiceOver: the toggle, which brings the look at once, and under it a button with the same intent, for a touch that the toggle lets through. He then answers too, with the new timeline and without the
-  look. The widget's log says which of the two took a touch, and the check says it after its times ("through the toggle").
-- **The system is asked, instead of guessed at.** The medium size of the touch test holds twenty ways of laying a control over a picture, side by side (`TouchKindsView`: buttons and toggles, seen and unseen, with a label and with a face, hidden and not, moved
-  from their place, with live timers in the other state). The check touches every one and says in one line which answered, which opened the app, which did nothing, and which toggle's other state it saw at once (`CONTROLS ...`; it fails nothing). When it has
-  spoken: one control stays on him, the public widget's button on him (`HomeSceneView`) follows it, and that page goes (`TouchTestWidget.swift`, `testTouchKinds`, step 3d of `tools/widget-sim-check.sh`).
+- **What keeps a finger from him** (28 December 2026; not settled). At three checks on a simulator that evening a touch on him opened the app, and the widget's log says that the intent never ran: the finger went through the control to the app. It is not the
+  control: at the third check the touch test's medium size held twenty ways of laying one over a plain page, seen and unseen, the one that is on him among them, and all twenty took the finger (`ebae24d6`). So it is what the control lies on or near: his sixty live
+  timers, each on its own tenth of a second, their masks and wide texts, the bend, the accent's layer, the piece that looks at us in the toggle's other state, or the one element VoiceOver has.
+- **His picture is taken apart to find it** (`TouchKind` in `TouchTestWidget.swift`, the Internal build's alone). The touch test's medium size has twenty-four buttons, and each sets how its small size is drawn: as he is; nothing under the control; the backdrop alone; he
+  alone; he standing still; the picture less one thing at a time; timers and nothing else, one, sixty, sixty in step, sixty beside the finger; and the ways out: the scene takes no touches, it is the control's background, or the widget's own, or the button's label. The check
+  goes through all of them, touches him in each (twice where the app opened), and says in one line which answered (`HIM TAKEN APART ...`; it fails nothing). It keeps a sheet of how he was drawn in each, the places of the controls in SpringBoard's tree, and what
+  SpringBoard, `chronod` and the renderer said in the two seconds round a touch (`touch-system.txt`).
+- **On him until then:** two controls, each drawn by its label and open to VoiceOver: the toggle, which brings the look at once, and under it a button with the same intent. The scene under them takes no touches itself (`allowsHitTesting(false)`), the first
+  of the ways out, tried on the widget itself. When the check has spoken, one control stays on him, the public widget's button on him (`HomeSceneView`) follows it, and the taking apart goes (`TouchKind` and all after it, `testTouchKinds`, step 3d of
+  `tools/widget-sim-check.sh`).
 - **What shows nothing is not empty** (`SceneTouchArea`): half a hundredth of white, one step of the 255 a screen has, which nobody sees. A control of which nothing at all is drawn lets the finger through, and `contentShape` changes nothing there
   ([a widget framework's own notes](https://docs.awaitwidget.com/guides/widget-button) say both). `WidgetPictureGuardTests` keeps `Color.clear` out of the widget.
 
@@ -315,6 +318,9 @@ twenty: "The touch". The folder was read and is out of the tree again; it is in 
 ## Notes on the third check
 
 (28 December 2026, 23:30, Seattle; from the outside session, read out of report `ebae24d6` and the code; nothing here has been tried on a Mac.)
+
+(Answered the same night by the main line: the picture is taken apart in one run, the eight ways named here among its twenty-four: "The touch". `TouchHimIntent`, the labels and the transition of the last paragraph are on a white page there too, in the kind called
+`white`. The folder was read and is out of the tree again; it is in the report's commit, `ebae24d6`.)
 
 - **The memory holds** (39.8 MB at its highest, 35.5 steady), and the table has cleared every kind of control: all twenty took the finger, the one that was on him at the second check and the toggle over the button too. So the fault is not in the control but in the
   picture it lies on, for the plain button under the toggle was passed over as well.

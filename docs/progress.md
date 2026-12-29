@@ -59,9 +59,9 @@
 - **Checks:**
   - **The Mac on this branch, tonight** (the newest entry): two stops at the compile step (19:37 and 19:42), then its first whole round on
     `a8bd78e6` (result `e7cbbf26`, 20:45): the app and the widget build in Debug, Release, Internal and Beta without a warning, the release
-    harness is clean, and four of the 6,095 package tests were red, all four mended since. The widget's simulator check failed at 21:26 on three
-    things and at 22:09 on two of them, the touch and the memory (the newest entry); both are mended since. Still to come: its third run, the
-    tests once more, the Beta's archive.
+    harness is clean, and four of the 6,095 package tests were red, all four mended since. The widget's simulator check has failed three times
+    (21:26, 22:09, 23:21); the first seconds and the memory are right since, and one thing is left: a touch on the person opens the app instead of
+    being answered (the newest entry). Still to come: a green check, the tests once more, the Beta's archive.
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
@@ -359,6 +359,10 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - **the memory** (67.5 MB at its highest, 63.9 steady, over 58): the evidence says where it was. For the pool of shadow under him the widget poses the old rig once, and that still kept the corners of its whole skin, twice: 29 MB for two bodies. A still keeps
     none now, in the widget and in the app. Measured here: half a megabyte a body in place of fifteen, and no pose changed by a bit;
   - **the picture without him** of the first check was the gallery's own sample going over into the widget. The gallery has the first two seconds, and the check judges from then on.
+- **The widget's third check** (23:06 to 23:21, on `57be98c8`, report `ebae24d6`): the memory is right (39.8 MB at its highest, 35.5 steady, of 58), both widgets move, nothing is blank, the first seconds are clean. All twenty ways of laying a control
+  over a plain page took the finger, the one that is on him among them, and a touch on him still opened the app. So the control is not at fault but what it lies on, and that is taken apart now, in one run: twenty-four ways of drawing him, with one thing less each or
+  timers alone or the picture in another place, and a touch on him in every one ([handoffs/living-widget.md](handoffs/living-widget.md), "The touch"). The first of the ways out is on the widget itself already: the picture takes no touches of its own.
+  - While that was written the Mac was not left waiting: a red check no longer holds back the package's tests, which have nothing to do with it (`tools/mac-beta.sh`). They run since 23:27.
 - **A check that fails now sends what there is to look at** (`tools/mac-report.sh`, a step's `evidence/` folder): the pictures of the first seconds and round each touch, what the widget's process holds, by kind and by class, its log. Until now all of
   that stayed in a folder on the Mac. And the one line tries a mended check at once (12 minutes) instead of a whole round first.
 - **After a green full round the long runs start by themselves** (`tools/mac-close-out.sh --long-runs`, about 25 minutes): the experiment's simulations in full, with their tables in the result, and the replays on sleep regularity, compared with the

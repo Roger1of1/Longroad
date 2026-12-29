@@ -38,9 +38,10 @@
 #      the touch test, touches him again, and touches beside him: he answers, he answers the second one, the app opens. Its steps
 #      go into touches.log, its pictures into touches/ (the pencil strokes over his head are in the first after a touch), and the
 #      widget's log says which of the two controls on him took each. One more memory reading after them is said and not judged;
-#   6b. (28 December 2026, until the control on him is settled) which controls over a picture the system touches at all: a third UI
-#      test, `testTouchKinds`, puts the touch test's medium size on the Home Screen, which has one of each way, and touches every one
-#      (touch-kinds.log, kinds/). Said in one line, `CONTROLS ...`, and judged by nothing.
+#   6b. (28 December 2026, until he answers) what keeps a finger from him: a third UI test, `testTouchKinds`, puts the touch test's
+#      medium size on the Home Screen, whose buttons take his picture apart under the control, and touches him in every way of it
+#      (touch-kinds.log, kinds/), while the system's own words about touches are kept (touch-system.txt). Said in one line,
+#      `HIM TAKEN APART ...`, and judged by nothing.
 # Each step is logged and the simulator's screen kept after it; a step that fails stops the run with what it saw. The long
 # commands are stopped after a time limit, and on every exit the status bar's override is cleared and the screenshots are made
 # PNG (as BMP they take about 600 MB) (review B-25, 20 November 2026).
@@ -499,25 +500,54 @@ if [ "${RUN_TEST}" = 1 ]; then
   fi
 fi
 
-# ---- 3d. Which controls the system touches (for information) --------------------------------------------------------------
+# ---- 3d. What keeps a finger from him (for information) -------------------------------------------------------------------
 kinds_line=""
 if [ "${RUN_TEST}" = 1 ]; then
-  step "3d. which controls over a picture the system touches: one of each, in the touch test's medium size (for information)"
+  step "3d. his picture taken apart under the control, and a touch on him in every way of it (for information)"
+  # What the system says of a touch meanwhile: SpringBoard, which opens the app, the process that draws the widgets, and chronod. A stream,
+  # because `log show` has no debug line afterwards; it ends by itself, whatever becomes of this script.
+  xcrun simctl spawn "${UDID}" log stream --level debug --style compact --timeout 30m --predicate \
+    '(process == "SpringBoard" OR process == "chronod" OR process CONTAINS "WidgetRenderer") AND (eventMessage CONTAINS[c] "tap" OR eventMessage CONTAINS[c] "touch" OR eventMessage CONTAINS[c] "gesture" OR eventMessage CONTAINS[c] "interact" OR eventMessage CONTAINS[c] "button" OR eventMessage CONTAINS[c] "toggle" OR eventMessage CONTAINS[c] "hit" OR eventMessage CONTAINS[c] "launch" OR eventMessage CONTAINS[c] "url" OR eventMessage CONTAINS[c] "intent")' \
+    >"${OUT}/touch-system-all.txt" 2>/dev/null &
+  listener=$!
   run_ui_test testTouchKinds xcodebuild-kinds.log touch-kinds.log widget-kinds.xcresult kinds || true
+  kill "${listener}" 2>/dev/null || true
+  wait "${listener}" 2>/dev/null || true
   keep_screen after-the-kinds
-  # The names of the kinds of which the test said $1, each with what the rest of its line adds of its other state.
+  # The two seconds round the first touch in each kind: whole for the first kind that opened the app and the first that answered, a few
+  # lines of the others. Published with the report, so without the home folder's name.
+  awk 'FILENAME == ARGV[1] {
+      if ($2 == "WINDOW" && !($3 in from)) { from[$3] = $4 " " $5; to[$3] = $6 " " $7; order[++n] = $3; most[$3] = 8 }
+      if ($2 == "KIND" && ($4 == "opened" || $4 == "answered") && !($4 in whole)) { whole[$4] = $3; most[$3] = 200 }
+      next
+    } {
+      when = substr($0, 1, 23)
+      for (i = 1; i <= n; i++) {
+        name = order[i]
+        if (when >= from[name] && when <= to[name]) { if (++count[name] <= most[name]) print name ": " $0; break }
+      }
+    }' "${OUT}/touch-kinds.log" "${OUT}/touch-system-all.txt" 2>/dev/null \
+    | sed -E 's#/Users/[^/ ]+#~#g' | cut -c1-280 >"${OUT}/touch-system.txt" || true
+  # The kinds in which the better of his one or two touches came to $1 (the first word of what the test says), with whether the toggle showed
+  # its other state at once.
   kinds_of() {
-    awk -v said="$1" '$2 == "KIND" && index($0, " " $3 " " said) {
-      name = $3
-      if (match($0, /, [a-z0-9-]+(,|$)/)) { by = substr($0, RSTART + 2, RLENGTH - 2); sub(/,$/, "", by); if (by != name) name = name " (by its " by ")" }
-      if (index($0, "its other state seen")) name = name " (shown at once)"
-      names = names (names == "" ? "" : ", ") name
-    } END { print names }' "${OUT}/touch-kinds.log"
+    awk -v wanted="$1" '$2 == "KIND" {
+      name = $3; what = $4; sub(/,$/, "", what)
+      if (!(name in best)) { order[++n] = name; best[name] = what; first[name] = what } else if (what == "answered") best[name] = what
+      if (index($0, "its other state seen")) seen[name] = 1
+    } END {
+      for (i = 1; i <= n; i++) {
+        name = order[i]
+        if (best[name] != wanted) continue
+        names = names (names == "" ? "" : ", ") name (seen[name] ? " (shown at once)" : "") (first[name] != best[name] ? " (the second touch)" : "")
+      }
+      print names
+    }' "${OUT}/touch-kinds.log"
   }
   if grep -q ' KIND ' "${OUT}/touch-kinds.log"; then
-    kinds_line="CONTROLS (for information): answered: $(kinds_of answered); opened the app: $(kinds_of 'opened the app'); nothing: $(kinds_of nothing)"
+    kinds_line="HIM TAKEN APART (for information): answered: $(kinds_of answered); opened the app: $(kinds_of opened); nothing: $(kinds_of nothing); not tried: $(kinds_of not)"
   else
-    kinds_line="CONTROLS NOT TRIED: $(grep -E 'FAILED ' "${OUT}/touch-kinds.log" | sed 's/^\[widget-sim\] //' | cut -c1-200 | head -1 || true)"
+    kinds_line="HIM NOT TAKEN APART: $(grep -E 'FAILED ' "${OUT}/touch-kinds.log" | sed 's/^\[widget-sim\] //' | cut -c1-200 | head -1 || true)"
   fi
 fi
 
@@ -618,8 +648,8 @@ leave_the_evidence() {
   local evidence="${OUT}/evidence" file tag picture count=0
   mkdir -p "${evidence}"
   for file in report.txt first-frames.json memory.json memory-regions.txt timeline-archives.txt ui-test-steps.log touches.log touch-kinds.log \
-    widget-log.txt widget-system-log.txt; do
-    [ ! -s "${OUT}/${file}" ] || head -c 60000 "${OUT}/${file}" >"${evidence}/${file/.log/.txt}"
+    touch-system.txt widget-log.txt; do
+    [ ! -s "${OUT}/${file}" ] || head -c 120000 "${OUT}/${file}" >"${evidence}/${file/.log/.txt}"
   done
   for tag in ${WIDGETS}; do
     for picture in "${OUT}/first-${tag}.png" "${OUT}/sheet-${tag}.png"; do
@@ -627,7 +657,7 @@ leave_the_evidence() {
       sips -s format jpeg -s formatOptions 80 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true
     done
   done
-  for picture in "${OUT}"/touches/widget_sim_touch_*.png "${OUT}"/kinds/widget_sim_*_kinds*.png; do
+  for picture in "${OUT}"/kinds/widget_sim_*_kinds*.png "${OUT}"/touches/widget_sim_touch_*.png; do
     [ -f "${picture}" ] && [ "${count}" -lt 10 ] || continue
     count=$((count + 1))
     sips -s format jpeg -s formatOptions 70 -Z 1000 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true

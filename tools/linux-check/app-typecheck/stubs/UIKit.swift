@@ -189,6 +189,26 @@ open class UIImage: NSObject, @unchecked Sendable {
     open var size: CGSize { .zero }
     /// The SDK's `UIImage.scale` (UITests/WidgetSimCheckTests: a screenshot's pixels per point).
     open var scale: CGFloat { 1 }
+    open func draw(in rect: CGRect) {}
+}
+
+/// UIKit's renderer of a picture (UITests/WidgetSimCheckTests: the sheet of how he was drawn). Its format's `scale` is the superclass's
+/// neighbour in the SDK too; the context is only passed through.
+open class UIGraphicsRendererFormat: NSObject {
+    public override init() {}
+}
+
+open class UIGraphicsImageRendererFormat: UIGraphicsRendererFormat {
+    open var scale: CGFloat = 1
+    open var opaque: Bool = false
+}
+
+open class UIGraphicsImageRendererContext: NSObject {}
+
+open class UIGraphicsImageRenderer: NSObject {
+    public init(size: CGSize) {}
+    public init(size: CGSize, format: UIGraphicsImageRendererFormat) {}
+    open func image(actions: (UIGraphicsImageRendererContext) -> Void) -> UIImage { UIImage() }
 }
 
 @MainActor public enum UIAccessibility {

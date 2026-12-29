@@ -98,6 +98,8 @@ struct DrawnFigureEntryView: View {
         ZStack(alignment: .topLeading) {
             if let picture {
                 scene(picture)
+                    // A finger is for the control over him alone.
+                    .allowsHitTesting(false)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: label(tester)))
                 if picture.answersTouches, entry.scene.content.placeholder == nil, !entry.scene.isSample {
