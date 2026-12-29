@@ -205,19 +205,22 @@ struct SceneCoastTests {
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
             let image: CGImage = try #require(renderer.cgImage)
-            width = Int(size.width) * 2
-            height = Int(size.height) * 2
-            var held = [UInt8](repeating: 0, count: width * height * 4)
+            // Locals: a closure may not read the struct before every field is set.
+            let columns = Int(size.width) * 2
+            let rows = Int(size.height) * 2
+            var held = [UInt8](repeating: 0, count: columns * rows * 4)
             let space: CGColorSpace = try #require(CGColorSpace(name: CGColorSpace.sRGB))
             let drawn: Bool = held.withUnsafeMutableBytes { buffer in
                 guard let context = CGContext(
-                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
+                    data: buffer.baseAddress, width: columns, height: rows, bitsPerComponent: 8, bytesPerRow: columns * 4, space: space,
                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
                 ) else { return false }
-                context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+                context.draw(image, in: CGRect(x: 0, y: 0, width: columns, height: rows))
                 return true
             }
             #expect(drawn)
+            width = columns
+            height = rows
             bytes = held
         }
 

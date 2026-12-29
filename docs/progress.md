@@ -535,8 +535,9 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   used in paid products", and Google "won't claim ownership" over them. The public test link no longer waits for this. The hosted
   privacy page was opened as well: it is the one of 25 December with its section on test versions.
 - **The Mac's first round stopped at the compile step** (19:37, `7e466a5e`): one error, `SceneTouchMap`'s `.zero` in a public default
-  argument, which on the Mac needs `import CoreGraphics` (Foundation carries it on Linux, so no check here saw it). Mended at 19:45;
-  the Mac goes on by itself.
+  argument, which on the Mac needs `import CoreGraphics` (Foundation carries it on Linux, so no check here saw it). Mended at 19:40;
+  the Mac took the fix by itself and stopped at the next one two minutes later (19:42, `f386063f`): in `SceneCoastTests` a closure
+  read the struct before every field was set. The Linux build of the tests (next item) had just found the same line; mended at 19:46.
 - **Four tests that had never run anywhere were red, and are mended before the Mac reached them.** They were found by running the
   tests of AppCore, AppPresentation, InspectCore, Ingestion and WhoopClient on Linux for the first time, against stand-ins for
   Apple's frameworks that work instead of only declaring (a store in memory, a keychain, SHA-256). The app itself was right in all
