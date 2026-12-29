@@ -302,7 +302,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   harness itself has only run on a stand-in bundle, where the repository's tables and Info.plists pass as each of the three shipping builds. After the merge of `claude/clear-first-minute` at `57be98c8`: 112 filtered tests, the simulator
   check's 83, and the app, the widget and the UI tests type-checked again.
 - **Owed on the Mac:** the four builds without a warning, the harness on the three that ship, the package tests of WidgetCore and SceneRendering, the UI suite (in Debug, Settings has the row "Moving widget" now and the card on how to add a widget one line more: their pictures change). **On a phone**, with the scheme `Longroad` and a sandbox account: the first run, the
-  widget at the trial's end and after a purchase, the locked page. The store build inherits what the widget still owes there (the touch that opened the app and the memory over 58 MB, both mended in `57be98c8` and not yet seen on a Mac; the entry "The Beta first" below).
+  widget at the trial's end and after a purchase, the locked page. The store build inherits what the widget still owes there: at its third check (23:21, report `ebae24d6`) a touch on him opened the app
+  still; the memory is mended (39.8 MB at its highest, 58 allowed).
 - **For the main line: lines of `CLAUDE.md` that are out of date now** ("Read first when resuming"; not edited here): item 7, "only the scene Home is limited to the Internal and Beta builds (their default, with a Settings row back to the classic
   Home); Release always draws the classic Home"; item 9, "The drawn-figure Home Screen widget (Internal and Beta builds only, D-UI-21)", whose way in is [handoffs/living-widget.md](handoffs/living-widget.md) since 26 December; and item 8's
   "D-UI-1 through D-UI-23", which are thirty-four.
