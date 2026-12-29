@@ -65,6 +65,24 @@ case "$1" in
     config="" prev=""
     for a in "$@"; do [ "$prev" != -configuration ] || config=$a; prev=$a; done
     echo "xcodebuild build $config" >> "$FAKE_CALLS"
+    crashes=""
+    case " ${FAKE_CRASHES:-} " in
+      *" $config "*) crashes=1 ;;
+      *" $config:once "*) [ "$(grep -c "^xcodebuild build $config\$" "$FAKE_CALLS")" -gt 1 ] || crashes=1 ;;
+    esac
+    if [ -n "$crashes" ]; then
+      echo "note: Planning build"
+      echo "Stack dump:"
+      printf "0.\tProgram arguments: /Applications/Xcode.app/swift-frontend -c %s\n" "$PWD/Widget/X.swift"
+      printf "1.\tWhile running pass 7 on SILFunction for body at %s:9:3\n" "$PWD/Widget/X.swift"
+      echo "Command SwiftCompile failed with a nonzero exit code"
+      echo "** BUILD FAILED **"
+      echo
+      echo "The following build commands failed:"
+      printf "\tSwiftCompile normal x86_64 %s (in target 'LongroadWidget' from project 'Longroad')\n" "$PWD/Widget/X.swift"
+      echo "(1 failure)"
+      exit 65
+    fi
     echo "** BUILD SUCCEEDED **"
     ;;
   test)
@@ -237,6 +255,41 @@ class Callers(Fixture):
         self.assertNotIn("Release harness:", message)
         self.assertIn("xcodebuild test LongroadUITests/FocusTests/testB LongroadUITests/HomeTests/testOpens", self.calls())
         self.assertEqual([line for line in self.calls() if line.startswith("xcodebuild build")], ["xcodebuild build Debug"])
+
+    BUILDS = ["xcodebuild build Debug", "xcodebuild build Release", "xcodebuild build Internal", "xcodebuild build Beta"]
+
+    def builds(self):
+        return [line for line in self.calls() if line.startswith("xcodebuild build")]
+
+    def shipping_round(self, **variables):
+        done = self.run_tool("mac-close-out.sh", "--skip-tests", "--skip-replay", "--with-app", **variables)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(self.new_commits()), 1, done.stdout + done.stderr)
+        return self.remote_message()
+
+    def test_a_build_that_fails_without_an_error_line_is_made_again_and_says_why(self):
+        # 29 December 2026: "Internal: ** BUILD FAILED **" and nothing else, in a result nobody but the Mac could explain.
+        message = self.shipping_round(FAKE_CRASHES="Internal")
+        self.assertEqual(self.builds(), self.BUILDS[:3] + self.BUILDS[2:])
+        self.assertIn("Internal: ** BUILD FAILED ** (0 warnings); Beta: ** BUILD SUCCEEDED ** (0 warnings)\n", message)
+        self.assertIn("(the result above is the second's; the first one's own words):\nInternal:\nStack dump:\n1.\tWhile running pass 7 on "
+                      "SILFunction for body at Widget/X.swift:9:3\nCommand SwiftCompile failed with a nonzero exit code\n"
+                      "The following build commands failed:\n\tSwiftCompile normal x86_64 Widget/X.swift (in target 'LongroadWidget' from "
+                      "project 'Longroad')\n(1 failure)\nThe end of its log:\n", message)
+        self.assertNotIn("Program arguments: /Applications/Xcode.app/swift-frontend -c Widget", message.split("The end of its log:")[0])
+        self.assertNotIn(str(self.repo), message)
+
+    def test_a_build_that_passes_the_second_time_is_green_and_the_first_is_not_hidden(self):
+        message = self.shipping_round(FAKE_CRASHES="Internal:once")
+        self.assertEqual(self.builds(), self.BUILDS[:3] + self.BUILDS[2:])
+        self.assertIn("Internal: ** BUILD SUCCEEDED ** (0 warnings); Beta: ** BUILD SUCCEEDED ** (0 warnings)\n", message)
+        self.assertIn("Built twice, because the first try failed without a line that says error", message)
+        self.assertIn("While running pass 7", message)
+
+    def test_builds_that_pass_are_made_once(self):
+        message = self.shipping_round()
+        self.assertEqual(self.builds(), self.BUILDS)
+        self.assertNotIn("Built twice", message)
 
     # The package's test run that writes its tables where it is told, and the replay that writes the version's line anew.
     LONG = r'''#!/bin/sh

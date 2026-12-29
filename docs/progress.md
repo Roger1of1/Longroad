@@ -63,7 +63,8 @@
     harness is clean. **The package's tests are green, for the first time on this branch: 6,098 in 924 suites**, on `ef5217f4` (result `032a6fcd`,
     01:12 on 29 December), and every suite of the Python tools with them. **The widget's simulator check is green too** (report
     `b2ca4ad2`, 01:27), after five red ones (21:26 to 00:39): he answers a touch after 2.1 and 2.5 s, two taps at once are both taken, a touch beside him
-    opens the app, 39.2 MB at the highest. Still to come: the shipping builds once more, the Beta's archive.
+    opens the app, 39.2 MB at the highest. **The shipping builds once more (01:27 to 01:49, on `b2ca4ad2`, result `a050579f`): Release and Beta built and clean,
+    the Internal one failed without a word of why**; the round now says why, and builds such a one a second time. Still to come: that, and the Beta's archive.
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
@@ -385,6 +386,10 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   record.
 - **This page is brought up to date:** the current state, the to-dos and the next steps were those of 19 December. The entries of 4 to 7 December are in
   [history/progress-2026-12-04-to-2026-12-07.md](history/progress-2026-12-04-to-2026-12-07.md), moved verbatim.
+- **The shipping builds: Beta and Release green, Internal failed and nobody could say why** (01:27 to 01:49, on `b2ca4ad2`, result `a050579f`). The harness is clean for the two that are for people. The Internal build, the Mac's own (the widget's check runs on it, and had
+  built it at 01:12), failed without one line that says `error:`, and the round brought back only such lines: so its result named no reason. A compiler that crashes or is killed, a script and a step of the packaging fail in that way. Now a build that fails so is made once more at
+  once, in case the Mac and not the code was the reason, and the first one's own words (the commands that failed, a crash's own account, the end of the log) go into the result either way (`tools/mac-close-out.sh`, `build_app`; three tests). The Mac's line takes this push for the mend it
+  waits for and builds again.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 

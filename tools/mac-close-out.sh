@@ -362,16 +362,51 @@ if [ "${RUN_TESTS}" = 1 ] || [ "${COMPILE_ONLY}" = 1 ]; then
   fi
 fi
 
-# One xcodebuild build of the Longroad scheme for the generic iOS Simulator, unsigned: sets BUILD_RESULT, BUILD_WARNINGS and
-# BUILD_ERRORS (deduplicated, at most $3 lines) and BUILD_WARNING_LINES (at most $4) from the log $2; $1 is the configuration.
+# One xcodebuild build of the Longroad scheme for the generic iOS Simulator, unsigned, of the configuration $1 into the log $2: sets
+# BUILD_RESULT.
+build_once() {
+  set +e
+  xcodebuild build -project Longroad.xcodeproj -scheme Longroad -configuration "$1" \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath "${DERIVED_DATA_DIR}" CODE_SIGNING_ALLOWED=NO >"$2" 2>&1
+  set -e
+  BUILD_RESULT=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "$2" | tail -1 || true)
+  [ -n "${BUILD_RESULT}" ] || BUILD_RESULT="no BUILD result line"
+}
+
+# Why the build of the log $1 failed, where no line of it says `error:`: a compiler that crashed or was killed, a script, a step of the
+# packaging. The commands that failed, how a crash describes itself, and the log's last lines; not the crashed command, which is pages long.
+own_words() {
+  LC_ALL=C awk '
+    /Program arguments:/ { next }
+    /failed with a nonzero exit code|failed due to signal|Assertion failed|[Ff]atal error|No space left|[Kk]illed/ { print; next }
+    /Stack dump|Segmentation fault|Abort trap|Illegal instruction|Bus error/ { print; next }
+    /^[0-9]+\.[ \t]/ { print; next }
+    /^The following build commands failed:/ { listed = 1 }
+    listed { print }' "$1" | LC_ALL=C awk '!seen[$0]++ && ++n <= 40 { print substr($0, 1, 400) }'
+  echo "The end of its log:"
+  tail -12 "$1" | LC_ALL=C awk '{ print substr($0, 1, 400) }'
+}
+
+# build_once, and what its log says: BUILD_WARNINGS, BUILD_ERRORS (deduplicated, at most $3 lines) and BUILD_WARNING_LINES (at most $4).
+# A build that fails without one line that says `error:` is made once more, in case the Mac and not the code was the reason, and the first
+# one's own words go into the result either way (29 December 2026: the Internal build on b2ca4ad2 failed, and its result named no reason).
+BUILT_AGAIN=""
 build_app() {
   local config=$1 log=$2 errors_max=$3 warnings_max=$4
-  set +e
-  xcodebuild build -project Longroad.xcodeproj -scheme Longroad -configuration "${config}" \
-    -destination 'generic/platform=iOS Simulator' -derivedDataPath "${DERIVED_DATA_DIR}" CODE_SIGNING_ALLOWED=NO >"${log}" 2>&1
-  set -e
-  BUILD_RESULT=$(grep -E 'BUILD (SUCCEEDED|FAILED)' "${log}" | tail -1 || true)
-  [ -n "${BUILD_RESULT}" ] || BUILD_RESULT="no BUILD result line"
+  build_once "${config}" "${log}"
+  case "${BUILD_RESULT}" in
+    *"BUILD SUCCEEDED"*) ;;
+    *)
+      if ! grep -q 'error:' "${log}"; then
+        echo "== ${config} 没编过，日志里却没有一行报错：再编一次（第一次的日志 ${log%.log}-first.log）"
+        mv "${log}" "${log%.log}-first.log"
+        BUILT_AGAIN="${BUILT_AGAIN}${BUILT_AGAIN:+
+}${config}:
+$(own_words "${log%.log}-first.log")"
+        build_once "${config}" "${log}"
+      fi
+      ;;
+  esac
   BUILD_WARNINGS=$( (grep -E 'warning:' "${log}" || true) | sort -u | wc -l | tr -d ' ')
   BUILD_ERRORS=$( (grep -E 'error:' "${log}" || true) | sort -u | awk -v max="${errors_max}" 'NR <= max')
   BUILD_WARNING_LINES=$( (grep -E 'warning:' "${log}" || true) | sort -u | awk -v max="${warnings_max}" 'NR <= max')
@@ -886,6 +921,11 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
     echo
     echo "App compile errors (deduplicated, first 60):"
     echo "${APP_ERRORS}"
+  fi
+  if [ -n "${BUILT_AGAIN}" ]; then
+    echo
+    echo "Built twice, because the first try failed without a line that says error (the result above is the second's; the first one's own words):"
+    echo "${BUILT_AGAIN}"
   fi
   if [ -n "${APP_WARNING_LINES}" ]; then
     echo
