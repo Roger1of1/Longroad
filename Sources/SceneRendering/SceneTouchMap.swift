@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics  // `.zero` in a public default argument: Foundation alone does not carry it there on the Mac
+#endif
 import Foundation
 import SceneEngine
 

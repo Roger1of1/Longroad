@@ -534,6 +534,17 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **The two terms pages of to-do 17 are read** (about 19:25): the image service's own page says that its pictures "can be sold or
   used in paid products", and Google "won't claim ownership" over them. The public test link no longer waits for this. The hosted
   privacy page was opened as well: it is the one of 25 December with its section on test versions.
+- **The Mac's first round stopped at the compile step** (19:37, `7e466a5e`): one error, `SceneTouchMap`'s `.zero` in a public default
+  argument, which on the Mac needs `import CoreGraphics` (Foundation carries it on Linux, so no check here saw it). Mended at 19:45;
+  the Mac goes on by itself.
+- **Four tests that had never run anywhere were red, and are mended before the Mac reached them.** They were found by running the
+  tests of AppCore, AppPresentation, InspectCore, Ingestion and WhoopClient on Linux for the first time, against stand-ins for
+  Apple's frameworks that work instead of only declaring (a store in memory, a keychain, SHA-256). The app itself was right in all
+  four; the tests still expected what it did before:
+  - the privacy page's sentence on TestFlight, reworded on 25 December;
+  - the seven bars of "You today": the made-up person had no record for last night, so the week ended on today;
+  - twice the alcohol answers of the reading-length comparison: with a session's first stretch no longer drawn, 70 days are 140
+    stretches, under the 150 a factor needs. The made-up person reads for longer now.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 
