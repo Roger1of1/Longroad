@@ -105,6 +105,8 @@
 #    Since the night of 18 November 2026 the app carries the same fonts at its root, each registered in the
 #    app's Info.plist (UIAppFonts), as the October MVP did (examples/widget-animation-mvp), so the system finds them whichever
 #    process draws the widget's timers: the check requires every font the widget's table names there too.
+#    And the widget extension carries the MIT notice of the timer-font technique, WidgetAnimation-MIT.txt, which that licence asks for in
+#    every copy (Widget/DrawnFigure/PROVENANCE.md, "Third-party notice").
 #
 # 4. The drawn Home's frames (1 December 2026, D-UI-23; `App/DrawnHome/`, tools/drawn-home/pack.py), in every shipping build: the scene
 #    Home draws its figure from them. The app carries the table, drawn-home.json, at its root and every file it names (its clips' "file",
@@ -141,6 +143,9 @@ SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # The drawn widget (see 3. above): where every build carries it, and the table of his clips.
 DRAWN_FIGURE_WIDGET=PlugIns/LongroadWidget.appex
 DRAWN_CLIPS_TABLE=drawn-clips.json
+# The notice of the technique its timers play by, and the line it is known by.
+TECHNIQUE_NOTICE=WidgetAnimation-MIT.txt
+TECHNIQUE_NOTICE_LINE='Copyright (c) 2025 Bryce Bostwick'
 # The tables of the drawn Home's frames (see 4. above) and of the coast's pictures (see 5. above).
 DRAWN_HOME_TABLE=drawn-home.json
 COAST_TABLE=coast.json
@@ -258,6 +263,9 @@ check_drawn_figure() {
   fi
   check_drawn_clips "${config}" "${widget}"
   check_app_clip_fonts "${config}" "${app}" "${widget}"
+  if ! grep -q -s -F -- "${TECHNIQUE_NOTICE_LINE}" "${widget}/${TECHNIQUE_NOTICE}"; then
+    fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${TECHNIQUE_NOTICE} (the licence of the timer-font technique asks for it in every copy)"
+  fi
 }
 
 # See 3. above: the widget `$2` carries the table of his clips with each age's walk, and every font file the table names, each registered
@@ -486,7 +494,7 @@ for config in ${CONFIGS}; do
     if [ "${config}" != Internal ]; then
       searched=$((searched + ${#RELEASE_AND_BETA_NEEDLES[@]}))
     fi
-    echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; the table of the drawn figure's clips and its registered fonts in the widget and the app; the drawn Home's frames in the app; the coast's pictures in the app and the widget)"
+    echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; the table of the drawn figure's clips and its registered fonts in the widget and the app, with the technique's notice; the drawn Home's frames in the app; the coast's pictures in the app and the widget)"
   fi
   CHECKED="${CHECKED}${CHECKED:+, }${config}"
 done

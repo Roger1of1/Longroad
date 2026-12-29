@@ -301,6 +301,9 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   warning; the harness's needles, 43 in Release and Beta and 34 in Internal, none found; the pictures' checks and the Python suites (`repo-check` cannot pass in that checkout, which leaves files out: every link it names is in the index). The
   harness itself has only run on a stand-in bundle, where the repository's tables and Info.plists pass as each of the three shipping builds. After the merge of `claude/clear-first-minute` at `57be98c8`: 112 filtered tests, the simulator
   check's 83, and the app, the widget and the UI tests type-checked again.
+- **Read again by the session that gave the order (23:30):** the difference to the main branch line by line, and the logs of the checks above (4,027 and 2,841 stand as written). One thing was missing for a build that is sold: the MIT notice of the
+  timer-font technique, which its licence asks for in every copy. It is `WidgetAnimation-MIT.txt` in the widget's bundle now, as the letters' OFL texts are; the harness asks for it in every shipping build and `BuildVariantGuardTests` holds it to
+  the example's text. After it and a merge of `claude/clear-first-minute` at `4ccaab71`: 54 filtered tests, the harness's own four.
 - **Owed on the Mac:** the four builds without a warning, the harness on the three that ship, the package tests of WidgetCore and SceneRendering, the UI suite (in Debug, Settings has the row "Moving widget" now and the card on how to add a widget one line more: their pictures change). **On a phone**, with the scheme `Longroad` and a sandbox account: the first run, the
   widget at the trial's end and after a purchase, the locked page. The store build inherits what the widget still owes there: at its third check (23:21, report `ebae24d6`) a touch on him opened the app
   still; the memory is mended (39.8 MB at its highest, 58 allowed).

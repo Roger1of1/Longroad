@@ -512,8 +512,12 @@ struct BuildVariantGuardTests {
         #expect(files == [
             "DrawnFigureCoast.swift", "DrawnFigureDiagnostic.swift", "DrawnFigureLooksView.swift", "DrawnFigureMinuteView.swift",
             "DrawnFigurePicture.swift", "DrawnFigureStopwatchLog.swift", "DrawnFigureTimelineProvider.swift", "DrawnFigureTouch.swift",
-            "DrawnFigureWidget.swift", "PROVENANCE.md", "TouchTestWidget.swift", "drawn-clips.json",
+            "DrawnFigureWidget.swift", "PROVENANCE.md", "TouchTestWidget.swift", "WidgetAnimation-MIT.txt", "drawn-clips.json",
         ])
+        // The notice the timer-font technique asks for in every copy goes into the widget's bundle, as the letters' OFL texts do (a .txt is a
+        // resource by xcodegen's rule), word for word as it came with the example.
+        let notice = try source("Widget/DrawnFigure/WidgetAnimation-MIT.txt")
+        #expect(try notice == source("examples/widget-animation-mvp/Licenses/WidgetAnimation-MIT.txt"))
         // PROVENANCE.md is no resource in any configuration: the widget's source `excludes`, which no configuration overrides.
         let lines = try Self.projectLines()
         let widgetTarget = try #require(lines.firstIndex(of: "  LongroadWidget:"))

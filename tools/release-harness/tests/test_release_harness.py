@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[3]
 HARNESS = ROOT / "tools" / "check-release-harness.sh"
 SHIPPING = ["Release", "Internal", "Beta"]
 FONT = re.compile(r'"(LRDrawn[A-Za-z0-9]+-Regular\.ttf)"')
+NOTICE = "WidgetAnimation-MIT.txt"
 PICTURE = re.compile(r'"file"\s*:\s*"([^"]+)"')
 
 # `plutil -extract UIAppFonts xml1 -o - FILE` and `plutil -convert xml1 -o - FILE`, for the XML property lists of this repository.
@@ -75,6 +76,7 @@ class Harness(unittest.TestCase):
             for picture in PICTURE.findall(text):
                 (folder / picture).write_text("a picture", encoding="utf-8")
         (self.widget / "drawn-clips.json").write_text(clips, encoding="utf-8")
+        shutil.copy(ROOT / "Widget" / "DrawnFigure" / NOTICE, self.widget / NOTICE)
 
     def small(self):
         self.bundle(
@@ -116,6 +118,7 @@ class Harness(unittest.TestCase):
             "Home's coast": lambda: (self.app / "coast.json").unlink(),
             "a picture of Home's coast": lambda: (self.app / "coast-bay-clear-day.webp").unlink(),
             "the widget's coast": lambda: (self.widget / "coast-widget.json").unlink(),
+            "the timer-font technique's notice": lambda: (self.widget / NOTICE).unlink(),
         }
         for what, remove in missing.items():
             with self.subTest(what):

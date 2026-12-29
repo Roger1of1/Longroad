@@ -351,6 +351,7 @@ The App Store build is the Beta plus the purchase. Read out of the code; nobody 
 **Rights, before the first submission** (new for this build, because it now carries both):
 
 - [ ] The person's drawings are AI-made: the legal review that `Widget/DrawnFigure/PROVENANCE.md` ("Rights") asks for before they ship in a Release build. It is about the image services' terms; the illustrator's consent is settled. **owner**
+- [x] The timer-font technique's MIT notice is in every build (`WidgetAnimation-MIT.txt` in the widget's bundle, asked for by the release harness).
 - [ ] The coast: which tool made the bay, under what terms, and how the dunes, the sand and the grass were made are not on record (`tools/coast/source/PROVENANCE.md`). Write them down. **owner**
 
 **If App Review objects to how the widget moves:** a build with `LONGROAD_STILL_WIDGET` on Release's line and on Beta's ([widget-animation.md](../handoffs/widget-animation.md), "A build whose widget does not move").

@@ -508,8 +508,9 @@ carries its licence in `examples/widget-animation-mvp/Licenses/WidgetAnimation-M
 ports the MVP's `RunnerGlyph` and `RunnerLane` (`examples/widget-animation-mvp/Shared/`): `DrawnFigureGlyph` is `RunnerGlyph`
 with a slot of any width, `DrawnFigureLane` its lane with two masks. Whether the MVP's lines are WidgetAnimation's own cannot
 be told from this repository (its source is not here); the MVP treated them as derived and kept the notice, so this does too
-(the outside review's W-29, 20 November 2026). The app has no acknowledgements page, so the notice is recorded here (this file
-is in no bundle); a build that ships these views beyond TestFlight should show it in the app:
+(the outside review's W-29, 20 November 2026). Since 28 December 2026 every build carries the
+notice in the widget's bundle, `WidgetAnimation-MIT.txt` beside this file (which is in no bundle), as the letters' OFL texts are carried;
+`tools/check-release-harness.sh` asks for it. The app has no acknowledgements page; one that shows both may follow:
 
 ```text
 MIT License
