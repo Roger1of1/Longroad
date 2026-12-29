@@ -1,0 +1,29 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-28 22:02:31.845 Df launchd_sim[23397:76ee6d7] [com.longroad.app.widget:] Unknown key for Boolean: EnableTransactions
+2026-12-28 22:02:31.845 Df launchd_sim[23397:76ee6d7] [com.longroad.app.widget:] setting launch watchdog timeout to 0 secs from overlay
+2026-12-28 22:02:31.845 Df launchd_sim[23397:76ee6d7] [com.longroad.app.widget:] Unknown key for Boolean: EnablePressuredExit
+2026-12-28 22:02:32.466 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] placeholder com.longroad.app.widget.drawn-prototype.medium in 24 ms
+2026-12-28 22:02:32.788 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] placeholder com.longroad.app.widget.drawn-prototype.small in 4 ms
+2026-12-28 22:02:32.854 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] placeholder com.longroad.app.widget.drawn-prototype.small in 4 ms
+2026-12-28 22:02:32.950 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] placeholder com.longroad.app.widget.words-test.small in 4 ms
+2026-12-28 22:02:33.014 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] placeholder com.longroad.app.widget.words-test.small in 4 ms
+2026-12-28 22:02:33.075 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] placeholder com.longroad.app.widget.words-test.medium in 4 ms
+2026-12-28 22:02:33.208 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] placeholder com.longroad.app.widget.drawn-prototype.small in 4 ms
+2026-12-28 22:02:33.286 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] placeholder com.longroad.app.widget.drawn-prototype.small in 4 ms
+2026-12-28 22:02:33.694 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] placeholder com.longroad.app.widget.drawn-prototype.medium in 8 ms
+2026-12-28 22:02:50.042 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] snapshot com.longroad.app.widget.drawn-prototype.small gallery in 5 ms
+2026-12-28 22:02:50.197 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] snapshot com.longroad.app.widget.drawn-prototype.medium gallery in 7 ms
+2026-12-28 22:02:50.243 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] snapshot com.longroad.app.widget.drawn-prototype.small gallery in 4 ms
+2026-12-28 22:02:50.293 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] snapshot com.longroad.app.widget.words-test.small gallery in 4 ms
+2026-12-28 22:02:53.619 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] snapshot com.longroad.app.widget.words-test.small gallery in 5 ms
+2026-12-28 22:02:53.661 Df LongroadWidget[24055:76eec3b] [com.longroad.app.widget:drawn-figure-requests] snapshot com.longroad.app.widget.words-test.medium gallery in 4 ms
+2026-12-28 22:02:58.228 Df LongroadWidget[24055:76eec9d] [com.longroad.app.widget:drawn-figure-requests] timeline com.longroad.app.widget.words-test.small: 15 entries, starts still, in 13 ms
+2026-12-28 22:03:21.508 Df LongroadWidget[24055:76eec9d] [com.longroad.app.widget:drawn-figure-requests] timeline com.longroad.app.widget.drawn-prototype.small: 19 entries, starts still, in 37 ms
+2026-12-28 22:06:21.483 Df launchd_sim[23397:76f0774] [com.longroad.app.widget:] Unknown key for Boolean: EnableTransactions
+2026-12-28 22:06:21.483 Df launchd_sim[23397:76f0774] [com.longroad.app.widget:] setting launch watchdog timeout to 0 secs from overlay
+2026-12-28 22:06:21.483 Df launchd_sim[23397:76f0774] [com.longroad.app.widget:] Unknown key for Boolean: EnablePressuredExit
+2026-12-28 22:06:21.838 Df LongroadWidget[24512:76f09ac] [com.longroad.app.widget:drawn-figure-requests] placeholder com.longroad.app.widget.drawn-prototype.small in 25 ms
+2026-12-28 22:06:22.202 Df LongroadWidget[24512:76f09ac] [com.longroad.app.widget:drawn-figure-requests] placeholder com.longroad.app.widget.words-test.small in 4 ms
+2026-12-28 22:06:22.368 Df LongroadWidget[24512:76f09f9] [com.longroad.app.widget:drawn-figure-requests] timeline com.longroad.app.widget.words-test.small: 14 entries, moves at once, in 13 ms
+2026-12-28 22:06:25.136 Df LongroadWidget[24512:76f09f9] [com.longroad.app.widget:drawn-figure-requests] timeline com.longroad.app.widget.drawn-prototype.small: 18 entries, moves at once, in 37 ms

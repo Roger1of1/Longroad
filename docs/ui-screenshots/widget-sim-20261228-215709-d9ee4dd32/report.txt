@@ -1,0 +1,12 @@
+48 screenshots of 1206 x 2622 px (3.0 px a point), 1.305 s apart over 61.32 s
+widget touch-test at (211, 89) 164 x 164 pt: 15 distinct picture(s), 46 change(s): MOVES; 0 change(s) of action: ONE ACTION (figure 131-156 pt wide, 118-118 pt high; changes at [] s); 0 blank screenshot(s) (ink under 1068 of a median 2136 sq pt)  [sheet-touch-test.png]
+widget prototype at (26, 89) 164 x 164 pt: 4 distinct picture(s), 19 change(s): MOVES; 0 change(s) of action: ONE ACTION (figure 59-59 pt wide, 51-51 pt high; changes at [] s); 0 blank screenshot(s) (ink under 630 of a median 1260 sq pt)  [sheet-prototype.png]
+region 1 that changed, at (232, 132) 48 x 104 pt: 15 distinct picture(s), 46 change(s)  [sheet-region-1.png]
+region 2 that changed, at (24, 172) 72 x 64 pt: 4 distinct picture(s), 19 change(s)  [sheet-region-2.png]
+CHECK PASSED: touch-test: each moves and shows the figure in every screenshot; prototype: there, the figure in every screenshot
+FIRST FRAMES CLEAN: every widget's first settled picture came within the film and stayed
+MEMORY OVER BUDGET: the widget extension's peak 67.5 MB, steady 63.9 MB (budget 58 MB; renders [63.9, 63.9, 63.9, 63.9, 63.9, 63.9, 63.9, 63.9])
+CHECK FAILED: the widget extension's memory is over its budget (/Volumes/Longroad Build/close-out-logs/widget-sim-20261228-215709-d9ee4dd32/memory.json)
+TOUCHES NOT OK: 1 of 3 held (xcodebuild exit 65): TOUCHED him FAILED: the app opened;TOUCHED again FAILED: the app opened;FAILED touches that did not do what they should: him, again; labels seen (type:label): 2:  | 44:Maps | 44:Calendar | 44:Calendar | 44:Photos | 44:Reminders | 44
+memory after-the-touches: pid 24512: 63.8 MB (peak 67.5) (after the touches: not judged)
+CHECK FAILED: a touch on the touch test did not do what it should (/Volumes/Longroad Build/close-out-logs/widget-sim-20261228-215709-d9ee4dd32/touches.log, /Volumes/Longroad Build/close-out-logs/widget-sim-20261228-215709-d9ee4dd32/touches/)
