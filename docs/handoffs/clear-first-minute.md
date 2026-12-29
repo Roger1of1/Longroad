@@ -12,6 +12,8 @@
 > **Not run: anything on a Mac or on a phone.** **The next step is a Beta on Roger's phone**, before the full round (28 December, about 18:50: "你先全都放进去吧，然后给我推送一下，我自己去体验一下", put it all in, push it to me, I
 > will try it myself). In this order: the round before an archive (`tools/mac-close-out.sh --with-app --skip-replay`; this branch has never been compiled on a Mac, so mend here what the compiler finds), `tools/widget-sim-check.sh`,
 > `tools/testflight-upload.sh` (the Beta), and only then the full round (below, "What the Mac round has to show"). He writes a full report when he has used it.
+> One line runs all of it, waits where something needs mending on this branch, and goes on by itself: `tools/mac-beta.sh`
+> ([tools/README.md](../../tools/README.md), "One line from the checks to the upload window"). Running on Roger's Mac since the evening of 28 December (its first result: 19:37).
 >
 > **No build from an earlier commit of this branch** (`5d9c5b53` and before): those show a Home and a widget that Roger has taken back.
 

@@ -4,7 +4,9 @@
 > Roger has to do or decide, his recent decisions, and the next steps. Update the part a step changes in the same commit as the
 > step (CLAUDE.md, "Handoff discipline"). Below the current state come the entries of the last two weeks, newest first, and
 > three standing sections (owner rulings, blockers, intentional deviations). Older entries are in the history folder, moved
-> verbatim: those from 21 November to 3 December 2026 in
+> verbatim: those from 4 to 7 December 2026 in
+> [history/progress-2026-12-04-to-2026-12-07.md](history/progress-2026-12-04-to-2026-12-07.md) (moved on 28 December 2026), those
+> from 21 November to 3 December 2026 in
 > [history/progress-2026-11-21-to-2026-12-03.md](history/progress-2026-11-21-to-2026-12-03.md) (moved on 18 December 2026),
 > those from 6 to 20 November 2026 in
 > [history/progress-2026-11-06-to-2026-11-20.md](history/progress-2026-11-06-to-2026-11-20.md) (moved on 5 December 2026), those
@@ -16,201 +18,64 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (19 December 2026, early morning, Seattle)
+## Current state (28 December 2026, late evening, Seattle)
 
-- **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 550 commits ahead of `main` (Roger,
-  17 November 2026: a TestFlight build should have everything). Its latest additions: in the small hours of 19 December
-  a report that the Mac's steps push to the branch by themselves (`tools/mac-report.sh`: tools and documents only; the
-  two entries of that night, the tool and what it does when it cannot push); on the morning of 18 December the
-  drawn widget made the test builds' one Home Screen widget, under the Hillside Walker's name (Roger: "只留会动的"), and on
-  the afternoon of 17 December its motion test taken out of the Beta's gallery (Roger: "把多余的widget删掉就只剩下成品"; the
-  bullet on the widgets below); Three Ages v4 on the night of 16 December (`claude/v4-integration`, merged as `1ceb5c1f` at Roger's
-  word; the next bullet) and, on the morning of 17 December, a fix found while reading it against the scene Home (the
-  words keep off the drawn figure at its drawn height, SceneRendering 3.38.0); the moving widget's fix of 7 December; and
-  on 6 December, with Roger's approval, `claude/ci-green`, `claude/tour-slopes` and `claude/slope-lean`, the slope lean A
-  adopted, and the repository kept for the long run (the round's unchanged screenshots kept as committed, one command for
-  the checks and a hygiene check on every push, the names a phone keeps data under pinned by a test). The last full green Mac
-  round was on `9d93520a` (17 December, results `c49c4b0d`): it built all of that but the two changes to the widgets' gallery
-  (17 and 18 December). Two shorter rounds on 18 December covered those: the package tests, green, and Debug (results
-  `c806f1c8`, at `90bf4a71`), then Release, Internal and Beta with zero warnings and the release harness, clean (results
-  `cb9597f3`, at `b27a6b32`; "Checks" below). A merge still needs a full round on the final head.
-  What the branch holds, by area:
-  - the action pruning: the figure's packs by age, energy and recovery (14-15 November);
-  - product v3 (merged 17 November): the scene Home in Internal and Beta (their default), the Notebook hub and the metric pages
-    in every build, the public one included (Roger, 19 November: the Notebook is for everyone);
-  - the UI plan (Roger's twelve decisions of 20 November; joined 24 November), the UI text pass (28 November) and the
-    Notebook's fit on every phone and text size (30 November);
-  - the drawn frames: the scene Home's figure (1 December) and the drawn Home Screen widget, Internal and Beta only (D-UI-21;
-    [handoffs/widget-animation.md](handoffs/widget-animation.md));
-  - the four kinds of slope and the drawn figure on the ground (2 December), the idle moves composed from one table (2 and 3
-    December), the slopes and seats in the screenshot tour (5 December) and the drawn figure's lean into the slope (6 December);
-  - Three Ages v4 (16 December): the grown-up's and the older man's new drawings, their rests that blink and their drawn
-    changes of posture ([handoffs/v4-integration.md](handoffs/v4-integration.md));
-  - the pricing baseline and the subscription plan, as documents only (below; the code is on `claude/pricing-storekit`,
-    merged at launch). Another session brought that branch up to `0db3657b` on 5 December (01:02 to 01:34, Seattle).
-  The way in for a reviewer: [handoffs/2026-11-20-review-guide.md](handoffs/2026-11-20-review-guide.md) (written on 19 November;
-  what came since is in the entries below and, up to 3 December, in
-  [history/progress-2026-11-21-to-2026-12-03.md](history/progress-2026-11-21-to-2026-12-03.md)).
-- **Three Ages v4** is in the work branch since the night of 16 December 2026 (Roger, about 22:10: merge
-  `claude/v4-integration`, run the full Mac round, report). It is the character baseline (Roger, 14 December; "可以，放进去吧",
-  15 December): the grown-up's and the older man's v4 drawings on the scene Home and the widget, as still rests that blink,
-  and their drawn transitions of posture on the scene Home (SceneRendering 3.37.0). One page sums it up, with what the Mac
-  round must check, the phone checklist, six choices made without Roger and one open point for him:
-  [handoffs/v4-integration.md](handoffs/v4-integration.md). One fix since, on the morning of 17 December: v4's older man
-  is drawn taller than the space the scene Home's words left over the figure, so that space now follows the drawn frames'
-  height (SceneRendering 3.38.0; the entry of that morning). The full Mac round Roger asked for ran on 17 December on
-  `9d93520a`, v4 and the fix together, and was green (the entry of that midday); the widget's simulator check passed
-  that afternoon on `4f3792f8` and again on 18 December on `c806f1c8` ("Checks" below). **Owed:** Roger's look on a
-  Beta (Next steps, item 3).
-- **The widgets a build offers.** Roger, about 13:05 on 17 December 2026: "能不能把多余的widget删掉就只剩下成品"; asked
-  which of the two left is the finished one, about 08:35 on 18 December: "只留会动的".
-  - Release: the Hillside Walker alone, the painted scene in all five sizes, as ever.
-  - Beta, the build testers get: one Hillside Walker on the Home Screen, the drawn figure that moves (small and medium:
-    the drawn widget under the Hillside Walker's name and description), and the painted scene's Hillside Walker in the
-    three Lock Screen sizes only.
-  - Internal: the same, and "Longroad — motion test (MVP)", a test widget that the simulator check films there
-    (`LONGROAD_MOTION_TEST`, project.yml).
-  - Until 17 December Beta's Home Screen gallery had three: the still Hillside Walker, "Longroad — drawn figure
-    (prototype)" and the motion test.
-  - Both changes are checked on Linux and pushed (`2fe46b65` and `6f278c77`; the entries of 17 December, afternoon, and
-    of 18 December, morning). On a Mac so far: the package tests, green, and the Debug build (the round of 18 December,
-    14:44 to 15:16), and the widget's simulator check on the head with both changes, passed (`c806f1c8`, from 15:17:
-    its UI test, which looks for the drawn widget under "Hillside Walker" since `6f278c77`, placed it and filmed it
-    moving); and Release, Internal and Beta, each built with zero warnings and clean in the release harness (the
-    round of that night, 23:09 to 23:35, results `cb9597f3`). **Owed:** the one Beta that carries both, and Roger's
-    look at it (Next steps, item 3). **Open, for Roger:** whether the finished widget keeps its line of diagnosis
-    over a still picture (Owner to-dos, item 18).
-- **Waiting for a Mac round, then for Roger's yes to the merge:** `claude/clear-first-minute` (24 to 28 December 2026; D-UI-25 to D-UI-33; Roger: people open the app and
-  do not understand it), cut from the work branch at `e3243a37`. Home is only the picture: the person walks along a coast that moves with his steps, and a touch on the road, the sky or the
-  person opens a page in plain words, with every number behind "See the numbers". The widget is a picture without a word in which somebody lives and answers every touch. The first launch is a sample day; one name per
-  reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes. Roger's yes on 25 December to the formula, the timer, the coast, the pages and a public
-  TestFlight link for at most 200 people ([release/public-test.md](release/public-test.md)); Home, the sky and the widget as he asked for them on 26 December. Checked on Linux: the whole suite (4,022 tests); every target type-checked, strings, art and coast checks clean. The way in:
-  [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md); its entries are the five of 24 to 28 December below. **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
-- **The new actions are in** since 28 December 2026, about 18:50 (Roger: "你先全都放进去吧"): forty-three in the widget (he waves, bows, starts, laughs, looks far, dozes off), and he turns his head and looks at whoever touches him in that very picture, and answers from there, not the same way twice running.
-  245 fonts, 29.97 MB, of the 30 allowed ([handoffs/living-actions.md](handoffs/living-actions.md)). Lanes `claude/living-actions-in` and `claude/instant-answer`.
-- **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
-  `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
-  a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
-  what the work branch's own ground contact (SceneRendering 3.32.0, 2 December) and the widget's bend (`815cc6e3`) do, another
-  way, so one way has to be chosen before it comes in. Also not merged: `claude/pricing-storekit` (at launch), the drawn
-  frames' earlier lanes and their generation kit (`claude/drawn-frames-gen`, `claude/drawn-frames-next`,
-  `claude/drawn-frames-r9`, `claude/v3-frames-*`, `claude/v3-figure-frames*`), `claude/source-clips-transfer` (the paid
-  sources, for the T7) and two `-wip` safety copies of 10 November. Roger deleted the 24 branches wholly in the work branch
-  on the evening of 6 December (D-18, by 20:38): GitHub keeps 15, `main`, the work branch and these 13. Four of the deleted
-  (`claude/ci-green`, `claude/tour-slopes`, `claude/slope-lean`, `claude/integrate-drawn-packs`) were merged here only; the
-  push of that evening put their commits on GitHub, in the work branch.
-- **A second session works on the UI** (Roger, 4 December 2026: "我叫新的 agent 去做 UI。你们各做各的"): the App's screens, among
-  them the age page's advice by reason, which Roger approved that night (the entry of 4 to 5 December). This session keeps to
-  the widget, the drawn figure's code, the tools and the documents.
-- **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`. Draft
-  pull request Roger1of1/Longroad#7 (`main` ← the work branch) is open for the outside team's line comments (D-15). A merge
-  needs a green Mac round on the branch's final head and Roger's explicit approval.
-- **Versions** (of the work branch; `claude/clear-first-minute` is at AgeEngine 3.8.0, SceneEngine 3.15.0, SceneRendering 3.47.0, FocusSession 3.3.0 and Experiment 1.3.0, the entries of 24 to 28 December): ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
-  1.4.0, SceneRendering 3.38.0 (the scene Home's words kept off the drawn figure at its drawn height, 17 December 2026;
-  3.37.0 the drawn figure's transitions of posture, Three Ages v4, 16 December; 3.36.0 the drawn
-  widget's shadow and its figure without the pale box, 3.35.0 the drawn figure's lean into the slope, 3.34.0 the drawn
-  widget's weather and slope; the numbering since product v3 is in
-  [architecture.md](architecture.md) and the CHANGELOG).
+- **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
+  work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
+  [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md).
+  - **Home is only the picture:** the person walks along a coast that moves with his steps; a touch on the road, the sky or the person opens a
+    page in plain words, with every number behind "See the numbers". The first launch is a sample day.
+  - **The Home Screen widget is a picture without a word in which somebody lives.** He looks at whoever touches him in that very picture and
+    answers from there, not the same way twice running; forty-three new actions since 28 December (245 fonts, 29.97 of the 30 MB allowed;
+    [handoffs/living-widget.md](handoffs/living-widget.md), [handoffs/living-actions.md](handoffs/living-actions.md)).
+  - One name per reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes.
+  - **Roger's yes:** on 25 December to the formula, the timer, the coast, the pages and a public TestFlight link for at most 200 people
+    ([release/public-test.md](release/public-test.md)); on 28 December, about 18:50, to all the new actions ("你先全都放进去吧").
+  - **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
+- **What comes first (Roger, 28 December, about 19:05): this branch's Beta on his phone.** The order: the round before an archive and the
+  widget's check, the Beta, his click in the upload window, the full round. No merge, into the work branch or into `main`, before that round
+  is green and he says yes. The Mac works through it by itself with `tools/mac-beta.sh` ([tools/README.md](../tools/README.md), "One line from
+  the checks to the upload window"); how far it is, is the newest entry below.
+- **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
+  `main`: product v3, the UI plan, the Notebook's fit, the drawn figure on the scene Home and the widget, the slopes, Three Ages v4
+  ([handoffs/v4-integration.md](handoffs/v4-integration.md)), the pricing papers. The way in for a reviewer:
+  [handoffs/2026-11-20-review-guide.md](handoffs/2026-11-20-review-guide.md) (written on 19 November).
+- **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`. Draft pull request
+  Roger1of1/Longroad#7 (`main` ← the work branch) is open for the outside team's line comments (D-15).
+- **The widgets a build offers** (on `claude/clear-first-minute`). Release: the Hillside Walker alone, the painted scene in all five sizes.
+  Beta, the build testers get: one Hillside Walker on the Home Screen, the person who lives there (small and medium), and the painted scene in
+  the three Lock Screen sizes. Internal: the same, and a touch test that the simulator check films (`LONGROAD_MOTION_TEST`, project.yml).
+- **Branches not merged.** `claude/pricing-storekit` (at launch, when Roger says so). `claude/living-actions` (the raw clips and films of the
+  new actions, 49 MB; it has to stay for them). `claude/coast-ground`'s moving ground behind the widget's person is a proof, in no build.
+  `claude/ground-contact` (3 December; another way to do what the branches here do already), `claude/source-clips-transfer` (the paid sources,
+  for the T7), `claude/v4-motion`, `claude/old-redesign`, `claude/relaxed-curie-o7ykir` and `codex/recommended-coastal-walk` (studies), the
+  drawn frames' earlier lanes (`claude/drawn-frames-*`, `claude/v3-frames-*`, `claude/v3-figure-frames*`) and two `-wip` safety copies of 10
+  November. The lanes `claude/clear-*`, `claude/coast-*`, `claude/quiet-home`, `claude/soft-sky`, `claude/living-widget`,
+  `claude/living-actions-in`, `claude/instant-answer`, `claude/widget-mends`, `claude/launch-papers-26` and `claude/v4-integration` are wholly
+  in the branch in front.
+- **Versions** on the branch in front: ModelEngine 2.19.0, AgeEngine 3.8.0, SceneEngine 3.15.0, SceneRendering 3.47.0, Insights 1.4.0,
+  FocusSession 3.3.0, Experiment 1.3.0 (`rhythm-2x2-v2`), ActionEngine 1.2.0. What each step changed: [CHANGELOG.md](../CHANGELOG.md). The work
+  branch is at AgeEngine 3.7.0, SceneEngine 3.14.0, SceneRendering 3.38.0, FocusSession 3.2.0 and Experiment 1.2.0.
 - **Checks:**
-  - **The latest Mac round, at `9d93520a`** (results `c49c4b0d`, 09:42 to 12:22 on 17 December 2026; Roger started it by
-    hand), was green, slow tests included: 5,552 package tests in 848 suites with `DV_SLOW_TESTS=1` (2 known issues), 0
-    warnings in Debug, Release, Internal and Beta, the release harness clean (the 415 loop fonts and the 28 frame files of
-    the drawn Home in Internal and Beta, none in Release), and the UI suite (119 run, 20 skipped, 0 failures) with the Pro
-    Max fit test. It built Three Ages v4, the fix of 17 December and the widget's fix of 7 December for the first time on
-    a Mac. Of 271 screenshots 64 changed: 6 show v4's grown-up and older man on the scene Home, the other 58 what moves
-    in every round (the weather's animation in 46, the classic Home's walking step, a clock time, the build number, a
-    progress dot, the first run's timing). The entry of that midday has every number. A merge still needs a round on its
-    final head.
-  - **Since that round:** its record (documents) and two changes to the widgets' gallery, each checked on Linux (its
-    entry): on the afternoon of 17 December the motion test's own compile flag (project.yml, the widget's bundle and the
-    test's file, the release harness, the guard tests); on the morning of 18 December the Hillside Walker's sizes by
-    build and the drawn widget's name (the two widgets' declarations, the release harness's needles, the guard tests,
-    the simulator check's gallery name).
-  - **The round of 18 December, at `90bf4a71`** (results `c806f1c8`, 14:44 to 15:16; Roger started it by hand): the
-    package with its tests and the Debug app and widget built, 0 warnings; the fast suite green, 5,554 tests in 848
-    suites with 2 known issues, which is every `@Test` line of `Tests/`; the Python tools' tests passed. It did **not**
-    build Release, Internal or Beta and did not run the release harness: its command had `--skip-replay` alone, and
-    those come with `--with-app` (the entry of that afternoon; [working-with-roger.md](working-with-roger.md), "A round
-    without `--ui-tests` builds Debug alone"). The round of that night built them (the next line).
-  - **The round of the night of 18 December, at `b27a6b32`** (results `cb9597f3`, 23:09 to 23:35; Roger started it
-    by hand with `--with-app --skip-tests --skip-replay`, the archive chained after it): Debug, Release, Internal and
-    Beta each built with 0 warnings, and the release harness is clean in the three shipping builds. Release is
-    without its 46 needles and holds no drawn file; Internal and Beta are without theirs (30 and 32: the first Beta
-    searched on a Mac for the motion test's two) and hold the drawn figure's tables, 6 drawings and 415 registered
-    loop fonts in the widget and the app, and the drawn Home's 28 frames in the app. It ran no test: the shipped
-    sources are those the round of that afternoon tested; one test file changed since
-    (`BuildVariantGuardTests.swift`, run on Linux). Owed: Roger's look on his phone, on the Beta made from this head.
-  - **The harness's needles, searched on Linux** (the night of 18 December; its entry): the archive's harness check
-    would be the first to search a Beta for the motion test's needles, so the App and the Widget were compiled to
-    object code here in Release, Internal and Beta and searched for the harness's lists: none found, and each needle
-    found where it is compiled in on purpose. It is now a step of the app's type-check
-    (`tools/linux-check/app-typecheck/needles.sh`). It searches code only and stands in for no Mac build.
-  - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
-    45, before a Mac round; the type-check ends with the search for the harness's needles since 18 December), all passed
-    on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
-    ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
-    `StoredNameGuardTests` keeps an update from losing what a phone holds under a renamed key, kind or file.
-  - **The Mac steps' own report** (`tools/mac-report.sh`, 19 December; its entry): the widget's simulator check and
-    the upload script leave their outcome on the work branch as an empty commit, and a round does when it stops before
-    its result is pushed. A report that cannot be pushed is printed on the terminal instead, with the kind of the
-    failure in Roger's words (a login that may not push names its fix). Written and tested on Linux only: 60 tests
-    with stand-ins for the Mac's tools, on bash 5 and on the bash 3.2 that macOS ships. **Owed:** its first run on
-    Roger's Mac, which also shows what Xcode writes into an archive when it is uploaded (Next steps, item 12).
-  - **GitHub Actions** has runners again since 1 December; it had none from 14 to 30 November, as the month's minutes were
-    spent by 14 November (review D-1). `claude/ci-green`, merged on 6 December, makes both Linux workflows pass and run less,
-    about 1,200 to 1,400 minutes a month, within the 2,000 of GitHub Free: the figure job's app probe only on `main` and by
-    hand, the tools job only on the work branch and `main` ("Owner to-dos", item 1). On the push of `3d3d9aba` (20:42 on 6
-    December) all three passed: "Figure (Linux)" in 14 minutes (without the app probe, as (b) sets), "Tools and logic
-    (Linux)" in 7, "Repository check" in under one. Xcode Cloud's weekend check builds on Xcode 27.1
-    ([xcode-cloud.md](xcode-cloud.md)).
-  - **The widget's simulator check** (it builds Internal, since 17 December the only build with both drawn widgets)
-    passed on `c806f1c8`, the head with both gallery changes (18 December, from 15:17, chained after the round), and
-    before it on `4f3792f8` (17 December, from 12:59). On `c806f1c8`: "CHECK PASSED: motion-test, prototype: each
-    moves, changes action and shows the figure in every screenshot"; the drawn widget showed 46 distinct pictures
-    with 4 changes of action and no blank screenshot; every widget's first settled picture came within the film and
-    stayed; the widget extension peaked at 54.9 MB of the 58 MB budget (steady 46.1 MB). Its UI test looks for the
-    drawn widget under "Hillside Walker" since `6f278c77`, and placed it. Both verdicts are known from Roger's paste
-    of the two reports (23:01 on 18 December; the entry of that night): the check pushed nothing then (from its next
-    run it leaves its verdict on the branch by itself, the next line), and its pictures
-    stay on the Mac (the last ones committed: `docs/ui-screenshots/widget-sim-7b4ff08d/`, where the timed check found
-    88 of 88 screenshots in the sequence's phase). The simulator cannot show the phone's flicker. The check cannot set an
-    age or a posture either: its erased simulator has no snapshot, so both widgets draw the child. After v4 it still shows
-    that the fonts register and the child moves within the memory limit; the grown-up's and the older man's v4 packs are
-    seen on Roger's phone (the entry of the night of 16 to 17 December).
-- **TestFlight:** the latest upload on record is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Two archives
-  were made since, and no upload of either is on record: Beta 2290.2 (`0db3657b`, 3 December; skipped, Roger, 20:41
-  on 6 December: "跳过") and Beta 2316.2 (`9d384bfa`, 7 December, 07:25: the head of the night of 6 December, so
-  without the widget's fix of 7 December, Three Ages v4 or the gallery changes). They were the Mac's two newest
-  archives at 22:57 on 18 December (Roger's paste of the archive folder). No archive was made on 17 or 18 December
-  before that: the "Beta 2332.2" this page called archived and skipped never existed (the entry of that night). The
-  next Beta comes from the work branch's head: Roger started the command for it at 23:09 on 18 December. Its first
-  half, the round, passed and pushed its result at 23:35 ("Checks"); its second half, the archive, follows by itself
-  and opens the Organizer at the new archive for his upload. The Mac's head is then `cb9597f3`, commit count 2343:
-  the build that head makes is Beta 1.0.0 (2343.2). **Not known yet:** that the archive was made, and that it was
-  uploaded. The upload script's copy on the Mac that night pushes nothing: Roger's paste or word says, or the status
-  line of `tools/mac-report.sh`, which needs no pull (Next steps, item 12). It carries the widget's fix of 7 December,
-  Three Ages v4, the fix of 17 December and the gallery with one Hillside Walker (Next steps, item 3). Every upload:
+  - **The Mac on this branch, tonight** (the newest entry): it stopped twice at its compile step, on one line each (19:37 and 19:42), both mended on
+    the branch within minutes; the package with its tests compiles there since. No whole round on this branch yet.
+  - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
+    with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
+    (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
+  - **On Linux, before every push:** `tools/check.sh` (about 4 minutes). Before a Mac round `tools/check.sh --full` (about 55): the pure packages'
+    tests (4,022 on this branch), every target type-checked against stubs with the search for the harness's needles, and since 28 December the
+    tests of the seven packages only the Mac could run until then (2,837, of which 20 need the Mac;
+    [tools/linux-check/app-tests/](../tools/linux-check/app-tests/README.md)).
+  - **On GitHub** every push to the work branch and `main` runs "Repository check"; figure and tool changes run "Figure (Linux)" and "Tools and
+    logic (Linux)". They do not run on `claude/clear-first-minute`: there the checks are the sessions' own.
+- **TestFlight:** the latest upload on record is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). No upload of an archive made since is on
+  record (2290.2 of 3 December, skipped by Roger; 2316.2 of 7 December; the one started on the night of 18 December). Every upload:
   [release/builds.md](release/builds.md).
-- **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
-  stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps, the idle cycles on hold lanes composed
-  from the app's moves table (3 December), and since `815cc6e3` the painted scene's sky, hill and weather behind the moving
-  figure, with the figure bent to the slope; since 7 December the figure at full strength with no pale box round it, and the
-  painted scene's shadow under it. Since 16 December the grown-up's and the older man's packs are the v4 walks and run, and
-  their stand and seat are cycles (the still rest on hold lanes, its blink on relay lanes): 415 fonts, 20,129,856 bytes of
-  the 25,000,000-byte budget (487 fonts and 24,580,376 bytes before). Open:
-  - the phone's verdict on all of it, memory and battery on a device;
-  - the older man only sits (Roger, 7 December): since v4 his rest is one still picture that blinks (Roger's rule of 15
-    December: no breathing loop), and no idle move of his or the grown-up's is drawn (only the child's three); which moves
-    come first, and their cost, wait for Roger (Owner to-dos, item 16);
-  - Roger's report of 4 December that the picture changes only when he swipes to its page: a question to him (the entry of 4
-    to 5 December) decides whether iOS's snapshot or the widget is at fault.
-- **Toolchain:** the Mac builds with Xcode 26.3 (iOS 26.2 SDK), so every upload warns; from April 2027 App Store Connect takes
-  only iOS 27 SDK builds. The upgrade is proposed for December 2026
-  ([release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md), first section; to-do 7). The rounds' build
-  cache is on the T7 (CLAUDE.md's command; working-with-roger.md).
-- **The outside review** of 19 November 2026: 179 items against `0fd5c496`, none that crashes the beta or lets health data leave
-  the phone. Six lanes fixed them that night; one note per lane in `docs/reviews/2026-11-20-fixes-*.md`. Roger's answers are
-  below; what only he can do is under "Owner to-dos".
+- **Toolchain:** the Mac builds with Xcode 26.3 (iOS 26.2 SDK), so every upload warns; from April 2027 App Store Connect takes only iOS 27 SDK
+  builds (to-do 7). The rounds' build cache is on the T7 (CLAUDE.md's command; working-with-roger.md).
+- **The outside review** of 19 November 2026: 179 items against `0fd5c496`, none that crashes the beta or lets health data leave the phone. Six
+  lanes fixed them that night; one note per lane in `docs/reviews/2026-11-20-fixes-*.md`. Roger's answers are below; what only he can do is
+  under "Owner to-dos".
 
 ## Owner decisions: the outside review (the evening of 19 November 2026, Seattle; 20 November UTC)
 
@@ -289,221 +154,112 @@ The branch `claude/pricing-storekit` and its notes did not exist on GitHub yet t
 
 ## Owner to-dos
 
-Only Roger can do these. Each has a recommendation; anything he leaves unanswered follows it.
+Only Roger can do these. Each has a recommendation; anything he leaves unanswered follows it. The numbers stay as they were given, because other
+pages cite them; a settled one says so in a line.
 
-1. **The Actions minutes (D-1).** The runners came back on 1 December with the month's new minutes; November's were spent by
-   14 November, and every job then failed in seconds. December's first four days spent about 900 minutes, nearly all on
-   "Figure (Linux)" (a second run of each push through the draft pull request, and runs cut off at 40 minutes): at that pace
-   the 2,000 a month of GitHub Free last about nine days. `claude/ci-green` (5 December 2026) runs that job only on pushes to
-   the work branch and `main`, never twice for a pull request from this repository, and lets it finish; "Tools and logic
-   (Linux)" runs at last. Recommendation, and the default the branch applies: (b), within the 2,000, free. Roger may choose
-   (a) instead.
-   - **(b), the default, free:** the figure job's app probe (its 77 seam checks, about 67-90 minutes) only on a push to `main`
-     and by hand; on the work branch's pushes the job is the intake and the tests (about 18-24 minutes). The tools job only on
-     pushes to the work branch and `main`. A lane, and the work branch's session before a figure push, runs the probe and the
-     Python tests itself. Expected, from the pushes of 20 November to 3 December: the figure job about 510-650 minutes a month
-     on the work branch (33 runs) and about 170-230 on `main` (two merges a month, 85-115 minutes each, as in November), the
-     tools job about 380 (68 runs of 6 billed minutes; its first run on GitHub took 5.3), the logic job about 100 (30 minutes
-     a push while the pull request into `main` is ready for review): about 1,200-1,400 in all. A run by hand with the probe
-     costs 85-115.
-   - **(a), pay the overage:** the probe on every figure push to the work branch and the tools job on every lane's push again:
-     about 3,200-3,700 minutes a month, so a spending limit above zero (only Roger sees the plan and the usage, in GitHub's
-     billing settings; a Linux minute costs under one US cent: under about 20 dollars a month). What it gains: a seam or hole
-     in the rig's drawing, or a broken Python tool, shows on GitHub within two hours of the push that made it, on a lane's own
-     branch too, rather than when a session runs the steps itself or at the next merge into `main`.
-   - **(c), a self-hosted runner** (the Mac mini; D-13), which uses none of the hosted minutes.
-   If runs start failing in seconds again before the month is out, its minutes are spent: the sessions run the checks
-   themselves until the next month. (The probe's times above are from before the night of 5 December, when its seam check was
-   made about four times faster on one processor, and parallel: the whole probe took 23 minutes in a cloud session with four
-   processors, so its runs should cost well under them; GitHub's own runs will tell.)
-2. **An App Store Connect API key on the Mac (D-12).** Every upload is clicked through the Organizer by hand (six builds in four
-   days). With a key (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, its IDs in `~/.config/longroad/asc.env`, never in
-   the repository) `tools/testflight-upload.sh` uploads by itself; or Xcode Cloud archives and uploads.
-3. **Settled: the illustrator's consent (B-1).** Roger, about 00:20 on 5 December 2026 (Seattle), to the outside session:
-   "她已经全部授权了不要折腾了" (she has granted everything; stop pursuing it). Nobody raises it with him again: not a written
-   document, not its scope, not her look at the generated frames before they ship (the questions this item asked since 16
-   November). `Widget/DrawnFigure/PROVENANCE.md` records it since 6 December 2026, as do D-UI-23, the drawn handoffs and the
-   reviews that listed it.
-4. **The paid source clips (B-30).** Decided on 19 November (the owner decisions above): on his T7, in "Longroad 生成素材
-   (generation sources)/2026-11", copied from the transfer branch `claude/source-clips-transfer` with every SHA-256 checked. No
-   entry records the copy yet; it needs a Mac session with the T7 connected. Recommendation: with the next Mac round.
-5. **The attribution SDK by name** (the pricing baseline's open item): Apple Ads' own attribution first; any SDK needs his
-   approval by name (CLAUDE.md).
-6. **The build machine (D-13).** The Mac mini is the only machine that builds, has about 11 GB free, and its cache shares the
-   T7 with his own files. Free space on the Mac or give the cache a drive of its own; later a self-hosted runner or Xcode Cloud
-   can share the load.
-7. **The Xcode 27 date (D-5).** Upgrade macOS (Tahoe 26.6 or later) and Xcode in December 2026, after freeing disk space
-   ([release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md)).
-8. **A look at the widget on the next Beta** (2290.2 was skipped on 6 December): Three Ages v4 by its phone checklist
-   ([handoffs/v4-integration.md](handoffs/v4-integration.md), "The phone checklist (Beta)"); the seated figure without the
-   pale box and
-   with a shadow under it (the entry of 7 December); and the question of 4 December about the swipe: does the figure move
-   while he watches and only jump as the page arrives (the system shows the page's last picture during the swipe), or stay
-   still until he swipes away and back (a bug of ours)? The entry of 4 to 5 December. A screenshot of the box as it was, if
-   he still has one, would confirm its cause.
+1. **The Actions minutes (D-1).** The default (b) is in use since 6 December and free: the figure's app probe only on a push to `main` and by hand, the
+   tools job only on the work branch and `main`, about 1,200 to 1,400 of the 2,000 minutes a month. Roger may choose (a), every check on every push for under about 20
+   dollars a month, or (c), a runner on the Mac mini. The numbers:
+   [history/progress-2026-12-04-to-2026-12-07.md](history/progress-2026-12-04-to-2026-12-07.md), "CI green again, and the Actions minutes". If runs start
+   failing in seconds before the month is out, its minutes are spent.
+2. **An App Store Connect API key on the Mac (D-12).** Every upload is clicked through the Organizer by hand. With a key
+   (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, its IDs in `~/.config/longroad/asc.env`, never in the repository)
+   `tools/testflight-upload.sh` uploads by itself; or Xcode Cloud archives and uploads.
+3. **Settled: the illustrator's consent (B-1).** Roger, about 00:20 on 5 December 2026: "她已经全部授权了不要折腾了" (she has granted everything; stop
+   pursuing it). Nobody raises it with him again: not a written document, not its scope, not her look at the generated frames before they ship.
+   `Widget/DrawnFigure/PROVENANCE.md` records it.
+4. **The paid source clips (B-30).** Decided on 19 November (the owner decisions above): on his T7, in "Longroad 生成素材 (generation sources)/2026-11",
+   copied from the transfer branch `claude/source-clips-transfer` with every SHA-256 checked. No entry records the copy yet; it needs a Mac session with
+   the T7 connected. Recommendation: with a quiet hour of the Mac, after the Beta.
+5. **The attribution SDK by name** (the pricing baseline's open item): Apple Ads' own attribution first; any SDK needs his approval by name (CLAUDE.md).
+6. **The build machine (D-13).** The Mac mini is the only machine that builds, has little room free, and its cache shares the T7 with his own files. Free
+   space on the Mac or give the cache a drive of its own; later a self-hosted runner or Xcode Cloud can share the load.
+7. **The Xcode 27 date (D-5).** Upgrade macOS (Tahoe 26.6 or later) and Xcode after freeing disk space
+   ([release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md)). It was proposed for December. Recommendation: after the videos of
+   January, not before: the freeze of 8 January should be on the tools the app was tested with.
+8. **The Beta of this branch on his phone, then his report** (28 December: "我自己去体验一下，然后再给你一份就是完整的体验报告"). One pass:
+   [field-validation.md](field-validation.md), item 84, the widget first (twenty touches). It takes the place of the looks asked for before: Three Ages v4,
+   the seated figure's shadow, the swipe of 4 December, the UI text pass (item 13) and the Notebook's fit (item 14: his phone is an iPhone 17 Pro
+   under Display Zoom; the "Last 7 days" tab and the "You today" page at his own text size).
 9. **The subscription plan's open decisions**
-   ([plans/2026-11-20-subscription-analytics-plan.md](plans/2026-11-20-subscription-analytics-plan.md), section 6: what is paid,
-   the web price, the region, the business, the source of truth, how the web button is turned off, the build variants for
-   testing, the two promises to retire). None blocks before the pricing code is written; decision 9 is needed at launch.
-10. **Tags for the uploads (D-11, optional):** `testflight/<build>` tags as proposed in [release/builds.md](release/builds.md);
-    pushing them needs his go.
-11. **Still open from before 6 November** (unchanged; the details are in the history file's section 5, item 4, "Waiting for
-    Roger"): LP6 (decisions LP6-Q1–Q12) and the remaining LP4 items in the
-    [research handoff](plans/2026-10-14-state-energy-research-handoff.md); the two draft preregistrations awaiting approval
-    ([behaviour week](plans/2026-10-30-behavior-week-sunday-night-preregistration.md),
-    [SWC early phase](plans/2026-10-30-swc-early-phase-cold-start-preregistration.md)); after the Apple acute-gap Mac run,
-    the decision by its section 9; TS-6's follow-ups; the release-scope plan's section 7, items 5–11; whether Settings hints at
-    an "unusual" cross-source offset; the shape of the age `dataNotes` source label; the focus-end stretch's version and its
-    closed eyes; WHOOP one-tap sign-in (waiting on WHOOP).
-12. **The UI plan's open questions** ([handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md), "Open, for Roger" and
-    "What only a phone can show"):
-    - **The first day on a phone:** install the Beta fresh on a phone whose Apple Watch holds months of nights, and watch
-      from Health access to the first picture. It decides whether the last onboarding page may say "Your first picture
-      arrives today". Recommendation: before the Beta goes to anyone else.
-    - **Deleting the classic Home** (the plan's change 1, last step) changes Release and needs his yes. Recommendation: keep
-      it until he has seen the scene Home through a first day on his phone; it stays until he says so.
-    - **"Hillside" or "picture"** in the English first-run strings (Chinese says 画 in both). Recommendation: "picture".
-13. **The UI text pass on screen** (in the work branch since 28 November 2026): a look at its screens, on his phone or in the
-    round's screenshots (`docs/ui-screenshots/`): the scene Home without the why line, the Notebook without glosses, the tour's
-    example, the focus card and the session-end sheet.
-14. **The Notebook's fit** (merged into the work branch on 30 November 2026; its entries are in
-    [history/progress-2026-11-21-to-2026-12-03.md](history/progress-2026-11-21-to-2026-12-03.md)): his phone is an iPhone 17 Pro under
-    Display Zoom (he said so that morning; the 320-pt layout the guard checks). The round of 3 December ran the fit test green;
-    a look at its screenshots (the six tour stops and the Pro Max pictures, `fit_*`) and, on his phone, the "Last 7 days" tab
-    and the "You, today" page at his own text size.
-15. **Done: the 24 merged branches deleted (D-18).** Roger ran the command on the evening of 6 December 2026 (by 20:38,
-    Seattle): GitHub keeps 15 branches (`main`, the work branch, the 13 not merged). The four merged here only
-    (`claude/ci-green`, `claude/tour-slopes`, `claude/slope-lean`, `claude/integrate-drawn-packs`) reach GitHub again inside
-    the work branch with its next push.
-16. **The older man's and the grown-up's idle moves (a paid generation).** Roger, 7 December 2026: the widget's figure acts
-    too rarely ("我一直看着那个老人是在坐着"). Only the child's idle moves are drawn (3 of the 24 planned in
-    `tools/drawn-moves/moves.json`); the older man's 8 and the grown-up's 10 are planned, not drawn, and since Three Ages v4
-    (16 December) their rests are still pictures that only blink, so whatever is drawn is drawn in v4. Drawing is paid
-    generation (Veo 3.1 on Replicate, 0.80 dollars a 4-second clip; the ages lane spent about 2.90 dollars a delivered pack):
-    about 25 dollars for the older man's 8, about 30 for the grown-up's 10. Talked over with Roger on 14 and 15 December,
-    nothing decided:
-    - the seated moves first, the older man's before the others: a figure sits once the person has been still for ten
-      minutes (`PostureMapper`), so the seat is what a glance at the phone mostly shows;
-    - a few moves of character (adjusting the red scarf, a look into the distance) beside the moves that show the body's
-      state, which would amend his rule of 14 November 2026, and moves played in a set order as short phrases (code only);
-    - the widget takes a new move only with a larger font budget and a memory reading on a phone: a move of 3 to 4 seconds
-      is about 1 MB or more.
+   ([plans/2026-11-20-subscription-analytics-plan.md](plans/2026-11-20-subscription-analytics-plan.md), section 6: what is paid, the web price, the region,
+   the business, the source of truth, how the web button is turned off, the build variants for testing, the two promises to retire). None blocks before the
+   pricing code is written; decision 9 is needed at launch.
+10. **Tags for the uploads (D-11, optional):** `testflight/<build>` tags as proposed in [release/builds.md](release/builds.md); pushing them needs his go.
+11. **Still open from before 6 November** (unchanged; the details are in the history file's section 5, item 4, "Waiting for Roger"): LP6 (decisions
+    LP6-Q1–Q12) and the remaining LP4 items in the [research handoff](plans/2026-10-14-state-energy-research-handoff.md); the two draft preregistrations
+    awaiting approval ([behaviour week](plans/2026-10-30-behavior-week-sunday-night-preregistration.md),
+    [SWC early phase](plans/2026-10-30-swc-early-phase-cold-start-preregistration.md)); after the Apple acute-gap Mac run, the decision by its section 9;
+    TS-6's follow-ups; the release-scope plan's section 7, items 5–11; whether Settings hints at an "unusual" cross-source offset; the shape of the age
+    `dataNotes` source label; the focus-end stretch's version and its closed eyes; WHOOP one-tap sign-in (waiting on WHOOP).
+12. **The UI plan's open questions** ([handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md), "Open, for Roger" and "What only a phone can show"):
+    - **The first day on a phone:** install the Beta fresh on a phone whose Apple Watch holds months of nights, and watch from Health access to the first
+      picture. Recommendation: before the public test link goes out.
+    - **Deleting the classic Home** (the plan's change 1, last step) changes Release and needs his yes. Recommendation: keep it until he has seen the
+      scene Home through a first day on his phone; it stays until he says so.
+    - ~~"Hillside" or "picture" in the English first-run strings.~~ Overtaken: the first launch is the sample day since 25 December.
+13. **With item 8:** the UI text pass on screen.
+14. **With item 8:** the Notebook's fit on his phone.
+15. **Done:** the 24 merged branches deleted (D-18, 6 December). The lanes of 24 to 28 December that are wholly in this branch can go the same way after
+    the merge, with his yes ("Branches not merged" above names those that have to stay).
+16. **New idle moves for the older man and the grown-up: done for the widget** (28 December, "你先全都放进去吧"; 11.60 US dollars). On the scene Home the two
+    still rest and only blink there; whether the widget's new actions go there too is his to say after the phone. Nothing is generated before his go.
+17. **Three Ages v4: five choices to confirm** ([handoffs/v4-integration.md](handoffs/v4-integration.md), "Choices made without Roger"): the joins dissolve
+    on a slope instead of cutting; the last posture is kept in memory only; the grown-up's run has no transition; only the played frames of the
+    transitions are in the repository; the tired and recovering rests blink too. Recommendation: keep the five as built. (The sixth, no scrolling road on
+    Home, was settled the other way on 25 December, D-UI-27.) **The two terms pages of the image service are read** (28 December, about 19:25): the
+    [model page](https://replicate.com/google/nano-banana), "Outputs from this model can be sold or used in paid products", and
+    [Google's API terms](https://ai.google.dev/gemini-api/terms) (effective 23 March 2026), "Google won't claim ownership over that content". Nothing in
+    them speaks against the pictures in the app, the public test link or a paid build; word for word in the rights section of
+    `Widget/DrawnFigure/PROVENANCE.md`.
+18. **Settled: the widget's line of diagnosis.** The widget has no word in any state (D-UI-31, 26 December); only the Internal build still writes why a
+    figure stands still.
+19. **To know: the Mac's steps report by themselves.** The widget's check, the archive and `tools/mac-beta.sh` leave their outcome on the branch as an
+    empty commit; nothing has to be pasted, and the status line offered on 19 December ("晚点再跑") is no longer needed. The repository is public, and a
+    report is a commit message on it, as a round's result has always been: it holds no team or key ID, no signing identity, no e-mail address, no
+    home-folder or file name of his own. Recommendation, and the default: keep the reports on. `LONGROAD_NO_REPORT=1` before a command turns them off
+    for it.
 
-    Recommendation: after the v4 round and his look at v4 on his phone, the older man's seated moves first. Nothing is
-    generated before his go.
-17. **Three Ages v4: six choices to confirm, and one open point** ([handoffs/v4-integration.md](handoffs/v4-integration.md),
-    "Choices made without Roger" and "Open for Roger"). The choices: ~~no scrolling road on Home (stops and starts play in
-    place)~~ (settled on 25 December 2026, the other way: the road moves with the steps, D-UI-27); the joins dissolve on a slope instead of cutting; the last posture is kept in memory only; the grown-up's run has
-    no transition; only the played frames of the transitions are in the repository; the tired and recovering rests blink
-    too. ~~The open point: `google/nano-banana` made several keys and the belly edit, and two pages of its terms were still to be
-    opened.~~ **Closed on 28 December 2026, about 19:25:** both pages could be opened from the work session after all and were read
-    in full. The [model page](https://replicate.com/google/nano-banana): "Outputs from this model can be sold or used in paid
-    products." [Google's API terms](https://ai.google.dev/gemini-api/terms) (effective 23 March 2026): "Google won't claim ownership
-    over that content." Nothing in them speaks against the pictures in the app, the public test link or a paid build. What was
-    read, word for word, is in the rights section of `Widget/DrawnFigure/PROVENANCE.md`. Recommendation: keep the other five as
-    built.
-18. **The finished widget's line of diagnosis.** Which widget is the finished one is settled: asked at about 13:20 on 17
-    December 2026 (after "能不能把多余的widget删掉就只剩下成品"), Roger answered at about 08:35 on 18 December: "只留会动的",
-    the recommended way. Built that morning (the entry of 18 December): on the test builds' Home Screen only the moving
-    widget, named "Hillside Walker" / "山坡小人"; the still one keeps its Lock Screen sizes there and everything in the public
-    build. **Still his to say:** when its figure cannot move (the beta Settings' switch, Reduce Motion, the Always-On
-    display, a clip the build cannot play), the widget draws a still picture and writes one line at its top edge that says
-    why ("■ still: Reduce Motion is on · full colour"). Keep that line on the finished widget, or take it out?
-    Recommendation: keep it while the builds are test builds (it is the only thing on a tester's phone that says why a
-    figure stands still, and the tester guide asks for it in screenshots), and take it out when the drawn figure goes to
-    the public build. Not asked yet (one question at a time: first the Mac round on this change).
-19. **The Mac's steps report by themselves: one line to run, and one thing to know** (19 December 2026; the entry of
-    that night). Roger's two lines of the night of 18 December ("我没看到检查，直接跳出来…", "你直接跳出来，我找不到") came
-    from steps that told nobody their outcome. From the next command on, the widget's check and the archive leave it on
-    the work branch themselves, and nothing has to be pasted.
-    - **To run once, when convenient,** in the Mac's terminal. It shows whether the archive of the night of 18 December
-      was made and what Xcode wrote into it; it builds nothing and changes nothing on the Mac:
-      `cd ~/Longroad && git fetch origin && git show origin/claude/sleepy-meitner-fcf9up:tools/mac-report.sh | bash`
-      Given to him at about 00:55 on 19 December; asked whether to run it then, he answered at about 01:08: "晚点再跑"
-      (later). Do not ask again: the report shows on the branch when he has run it. If it cannot be pushed, the
-      terminal says why and shows the report between two rules: that part is what he pastes.
-    - **To know:** the repository is public, and a report is a commit message on it, as a round's result has always
-      been. A report holds no team or key ID, no signing identity, no e-mail address, no home-folder or file name of
-      his own. Recommendation, and the default: keep the reports on. He may turn them off for a command
-      (`LONGROAD_NO_REPORT=1` before it) or for good (say so, and the three scripts stop calling it).
+## Next steps (28 December 2026)
 
-## Next steps (19 December 2026)
-
-1. **Done: Beta 2290.2 skipped** (Roger, 20:41 on 6 December: "跳过") and the branch pushed that evening.
-2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
-   `claude/ci-green`'s settings: "Figure (Linux)" in 14 minutes, "Tools and logic (Linux)" in 7, "Repository check" in
-   under one.
-3. **The next Beta: one, with everything since 2 December.** Three Ages v4 (16 December) and the fix of 17 December
-   (the scene Home's words and the drawn figure's height, SceneRendering 3.38.0) passed the full Mac round on `9d93520a`
-   on 17 December, with the UI tests and the slow suite (results `c49c4b0d`). The two changes to the widgets' gallery
-   (no test widget in the Beta, 17 December; one Hillside Walker on the Home Screen, the drawn one, 18 December; Roger:
-   "只留会动的") passed the package tests on a Mac on 18 December (`c806f1c8`), and the widget's simulator check
-   passed on that head (from 15:17 that day; known since Roger's paste of 23:01): the drawn widget, found under
-   "Hillside Walker", moves and changes action within the memory limit. It films the child only (the entry of the
-   night of 16 to 17 December): it shows that the 415 fonts register and the child still moves, not v4's grown-up or
-   older man. No archive is on record since 2316.2 of 7 December. In this order:
-   - done: the shipping builds and the release harness, which the round of the afternoon of 18 December left out.
-     The round of that night built Release, Internal and Beta with zero warnings, and the harness, which now also
-     refuses a Beta with the test widget, is clean in the three (`b27a6b32`, results `cb9597f3`, 23:35);
-   - owed, the Beta: the archive of the head (`tools/testflight-upload.sh`, which checks the archived app with the
-     harness once more and opens the Organizer at the new archive) and Roger's upload from the Organizer. Its row
-     goes into [release/builds.md](release/builds.md). The archive was chained after that round in Roger's one
-     command of 23:09, on the head `cb9597f3`: the build that head makes is Beta 1.0.0 (2343.2). Its outcome comes
-     by his paste of the terminal's last lines, his word, or the status line of item 12 (that night's copy of the
-     script reports nothing by itself);
-   - his look on his phone: the Home Screen gallery shows one "山坡小人", which moves; a drawn widget placed before is
-     still there; a still one placed before is blank or gone. Then the v4 phone checklist
-     ([handoffs/v4-integration.md](handoffs/v4-integration.md)), with each v4 pack put on the widget by Settings'
-     "Widget clip (beta)" row; the widget's figure without the pale box and with a shadow under it; the lean in motion;
-     the widget's weather and slope; and the swipe (item 4).
-4. **The swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): his answer to the question
-   of that night says which of three causes it is (the entry of 4 to 5 December).
-5. **The UI session's work** comes in from its own branch; this session stays out of the App's screens.
-6. **Before a merge into `main`:** a green round on the final head (the round of 17 December ran on `9d93520a`, slow tests
-   included; its records and the two changes to the widgets' gallery of 17 and 18 December lie on top of it), Roger's
-   approval for that merge.
-7. **Before launch:** the Xcode 27 upgrade and the widget re-checked on it; the drawn widget's code and copy kept out of
-   Release or the claim corrected (W-2, A-38); if the drawn figure goes to the public build, which widget kind draws its
-   Home Screen sizes and whether the line of diagnosis stays ([handoffs/widget-animation.md](handoffs/widget-animation.md),
-   "One Hillside Walker on the Home Screen"; Owner to-dos, item 18); the StoreKit 2 pricing code on
-   `claude/pricing-storekit`, merged only when Roger says the app is ready; the two retired promises reworded (plan
-   decision 9); the App Store material ([release/app-store-submission.md](release/app-store-submission.md), section 8).
-8. **Device checks** still owed from earlier work: [field-validation.md](field-validation.md) items 76–79 and those the wave
-   notes list (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency), the lr-inspect
-   6f check of LP4 Step C on Roger's store.
-9. **Repository weight (review D-14, partly done on 6 December).** The round's screenshots, 2.24 of the 2.82 GiB of history,
-   no longer churn: the status bar is pinned and an unchanged picture keeps its committed bytes (`tools/screenshot-diff`,
-   the entry of 6 December afternoon). Still open, each for its lane and Roger's yes: a pin for what still moves in the
-   tour's pictures, and MP4 instead of GIF for new mocks (`docs/specs` is 283 MB, 121 MB of GIFs). The round of 17
-   December, the first to be compared with pinned pictures, added 64 (24 MB), and measured what moves: the weather's
-   animation alone in 46 of them (the sun's rays, the rain, the stars; nothing pins it), the classic Home's walking step
-   in 3 (the walk is not pinned, the posture clips are), a clock time, the build number and a progress dot in 7, and the
-   first run caught before or after its history fetch ends in 2. Pinning the weather like the figure (`-DVFigureAt`)
-   would leave about 12 a round besides real changes. No history rewrite.
-10. **Update safety, the rest (proposed 6 December).** The stored names are pinned (`StoredNameGuardTests`); the events' own
-    payloads are not. A "lived-in" store: the current version fills a store with every kind of row and App Group value,
-    the store is kept in `Tests/` beside the Xcode 26.3 and 27.1 fixtures, and every later version must read every row back
-    without loss. A Mac job of about an hour; after the next round, with Roger's yes.
-11. **The harness's `UITestComposition` needle (found 18 December).** It is a source file's name and no type's (the
-    DEBUG composition is `extension AppEnvironment`), so the harness can find it only in a build that carries debug
-    information, which an archive does not. The code is guarded all the same, by the needles beside it (`DVUITest`,
-    `ScriptedPurchaseStore`, `UITestReadouts`). To settle once the Beta is out, the harness being a script the Mac's
-    command runs: say so in the harness's own list, or give it a word the composition's code holds. The Linux step
-    lists the needle as held by no code until then (`NOT_IN_CODE`).
-12. **The Mac's steps report their own outcome (built on the night of 18 to 19 December; its entry).** A round
-    pushed its result; the widget's simulator check and the archive pushed nothing, so for two days nobody here knew
-    that the check had passed twice and that no archive had been made. Since `tools/mac-report.sh` those two leave
-    their outcome on the work branch as an empty commit, a round does when it stops before its result is pushed, and
-    one line gives the Mac's state with no pull ([tools/README.md](../tools/README.md), "What a Mac step leaves on the
-    branch by itself"). Owed, in this order:
-    - its first run on Roger's Mac. The status line shows at once whether the archive of the night of 18 December
-      was made, and what Xcode wrote into it:
-      `cd ~/Longroad && git fetch origin && git show origin/claude/sleepy-meitner-fcf9up:tools/mac-report.sh | bash`;
-    - a reading of that first report against what was assumed here: the names of an archive's `Info.plist` keys,
-      the layout PlistBuddy prints, whether an upload from the Organizer leaves a distribution record, and the
-      report's own "complained of" part, where a tool of macOS that differs from Linux's shows itself;
-    - then, if it does, the upload seen by itself (a report that says "uploaded" from that record), so that Roger's
-      word is no longer the only evidence of an upload. Not built until the first report shows the record.
+1. **The Beta, tonight** (the newest entry): the round before an archive on `claude/clear-first-minute` until it is green, the widget's simulator check
+   until it passes, the archive, Roger's click in the Organizer (TestFlight Internal Only), its row in [release/builds.md](release/builds.md).
+2. **The full round on the same branch** (slow tests, UI tests, screenshots), which `tools/mac-beta.sh` starts after his Return. With it, once each
+   ([handoffs/clear-first-minute.md](handoffs/clear-first-minute.md), "What the Mac round has to show"):
+   - `DV_SLOW_TESTS=1 DV_EXPERIMENT_MC_FULL=1 swift test --filter AttritionNullSimulationTests` (about 20 minutes): the comparison stops if its
+     false-verdict rate with the gate is above 7.1%;
+   - the replay lab on sleep regularity, `swift run -c release EngineReplayCLI --preset full --sri-only` and `--preset holdout --sri-only`: as recorded,
+     apart from the version line;
+   - `lr-inspect` on a copy of his phone's store: the table "新旧公式对照", for Roger to look at.
+3. **Roger's pass on the phone and his report** (Owner to-dos, item 8). If the look at a touch does not work on a phone, `DrawnFigureLife.Choice.looks`
+   takes it back.
+4. **The public test link** ([release/public-test.md](release/public-test.md)): the first build to Beta App Review by Sunday, 3 January, the 6th at the
+   latest. Nothing in the papers waits any more.
+5. **The dates after that:** ten seconds with strangers on 5 or 6 January; a full Mac round on the last tree on 7 January; the freeze on 8 January, and the
+   frozen build to review the same day; the videos from 12 to 14 January ([release/launch-shot-list.md](release/launch-shot-list.md)); the first about 15
+   January.
+6. **The merge** of `claude/clear-first-minute` into the work branch, and of that into `main`: after a green full round on its final head and Roger's yes.
+7. **Before launch:** the Xcode 27 upgrade and the widget re-checked on it; the drawn widget's code and copy kept out of Release or the claim corrected
+   (W-2, A-38); if the drawn figure goes to the public build, which widget kind draws its Home Screen sizes
+   ([handoffs/widget-animation.md](handoffs/widget-animation.md), "One Hillside Walker on the Home Screen"); the StoreKit 2 pricing code on
+   `claude/pricing-storekit`, merged only when Roger says the app is ready; the two retired promises reworded (plan decision 9); the App Store material
+   ([release/app-store-submission.md](release/app-store-submission.md), section 8).
+8. **Device checks** still owed from earlier work: [field-validation.md](field-validation.md) items 76–79 and those the wave notes list (the walk's 30 fps
+   and battery, the stretch, a time-zone change, a second Watch, the update latency), the lr-inspect 6f check of LP4 Step C on Roger's store.
+9. **Repository weight (review D-14, partly done on 6 December).** The round's screenshots, 2.24 of the 2.82 GiB of history, no longer churn: the status bar
+   is pinned and an unchanged picture keeps its committed bytes (`tools/screenshot-diff`). Still open, each with Roger's yes: a pin for what still moves in
+   the tour's pictures (the weather's animation above all: 46 of the 64 pictures that changed on 17 December), and MP4 instead of GIF for new mocks. No
+   history rewrite.
+10. **Update safety, the rest (proposed 6 December).** The stored names are pinned (`StoredNameGuardTests`); the events' own payloads are not. A "lived-in"
+    store: the current version fills a store with every kind of row and App Group value, the store is kept in `Tests/` beside the Xcode 26.3 and 27.1
+    fixtures, and every later version must read every row back without loss. A Mac job of about an hour, with Roger's yes. Better before the public test
+    link than after it: from then on strangers' phones hold data.
+11. **The harness's `UITestComposition` needle (found 18 December)** is a source file's name and no type's, so the harness can find it only in a build that
+    carries debug information, which an archive does not. The code is guarded by the needles beside it. To settle once the Beta is out: say so in the
+    harness's own list, or give it a word the composition's code holds.
+12. **The Mac steps' reports** (`tools/mac-report.sh`): read the first ones against what was assumed: the names of an archive's `Info.plist` keys, the
+    layout PlistBuddy prints, whether an upload from the Organizer leaves a distribution record. If it does, the upload can be seen by itself, and Roger's
+    Return is no longer needed as evidence.
 
 ## For an outside review (20 November 2026)
 
@@ -558,6 +314,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - **The Mac's first compile error has a check of its own** in `tools/repo-check` (`defaults`): a public default argument that names a value of
     CoreGraphics in a file that imports only Foundation. Linux accepts it and the Mac does not, so nothing here could have seen it. It finds the line
     that stopped the round at 19:37, and no other.
+- **This page is brought up to date:** the current state, the to-dos and the next steps were those of 19 December. The entries of 4 to 7 December are in
+  [history/progress-2026-12-04-to-2026-12-07.md](history/progress-2026-12-04-to-2026-12-07.md), moved verbatim.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 
@@ -1807,612 +1565,6 @@ the Lock Screen sizes in the test builds and everything in the public build. Not
 - **Open for Roger** (no action taken): the round-1 and round-2 keys of the seats and the run were made by google/nano-banana,
   a service the rights section of `Widget/DrawnFigure/PROVENANCE.md` does not cover yet. (His words for the 10 December rule,
   videos before code, are now quoted in working-with-roger.md.)
-
-## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
-
-- **Roger's report**, on Beta 2258.2: "现在小组件上，就是那个小人坐着的时候，他没有影子，反而是有一个透明的方框，就是淡颜色的。
-  这是一个 bug，肯定要改。然后包括小组件的人，他动的频率也不高。我一直看着那个老人是在坐着，这些都要修改。"
-- **The box.** Since 20 November 2026 the light picture (the moving widget's) faded a figure with a wide body-age range, or a
-  sketch, without a group effect over the timers: it drew the backdrop again over the figure's box at 1 − α. Off the figure
-  that copy should not show; on the phone it showed as a pale box the size of the clip's picture (likely WidgetKit draws a
-  still view laid over live timers as a layer of its own, which does not match the backdrop under it; not provable off the
-  phone). Removed: the moving figure is drawn at full strength with nothing over it; the fade stays with the app and the still
-  widgets. A screenshot from Roger would confirm the cause (asked for).
-- **The shadow.** The light picture drew none. Its backdrop now lays the painted scene's pool under the figure, as the app lays
-  one under its drawn frames: the rig's still pose at the clip's age (`WidgetStoreAccess.figureBody(level:)`), lit by the
-  picture's light, on the hill and under the line. The painted scene multiplies the pool over the hill with a view blend; the
-  light picture keeps to plain pictures, so it multiplies the pool's pigment by the hill wash's mean colour first
-  (`WatercolorArt.Shadow.hillTint`) and lays it with a plain opacity. Details and the pitfall:
-  [handoffs/widget-animation.md](handoffs/widget-animation.md), "The pool of shadow, and no veil".
-- **Versions and checks:** SceneRendering 3.35.0 → 3.36.0 (the drawn widget only; the app, the painted widgets and Release
-  draw as before). New and changed tests in `SceneDrawnFigureTests` (Mac). Here: the stub type-check of the app, the widget and
-  the Mac-only tests (`tools/linux-check/app-typecheck/run-all.sh`; the stub SDK gained `GraphicsContext.addFilter`,
-  `Filter.colorMultiply`, `CGImage.colorSpace` and `CGColorSpace.model`) and `tools/check.sh`. Owed: a Mac round and the
-  phone.
-- **The older man who only sits.** Each age plays its drawn loop on the widget. Only the child has drawn idle moves (3 of the
-  24 planned in `tools/drawn-moves/moves.json`: the seated yawn, the stretch, the standing yawn), and only his tired seat is
-  baked as a widget cycle that rests and acts. The older man's 8 moves and the grown-up's 10 are planned but not drawn, so the
-  older man sits and breathes. Drawing them is a paid generation: Roger's go is asked for (Owner to-dos, item 16).
-
-## The round on `3d3d9aba`: green, and the slopes and seats seen (6 December 2026, 20:54 to 23:34, Seattle)
-
-- **Run by Roger** in Terminal with CLAUDE.md's command, once the command of the entry below had made room on the Mac's own
-  disk (the round's own check of it then passed). macOS 15.7.7, Xcode 26.3. The round's result commit, `f53b9fa2`, went up
-  on top of `67ef1227`, pushed from here while it ran: the script rebases its result commit when the push is refused, as it
-  should.
-- **Results:**
-  - the package and its tests built; 5,535 tests in 847 suites with `DV_SLOW_TESTS=1`, 2 known issues (28 minutes), among
-    them `SceneDrawnFigureTests`, the render test of the widget's bent figure;
-  - the Python tools' tests (the round ran `3d3d9aba`'s list, without the disk room's new suite);
-  - the app and the widget: 0 warnings in Debug, Release, Internal and Beta; the release harness clean (Release with no drawn
-    file; Internal and Beta with the 487 loop fonts, the widget's 6 drawings and the drawn Home's 16 frames);
-  - the UI suite: 119 run, 20 skipped, 0 failures (89 minutes); the fit test on the iPhone 17 Pro Max: 4 run, 0 failures.
-- **The screenshots:** 271, the first set with the status bar pinned at 9:41. 264 changed once, for nearly all first at the
-  status bar's row (the clock), and 7 are new. From the next round, a picture that shows the same keeps its committed
-  bytes.
-- **The seven new pictures, looked at:** on the scene Home the grown-up walks up Care's 11°, leaning a little into it, both
-  feet on the line. Seated on Care's uphill, on Go's downhill and on the steep slope in the rain, the seat and the heels
-  rest on the ground, and the child's hand behind on the last two. On the classic Home the grown-up stands on the uphill in
-  the card's picture, in English and Chinese, and the card's text is whole.
-- **Next:** Beta 1.0.0 (2316.2), archived by Roger (Next steps, item 3), then his phone.
-
-## The round stops short of room on the Mac's disk; its message now says what to clear (6 December 2026, evening, Seattle)
-
-- **What happened:** Roger started the round on `3d3d9aba` (macOS 15.7.7, Xcode 26.3) soon after the push. It stopped
-  before building anything, as `tools/mac-disk-room.sh` should: "only 5622 MB free on the Mac's own disk after clearing the
-  regenerable caches; 6144 MB are needed". The largest folders in `~/Library/Developer` were `CoreSimulator` (11 GB) and
-  `Xcode` (9.2 GB). Nothing was built and nothing of his was touched.
-- **Given to Roger:** one command that clears only what rebuilds itself and holds none of his files: `xcrun simctl delete
-  unavailable` (simulators whose iOS is no longer installed; they cannot start), the simulators' caches
-  (`~/Library/Developer/CoreSimulator/Caches`, rebuilt when a simulator next starts) and the iPhone's debug symbols
-  (`~/Library/Developer/Xcode/iOS DeviceSupport`, copied again when Xcode next debugs on it), then the free space; the
-  round's command again if it reads above 6,144.
-- **The fix, so the next time needs no session:** when the room is still short, the script's message now ends with those
-  three (the two folders with their sizes) and the one command that clears them. It never runs that command itself:
-  clearing them stays Roger's call, as `docs/working-with-roger.md` says ("Room on the Mac's own disk", which now says this
-  too).
-  - Tests: `tools/mac-disk-room/tests` (5, standard library, with a stand-in `df` and a scratch `HOME`): enough room clears
-    nothing; a short disk clears only Longroad's DerivedData and the UI tests' `uitest-*` stores; still short, it names the
-    two folders with their sizes and ends with the command, and clears neither; without those folders it still ends with the
-    command; the room must be whole MB. Run against the script before this change, two fail. In
-    `tools/linux-check/python-tests.sh` and the tools job's push paths; Python 3.13 and 3.9 pass.
-- **Then:** the command made enough room, and Roger started the round at 20:54 (the entry above). Whether to add the
-  simulators' caches to what the script clears by itself is his call; it is not proposed now, since the simulators rebuild
-  them at every start and a round would pay that time.
-
-## The repository kept for the long run (6 December 2026, from about 14:00, Seattle)
-
-- **The ask** (Roger, before going out): "现在目前需要解决什么问题？我需要出门一趟，把数据库当自己的家，按照长远规划去清理一下。
-  然后，因为现在有很多 bug，然后我还需要做一些更新，所以确保以后更新的时候不会有后顾之忧。然后把检查什么的都提升一下水平。"
-  (what needs solving now; clean the repository up as if it were home, for the long run; make sure later updates leave nothing
-  to fear; raise the checks). Answered with the open problems first (the push waiting on 2290.2, the widget's swipe, the
-  phone checks, Xcode 27 and the API key before launch, the repository's size); the work follows, one commit each.
-- **The round's screenshots stop bloating the history** (review D-14):
-  - Measured: of the branch's 2.82 GiB of packed history, 2.24 GiB is `docs/ui-screenshots/`: 8,517 versions of about 264
-    pictures of about 330 KB, since every full round replaced the whole set. Between the rounds on `7f1a7d9b` and `0db3657b`
-    all 264 changed: 181 only in the status bar's clock, 24 by rendering noise (at most 3 levels in a channel, at most 974
-    pixels), 59 in what they show (mostly the walking figure's step on Home and the scene Home, a time or the build number in
-    the text, and real changes). Nothing else comes close: the mocks are 352 MiB, added once each; the lab fixtures, rewritten
-    47 to 78 times, only 9 MiB packed.
-  - `tools/mac-close-out.sh` pins each UI-test simulator's status bar at 9:41 (booted first and run by UDID, as
-    `tools/store-screenshots.sh` and `tools/widget-sim-check.sh` already did; cleared after both passes; the summary says when
-    it could not be pinned), and after the new set is written runs `tools/screenshot-diff/screenshot_diff.py keep
-    docs/ui-screenshots`: a picture that shows the same within the noise (same size, no channel more than 3 levels apart, at
-    most 1% of the pixels different) gets its committed bytes back, so git stores nothing new for it. The commit message
-    lists the pictures that did change, with the first row that differs, at most 80: a reviewer sees what moved.
-  - On the two rounds' real pictures, with their status bars made equal: 205 kept, 59 changed, 38 s on Python 3.9 at worst
-    (every picture decoded; a picture with the same bytes skips that). A round should add about 60 pictures (about 20 MB)
-    instead of 264 (about 85 MB), from the second round with the pin on: the first one changes all of them once (9:41).
-  - Left for the UI lane: the walking figure keeps walking in the tour (`LaunchScenario.figurePin` stops the posture clips
-    only), and it is most of the 59.
-  - Tests: `tools/screenshot-diff/tests` (20: the reader against pictures filtered the textbook way, all five filters, RGB
-    and RGBA; the verdict's limits; `keep` in a git checkout; where the round pins and calls it; the simulator picker), run
-    by `tools/linux-check/python-tests.sh`, so in every Mac round and in CI's tools job; passed on Python 3.13 and 3.9.
-  - No history rewrite: the 2.8 GiB stays; this slows the growth.
-- **One command for the checks, and a hygiene check on every push** (Roger: raise the checks):
-  - `tools/check.sh`: every check off the Mac, before a push, the steps side by side in about 3 minutes here: the
-    repository's hygiene, the string catalog, the Notebook's icons, the figure's intake check, the drawn Home against its
-    sources, the Python tools' tests on the pinned imaging versions, and the same suites on Python 3.9 (the Mac's). It makes
-    its pinned environments itself (the figure's numpy and Pillow as figure-linux.yml installs them, the bake's PINS), so a
-    fresh session needs nothing first; a step that cannot run is listed as skipped (`--strict` fails it). `--full` adds the
-    Swift package's tests and the app's type-check (about 45 minutes), before a Mac round. It ends with a table and what the
-    unpushed commits add to the history. Until now these were eight commands in four documents. First run: all 7 passed,
-    199 s.
-  - `tools/repo-check/repo_check.py`, about 10 seconds: conflict markers; relative links in the 216 Markdown files; what looks
-    like a token (Replicate, GitHub, Anthropic, AWS, Google, Slack; each its own shape, not inside a longer run of base64,
-    which the mocks' inline GIFs hold by chance) or a private key, named by file and line, never printed, and key files by
-    name; files over 5 MiB not in `tools/repo-check/large-files.txt` (one listed: the action editor, 6.4 MiB); standard-
-    library Python that the Mac's 3.9 cannot run (its grammar, and `X | Y` annotations 3.9 evaluates). The tree passes all
-    five. Tests: `tools/repo-check/tests` (13, on 3.13 and 3.9), in python-tests.sh.
-  - GitHub: a new workflow, `.github/workflows/repo-check.yml`, runs it on every push to the work branch and `main` (about 70
-    one-minute runs a month; the month's sum in figure-linux.yml's header is now about 1,270 to 1,470 of the 2,000), and the
-    tools job runs every standard-library suite on Python 3.9 instead of only the simulator check's.
-- **Updates keep what a phone holds** (Roger: no worries about later updates):
-  - Already guarded: the store's schema and migrations (V4, V4.1, V5, opened from fixture stores made by Xcode 26.3 and 27.1),
-    the shapes of the values a backup carries (docs/schemas and their tests, the raw values of the store's kind columns among
-    them), the background task identifiers; the widget opens only a store whose schema marker matches.
-  - The gap: the names it is all kept under. An update that renames a defaults key, an event kind or a file finds nothing
-    under the new name and starts over, with no error, and the old data stays behind. About 120 such names were pinned by
-    nothing (most of the defaults keys appeared in no test).
-  - `Tests/VitalsCoreTests/StoredNameGuardTests.swift` pins them, each with every file that keeps a copy (135 places): the
-    App Group's and the standard defaults' keys (36), the event log's kinds (42), the engine state's feature keys, the keys
-    readers look for inside events and the made-up cycle IDs' prefixes (22), the App Group in the code and both
-    entitlements, the store's files, the MetricKit folder, the drawn stopwatch file and the Keychain items (13), the widgets'
-    kinds and the notifications' identifier prefixes (7). A second test finds every constant named like a stored name
-    (…Key, …Kind, …Identifier, …FileName, …Prefix; 138 today) and fails on one the tables lack, so a new name is pinned in
-    its own commit; 11 that no phone keeps (accessibility identifiers, a report line, Apple's and WHOOP's bundle prefixes)
-    are listed with the reason. A failure says what to do: a migration first, then the table. Rule added to
-    `docs/architecture.md` (section 5, "Stored names", and section 9).
-  - Checked by breaking it on purpose: a renamed defaults key (`engine.seed`) and the widget's App Group changed in its
-    entitlements; both tests failed, naming the file and the advice; restored. 3 tests, about 1 s; the slow type-check
-    guard is clean. It is in VitalsCoreTests, so it runs on Linux (`tools/check.sh --full`, the logic job of a pull
-    request) and in every Mac round.
-  - Not covered yet: the shapes of the events' own payloads (docs/schemas names them only). The way to close it: a
-    "lived-in" store, filled by the current version with every kind of row and kept in the repository, that every later
-    version must read without loss (a Mac job; in Next steps).
-- **The house cleaned** (Roger: the repository kept like a home):
-  - The tools' index, `tools/README.md`, did not name 14 of the tools in `tools/`, the Mac's own helpers among them (the
-    build lock, the T7 volume, staying awake, the disk room), the widget's simulator check, Xcode Cloud's script, the drawn
-    Home's packer and the moves table: a row each now. `repo_check.py` gained a sixth check, `index`: a script or folder
-    in `tools/` without a row fails the push's check (tests 13 to 15, on Python 3.13 and 3.9).
-  - The review response's open list was stale in four rows: B-1 settled (Roger, 5 December), D-3 done (the slow tests ran
-    on `2f3645ee`), D-13 partly done (the build cache on the T7), D-18 brought up to date. Its summary had counted one fixed
-    item as needing Roger since 20 November; the counts now follow the rows (Fixed 121, Needs Roger 11, Partly fixed 11,
-    Owner decision 3).
-  - Branches: of the 39 on GitHub, 24 are wholly in the work branch once it is pushed (checked one by one); the command for
-    Roger (D-18) was "Owner to-dos", item 15, and he ran it that evening (by 20:38), before the push. The 13 not merged
-    stay.
-- **Pushed** (the evening): Roger skipped Beta 2290.2 at 20:41 ("跳过"), so the branch's 23 commits since `0db3657b` went
-  to GitHub: the merges and the lean of the night, and this afternoon's work. The first push with "Repository check".
-  - Looked at and left: the four research files with Chinese names (the same in NFC and NFD, so the Mac and Linux agree on
-    them), and the few Markdown files no index links (the October research maps, some mock folders' notes).
-
-## Three branches merged and the slope lean adopted (6 December 2026, from about 01:00, Seattle)
-
-- **The ask** (Roger, about 00:58, relaying the outside session, which he approves on all three): merge `claude/ci-green`
-  (`e28591de`) and `claude/tour-slopes` (`e9f3bb1c`), adopt the slope lean A from `claude/slope-lean` (`bd7e466e`), all three
-  from `0db3657b`, then a Mac round: "这些建议怎么样" (what do you think of these). Answered: all three are fine and merged here;
-  the lean's version is 3.35.0, as 3.34.0 went to the widget's weather and slope (`815cc6e3`); the widget's figure stays
-  upright. Asked whether 2290.2 is uploaded: the push waits for that answer.
-- **`claude/ci-green`** (merge `169639a6`): both lines fixed GitHub's Linux checks on the night of 5 December; where both
-  changed a file, its version was kept (the art fix, both workflows, CONTRIBUTING's rows, the figure handoff's CI line). Kept
-  from the work branch: the seam check's speed-up and `make_standins.py`'s lengths. `make_standins.py --check` and
-  `tools/figure-rig/intake.py --check` pass on the merged tree with numpy 2.5.3 and Pillow 12.3.0. The review notes' D-1 and
-  D-2 now point at the adopted fix, and a comment cut short in `figure-linux.yml` is finished.
-- **`claude/tour-slopes`** (merge `a1b0e1e4`): the screenshot tour's slopes and seats (its two entries below), the UI tests
-  only, with a posture in the sample day; no conflict in code. The next round takes its seven new screenshots.
-- **`claude/slope-lean`** (merge `4ea502d9`, the option off), then **the lean A adopted** (SceneRendering 3.35.0):
-  - the frames table's grounds: the walks and runs of the three ages lean 0.3° a degree of slope, forward uphill and the same
-    share back downhill (3.3° on Care's 11°, 5.4° on Recover's 18°, 1.8° back on Go's −6°). `pack.py grounds`, a new command,
-    rewrites only the grounds, so no frame is encoded again; `pack.py check` passes;
-  - the child's walk-stop-stretch, which his walking plays, takes the lean frame by frame (`Lean.weights`, one a frame): plumb
-    over frames 43 to 76, eased out over 37 to 43 and back in over 76 to 81. Measured on its played frames: the ink below his
-    hip changes by about 85 thousandths a frame while he walks, falls through his last step over 37 to 43 (53, 47, 52, 26, 14,
-    then under 1) and climbs again over 76 to 80 (8, 26, 31, 54, 109) as he sets off. The stretch his standing idle plays
-    (frames 44 to 74) lies inside, so it stands as plumb as his stand; the packer refuses a move that would play a leaning
-    frame;
-  - in the code: `SceneFrameGround.stand(…, frame:)` takes the frame's share; a share of 0 goes through the code as before,
-    byte for byte; the table's reader takes one weight a frame; `SceneFigureFrames` passes each frame's index;
-  - the widget is unchanged: its whole figure is bent to the slope by a vertical shear (`815cc6e3`) and stays upright;
-  - docs: D-UI-24 (and its widget line, which still described the level landing), drawn-home's "The ground", the proposal's
-    status, the CHANGELOG, the architecture table.
-- **The illustrator's consent (B-1)** is recorded as settled in `Widget/DrawnFigure/PROVENANCE.md` and wherever it was still
-  called owed (`e1d760c1`).
-- **Checks here:** the packer's tests (22) and `pack.py check`; `tools/linux-check/run.sh --filter
-  "SceneRenderingTests|DrawnFigureLoopsTests"`: 138 tests in 17 suites passed, the slow type-check guard clean over the 40
-  modules (it had flagged one widget test's literal arithmetic at 2.0 s, now in typed steps as its neighbour was on 2
-  December); `tools/linux-check/app-typecheck/run-all.sh`: status 0, no error or warning but the UI tests' six known
-  Linux-only ones, no slow type-check.
-- **Not pushed yet:** the push waits for Roger's answer about 2290.2 (next steps, item 1); then the Mac round, on the work
-  branch.
-
-## The drawn figure leans into the slope: a proposal for Roger (5 December 2026, Seattle; branch `claude/slope-lean`)
-
-*Adopted on 6 December 2026 as SceneRendering 3.35.0, since 3.34.0 had gone to the drawn widget's weather and slope
-(`815cc6e3`): the entry of 6 December.*
-
-- **Why:** in the 3 December Mac round's scene screenshots the child walks up Recover's 18° road bolt upright: the ground code
-  (SceneRendering 3.32.0) shears the low body onto the line and keeps everything from the hip up upright. The coordinating
-  session asked for a proposal with pictures, so Roger can pick today's upright figure, A (a little lean) or B (more lean), or
-  reject it. Nothing is adopted until he picks.
-- **Built** (the note: [reviews/2026-12-05-slope-lean-proposal.md](reviews/2026-12-05-slope-lean-proposal.md)): an option of
-  `SceneFrameGround`, `Lean` (degrees of lean per degree of slope, forward on an uphill and back on a downhill; `.upright` by
-  default), for the `shear` only (a lean on a seat's `turn` is refused); the frames table's ground may name one (`"lean":
-  {"uphill": …, "downhill": …}`, absent: upright). The figure leans from its ground point: a horizontal shear by each pixel's
-  height over the drawn ground's row, before the low body is sheared onto the line, so nothing moves up or down (the feet,
-  the stick's tip, a run's flight keep their heights) and nothing bends (the older man's stick stays one straight stick in his
-  hand; the arms, the scarf and the coat lean with the body). Leaning the trunk from the hip, tried on the same frames, read
-  as a bow at the waist, deepened the older man's stoop and bent his stick where he holds it.
-- **Off, as asked:** the app's table names no lean, so every frame is drawn byte for byte as before: no version bump, nothing
-  in `App/DrawnHome/` or the packer changed. A new test pins it (`SceneFrameGroundTests`, "the lean off …": a painted figure's
-  walk, stand, run and seat on −6°, 0°, 11° and 18°, built with the old initializer and with `.upright`, against the main
-  line's fingerprints), and the repository test now says that no clip of the table leans; off the repository, all 1,840
-  frame-and-slope outputs of the 16 clips came out the same through the main line's code and this branch's.
-- **A and B:** A 0.3° of lean a degree (the rig's walk value): 3.3° on Care's 11°, 5.4° on Recover's 18°, 1.8° back on Go's
-  −6°; B 0.5° (the rig's run value): 5.5°, 9°, 3° back. The gait studies give the direction (Leroux, Fung and Barbeau 2002:
-  forward with the climb, back on a descent, plumb when standing), not a per-degree figure to change them by. Recommendation:
-  A; downhill the same share back (a downhill share of 0 keeps the figure upright instead).
-- **Pictures** for Roger, from the real frames through this branch's Swift code (sent by the coordinating session): 18°, 11°
-  and −6° sheets of the three ages, a run in flight on 11°, the child's and the older man's walk cycles on 18° as GIFs, and
-  the two ways side by side.
-- **Checks on Linux:** `tools/linux-check/run.sh --filter SceneRenderingTests` (SceneRendering's pure set, with
-  `SceneFrameGroundTests`' 10 tests): 122 tests in 16 suites passed, the slow type-check guard clean;
-  `tools/linux-check/app-typecheck/run-all.sh` on this branch and on its base (`0db3657b`): both status 0, every step's
-  errors and warnings the same (none but the UI tests' 6 known Linux-only errors), no slow type-check.
-- **Adopting it** (the note's last section): `grounds()` names the chosen lean for the walks and runs and the table is
-  rewritten; the child's walk-stop-stretch, which his walking plays, needs a per-frame lean (its stop and stretch stand
-  plumb); SceneRendering 3.34.0 with its test pins; the widget, on its level landing, needs nothing.
-- **Decision:** Roger chose A on 6 December 2026, shortly before 01:00, Seattle ("a看着可以", "A looks fine", after the 18°
-  sheet and the child's walk cycle on 18°): 0.3° of lean a degree of slope, forward uphill, the same share back downhill.
-- **Next:** the main line adopts A (the note's last section: `grounds()` names it for the walks and runs and the table is
-  rewritten, the child's walk-stop-stretch stands plumb through its stop and stretch, SceneRendering 3.34.0 with its test
-  pins), then a Mac round.
-
-## The figure seated on a slope in the screenshot tour (5 December 2026, about 02:35 to 03:10, Seattle; branch `claude/tour-slopes`)
-
-- **The ask** (the follow-up to the entry below): build the seated stops it could not, with the one app change it named, a
-  posture in the sample day: the grown-up reading on Care's 11° uphill, the child resting on Recover's 18° slope, the child
-  reading on Go's −6° downhill; each placed with margin on both layouts for every frame of the seat it draws; on the scene
-  Home, light, English only, at the tour's usual pin.
-- **The app change**, in `Sources/AppPresentation/Example/ExampleDay.swift`: `ExampleDay.Script.posture`, `.walking` by
-  default and documented with its neighbours, which `Assembly.snapshot()` passes on where it wrote `.walking` (its doc line
-  says so); nothing else in the file changes.
-  **Nothing that existed changes:** no script in the repository sets it but the three new UI-test days, so "See an example"
-  (`ExampleHome`'s calm and steep, rainy days) and every older UI-test day draw the same snapshot as before, field for field,
-  and encode the same bytes. No test, golden or fingerprint pins the example's snapshot: `ExampleHomeTests` compares the
-  example with itself (determinism) and with the scene model's copy and checks plausible readouts, and the shadow isolation
-  guard lists the file for the figure's age, which this does not touch. No version or fingerprint moves.
-- **Built:** three UI-test days made from the tour's walking days, each in the seat `PostureMapper` gives that morning (ten
-  minutes' sitting, no workout, bedtime 13 h away): `homeCareUphillSeat` (`careUphill`, reading, at the same u 0.6),
-  `homeGoDownhillSeat` (`goDownhill` later on, reading, u 0.68 after 6,800 steps) and `homeSteepRainSeat` (`steepRain`,
-  resting, u 0.64 after 6,400 steps). Their stops, `home-scene-careUphillSeat`, `home-scene-goDownhillSeat` and
-  `home-scene-steepRainSeat` (the scene Home, light, English only, the pin at 0 s: the seat clip's first frame), are named
-  after their walking days, so each pair sorts together. The smoke test takes the three days.
-- **Proved from the engine, on Linux** (the scratch package of the entry below, now also standing every frame of each seat with
-  `SceneFrameGround.stand` itself, the frames decoded with Pillow; not committed):
-
-  | Day | Tier, slope | Posture | Body | Band, state | Drawn |
-  |---|---|---|---|---|---|
-  | `homeCareUphillSeat` | Care, 11° | reading | the grown-up (`middle`) | steady (cloudy), `seated` | `middle.seat` (no idle cell: no move of his seat is drawn) |
-  | `homeGoDownhillSeat` | Go, −6° | reading | the child (the reference) | high (clear), `seated` | `child.seat` (no idle cell) |
-  | `homeSteepRainSeat` | Recover, 18° | resting | the child | low (rain; Recover's ceiling is steady), `seatedTired` | the tired seat's idle cell: rests on `child.seat`, yawns now and then (`child.seatYawn`) |
-
-  - **Places** (`PlaceholderLayout`, full screen; the slope runs from x 86 to 316 pt on the 402 × 874 simulator and from 80.2
-    to 294.8 in the 375 × 667 layout, to 267.0 there on the 18° road, which is shortened): the Care seat at u 0.6, ground point
-    (201.9, 633.0) and (194.3, 454.8), every frame of `middle.seat` 41.8 pt or more inside the slope (u 0.34 to 0.86 would do);
-    the Go seat at u 0.68, (214.4, 644.8) and (208.7, 468.0), every frame of `child.seat` 37.5 pt or more inside (0.44 to
-    0.88); the Recover seat at u 0.64, (208.2, 615.8) and (201.5, 437.6), every frame of `child.seat` and `child.seatYawn` 18.1
-    pt or more inside (0.53 to 0.74; his frames reach up to 104 pt behind the ground point).
-  - **The pinned frame** (frame 0 of the rest clip) stood on its slope: the child's hand behind him and his shoes on the line
-    (within 2 px), his seat 13.0 px over it on Go's downhill and 13.6 px on Recover's slope (4.5 and 4.8 pt on the simulator;
-    the drawing has the same 13 px on level ground); the grown-up's seat on the line (0 px), his coat along it behind him (1
-    to 4 px over it, 9 at its far end), his shoes on it, his hands on his knees. No ink more than 0.2 px under the line. What
-    rests on the ground turns with the whole slope, his head and shoulders with 0.4 of it (`SceneFrameGround`'s `turn`): 4.4°
-    on Care's road, 7.2° on Recover's, −2.4° on Go's.
-- **`HomeTests.testSceneWordsNeverCoverTheFigure`: no case added.** The stops shoot the 402 × 874 layout, and there each
-  seat's reach (`SceneGeometry.figureZones`: `FigureReach` for its body, posture and slope) tops out no higher than its day's
-  walking case, which the test holds, under the same sentence: the grown-up's seat at y 382.4, as high as his walk at the same u
-  (his seated reach, which includes sitting down, is as tall as his walk's), the child's at 406.1 on Recover's slope against
-  the steep rainy walk's 386.0, and at 436.1 on Go's against the downhill walk's 392.6. A comment in the test says so.
-- **What the next Mac round's screenshots must show** (`docs/ui-screenshots/`, English, light, default text size):
-  - `home-scene-careUphillSeat_en_light_default.png`: the grown-up sitting on Care's road rising to the right, where he walks
-    in `home-scene-careUphill` (about the middle of the screen's width), inside the slope (level ground only left of x 86 and
-    right of 316 of 402 pt): his seat and the coat behind him on the line, both shoes on it ahead of him, his hands on his
-    knees, nothing sunk into the ground or floating over it; his head and shoulders turned back a little with the slope (about
-    4°).
-  - `home-scene-goDownhillSeat_en_light_default.png`: the child sitting on Go's road descending to the right, under a clear
-    sky, a little right of the middle, inside the slope: his hand behind him and his shoes on the line, his seat the drawing's
-    13 px (about 4.5 pt) over it, which Roger keeps until it is redrawn (2 December 2026); his head and shoulders turned
-    forward a little with the downhill (about 2°).
-  - `home-scene-steepRainSeat_en_light_default.png`: the child sitting on Recover's very steep road in the rain, a little right
-    of the middle, inside the slope: his hand and his shoes on the line, his seat the same 13 px (about 5 pt) over it; his
-    head and shoulders turned back with the slope (about 7°).
-- **Checks on Linux:**
-  - the app type-check (`tools/linux-check/app-typecheck/run-all.sh`) on `bcf0da94` (the entry below) and on this change,
-    status 0 both times: AppPresentation in full with the `ExampleDay` change, its tests (`AppPresentationTests`, where
-    `ExampleHomeTests` lives) and its SIL pass, 0 errors and 0 warnings; the app and the widget in Debug, Release, Internal and
-    Beta and their SIL pass, and every other Mac-only package body and test target, 0 and 0; the UI tests' 6 known Linux-only
-    errors before and after, the same six line for line, 0 warnings; no slow type-check in its 58 logs;
-  - `tools/strings.py check`: clean (no new string);
-  - no Linux test reaches `ExampleDay` (the example is in AppPresentation's Mac-only part), so the type-check is the check
-    there, and the scratch proof above is the run of the pure code.
-- **Next:** the Mac round on `claude/tour-slopes` with `--ui-tests`: the seven new screenshots of this entry and the one below.
-
-## Care's uphill and the grown-up in the screenshot tour (5 December 2026, about 01:30 to 02:35, Seattle; branch `claude/tour-slopes`)
-
-- **The ask** (for the next Mac round, so Roger can see whether the figure meets the ground naturally there): photograph three
-  Home situations the tour never showed: the figure seated on a slope (Care's 11°, Recover's 18°, and Go's −6° if a seat can
-  happen there), Care's uphill with the figure walking on it, and the grown-up (the middle of the figure's daily ages) on Home.
-  Test scenarios and tour stops only: nothing the app draws changes, and no version or fingerprint moves.
-- **Built** on `claude/tour-slopes` (from `claude/sleepy-meitner-fcf9up` at `0db3657b`), one UI-test day for the second and
-  third situations together, `homeCareUphill` (`UITestReadouts.careUphill`): the calibrated day after three Care mornings, each
-  recorded as a grown-up's day, HRV easing to just under its usual range (the last seven nights' mean about 39.6 ms against
-  41–55), cloudy since waking and clear in 3 h, 5,960 steps, the grown-up walking at u 0.6. Two stops, light only:
-  `home-careUphill` (the classic Home, for its summary line) and `home-scene-careUphill` (the scene Home, with `-DVFigureAt 0.3`:
-  the drawn walk held at frame 4, its widest stride, where the tour's pin of 0 s holds frame 0, the shoes side by side).
-  `HomeTests.testSceneWordsNeverCoverTheFigure` (the grown-up is the tallest body, and the reach the words keep off is the
-  day's body's) and `SmokeTests.testHomeScenariosLaunchScene` take the day too.
-- **Proved from the engine, on Linux** (not committed: a scratch package of VitalsCore, SceneEngine, FigureRig and
-  SceneRendering's pure files that builds the snapshot as `ExampleDay.Assembly.snapshot()` builds it and expands it as the
-  screen does, `SceneTimelineBuilder.parameters(at:snapshot:)`; and the drawn frames' ink measured with Pillow):
-  - Care → `SlopeTier.care`, 11°; posture `walking`; the day's age `middle` → the DEBUG catalog's `middle` body → the
-    grown-up's drawings; the band `steady` (cloudy) → `SceneFrameState.walking` → `middle.walk` (walking has no idle cell).
-  - Where he stands (`PlaceholderLayout`, the full-screen composition): on the 402 × 874 pt simulator (bottom inset 34) Care's
-    slope runs from x 86 to 316 pt, with level ground left of 86 and right of 316, and u 0 to 1 maps to x 108.1 to 264.5; u 0.6
-    is the ground point (201.9, 633.0). In the 375 × 667 pt layout the slope runs from 80.2 to 294.8 and u 0.6 is
-    (194.3, 454.8). Over all 15 frames of his walk the shoes stay 50 pt or more inside both ends of the slope in both (all his
-    ink, scarf included, 45 pt or more): no frame puts a shoe on the level ground. Frame 4 sets the front shoe flat 48 pt ahead
-    of the ground point and the back toe 66 pt behind it, so on the 11° line about 9 pt higher and 13 pt lower.
-- **Not shot: the figure seated on a slope** (the first situation; shot the same night once the sample day could carry a
-  posture, the entry above). The UI tests' Home scenarios draw the sample day's
-  snapshot (`AppEnvironment+ScenePort`), and `ExampleDay.Assembly.snapshot()` (`Sources/AppPresentation/Example/ExampleDay.swift`)
-  writes `posture: .walking` and no posture timeline for every script; `ExampleDay` has no public initializer, so
-  `App/Debug/UITest/` cannot change that. Nothing else seats the drawn figure in a Home scenario: on the drawn frames the clip
-  follows the posture alone (`-DVFigureClip` and the other previews reach only the rig), and a focus session does not reach a
-  Home scenario's picture. **What it would take** (the main line's to decide; not done here): a posture in `ExampleDay.Script`
-  (default `.walking`, so "See an example" and every scenario stay as they are) that `Assembly.snapshot()` passes on. Then, by
-  `PostureMapper`, ten minutes of sitting on a Go or Care morning is `reading` and on a Recover morning `resting`; both draw
-  `SceneFrameState.seated` (`seatedTired` when the band is low or drained): `child.seat` (the idle cell's rest, tired or not),
-  `middle.seat`, `old.seat`. Frame 0 of each seat, as packed (before the seat's turn for the slope), stays over the slope in
-  both layouts for about u 0.48–0.88 (the child, Go and Care) and 0.48–0.73 (the child, Recover); 0.32–0.85 and 0.32–0.70 (the
-  grown-up); 0.20–0.64 and 0.20–0.55 (the older man).
-- **Seen on the way, not changed:** `homeGoDownhill`'s u 0.12 stands the child's ground point on the downhill, but frame 0 of
-  his walk there (`child.walkStopStretch`, mid-stride) sets the back shoe 51 pt behind it: 10.5 pt past the downhill's high end
-  on the 402 × 874 simulator and 11.5 pt in the 375 × 667 layout, over the level ground. At −6° that leaves the shoe's far end
-  at most about 1 pt over the level line. From u 0.19 both shoes stay on the slope.
-- **What the next Mac round's screenshots must show** (CLAUDE.md's command with `--ui-tests`, on this branch; in
-  `docs/ui-screenshots/`):
-  - `home-careUphill_en_light_default.png` and `home-careUphill_zh-Hans_light_default.png` (the classic Home): the summary line
-    "A grown-up's day · Uphill · Cloudy · 60% of today's road" (大人的一天 · 上坡 · 多云 · 今天的路走了 60%), which no stop
-    showed before (the tour had no Care day and no grown-up's day); in the framed picture the grown-up walking on the road
-    rising to the right, both feet on the line.
-  - `home-scene-careUphill_en_light_default.png` and `home-scene-careUphill_zh-Hans_light_default.png` (the scene Home): the
-    drawn grown-up (yellow coat, red scarf, taller than the child) mid-stride about the middle of the screen's width, on the
-    road rising to the right at 11°, inside the slope and not on the level ground at its left end (x 0 to 86 of 402 pt) or its
-    right end (from 316); his front shoe flat on the line and his back toe on it, no shoe sunk into the ground or floating over
-    it; the day's sentence above his head, not touching it.
-  - No seated stop in this entry (the entry above has them).
-- **Checks on Linux:**
-  - the app type-check (`tools/linux-check/app-typecheck/run-all.sh`) on `0db3657b` and on this change, status 0 both times:
-    the app and the widget in Debug, Release, Internal and Beta and their SIL pass, AppCore, AppPresentation, SceneRendering,
-    WidgetCore and the Mac-only package bodies and test targets, 0 errors and 0 warnings; the UI tests with their 6 known
-    Linux-only errors before and after, the same six line for line (`NSPredicate(format:)` four times, `NSNumber` as
-    `CVarArg`, `executionTimeAllowance`), 0 warnings; no slow type-check in its 58 logs;
-  - `tools/strings.py check`: clean (no new string);
-  - `tools/linux-check/run.sh` not run: no file the Linux package builds changes, and its source guards that read the app skip
-    `App/Debug/`.
-- **Next:** a Mac round on `claude/tour-slopes` with `--ui-tests`, then the four screenshots above; the seats came the same
-  night (the entry above).
-
-## GitHub's Linux checks run again, and a cleanup (5 December 2026, from about 01:00, Seattle)
-
-*Merged on 6 December 2026 with `claude/ci-green` (its entry below), which fixed the same three things its own way that night.
-Where both changed a file, its version was kept: the art fix (a plain length, and no colour under a fully transparent pixel;
-9 stand-ins regenerated, nothing visible), both workflows, CONTRIBUTING's rows and the handoff's CI line. What stands from
-this entry: the seam check four times faster, `make_standins.py`'s three lengths through `art_fill.length`, the cleanup, the
-history move and the links (the entry of 6 December).*
-
-Roger, the night of 4 December 2026, going to sleep before uploading Beta 2290.2: "帮我干一点未来需要做的活，顺便把代码库当自己的家
-去清理优化一下" (do some of the work the future needs, and clean up and tidy the codebase as if it were your own home). The night's
-commits stay on this machine until he has uploaded 2290.2: its build number counts the branch's commits.
-
-**GitHub Actions** (the outside review's D-1 and D-2), read through the GitHub API:
-- **Why no job got a runner from 14 November: the monthly minutes.** "Figure (Linux)" used about 2,000 minutes in November up
-  to 14 November (GitHub Free's monthly allowance for a private repository), got no runner until 16:00 on 30 November (00:00
-  UTC on 1 December, when the month's minutes start over), then used about 920 more in three days. The rest of December's
-  allowance lasts about 50 pushes that touch the figure, at the 20 minutes a push takes now; Roger's to-do 1 above.
-- **"Figure (Linux)" had not passed since 14 November (`12276d65`), for two reasons.**
-  - The stand-ins check inside `intake.py --check` (`make_standins.py --check`) failed on some runners:
-    `hand_near.scratch.png` (12 pixels, up to 29 levels apart) and `hand_near.hold.png` (5 pixels). On `2f3645ee` the push's
-    run passed it and the pull request's failed. The cause: `np.linalg.norm` of a 2-vector goes through OpenBLAS, whose kernel
-    follows the CPU. The AVX-512 kernel of the cloud sessions that drew the hands fuses the last multiply-add; the AVX2 kernel
-    of some of GitHub's runners does not. One of the 25 lengths a rebuild takes then comes out one bit apart, and so does
-    whether a few fully transparent pixels at the derived hand's edge hold a colour (nothing visible). Reproduced here with `OPENBLAS_CORETYPE=Haswell` (also Zen and Prescott).
-  - The runs that passed it stopped at the job's 40-minute limit, in the app probe: the tests now take 13 to 19 minutes and
-    the probe more than 23 (the whole job took 25 on 14 November). A run stopped at its limit costs its minutes and reports
-    nothing.
-- **Fixed:**
-  - `art_fill.length`: a 2-vector's length as a fused multiply-add, which is what the AVX-512 kernel gave for all 25 lengths. It
-    uses `math.fma`, or exact fractions before Python 3.13 (the same images without `math.fma`, checked). It replaces
-    `np.linalg.norm` at the six places in `art_fill.py` and `make_standins.py`. No image changes. `make_standins.py --check` and
-    the whole `intake.py --check` pass under the SkylakeX, Haswell, Zen and Prescott kernels.
-  - The app probe runs only when the workflow is started by hand (Actions, "Figure (Linux)", "Run workflow"). Here it ran close
-    to an hour on the branch's head before this session's limit for a background command stopped it; nothing had failed (23
-    minutes since its seam check was made faster, below). A push runs the tests and the intake check, about 20 minutes, each
-    step with a limit of its own (10, 35 and 10 minutes; the probe 75 on a manual run).
-  - One run a push: each push ran the job twice, for the push and again for draft pull request #7, on the same tree (`main`
-    is an ancestor of the work branch). The job no longer runs on pull requests; the pull request's page shows the push's
-    run, which is on its head commit. Likewise the `tools` job below.
-  - **"Tools and logic (Linux)"** (`39d5273a`, 20 November) had never run. Its `logic` job's `env` read
-    `${{ runner.temp }}`, and the `runner` context exists only inside steps, so GitHub could not parse the file: its runs
-    carry the file's path as their name and fail in 0 seconds. The setting moved to the two steps that read it.
-- Checked here: `intake.py --check` under both kernels (about 2 minutes each), and the `tools` job's steps with the bake's
-  pinned packages (`tools/strings.py check`, and every suite of `tools/linux-check/python-tests.sh`); its run on Python 3.9
-  needs a 3.9, which this container does not have. GitHub runs both workflows after the push.
-- Docs: CONTRIBUTING's validation table (with a row for the second workflow), the figure-animation handoff's CI line, dated
-  notes in the review's fixes note (D-1, D-2) and under the standing B6 row.
-
-**The app probe's seam check, about four times faster on one processor, its reports unchanged**
-(`tools/watercolor-art/check_figure_seams.py`, most of the probe's time: 102 s for the 289 poses of one 240 Hz window):
-- each part's strips are cut once for the app's drawing and the reference (`figure_parts.draw_pose` hands them over), where
-  they were cut twice;
-- the holes and doubled outlines are counted in the part's neighbourhood, not on the whole sheet (the interior's 5 px filter
-  over the whole sheet was a third of the time), with a margin that gives the filter the same pixels;
-- the loose paint is counted from each row's runs of opaque pixels, joined where they touch, instead of pixel by pixel;
-- the poses are checked in parallel, one a processor (`--jobs`), and reported in their order.
-
-The same window takes 27 s on one processor and 7 s on four. The 77 checks of `app-probe/run.sh check`, recorded on the
-branch's head, print the same reports as before, byte for byte (on this machine's four processors 19 minutes before, four checks
-at a time, and 5 minutes now), and the whole probe passes in 23 minutes here, 10 of them its Swift checks. On GitHub it stays a
-manual run (to-do 1).
-
-**Cleanup:**
-- Two leftover agent worktrees under `.claude/worktrees/` removed from this machine (1.4 GB). Both were clean, and their last
-  commits are in the work branch.
-- The motion test's shutter probe removed: `DrawnFigureShutterProbe` and `DrawnFigureArt.probeShutterFont`, unused since 20
-  November 2026, when the medium size's probe became the seated loop (the 10 and 15 fps pair since 23 November), and its needle in
-  `BuildVariantGuardTests`. The widget type-checks clean in its four configurations, and the guard's 16 tests pass on Linux. A
-  search of SceneRendering, WidgetCore, Shared and the widget for declarations that nothing else names found nothing more.
-- **Branches wholly in the work branch** (its head on GitHub, `0db3657b`), which could be deleted with Roger's go, as the 53
-  of 20 November were (D-18): `claude/action-packs-matrix`, `claude/drawn-frames-handover`, `claude/drawn-frames-handover-bake`,
-  `claude/drawn-frames-handover-swift`, `claude/drawn-home`, `claude/fix-middle-walk`, `claude/fix-scene-home-handle-notes`,
-  `claude/fix-widget-first-frame`, `claude/idle-cycles`, `claude/integrate-next`, `claude/mac-build-lock`,
-  `claude/mac-build-volume`, `claude/notebook-fit`, `claude/notebook-fit-fixes`, `claude/slope-four`, `claude/ui-plan`,
-  `claude/ui-plan-first-day`, `claude/ui-plan-scene-home`, `claude/ui-text-pass`, `claude/widget-smooth-start`. Not deleted.
-- **Groundwork for the swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): the warm-up
-  still plays only when the widget has not drawn moving for a day and a renewal (`DrawnFigureTimeline.warmWithin`) or on a new
-  build, so it does not explain a jump on every swipe. The beta's stopwatch page (Settings, "Widget start times (beta)",
-  组件启动计时（测试版）) lists each request the system makes and each picture drawn: right after a jump it shows whether the system
-  asked for a new timeline as the page arrived (ours to look at) or drew nothing new (its snapshot of the page, then the live
-  picture).
-- **This page:** its entries of 20 November and earlier (28 entries, about 3,360 lines) moved verbatim to
-  [history/progress-2026-11-06-to-2026-11-20.md](history/progress-2026-11-06-to-2026-11-20.md), their relative links rewritten
-  for that folder, as the page's rule keeps the last two weeks. The current state, to-dos 4, 8, 13 and 14 and the next steps
-  are rewritten for 5 December; the docs index lists the new file.
-- **Links:** 83 relative links led nowhere, in two files: the older history file's, written for `docs/` (now rewritten for its
-  folder, as its header says), and the idle-animation research's (`../docs/…` from `docs/research/`). A scan of the
-  repository's 215 Markdown files finds none now.
-
-## CI green again, and the Actions minutes (5 December 2026, from about 00:30, Seattle; branch `claude/ci-green`)
-
-- **Asked** (the coordinating session, 5 December 2026): both Linux workflows green again, far fewer of the month's Actions
-  minutes, and the records of D-1 and B6 corrected.
-- **The runners:** none from 14 to 30 November (every run failed in 2-4 s: the month's minutes were spent by 14 November);
-  back since 1 December, 03:11 UTC. December's first four days spent about 900 minutes on "Figure (Linux)" alone: 19 push
-  runs (532 minutes) and 12 runs of the draft pull request `main` ← work branch (369), which ran again on every push to the
-  work branch, a docs-only one too, as the pull request's whole diff touches the figure; most were cancelled at the 40-minute
-  limit or failed after 21 minutes. At that pace the 2,000 a month of GitHub Free would have lasted about nine days.
-- **"Tools and logic (Linux)" had never run** (0 of 278 runs since 20 November): GitHub rejected the file, so every push on
-  every branch made a failed run with no job, named by the file's path. The `logic` job's `env` read `${{ runner.temp }}`,
-  and a job's `env` cannot read the `runner` context; a first step now writes `LINUX_CHECK_DIR` to `$GITHUB_ENV`. Every other
-  expression in the two files is where its context is available (actionlint 1.7.7: clean).
-- **"Figure (Linux)" was red, two ways, by the runner it got:**
-  - **The intake check failed on some runners:** `make_standins.py --check`: "stand-ins differ: hand_near.scratch.png,
-    hand_near.hold.png". Not the libraries: with the workflow's pins (Python 3.13.18, numpy 2.5.3, Pillow 12.3.0) the check
-    passes here, as with these sessions' Pillow 13.0.0. Not a generator or input changed without regenerating: the two hands
-    were last written on 9 November (`ee14e86a`, in a cloud session), and the generators' change of 14 November (`5d2224ff`)
-    and the landmarks of 15 November (`7e7b3cf8`) leave them as committed. The CPU: `art_fill.py` took the hand frame's length
-    with `np.linalg.norm`, whose sum of squares numpy hands to OpenBLAS, which picks its kernel by the CPU. On an AVX-512
-    machine (these sessions, and by all signs GitHub's Intel runners) the kernel rounds it once (a fused multiply-add), on an
-    AVX2 one (by all signs GitHub's AMD runners; all 7 failures of December ran on Azure machines) twice; the near hand's axis
-    came out a last bit apart, and with it whether 12 and 5 fully transparent pixels at the hands' edge held a colour (alpha 0
-    either way: nothing anyone could see). The same tree passed the intake on one runner and failed it on another
-    (`2f3645ee`, runs 47073646155 and 47073664586, 3 December). Reproduced here with `OPENBLAS_CORETYPE=Haswell`: CI's
-    message, word for word.
-    **Fixed in `art_fill.py`:** a length in plain IEEE steps (`length`), and a pixel whose 8-bit alpha is 0 written as
-    (0, 0, 0, 0). **Regenerated** with the workflow's pins: 9 stand-ins (the near hand's open, fist, scratch and hold, the far
-    hand's fist and scratch, `eye.smile`, `mouth.yawn`, the far upper arm's fill), 157 pixels, each fully transparent before
-    and after. `parts.json`, every visible pixel, the app's part images and attachments (`build_figure_parts.py --check`),
-    `FigureRigArt.swift`, the bodies' tables and the goldens are unchanged: the app and the test fixtures show exactly what
-    they showed. The rebuild is now the same under AVX-512 and AVX2 dispatch (OpenBLAS's kernel and numpy's own SIMD paths,
-    five combinations), and the whole intake check passes under the AVX2 settings, the part after the stand-ins included,
-    which no AMD runner had reached.
-  - **The app probe ran into the job's 40-minute limit** on the other runners. Of December's 31 runs, 15 passed the tests
-    and the intake and were cancelled at 40 minutes inside the probe, 7 failed at the stand-ins, and 9 were cancelled by a
-    newer push; none was green. The probe has grown (the four slopes, the three bodies' seats, the seated tables):
-    87 minutes here (77 seam checks, all within their allowances), about 67 on GitHub's faster runners by the runs of 3
-    December; a full run about 85 minutes there and 115 on the slower runners. The limit is now 150 minutes for a run with
-    the probe and 50 for one without (below).
-- **Fewer runs** (the coordinating session's rules, in the two files' headers; the third commit applies option (b) of "Owner
-  to-dos", item 1, to keep the month within GitHub Free's 2,000 minutes: "not spending is the safe default", the coordinating
-  session, 5 December 2026):
-  - "Figure (Linux)" on a push only to the work branch and `main`; on a lane's branch by hand (workflow_dispatch), its session
-    running the same three steps before it pushes; a pull request from this repository skipped (a fork's still runs). The app
-    probe only on a push to `main` and by hand: on the work branch's pushes the job is the intake and the tests, and its
-    session runs the probe itself before it pushes a figure change. Its paths drop the root `Package.swift` and
-    `tools/linux-check/` other than `setup-swift.sh`, which the job does not read (7 of the work branch's 22 figure pushes
-    from 20 November to 3 December touched only those). The intake runs first: a stale generated file fails in two minutes,
-    not after twenty of tests.
-  - "Tools and logic (Linux)": `tools` on a push to the work branch or `main` that touches what it checks (now also the suites
-    python-tests.sh gained after 20 November and what they read; a lane runs python-tests.sh and `strings.py check` itself),
-    on a fork's pull request, and on this repository's once it is ready for review; `logic` as before (a pull request ready
-    for review, or by hand).
-  - Both keep `concurrency` cancelling a superseded run.
-- **Expected minutes a month** (from the 278 pushes of 20 November to 3 December at their real times, a run cancelled by
-  the next push to its branch counted to that push, each job rounded up to the minute; Linux counts 1 to 1):
-  - "Figure (Linux)": 15 pushes to the work branch touched its new paths (22 with the old; 49 with lanes'), about 33 runs a
-    month without the probe at 18 to 24 minutes (setup, Swift and the intake about 4; the tests about 14 and 20 on the
-    faster and slower runners): about 510 to 650; a push to `main` with the probe, 85 to 115 minutes (two in November, the 9th and
-    the 14th): about 170 to 230;
-  - "Tools and logic (Linux)": `tools`, 31 of the 103 pushes that touched its paths went to the work branch (none to `main`;
-    the 72 lanes' no longer start it): about 68 runs at 6 billed minutes (its first run on GitHub took 5.3: python-tests.sh
-    3.2, the Python 3.9 suite 1.25): about 380; `logic`, about 30 minutes a push while the pull request into `main` is ready
-    for review: about 100;
-  - in all about 1,200 to 1,400, within the 2,000 of GitHub Free (about 1,000 to 1,150 in a month like 20 November to 3
-    December, which had no push to `main`); the rest leaves room for about six runs with the probe by hand. With the probe on
-    every work-branch push and the tools job on lanes', as the second commit had them: about 3,200 to 3,700 ("Owner to-dos",
-    item 1, (a)).
-- **Checks here (Linux), on this tree:**
-  - the workflow files: YAML parses; actionlint 1.7.7 is clean on both (on `macos-verify.yml` it knows no `macos-26` label,
-    which ran on 2 October);
-  - "Figure (Linux)"'s steps with its versions (Python 3.13.18, numpy 2.5.3, Pillow 12.3.0, Node 22.23.5, Swift 6.2.4,
-    `LONGROAD_REQUIRE_IMAGING=1`): the intake check passed (107 s; again after the commit, 157 s; under the AVX2 settings,
-    113 s); FigureRig's and SceneEngine's tests with 512 KB stacks passed (569 tests in 99 suites, 934 s); the app probe
-    passed (87 minutes; 77 seam checks, all within their allowances). They ran in the old order (tests, intake, probe;
-    the probe on its own once more, as a time limit of this session's cut the first run short), which changes nothing
-    they read;
-  - the tools job's: `python3 -I tools/strings.py check` clean; `tools/linux-check/python-tests.sh` with the bake's pins
-    (numpy 2.4.6, Pillow 13.0.0, fontTools 4.67.0, `LONGROAD_REQUIRE_IMAGING=1`): every suite passed (219-226 s); the
-    simulator check's suite on Python 3.9.25: 80 tests, OK (2 skipped), 91 s;
-  - `tools/test_character.py` (the bodies' stand-ins against a rebuild): OK, also under the AVX2 settings;
-  - not run here: the `logic` job's `tools/linux-check/run.sh` (it runs once the pull request into `main` is ready for review).
-- **On GitHub:** the push of the second commit (`8a201906`) ran the `tools` job, the first run of that workflow ever: run
-  47511338137, success in 5 minutes 15 seconds (`logic` skipped, as on any push). Since the third commit a push to this
-  branch, a lane, starts nothing. Since `figure-linux.yml` is on `main`, the work branch's session or Roger can start the
-  figure job by hand on this branch before the merge, the probe included (85 to 115 minutes).
-- **What only the work branch's next push after the merge can show:** the figure job's first green run on GitHub (the intake
-  and the tests, on whichever kind of runner it gets: both should now pass) and its length against the limit of 50; the tools
-  job on the work branch; and the real minutes of both, for the month's sum above. The probe's first run on GitHub comes with
-  the next merge into `main` or a run by hand.
-- **Roger, about 00:20 on 5 December 2026 (Seattle), to the outside session,** on the illustrator's consent (B-1):
-  "她已经全部授权了不要折腾了" (she has granted everything; stop pursuing it). "Owner to-dos", item 3, now says it is settled and
-  that nobody raises it with him again. `Widget/DrawnFigure/PROVENANCE.md`'s "still owed" list is left for the widget's
-  session, which is working in that folder, to update.
-
-## The drawn widget shows the weather and the slope (the night of 4 to 5 December 2026, Seattle)
-
-- **Roger's words** (4 December 2026, of the moving drawn widget on his phone): "widget 的背景它过于草率了，就是完全没有显示天气的
-  效果，以及包括我坡度完全没有看到", and "我要滑动到那个页面，它才会突然变。就是我不知道这是不是一个 bug". He split the work:
-  this session fixes the widget's bugs, and a new session he starts does the app's UI ("你们各做各的"). This session keeps to
-  `Widget/`, the light picture (`SceneDrawnLightView`), the landing (`SceneDrawnLanding`) and the layout's landing line.
-- **Owner decision, for the UI session** (4 December 2026, Roger: "这个想法可以"): the age page's advice follows the reason it
-  shows. Today it says, for every older figure, "今晚早点睡，明天的人物就会变" ("An earlier night tonight changes tomorrow's
-  figure."), which does not fit a day of few steps and promises too much. It is to say the line for the reason: later to bed
-  than usual, "今晚早点躺下"; less sleep than usual, "今晚早点上床"; fewer steps than usual, "今天多走一会儿"; a higher heart rate
-  than usual, "今天别上强度，早点歇"; the grown-up, "照常过，不用特意做什么"; the child, "昨天做对了，今天照着来". No algorithm
-  changes; about a day's work, in the UI session's lane.
-- **Why the widget showed neither** (handoff [handoffs/widget-animation.md](handoffs/widget-animation.md), "The landing" and
-  "The light picture's sky and ground"):
-  - no weather: since the black box of 18 November 2026 the moving widget's light picture drew a plain gradient and the line,
-    on purpose; the UI plan's U-3 listed the sky's piece as missing from it, and it was never added;
-  - no slope: the level landing of 2 December 2026 (the clip's frames are drawn on level ground) lay level under the figure,
-    and with its joins it covered about 120 pt of the small widget's 97 pt slope.
-- **Built** (SceneRendering 3.34.0):
-  - the light picture's backdrop draws the painted scene's art, each piece one plain picture: the sky's wash for the weather,
-    the hill's wash under the line with a rainy day's shade, the line in pencil and the projection's dashes, and the sun, moon,
-    cloud or rain where the painted scene puts them; the night's art from the middle of dusk. Not drawn, because each needs a
-    blend or a group: the night falling from the top, the twilight's glow, the sun's tint, the dissolve between sides;
-  - the figure is bent to the slope: a vertical shear about its ground point at the road's gradient
-    (`PlaceholderLayout.figureShear`, a `transformEffect`), so the line keeps its slope; the landing only straightens the line
-    under the figure where the road turns; the veil covers the bent box;
-  - the type-check's SwiftUI stub gained `transformEffect`;
-  - `SceneDrawnLandingTests`, 6 tests: the bend is the line's own gradient on every slope and both sizes (none on Steady or
-    without ground); a landing at the road's gradient leaves the straight part alone and carries the slope on at a turn; the
-    walk mid-slope leaves the small widget's slope whole; the seated child's hand at the slope's foot lies on the slope carried
-    on.
-- **Checks on Linux:** `tools/linux-check/run.sh --filter "SceneDrawnLanding|PlaceholderLayout"`: 17 tests in 2 suites passed,
-  the slow type-check guard clean (with the pinned numpy and Pillow; this container's Pillow 13 fails `build_figure_parts
-  --check` on its own, as the script warns). The app type-check (`tools/linux-check/app-typecheck/run-all.sh`, and `build-ui.sh` again after
-  the render test of the bend was added): the app and the widget in Debug, Release, Internal and Beta, SceneRendering's
-  bodies and its tests, WidgetCore and its tests, the SIL checks: 0 errors, 0 warnings, no slow type-check; only the UI
-  tests' 6 known Linux-only errors, as in every run.
-- **Not yet seen:** the Mac round (the simulator check, its memory step: the art adds about 3.8 MB of decoded images on a rainy
-  day) and the phone. The bend is a transform over the timers and has not been on a phone; if the moving widget turns black or
-  flickers, the beta Settings' switch shows the painted still, and the bend is the first suspect.
-- **The jump on the swipe:** open. Asked Roger whether the figure moves while he watches and only jumps as the page arrives
-  (the system shows the page's last picture during the swipe, then the live one, which has moved on: expected for an
-  animation that follows the clock), or stays still until he swipes away and back (a bug of ours).
-- **Also:** Roger's answers go straight into the chat as plain text, no pages (4 December 2026; working-with-roger.md).
 
 ## Standing reference: owner rulings, blockers, intentional deviations
 
