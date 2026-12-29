@@ -35,8 +35,9 @@
   - **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
 - **What comes first (Roger, 28 December, about 19:05): this branch's Beta on his phone.** The order: the round before an archive and the
   widget's check, the Beta, his click in the upload window, the full round. No merge, into the work branch or into `main`, before that round
-  is green and he says yes. The Mac works through it by itself with `tools/mac-beta.sh` ([tools/README.md](../tools/README.md), "One line from
-  the checks to the upload window"); how far it is, is the newest entry below.
+  is green and he says yes. **All that comes before his click is done** (02:27 on 29 December): the Beta is made and lies open in the Organizer.
+  The Mac works through the rest by itself with `tools/mac-beta.sh` ([tools/README.md](../tools/README.md), "One line from the checks to the
+  upload window"): after his Return the full round. How far it is, is the newest entry below.
 - **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
   `main`: product v3, the UI plan, the Notebook's fit, the drawn figure on the scene Home and the widget, the slopes, Three Ages v4
   ([handoffs/v4-integration.md](handoffs/v4-integration.md)), the pricing papers. The way in for a reviewer:
@@ -64,7 +65,7 @@
     01:12 on 29 December), and every suite of the Python tools with them. **The widget's simulator check is green too** (report
     `b2ca4ad2`, 01:27), after five red ones (21:26 to 00:39): he answers a touch after 2.1 and 2.5 s, two taps at once are both taken, a touch beside him
     opens the app, 39.2 MB at the highest. **The shipping builds are green, all four, without a warning, and the release harness is clean** (02:24, on
-    `c02c6fc1d`, result `1499c667f`; the Internal one had failed once at 01:49 without a word of why). Still to come: the Beta's archive and its upload.
+    `c02c6fc1d`, result `1499c667f`; the Internal one had failed once at 01:49 without a word of why). Still to come: the full round, after the upload.
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
@@ -74,9 +75,9 @@
     [tools/linux-check/app-tests/](../tools/linux-check/app-tests/README.md)).
   - **On GitHub** every push to the work branch and `main` runs "Repository check"; figure and tool changes run "Figure (Linux)" and "Tools and
     logic (Linux)". They do not run on `claude/clear-first-minute`: there the checks are the sessions' own.
-- **TestFlight:** the latest upload on record is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). No upload of an archive made since is on
-  record (2290.2 of 3 December, skipped by Roger; 2316.2 of 7 December; the one started on the night of 18 December). Every upload:
-  [release/builds.md](release/builds.md).
+- **TestFlight:** the latest upload on record is Beta 1.0.0 (2343.2) from `cb9597f3`, archived on 18 December: the Mac's archive carries App Store
+  Connect's answer. **Beta 1.0.0 (2905.2) from `1499c667f`, archived at 02:27 on 29 December, waits in the Organizer for Roger's click.** Every
+  upload: [release/builds.md](release/builds.md).
 - **Toolchain:** the Mac builds with Xcode 26.3 (iOS 26.2 SDK), so every upload warns; from April 2027 App Store Connect takes only iOS 27 SDK
   builds (to-do 7). The rounds' build cache is on the T7 (CLAUDE.md's command; working-with-roger.md).
 - **The outside review** of 19 November 2026: 179 items against `0fd5c496`, none that crashes the beta or lets health data leave the phone. Six
@@ -228,8 +229,8 @@ pages cite them; a settled one says so in a line.
 
 ## Next steps (28 December 2026)
 
-1. **The Beta, tonight** (the newest entry): the round before an archive on `claude/clear-first-minute` until it is green, the widget's simulator check
-   until it passes, the archive, Roger's click in the Organizer (TestFlight Internal Only), its row in [release/builds.md](release/builds.md).
+1. **The Beta** (the newest entry): made, 1.0.0 (2905.2). Roger's click in the Organizer (TestFlight Internal Only) and his Return in the terminal; then its row in
+   [release/builds.md](release/builds.md), and the public test's build from a later commit (2905.2 lacks the first screen's line).
 2. **The full round on the same branch** (slow tests, UI tests, screenshots), which `tools/mac-beta.sh` starts after his Return. After it, once each
    ([handoffs/clear-first-minute.md](handoffs/clear-first-minute.md), "What the Mac round has to show"); the same line runs the first two by itself:
    - `DV_SLOW_TESTS=1 DV_EXPERIMENT_MC_FULL=1 swift test --filter AttritionNullSimulationTests` (about 20 minutes): the comparison stops if its
@@ -395,10 +396,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   And last of all, after the long runs, it checks the widget once more where the app has changed since: the full round's fixes always change it, and the next package and a merge both ask for that check.
 - **The shipping builds are green, all four** (01:55 to 02:24, on `c02c6fc1d`, result `1499c667f`): Debug, Release, Internal and Beta without a warning, the release harness clean for the three it looks at. The Internal build came through at the first try, with not a line of
   the app or the widget changed since it failed: so that failure was the Mac's, a passing one, and what it was is not known. Should it come again, the round builds it a second time and brings back its words. Everything the archive waits for is green; the archive is being made.
-- **Two mends wait for the package to be out** (branch-local until the archive's report is there, so that nothing is built twice). Reading the UI tests against the app for the full round found them, both checked on Linux (`tools/check.sh` green):
-  - the first screen's one line, "Tap the road, the sky or the person", is left out on the four commonest iPhone sizes since 26 December: it needs 49.8 pt and had 45.8, because eight points of air that belong to the foot were counted as card. **So the package now being made
-    does not show it to a new user.** Roger's own phone, which has data, never sees that screen;
+- **The Beta is made: 1.0.0 (2905.2)** (02:24 to 02:27, from `1499c667f`, report `c57238a8`), its release harness clean. The Organizer lies open on the Mac with it chosen. Roger clicks Distribute App, TestFlight Internal Only, Distribute, and presses Return in the terminal when it says
+  uploaded; the full round begins then. The row in [release/builds.md](release/builds.md) comes with the upload. The same report shows that 2316.2 and 2343.2 were uploaded, which the list did not know; their rows are in.
+- **Two mends came after the package** (pushed once its report was there, so that nothing was built twice; the full round takes them). Reading the UI tests against the app ahead of that round had found them, and `tools/check.sh` is green with both:
+  - the first screen's one line, "Tap the road, the sky or the person", was left out on the four commonest iPhone sizes since 26 December: it needs 49.8 pt and had 45.8, because eight points of air that belong to the foot were counted as card (`NotebookMetrics.footerAir` now, taken off;
+    `SceneFootGuardTests`). **2905.2 does not show that line to a new user.** Roger's own phone, which has data, never sees that screen; the public test's build has to have it;
   - in Debug, a mark the UI tests look for on the road lay under the card at the largest text size.
+- **The touch test asks only what is still open** (with the same push; the Internal build's alone): can the look at a finger stand outside of the control while the widget waits for its new timeline? The sixth check could not say, because the test's root lifted the very mark the view waits for. Five
+  kinds are left of the twelve ([handoffs/living-widget.md](handoffs/living-widget.md), "The touch"); the Mac asks last of all, after the full round and the long runs.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 

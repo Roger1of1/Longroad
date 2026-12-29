@@ -34,6 +34,8 @@ uploaded the archive from Xcode's Organizer as "TestFlight Internal Only", becau
 | 2171.2 | Beta (`Longroad Beta`) | `c6f4f34d` | by 27 November 2026 | Uploaded (Organizer) |
 | 2233.2 | Beta (`Longroad Beta`) | `093b23f9` | by 30 November 2026 | Uploaded (Organizer) |
 | 2258.2 | Beta (`Longroad Beta`) | `49332d05` | by 2 December 2026 | Uploaded (Organizer) |
+| 2316.2 | Beta (`Longroad Beta`) | `9d384bfa` | by 28 December 2026 | Uploaded (Organizer), SDK warning |
+| 2343.2 | Beta (`Longroad Beta`) | `cb9597f3` | by 28 December 2026 | Uploaded (Organizer), SDK warning |
 
 Every commit since 1594.2 is on the work branch `claude/sleepy-meitner-fcf9up`; 1567.2's `7f087506` is `main` at
 Roger1of1/Longroad#5; 872's `bd95f0c` is on `claude/gifted-ride-wodtmy`. "SDK warning": App Store Connect's "Upload completed
@@ -81,12 +83,12 @@ SDK ([xcode27-upgrade-and-energy.md](xcode27-upgrade-and-energy.md)).
   December that it was uploaded and that he had seen problems on it, which another session took up that night (progress, 2
   December: the line over the drawn widget's figure, the still seat, the scarf, the slopes, then the ground contact). Whether
   2245.2, archived on 30 November, was uploaded is not recorded.
-- **Archived since 2258.2, with no upload on record:** 2290.2 (`0db3657b`, archived on 3 December 2026; Roger skipped it on
-  6 December) and 2316.2 (`9d384bfa`, archived at 07:25 on 7 December 2026: the head of the night of 6 December, before the
-  widget's fix of that morning, Three Ages v4 and the two changes to the widgets' gallery). They were the Mac's two newest
-  archives on the night of 18 December 2026 (Roger's paste of the archive folder). No build 2332.2 exists: progress spoke of
-  one, archived on 17 December, for two days, and no archive was made that day or the next (progress, the night of 18
-  December).
+- **2316.2 and 2343.2: known from the Mac, not from the days themselves.** The Mac's reports of the night of 28 December 2026 show both archives with App Store Connect's own answer in
+  them ("Uploaded with warnings", the SDK's), so both were uploaded; on which day is not recorded. 2316.2 (`9d384bfa`) was archived at 07:25 on 7 December: the head of the night of 6 December, before
+  the widget's fix of that morning, Three Ages v4 and the two changes to the widgets' gallery. 2343.2 (`cb9597f3`) was archived on 18 December, with all of those. Until that night this list and progress
+  said that neither had an upload on record.
+- **Archived, not uploaded:** 2290.2 (`0db3657b`, 3 December 2026; Roger skipped it on 6 December). No build 2332.2 exists: progress spoke of one, archived on 17 December, for two days, and no archive was
+  made that day or the next (progress, the night of 18 December).
 - **Not listed: `1.0.0 (1025.2)`,** which progress records as being archived from `a6fe3d91` on 3 November 2026. 1025 is what a
   shallow clone counts for that commit (a full clone, like the Mac's, counts about 1429), so the number that reached App Store
   Connect is uncertain; it is below the floor either way.
