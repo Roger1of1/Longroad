@@ -191,10 +191,11 @@ enum SceneLayoutMetrics {
         /// when a card comes. It binds on a 375 x 667 pt screen (0.735 of the height) and on a 390 x 844 pt one (0.757), not on the
         /// 402 x 874 pt reference. 112 until that day, for the card's two buttons and what stood over them.
         static let groundRoom: Double = 99
-        /// The actions strip's nominal reach over the bottom safe-area inset at the default text size (pt): its 64 pt card and the
-        /// 14 pt under it (the Mac screenshots of 63f4ba13: the card's top 106 pt over the bottom edge of a 402 x 874 pt screen,
+        /// The actions strip's nominal reach over the bottom safe-area inset at the default text size (pt): its 66 pt card and the
+        /// 12 pt under it (the Mac screenshots of 63f4ba13: the card's top 106 pt over the bottom edge of a 402 x 874 pt screen,
         /// 78 pt on a 375 x 667 pt one). A fixed metric of the foot, so the picture never waits for the strip's measure, and is the same with
-        /// a card and without; a row over the buttons is not in it, because it stands in `groundRoom`.
+        /// a card and without; a row over the buttons is not in it, because it stands in `groundRoom`. `SceneFootGuardTests` hold it to the
+        /// app's own metrics.
         static let footReach: Double = 78
         /// How far the foot sits into the bottom safe-area inset (pt): `HomeScenePage` pads the strip by the inset less 6.
         static let footInsetOverlap: Double = 6

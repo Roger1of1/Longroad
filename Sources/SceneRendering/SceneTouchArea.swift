@@ -7,15 +7,9 @@ import SwiftUI
 /// app opens; `contentShape` changes nothing there, because WidgetKit does not read it (docs/handoffs/living-widget.md, "The touch").
 /// `WidgetPictureGuardTests` keeps `Color.clear` out of the widget's controls.
 public struct SceneTouchArea: View {
-    /// How much of it there is.
-    private let opacity: Double
-
-    /// `opacity`: the touch test's other tries at it (`TouchKindsView`).
-    public init(opacity: Double = 0.005) {
-        self.opacity = opacity
-    }
+    public init() {}
 
     public var body: some View {
-        Color.white.opacity(opacity)
+        Color.white.opacity(0.005)
     }
 }

@@ -181,15 +181,15 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
   letters, each on its own tenth of a second, kept the finger out with nothing else in the control; the same sixty on one second did not, nor did the piece of the backdrop, nor the whole look with its pictures held. So his fonts, his shutters, the view of the scene and the
   backdrop are cleared. The likeliest reason, not proved: what the control holds changes ten times a second, and a press does not live from finger down to finger up across such a change.
 - **Two ways round it do nothing:** the toggle's place said to be a rectangle for fingers (`contentShape(.interaction, ...)`) and a look that takes no touches opened the app like the look itself. **The third is still open:** the look outside of every control, there while the widget waits
-  for the new timeline (`invalidatableContent`), leaves the control its finger, and nothing of it was seen in the first second; but the touch test lifts every redaction at its root (`.unredacted()`), and that is what the view waits for ("Notes on the green check"). It is asked again at the
-  next check, with the root as the widget's own has it (`unredactedSample`).
+  for the new timeline (`invalidatableContent`), leaves the control its finger, and nothing of it was seen in the first second; but the touch test lifted every redaction at its root (`.unredacted()`), and that is what the view waits for ("Notes on the green check"). The touch test has the
+  widget's own root now (`unredactedSample`) and asks nothing but that: the whole look, the still one and a bare square, each outside of the control (`waiting`, `waiting-still`, `waiting-plain`), beside the widget as it is and the still look in the control. The next check, the Mac's last step after the full round, says.
 - **A still look works:** it was there in the first pictures after the tap, and he answered as the widget itself does. And the system holds the picture right after a finger anyway: in the simulator's pictures, 0.6 to 1.0 s after the tap began, his legs do not move by a pixel, while the strokes come
   up over about a quarter of a second. So the look comes back in the next build in any case: whole, if the third way shows it; if not, where he stands or sits, still as it is (nothing of him goes on there but the blinks); where he walks, a still piece with the turned head alone, laid over his own, so that he keeps the step he
   was in and the legs under it go on when the system lets them. That wants a cut along the scarf that fits every step, and a film for Roger before any code (his rule of 10 December). It will fit: over all the
   steps of a round his head travels 1.0 pt across and 1.0 pt up and down at the most (the child 1.0 and 0.9, the grown-up 0.6 and 1.0, the older man 1.0 and 1.0, measured on the drawn frames in `tools/widget-bake/drawn-actions/<age>-face-walk`, where one and the same head stands on every step), so a head held in
   the middle is never more than half a point off.
 - **Two taps at once are two touches:** he answered the second of them, and the app stayed away.
-- With the look back, or given up, the twelve kinds go, the test that tries them and the button that still lies under the toggle with the same intent (it took none of the nine touches of that check). Not before the Beta's archive: a change of the widget makes the check and the builds due again.
+- With the look back, or given up, the five kinds go, the test that tries them and the button that still lies under the toggle with the same intent (it took none of the nine touches of that check).
 - **What shows nothing is not empty** (`SceneTouchArea`): half a hundredth of white, one step of the 255 a screen has, which nobody sees. A control of which nothing at all is drawn lets the finger through, and `contentShape` changes nothing there
   ([a widget framework's own notes](https://docs.awaitwidget.com/guides/widget-button) say both). `WidgetPictureGuardTests` keeps `Color.clear` out of the widget.
 
@@ -363,7 +363,7 @@ the report's commit, `1dad5f5a`.)
 
 ## Notes on the green check
 
-(29 December 2026, 01:31, Seattle; from the outside session, read out of report `b2ca4ad2` and its pictures. Nothing here holds up the Beta.)
+(29 December 2026, 01:29, Seattle; from the outside session, read out of report `b2ca4ad2` and its pictures. Nothing here holds up the Beta.)
 
 - **What kept the finger out is what counts in the control on tenths of a second of its own, and nothing else of him.** `timers` has plain letters, no font of his, no shutter, no view of the scene, and the app opened; the same sixty on one second (`timers-in-step`) were answered, and so was all of him standing still (`look-still`).
   The likely reason, a guess: the system lays the control out anew whenever something in it changes, ten times a second with his lanes, and a press begun on the old one ends with it. Then timers in step would lose a finger now and then too, the one that is down as the second turns. So: nothing that counts goes into a control, a still picture may.

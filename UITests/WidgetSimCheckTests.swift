@@ -36,7 +36,7 @@ final class WidgetSimCheckTests: XCTestCase {
     /// How the touch test's picture begins for VoiceOver, which is how it is told from the other: `WidgetFacts`' line for `TouchTestDay`.
     /// WidgetFactsTests holds it to that.
     static let touchTestLabel = "Slept 5h 50m, so you look old"
-    /// How the touch test's medium size begins for VoiceOver: the ways his picture can be taken apart (`TouchKindsView`).
+    /// How the touch test's medium size begins for VoiceOver: the ways he can be drawn there (`TouchKindsView`).
     static let kindsLabel = "KINDS "
     /// What the tester's line in a picture's label says while its timeline answers a touch, before the number of the touch in a row
     /// (`DrawnFigureDiagnostic`).
@@ -144,8 +144,8 @@ final class WidgetSimCheckTests: XCTestCase {
         }
     }
 
-    /// What a touch may show at once (29 December 2026): the touch test's medium size, put on the Home Screen here, has a button for each part of
-    /// him looking at us in the control's other state, and for the ways round it (`TouchKind` in the widget). This touches a button, waits until
+    /// What a touch may show at once (29 December 2026): the touch test's medium size, put on the Home Screen here, has a button for each way of
+    /// showing him looking at us that is still open (`TouchKind` in the widget). This touches a button, waits until
     /// the small one is drawn so, touches him, and goes on to the next. A line `KIND <name> ...` each: `answered after <ms> ms`, `opened the app
     /// after <ms> ms`, or `nothing`, and whether what the kind has for a touch was seen; where the app opened he is touched once more. The first
     /// pictures after the touch, one a kind, are the sheet `widget_sim_90_kinds-sheet`. For information: it fails only where the kinds cannot be
@@ -515,23 +515,26 @@ final class WidgetSimCheckTests: XCTestCase {
         let touched = Date()
         touch(point, in: springboard)
         func milliseconds() -> Int { Int((Date().timeIntervalSince(touched) * 1000).rounded()) }
-        // It is there until the next timeline, a second or two: looked for at once.
+        // It is there until the next timeline, a second or two: looked for at once, and then for as long as he has not answered.
         var shown: Int?
         var drawn: UIImage?
-        for _ in 0..<4 where shown == nil {
+        func look(keeping: Bool) {
+            guard shown == nil else { return }
             let screenshot: XCUIScreenshot = XCUIScreen.main.screenshot()
             let taken: Int = milliseconds()
             if isOtherState(at: point, in: screenshot, screen: springboard.frame) { shown = taken }
-            if shown != nil || drawn == nil { drawn = cut(picture, outOf: screenshot, screen: springboard.frame) }
+            if shown != nil || keeping { drawn = cut(picture, outOf: screenshot, screen: springboard.frame) }
         }
-        let seen: String = shown.map { ", its other state seen after \($0) ms" } ?? ""
+        for _ in 0..<3 { look(keeping: true) }
         var answered = false
         var opened = false
         waitUntil {
+            look(keeping: false)
             opened = app.state == .runningForeground
             answered = !opened && (self.kinds(springboard)?.touched ?? 0) > before
             return opened || answered
         }
+        let seen: String = shown.map { ", its other state seen after \($0) ms" } ?? ""
         let said: String
         if opened {
             said = "opened the app after \(milliseconds()) ms" + seen

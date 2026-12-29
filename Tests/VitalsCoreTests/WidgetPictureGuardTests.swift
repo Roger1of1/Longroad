@@ -71,7 +71,7 @@ struct WidgetPictureGuardTests {
             #expect(!code.contains("Color.clear"), "\(file.path)")
         }
         let area: String = try Self.code("Sources/SceneRendering/SceneTouchArea.swift")
-        #expect(area.contains("public init(opacity: Double = 0.005) {") && area.contains("        Color.white.opacity(opacity)\n"))
+        #expect(area.contains("        Color.white.opacity(0.005)\n"))
         #expect(try Self.code("Widget/Views/HomeSceneView.swift").contains("Button(intent: ShowAgeLineIntent()) {\n                            SceneTouchArea()\n"))
     }
 
@@ -112,9 +112,6 @@ struct WidgetPictureGuardTests {
             switch file.path {
             case "Widget/DrawnFigure/DrawnFigureMinuteView.swift":
                 #expect(texts == ["self.text = Text(date, style: .timer)", "self.text = Text(verbatim: text)"])
-            case "Widget/DrawnFigure/TouchTestWidget.swift":
-                // Live timers in the state one of the kinds of control shows after a touch (`TouchKindsView`), in the Internal build.
-                #expect(texts == ["Text(Date(), style: .timer)"])
             case "Widget/DrawnFigure/DrawnFigureWidget.swift":
                 #expect(!texts.isEmpty && texts.allSatisfy { $0 == ".accessibilityLabel(Text(verbatim: label(tester)))" }, "\(texts)")
             default:

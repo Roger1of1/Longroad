@@ -311,6 +311,8 @@ extension NotebookMetrics {
     static let pieceColumnWidth: CGFloat = marginColumn - pieceInset
     /// A Home card around a view that spans the screen.
     static let homePieceOutset = EdgeInsets(top: 0, leading: -pieceInset, bottom: 0, trailing: -pieceInset)
+    /// The air a page's footer keeps over what stands in it (`PageFooter`). Whoever measures a card in a footer leaves it out.
+    static let footerAir: CGFloat = 8
     /// How far Home's actions strip reaches beyond its buttons on every side (66 pt tall around the 50-pt buttons).
     static let actionStripPadding: CGFloat = 8
     /// The strip's buttons start and end this far from the screen's edges.

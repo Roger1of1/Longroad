@@ -40,7 +40,7 @@
 #      widget's log says which of the two controls on him took each. What two taps at once came to, and one more memory reading
 #      after them all, are said and not judged;
 #   6b. (29 December 2026, for the next build) what a touch may show at once: a third UI test, `testTouchKinds`, puts the touch test's
-#      medium size on the Home Screen, whose buttons put him looking at us into the control's other state, whole and part by part, and
+#      medium size on the Home Screen, whose buttons draw him with the look at a finger in the ways that are still open (`TouchKind`), and
 #      touches him in each (touch-kinds.log, kinds/). Said in one line, `THE LOOK TAKEN APART ...`, and judged by nothing.
 # Each step is logged and the simulator's screen kept after it; a step that fails stops the run with what it saw. The long
 # commands are stopped after a time limit, and on every exit the status bar's override is cleared and the screenshots are made
@@ -506,7 +506,7 @@ fi
 # ---- 3d. What a touch may show at once (for information) ------------------------------------------------------------------
 kinds_line=""
 if [ "${RUN_TEST}" = 1 ]; then
-  step "3d. him looking at us taken apart in the control's other state, and a touch on him in every way of it (for information)"
+  step "3d. the ways of showing him looking at us at the finger, and a touch on him in every one of them (for information)"
   run_ui_test testTouchKinds xcodebuild-kinds.log touch-kinds.log widget-kinds.xcresult kinds || true
   keep_screen after-the-kinds
   # The kinds in which the better of his one or two touches came to $1 (the first word of what the test says), with whether what the kind has
