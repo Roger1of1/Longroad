@@ -447,6 +447,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - in Debug, a mark the UI tests look for on the road lay under the card at the largest text size.
 - **The touch test asks only what is still open** (with the same push; the Internal build's alone): can the look at a finger stand outside of the control while the widget waits for its new timeline? The sixth check could not say, because the test's root lifted the very mark the view waits for. Five
   kinds are left of the twelve ([handoffs/living-widget.md](handoffs/living-widget.md), "The touch"); the Mac asks last of all, after the full round and the long runs.
+- **What the full round will build is checked on Linux as a whole** (04:22 on 29 December, `401a20768`: the mends above and the App Store build of the entry above together): `tools/check.sh --full` is green, 4,031 tests of the pure packages, 2,841 of the seven that are the Mac's with their 20 known gaps and
+  nothing new, every target type-checked in the four builds without an error or a warning, the harness's needles, and the harness's own tests with the Mac's old bash too. Nothing is left to do here until Roger's Return.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 
