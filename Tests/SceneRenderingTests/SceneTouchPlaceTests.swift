@@ -19,6 +19,9 @@ struct SceneTouchPlaceTests {
         }
     }
 
+    /// How high he stands, in the units of the drawn people.
+    private static func tall(_ name: String, _ clips: HomeScreenWidgets.Clips) -> Double? { clips.tall(name).map { $0 / clips.pxPerUnit } }
+
     @Test("The strokes stand 5 pt over his hair, whole in the picture, wherever and however he is; the column holds all of him, is as wide as a finger needs and ends a little under his feet")
     func overHim() throws {
         let clips = try #require(HomeScreenWidgets.clips)
@@ -36,9 +39,9 @@ struct SceneTouchPlaceTests {
                     for name in held {
                         let clip = try #require(clips.clips[name])
                         let place = try #require(SceneTouchPlace(
-                            parameters: parameters, canvas: canvas, size: size, body: Self.body(clip, clips)
+                            parameters: parameters, canvas: canvas, size: size, body: Self.body(clip, clips), tall: Self.tall(name, clips)
                         ))
-                        let ink: [CGRect] = HomeScreenWidgets.ink(clip, scale: clips.scale, on: layout, at: u)
+                        let ink: [CGRect] = HomeScreenWidgets.ink(name, of: clips, on: layout, at: u)
                         let seen = "\(name) on \(canvas) \(size.width) \(slope) u = \(u)"
 
                         #expect(place.strokes.count == 3 && place.strokeWidth > 0, "\(seen)")
@@ -88,7 +91,7 @@ struct SceneTouchPlaceTests {
             for name in ["old.stand", "old.seat"] {
                 let clip = try #require(clips.clips[name], "\(name)")
                 let place = try #require(SceneTouchPlace(
-                    parameters: parameters, canvas: .systemSmall, size: size, body: Self.body(clip, clips)
+                    parameters: parameters, canvas: .systemSmall, size: size, body: Self.body(clip, clips), tall: Self.tall(name, clips)
                 ))
                 let column: CGRect = place.column
                 #expect(column.insetBy(dx: 8, dy: 8).contains(CGPoint(x: him.x * size.width, y: him.y * size.height)), "\(name) \(size): \(column)")
@@ -106,13 +109,19 @@ struct SceneTouchPlaceTests {
             let layout = PlaceholderLayout(size: size, canvas: .systemMedium, slope: slope, composition: .living)
             let foot: CGPoint = layout.groundPoint(at: 0.5)
             let parameters: SceneParameters = HomeScreenWidgets.picture(slope: slope, position: 0.5)
-            let place = try #require(SceneTouchPlace(parameters: parameters, canvas: .systemMedium, size: size, body: ahead))
             let none: [SceneTouchPlace.Column] = [.init(left: -10, right: 10, top: 0)]
-            #expect(SceneTouchPlace(parameters: parameters, canvas: .systemMedium, size: size, body: none) == nil)
+            #expect(SceneTouchPlace(parameters: parameters, canvas: .systemMedium, size: size, body: none, tall: 1000) == nil)
             let unit: CGFloat = layout.figureHeight / 1168
-            let hair: CGFloat = foot.y - 1000 * unit + 200 * unit * layout.figureShear
-            #expect(abs(place.strokes[1].start.x - (foot.x + 200 * unit)) < 1e-6, "\(slope)")
-            #expect(abs(place.strokes[1].start.y - (hair - 5)) < 1e-6, "\(slope)")
+            // Slanted from his soles to his hair, and as he is drawn: at 1000 over the ground the slope of one who stands 1250 has just gone.
+            for (tall, share) in [(Double?.none, CGFloat(1)), (1250, 0)] {
+                let place = try #require(SceneTouchPlace(
+                    parameters: parameters, canvas: .systemMedium, size: size, body: ahead, tall: tall
+                ))
+                let depth: CGFloat = tall == nil ? 1 : 1 - layout.figureShear * 200 / 1000
+                let hair: CGFloat = foot.y - 1000 * unit + share * 200 * unit * layout.figureShear
+                #expect(abs(place.strokes[1].start.x - (foot.x + 200 * unit / depth)) < 1e-6, "\(slope)")
+                #expect(abs(place.strokes[1].start.y - (hair - 5)) < 1e-6, "\(slope)")
+            }
         }
     }
 }

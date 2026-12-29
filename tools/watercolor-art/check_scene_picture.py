@@ -48,9 +48,10 @@ MASKS = dict(home="wash-edge", tour="tour-wash-edge")
 # Paint thinner than this (of 255: a sixth) is not seen as the piece any more: its wash has run out into the sky.
 SEEN = 42
 # The scene Home's foot card may have a row on top of the strip whose top `foot_top` is (pt; a focus session's, a sample's days to try),
-# and the ground line's lowest point, at the screen's edge on the steepest hill, stands at least this far over it.
+# and the ground line's lowest point, at the screen's edge on the steepest hill, stands at least this far over it (32 until 26 December
+# 2026, when he and his road came down into the room of Home's card; SceneStraightHillTests has each screen's own number).
 FOOT_ROW = 52
-FOOT_CARD_ROOM = 32
+FOOT_CARD_ROOM = 19
 
 
 def flatten(value):

@@ -28,8 +28,9 @@ import SwiftUI
 ///   turned. The road no longer turns (D-UI-26), so the line needs nothing under him.
 /// - **The figure**: the clip where the still would stand (`FigurePlacement.scene`: its origin pixel on the rig figure's ground
 ///   point at u, the reference's scale, so a tile baked at 3x is pixel for pixel on the 170 pt reference), its corner on whole
-///   device pixels; on a slope, bent to it: a vertical shear about its ground point at the road's gradient
-///   (`PlaceholderLayout.figureShear`), so the clips, drawn on level ground, stand on the line with their uprights upright.
+///   device pixels; on a slope, bent to it about its ground point, so the clips, drawn on level ground, stand on the line with their
+///   uprights upright: the whole slope at the soles and, since 28 December 2026 (D-UI-33; Roger: "整个脸是歪着的"), none under the eyes
+///   (`SceneFigureBend`). Until then the whole clip was sheared at the road's gradient, and the face with it.
 /// - **The pool of shadow under the figure** (since 7 December 2026; Roger: "小人坐着的时候，他没有影子"): the painted scene's
 ///   (`FigureGroundShadow`), where it lays one, as it lays one under a drawn figure: the rig's still pose of the environment's body
 ///   (`sceneFigureBody`; the widget names the clip's age), lit by the picture's light. Part of the backdrop, on the hill and under
@@ -96,10 +97,12 @@ public struct SceneDrawnLightView: View {
                     )
                     let placement: FigurePlacement = FigurePlacement.scene(layout, at: parameters.position).relative(to: box.origin)
                     let style = WatercolorFigureStyle(parameters: parameters)
-                    let pivot: CGFloat = layout.groundPoint(at: parameters.position).x - box.minX
+                    let ground: CGPoint = layout.groundPoint(at: parameters.position)
+                    let foot = CGPoint(x: ground.x - box.minX, y: ground.y - box.minY)
+                    let tall: CGFloat? = motion.tall.map { CGFloat($0 * placement.pointsPerUnit) }
                     SceneDrawnMotionView(motion: motion, style: style, placement: placement, size: box.size, silhouette: nil)
                         .frame(width: box.width, height: box.height)
-                        .modifier(SceneDrawnBend(shear: layout.figureShear, pivotX: pivot))
+                        .modifier(SceneDrawnBend(bend: SceneFigureBend(gradient: layout.figureShear, tall: tall), foot: foot))
                         .offset(x: box.minX, y: box.minY)
                 }
             }
@@ -109,12 +112,6 @@ public struct SceneDrawnLightView: View {
         .accessibilityLabel(Text(SceneVocabulary.accessibilityLabel(for: parameters, language: language)))
         // Laid as two views, only the backdrop's speaks, as `SceneView` does.
         .accessibilityHidden(!context.layers.contains(.backdrop))
-    }
-
-    /// The vertical shear `shear` about x = `pivotX` (the figure's ground point in its box): x stays, and y moves by `shear` times
-    /// the distance from the pivot, so what lies on level ground through the pivot lies on the line of that gradient through it.
-    static func bend(_ shear: CGFloat, pivotX: CGFloat) -> CGAffineTransform {
-        CGAffineTransform(a: 1, b: shear, c: 0, d: 1, tx: 0, ty: -shear * pivotX)
     }
 
     /// The pool of shadow under the figure standing at `parameters.position`, as the painted scene lays one under a drawn figure
@@ -166,19 +163,36 @@ public struct SceneDrawnLightView: View {
     }
 }
 
-/// The figure bent to the slope (`SceneDrawnLightView.bend`); on level ground no transform at all, so the clip stays pixel for
-/// pixel where it is drawn.
+/// The figure bent to the slope about `foot`, its ground point in its box (`SceneFigureBend`): one transform over all of his lanes. On
+/// level ground no transform at all, so the clip stays pixel for pixel where it is drawn; where the slope goes all the way up, a plain
+/// shear, as from 4 to 28 December 2026.
 private struct SceneDrawnBend: ViewModifier {
-    let shear: CGFloat
-    let pivotX: CGFloat
+    let bend: SceneFigureBend
+    let foot: CGPoint
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if shear == 0 {
+        if bend.isLevel {
             content
+        } else if bend.upright == nil {
+            content.transformEffect(CGAffineTransform(a: 1, b: bend.gradient, c: 0, d: 1, tx: 0, ty: -bend.gradient * foot.x))
         } else {
-            content.transformEffect(SceneDrawnLightView.bend(shear, pivotX: pivotX))
+            content.projectionEffect(Self.projection(bend.rows(about: foot)))
         }
+    }
+
+    private static func projection(_ rows: [[CGFloat]]) -> ProjectionTransform {
+        var transform = ProjectionTransform()
+        transform.m11 = rows[0][0]
+        transform.m12 = rows[0][1]
+        transform.m13 = rows[0][2]
+        transform.m21 = rows[1][0]
+        transform.m22 = rows[1][1]
+        transform.m23 = rows[1][2]
+        transform.m31 = rows[2][0]
+        transform.m32 = rows[2][1]
+        transform.m33 = rows[2][2]
+        return transform
     }
 }
 

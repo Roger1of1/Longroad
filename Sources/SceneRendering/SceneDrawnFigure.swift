@@ -54,12 +54,16 @@ public struct SceneDrawnFigure: Sendable {
         let pixelSize: CGSize
         public let pixelsPerUnit: Double
         public let originPixel: CGPoint
+        /// How high he stands, from the ground to his hair, in figure units: what keeps his face straight on a hill goes by it
+        /// (`SceneFigureBend`). nil: he is sheared with the slope from his soles to his hair.
+        let tall: Double?
         /// The moving picture for a view of the given size (points).
         let content: @MainActor @Sendable (CGSize) -> AnyView
 
         /// Nil for an empty picture, or a scale or origin that is not a finite number (a scale must be positive).
         public init?(
-            pixelSize: CGSize, pixelsPerUnit: Double, originPixel: CGPoint, content: @escaping @MainActor @Sendable (CGSize) -> AnyView
+            pixelSize: CGSize, pixelsPerUnit: Double, originPixel: CGPoint, tall: Double? = nil,
+            content: @escaping @MainActor @Sendable (CGSize) -> AnyView
         ) {
             guard Double(pixelSize.width) > 0, Double(pixelSize.height) > 0, Double(pixelSize.width).isFinite,
                   Double(pixelSize.height).isFinite, pixelsPerUnit.isFinite, pixelsPerUnit > 0, Double(originPixel.x).isFinite,
@@ -68,6 +72,7 @@ public struct SceneDrawnFigure: Sendable {
             self.pixelSize = pixelSize
             self.pixelsPerUnit = pixelsPerUnit
             self.originPixel = originPixel
+            self.tall = tall
             self.content = content
         }
 

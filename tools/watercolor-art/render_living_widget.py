@@ -66,6 +66,20 @@ HIDDEN, SEA, WATER, LEAST_AIR = 0.01, 0.3, 4.0, 1.0
 # `sheet`: who walks on each road, and where on it.
 WHO = dict(go=("child", 0.42), steady=("middle", 0.42), care=("middle", 0.34), recover=("old", 0.32))
 WALLPAPER = (0xD9, 0xE1, 0xE8)
+# How high each age stands, in figure units (DrawnFigureClips.tall, from the widget's table).
+CLIPS = json.loads((ROOT / "Widget" / "DrawnFigure" / "drawn-clips.json").read_text())
+TALL = {age: max(CLIPS["clips"][f"{age}.stand"]["tops"]["heights"]) / CLIPS["pxPerUnit"] for age in ("child", "middle", "old")}
+
+
+def bend(fall: float, tall: float | None, foot: tuple[float, float], scale: float = 1, origin: tuple[float, float] | None = None) -> tuple:
+    """`SceneFigureBend`, as Pillow's PERSPECTIVE wants it: from the picture back to the drawing. He stands on `foot` in the picture, on `origin`
+    in the drawing (None: there too), `tall` high in the picture (None: slanted from his soles to his hair), `scale` times the drawing's
+    size; `fall`: the road's gradient, y down. All in pixels."""
+    (x, y), (ox, oy) = foot, origin or foot
+    k = fall / (sp.UPRIGHT * tall) if tall else 0
+    whole = 1 - k * x
+    return ((ox * k + 1 / scale) / whole, 0, (ox * whole - x / scale) / whole,
+            (oy * k - fall / scale) / whole, 1 / scale / whole, (oy * whole + (fall * x - y) / scale) / whole, k / whole, 0)
 
 
 @lru_cache(None)
@@ -155,19 +169,15 @@ class Widget:
         picture.alpha_composite(Image.fromarray(pixels, "RGBA"))
 
     def draw_figure(self, picture: Image.Image) -> None:
-        """The clip's first frame, its ground point on the line, bent to the slope (`PlaceholderLayout.figureShear`)."""
+        """The clip's first frame, its ground point on the line, bent to the slope (`SceneFigureBend`)."""
         folder = (RUN if self.runs else WALK)[self.age]
         build = json.loads((folder / "build.json").read_text())
         with Image.open(sorted(folder.glob("frame-*.png"))[0]) as first:
             frame = first.convert("RGBA")
-        scale = self.layout.figure_height * K / figure_parts.TABLE["figureHeight"] / build["pxPerUnit"]
-        gx, gy = (v * K for v in self.layout.ground_point(self.u))
-        ox, oy = build["originPx"]
-        shear = self.layout.figure_shear                      # y down: below 0 where the road climbs to the right
-        # Output to input: undo the shear about the ground point, then the scale about the frame's origin.
-        a, b, c = 1 / scale, 0.0, ox - gx / scale
-        d, e, f = -shear / scale, 1 / scale, oy - gy / scale + shear * gx / scale
-        picture.alpha_composite(frame.transform(self.size, Image.AFFINE, (a, b, c, d, e, f), resample=Image.BICUBIC))
+        unit = self.layout.figure_height * K / figure_parts.TABLE["figureHeight"]
+        foot = tuple(v * K for v in self.layout.ground_point(self.u))
+        back = bend(self.layout.figure_shear, TALL[self.age] * unit, foot, unit / build["pxPerUnit"], build["originPx"])
+        picture.alpha_composite(frame.transform(self.size, Image.PERSPECTIVE, back, resample=Image.BICUBIC))
 
 
 @lru_cache(None)

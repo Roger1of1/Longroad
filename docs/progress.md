@@ -80,14 +80,14 @@
     round of that night, 23:09 to 23:35, results `cb9597f3`). **Owed:** the one Beta that carries both, and Roger's
     look at it (Next steps, item 3). **Open, for Roger:** whether the finished widget keeps its line of diagnosis
     over a still picture (Owner to-dos, item 18).
-- **Waiting for a Mac round, then for Roger's yes to the merge:** `claude/clear-first-minute` (24 to 26 December 2026; D-UI-25 to D-UI-32; Roger: people open the app and
+- **Waiting for a Mac round, then for Roger's yes to the merge:** `claude/clear-first-minute` (24 to 28 December 2026; D-UI-25 to D-UI-33; Roger: people open the app and
   do not understand it), cut from the work branch at `e3243a37`. Home is only the picture: the person walks along a coast that moves with his steps, and a touch on the road, the sky or the
   person opens a page in plain words, with every number behind "See the numbers". The widget is a picture without a word in which somebody lives and answers every touch. The first launch is a sample day; one name per
   reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes. Roger's yes on 25 December to the formula, the timer, the coast, the pages and a public
-  TestFlight link for at most 200 people ([release/public-test.md](release/public-test.md)); Home, the sky and the widget as he asked for them on 26 December. Checked on Linux: the whole suite (4,008 tests); every target type-checked, strings, art and coast checks clean. The way in:
-  [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md); its entries are the four of 24 to 26 December below. **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
+  TestFlight link for at most 200 people ([release/public-test.md](release/public-test.md)); Home, the sky and the widget as he asked for them on 26 December. Checked on Linux: the whole suite (4,014 tests); every target type-checked, strings, art and coast checks clean. The way in:
+  [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md); its entries are the five of 24 to 28 December below. **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
 - **Waiting for Roger's yes to the drawings:** `claude/instant-answer`, the same branch with forty-three new actions in the widget (he waves, bows, starts, laughs, looks far, dozes off) and one thing more: he turns his head and looks at whoever
-  touches him in that very picture, and answers from there, not the same way twice running. The films went to Roger on 26 December, about 04:50 and 09:45. The yes is one merge. (`claude/living-actions-in` is the actions without the look.)
+  touches him in that very picture, and answers from there, not the same way twice running. The films went to Roger on 26 December, about 04:50 and 09:45, and one film of all of it on the 28th, about 17:15. The yes is one merge. (`claude/living-actions-in` is the actions without the look.)
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -105,7 +105,7 @@
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`. Draft
   pull request Roger1of1/Longroad#7 (`main` ← the work branch) is open for the outside team's line comments (D-15). A merge
   needs a green Mac round on the branch's final head and Roger's explicit approval.
-- **Versions** (of the work branch; `claude/clear-first-minute` is at AgeEngine 3.8.0, SceneEngine 3.15.0, SceneRendering 3.46.0, FocusSession 3.3.0 and Experiment 1.3.0, the entries of 24 to 26 December): ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
+- **Versions** (of the work branch; `claude/clear-first-minute` is at AgeEngine 3.8.0, SceneEngine 3.15.0, SceneRendering 3.47.0, FocusSession 3.3.0 and Experiment 1.3.0, the entries of 24 to 28 December): ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
   1.4.0, SceneRendering 3.38.0 (the scene Home's words kept off the drawn figure at its drawn height, 17 December 2026;
   3.37.0 the drawn figure's transitions of posture, Three Ages v4, 16 December; 3.36.0 the drawn
   widget's shadow and its figure without the pale box, 3.35.0 the drawn figure's lean into the slope, 3.34.0 the drawn
@@ -513,6 +513,22 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## His face straight on a hill (28 December 2026, 17:05 to about 18:05, Seattle; branch `claude/coast-and-pages`)
+
+Roger, back from the trip, asked to be shown what was done with the actions, and saw what nobody here had: where the widget's person turns his
+face and waves, it is flat, and uphill and downhill the whole face is crooked. "你这一点要改一下。然后其他的精修的话先放着吧": change this, and leave every other
+polish for later (D-UI-33).
+
+- **Why it was so.** The widget's drawings stand on level ground and are laid on a hill by one transform. Since 4 December that was a shear of the whole picture, so the face
+  leaned by the road's full 18 degrees. In profile it passed. The drawings themselves are straight, at every age, standing and seated.
+- **What it is now** (SceneRendering 3.47.0, [handoffs/widget-animation.md](handoffs/widget-animation.md), "His face straight"): one projection in the shear's place (`SceneFigureBend`). His soles lie on
+  the road as before; under his eyes the slope is gone. On the steepest road a standing face is at most 3.3 degrees off level and a seated one 6.3, where both were 18. No drawing, no font and no cost
+  changed. The marks at a touch and the room he takes on the picture follow the new bend, and so do the tools that paint the widget off the phone.
+- **Shown to Roger** at about 17:15: a film of everything the person does in the widget, 38 seconds, a page for each age, and the wave on the steepest road before and after.
+- **Checked on Linux, on the change's own tree:** the whole suite (4,014 tests, all passed; six are new, for the bend itself, and the older ones ask it of every action at every place of every road), the type check of every target (no error, no warning; the UI tests only the stubs' known gaps) and the small checks. By eye: every action of all three ages, head by head, on the steepest road with the new bend. What the Mac-only picture tests will measure was worked out beforehand and holds: the widget's colours, and how far he is bent on each road. `check_scene_picture.py` still asked for the room over Home's foot card from before 26 December and had failed since; it has the app's own number now.
+- **Not seen on a phone:** no transform over the moving timers has been, neither the old one nor this. If he is missing or black on a hill, the Internal build's "Widget clip (beta)" has "Slanted on a hill, as
+  before", which brings the shear back ([field-validation.md](field-validation.md), item 84).
 
 ## Home is only the picture, and somebody lives in the widget (26 December 2026, 00:01 to about 08:29, Seattle; branch `claude/coast-and-pages`)
 

@@ -119,8 +119,8 @@ struct SceneLivingLayoutTests {
                     let place: WeatherPlace = layout.weatherPlace(figureAt: u)
                     // On the small picture he never comes so far that the piece would have to stand on his other side.
                     #expect(canvas == .systemMedium || place.side == 1, "\(size) \(slope) u = \(u)")
-                    for (name, clip) in clips.clips {
-                        let ink: [CGRect] = HomeScreenWidgets.ink(clip, scale: clips.scale, on: layout, at: u)
+                    for name in clips.clips.keys {
+                        let ink: [CGRect] = HomeScreenWidgets.ink(name, of: clips, on: layout, at: u)
                         let isWhole: Bool = ink.allSatisfy { $0.minX >= -1 && $0.maxX <= size.width && $0.minY >= 0 }
                         #expect(isWhole, "\(name) on \(canvas) \(size.width) \(slope) u = \(u): cut at the picture's edge")
                         var air: CGFloat = .infinity

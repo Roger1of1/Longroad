@@ -7,7 +7,7 @@
 > **State (26 December, 08:29): complete, in three parts.** The first (24 December, 22:30, to 25 December, 12:58) is the sample day, one name per reading, the straight hill, body age as one
 > number and the focus timer's minutes. The second (25 December, from 18:09) is the coast the person walks along and the pages that say it in plain words first. The third (26 December, from 00:01) is
 > what Roger asked for when he had looked at both: Home is only the picture, the sky is painted again, and the widget is a picture without a word in which somebody lives.
-> Checked on Linux as one: the whole suite (4,008 tests), every target type-checked against the stub SDKs, words, art, ink and the coast's checks.
+> Checked on Linux as one: the whole suite (4,014 tests), every target type-checked against the stub SDKs, words, art, ink and the coast's checks.
 > **Not run: anything on a Mac or on a phone.** The next step is the Mac round (below, "What the Mac round has to show").
 >
 > **No build from an earlier commit of this branch** (`5d9c5b53` and before): those show a Home and a widget that Roger has taken back.
@@ -24,7 +24,7 @@ must not be lost. At 19:16: Home stays as clear as it was; behind a tap no numbe
 On 26 December, at 00:01, he took more away: no focus button, no sentence and no word "Details" on Home; the widget has no word at all, answers every touch, changes over the day and should feel like a pet
 that lives on the desktop ("这是对于 widget 和我们核心卖点的一个主要的要求", the main demand on the widget and on what the app is sold by); and the sun and the clouds are painted again.
 
-The decisions are D-UI-25 to D-UI-32 in [ui-design-decisions.md](../specs/ui-design-decisions.md); the later one wins. The specifications are three, the later before the earlier:
+The decisions are D-UI-25 to D-UI-33 in [ui-design-decisions.md](../specs/ui-design-decisions.md); the later one wins. The specifications are three, the later before the earlier:
 [the plan of 24 December](../plans/2026-12-24-clear-first-minute.md), where the later section wins (3.14, then 3.13, 3.12, 3.11 and 3.10, then the rest), and
 [the plan of 25 December](../plans/2026-12-25-coast-and-pages.md): the coast (section 3), the pages (4; the final words in 4.6), and
 [the plan of 26 December](../plans/2026-12-26-picture-alone-and-living-widget.md): Home (2), the sky (3), the widget and its touch (4), the new actions (5), the pages' last polish (6).
@@ -95,7 +95,7 @@ On the 26th one more reader, who had built none of it either, ran weeks of a Hom
 
 ## Versions
 
-AgeEngine 3.8.0 (3.7.0 before), SceneEngine 3.15.0 (3.14.0), SceneRendering 3.46.0 (3.38.0; the paragraphs of 3.39.0 to 3.46.0 are in
+AgeEngine 3.8.0 (3.7.0 before), SceneEngine 3.15.0 (3.14.0), SceneRendering 3.47.0 (3.38.0; the paragraphs of 3.39.0 to 3.47.0 are in
 `SceneRendering.swift` in that order), FocusSession 3.3.0 (3.2.0: the sentence a session ends with), Experiment 1.3.0 (1.2.0; protocol `rhythm-2x2-v2`). ModelEngine and Insights are unchanged. What moved, test by test: [CHANGELOG.md](../../CHANGELOG.md), "Changed outputs".
 All stored additions are optional and left out of the encoding when they are nil.
 
@@ -127,6 +127,7 @@ All stored additions are optional and left out of the encoding when they are nil
     the minute.
 15. **No page contradicts Home or the person.** What the day asks for is decided once (`DayCall`): the person's own mark, then in the evening the bed, then Home's easy day, then the look, then a low week. A page's own advice
     ("A good day for a hard workout") stands only where the day asks for nothing.
+16. **His face stays straight on a hill** (Roger, 28 December: D-UI-33). No picture of him is slanted from his soles to his hair. Before a new action is shown to Roger, look at his face large, on the steepest road.
 
 16. **He is alive, and he is well** (D-UI-31, the matrix of 23 November): he answers every touch; a fine day never yawns or droops; no props and no umbrella; nothing that floats, twitches or pumps; every clip begins and ends on the very
     picture of the posture it joins. A new action is a folder of drawings and one row in `tools/widget-bake/drawn-minutes/life.json`, and Roger sees its film first.
@@ -222,6 +223,9 @@ D-UI-29, his words there).
 
 On 26 December, about 00:01: Home without the focus button, its sentence and the word "Details"; a small mark for a note; the sun and the clouds painted again; the widget without words, alive and answering (D-UI-30, D-UI-31, D-UI-32, his
 words there and in the plan). About 00:10: up to 40 US dollars for new drawings until he is back from his trip, no waste. 11.60 were spent; nothing more has to be bought.
+
+On 28 December, about 17:05, back from the trip, Roger saw that the widget's person has a crooked face on a hill wherever he turns it to the reader; that is mended (D-UI-33). Every other polish waits, by Roger's word: 3 and 4 below
+rest until Roger takes them up.
 
 **What still waits for him:**
 

@@ -111,6 +111,10 @@ struct PlaceholderLayout: Sendable, Equatable {
         let availableRise = max(baseline - max(hair, arm), 0)
         let span = Self.span(nominal: nominalSpan, availableRise: availableRise, tangent: tan(slope.degrees * .pi / 180))
         let rises: (start: CGFloat, end: CGFloat) = Self.rises(span: span, tangent: tan(radians))
+        // The living widget's road begins where the child, seated, is whole. On a hill the bend draws him wider behind his foot
+        // (`SceneFigureBend`), so there he begins a little further along it.
+        let bend = SceneFigureBend(gradient: CGFloat(-tan(radians)), tall: drawn * SceneFigureRoom.smallest)
+        let behind: CGFloat = lives ? -bend.place(CGPoint(x: -drawn * CGFloat(SceneLayoutMetrics.livingBehind), y: 0)).x : 0
 
         self.size = whole
         self.canvas = canvas
@@ -125,7 +129,7 @@ struct PlaceholderLayout: Sendable, Equatable {
         self.weatherCenter = CGPoint(x: originX + width * metrics.weatherCenterX, y: originY + height * metrics.weatherCenterY)
         self.weatherSize = shortSide * metrics.weatherSize
         self.figureCenter = CGPoint(x: originX + width * metrics.figureCenterX, y: originY + height * metrics.figureCenterY)
-        self.figureFrom = 0
+        self.figureFrom = span > 0 ? min(max((behind - startX) / span, 0), 1) : 0
         self.figureTo = 1
     }
 
@@ -321,8 +325,8 @@ struct PlaceholderLayout: Sendable, Equatable {
     var groundLowY: CGFloat { max(groundY(at: 0), groundY(at: size.width)) }
 
     /// The line's gradient (dy/dx, y down: negative up an uphill, positive down a downhill, 0 on level ground or where there is no
-    /// ground). It is also the vertical shear that stands the drawn widget's level-ground frames on the slope
-    /// (`SceneDrawnLightView`, 4 December 2026).
+    /// ground). It is also the slope the drawn widget's level-ground frames are bent to (`SceneFigureBend`; a vertical shear by it from
+    /// 4 to 28 December 2026).
     var figureShear: CGFloat {
         guard showsGround else { return 0 }
         let gradient: Double = -tan(slopeRadians)

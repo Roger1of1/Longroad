@@ -106,18 +106,19 @@ struct SceneDrawnFigureTests {
     private static let motionSide: CGFloat = 40
     private static let motionOrigin = CGPoint(x: 20, y: 36)
 
-    private static func moving() throws -> SceneDrawnFigure {
+    /// `tall`: how high he stands whose picture it is; `up`: how far over the origin pixel the mark is drawn (pixels).
+    private static func moving(tall: Double? = nil, up: CGFloat = 0) throws -> SceneDrawnFigure {
         var figure: SceneDrawnFigure = try drawn()
         let side: CGFloat = motionSide, origin: CGPoint = motionOrigin, mark = CGFloat(markSide)
         let motion: SceneDrawnFigure.Motion = try #require(SceneDrawnFigure.Motion(
-            pixelSize: CGSize(width: side, height: side), pixelsPerUnit: pixelsPerUnit, originPixel: origin
+            pixelSize: CGSize(width: side, height: side), pixelsPerUnit: pixelsPerUnit, originPixel: origin, tall: tall
         ) { size in
             let k: CGFloat = size.width / side
             return AnyView(
                 Rectangle()
                     .fill(Color(red: 0.1, green: 0.8, blue: 0.2))
                     .frame(width: 2 * mark * k, height: mark * k)
-                    .position(x: origin.x * k, y: origin.y * k)
+                    .position(x: origin.x * k, y: (origin.y - up) * k)
                     .frame(width: size.width, height: size.height)
             )
         })
@@ -368,31 +369,43 @@ struct SceneDrawnFigureTests {
     }
 
     @Test(
-        "the light picture bends the figure to the slope (4 December 2026, Roger: \"坡度完全没有看到\"): its ground point stays where it was, and what is drawn on level ground lies at the line's gradient through it; no bend on level ground",
+        "the light picture bends the figure to the slope (4 December 2026, Roger: \"坡度完全没有看到\"): its ground point stays where it was, and what is drawn on level ground lies at the line's gradient through it; at the height of his face it is level (28 December, D-UI-33); no bend on level ground",
         arguments: [SlopeTier.care, .recover, .go, .steady]
     )
     func lightPictureBendsTheFigureToTheSlope(slope: SlopeTier) throws {
-        let motion: SceneDrawnFigure.Motion = try #require(try Self.moving().motion)
         let canvas: SceneCanvas = .systemSmall
         let size: CGSize = canvas.referenceSize
         let parameters: SceneParameters = SceneSamples.parameters(slope: slope, position: 0.4, weather: .clear, posture: .standing)
         let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
-        let figure = SceneDrawnLightView(parameters: parameters, context: .widget(canvas, layers: .figure), motion: motion)
-            .frame(width: size.width, height: size.height)
-        let renderer = ImageRenderer(content: figure)
-        renderer.scale = Self.scale
-        let image: CGImage = try #require(renderer.cgImage)
-        // The test picture's mark (twice as wide as high) is centred on the figure's origin, its ground point: bent about that
-        // point it keeps its centre, and its right half rises over its left by the line's gradient (y down).
-        let expected: CGPoint = FigurePlacement.scene(layout, at: parameters.position).origin
-        let mark: CGPoint = try #require(Self.alphaCentroid(of: image), "\(slope): nothing drawn")
-        #expect(isApproximatelyEqual(mark, expected, tolerance: 0.75), "\(slope): \(mark) vs \(expected)")
-        let halves: (left: CGPoint, right: CGPoint) = try #require(Self.halfCentroids(of: image, splitAt: expected.x))
-        let run: Double = Double(halves.right.x - halves.left.x)
-        #expect(run > 1, "\(slope): the halves lie \(run) pt apart")
-        let gradient: Double = Double(halves.right.y - halves.left.y) / run
-        #expect(abs(gradient - Double(layout.figureShear)) < 0.08, "\(slope): drawn at \(gradient), the line at \(layout.figureShear)")
-        #expect(Self.mostlyGreen(image) == true, "\(slope): the loop is drawn as it is, in colour")
+        let placement: FigurePlacement = FigurePlacement.scene(layout, at: parameters.position)
+        let shear = Double(layout.figureShear)
+        // The mark where the slope has gone out of him who is so tall (`SceneFigureBend`), 28 of the picture's pixels over the ground.
+        let up: CGFloat = 28
+        let tall: Double = Double(up) / SceneFigureBend.share / Self.pixelsPerUnit
+        // At his soles the whole slope, whoever he is; since 28 December 2026 (D-UI-33) none where his face is; slanted all the way up
+        // where nobody says how tall he is.
+        let cases: [(tall: Double?, up: CGFloat, slope: Double)] = [(nil, 0, shear), (tall, 0, shear), (tall, up, 0), (nil, up, shear)]
+        for one in cases {
+            let what = "\(slope), \(one.tall == nil ? "slanted" : "his face straight"), \(one.up) px up"
+            let motion: SceneDrawnFigure.Motion = try #require(try Self.moving(tall: one.tall, up: one.up).motion)
+            let figure = SceneDrawnLightView(parameters: parameters, context: .widget(canvas, layers: .figure), motion: motion)
+                .frame(width: size.width, height: size.height)
+            let renderer = ImageRenderer(content: figure)
+            renderer.scale = Self.scale
+            let image: CGImage = try #require(renderer.cgImage)
+            // The test picture's mark (twice as wide as high) is centred over the figure's origin, its ground point: bent about that
+            // point it keeps its centre, and its right half rises over its left by the gradient there (y down).
+            let over: Double = Double(one.up) / Self.pixelsPerUnit * placement.pointsPerUnit
+            let expected = CGPoint(x: Double(placement.origin.x), y: Double(placement.origin.y) - over)
+            let mark: CGPoint = try #require(Self.alphaCentroid(of: image), "\(what): nothing drawn")
+            #expect(isApproximatelyEqual(mark, expected, tolerance: 0.75), "\(what): \(mark) vs \(expected)")
+            let halves: (left: CGPoint, right: CGPoint) = try #require(Self.halfCentroids(of: image, splitAt: expected.x))
+            let run: Double = Double(halves.right.x - halves.left.x)
+            #expect(run > 1, "\(what): the halves lie \(run) pt apart")
+            let gradient: Double = Double(halves.right.y - halves.left.y) / run
+            #expect(abs(gradient - one.slope) < 0.08, "\(what): drawn at \(gradient), not \(one.slope)")
+            #expect(Self.mostlyGreen(image) == true, "\(what): the loop is drawn as it is, in colour")
+        }
     }
 
     @Test("a moving picture with no size, no scale or an origin that is not a number is refused; it lies in figure space as a still of its size")

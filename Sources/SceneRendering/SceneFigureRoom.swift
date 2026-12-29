@@ -1,11 +1,14 @@
 import Foundation
 import SceneEngine
 
-/// The room he takes on a widget's picture, whoever is drawn: his outline, bent to the slope as the widgets bend him
-/// (`PlaceholderLayout.figureShear`).
+/// The room he takes on a widget's picture, whoever is drawn: his outline, bent to the slope as the widgets bend him (`SceneFigureBend`).
 struct SceneFigureRoom: Sendable, Equatable {
-    /// Each column of the outline, from its top down to the ground under it.
+    /// Each column of the outline, from its top down to the ground under it, once for the smallest and once for the tallest of the three.
     private let columns: [CGRect]
+
+    /// How high the child and the grown-up stand, in the outline's shares (`SceneFigureBendTests` holds them to the widget's table).
+    static let smallest: CGFloat = 1.07
+    static let tallest: CGFloat = 1.25
 
     /// How high his ink comes over the ground at its highest while he walks, stands or sits, and in a run: in columns across him from
     /// `start` on, his foot at 0, as shares of his height on the picture (`PlaceholderLayout.figureHeight`), rounded up. Measured from the
@@ -37,10 +40,11 @@ struct SceneFigureRoom: Sendable, Equatable {
         let height: CGFloat = layout.figureHeight
         let outline: Outline = isRunning ? .runner : .walker
         let width: CGFloat = Outline.column * height
-        columns = outline.tops.enumerated().map { index, top in
-            let left: CGFloat = foot.x + (outline.start + CGFloat(index) * Outline.column) * height
-            let ground: CGFloat = min(layout.groundY(at: left), layout.groundY(at: left + width))
-            return CGRect(x: left, y: ground - top * height, width: width, height: top * height)
+        let bends: [SceneFigureBend] = [Self.smallest, Self.tallest].map { SceneFigureBend(gradient: layout.figureShear, tall: $0 * height) }
+        columns = outline.tops.enumerated().flatMap { index, top -> [CGRect] in
+            let left: CGFloat = (outline.start + CGFloat(index) * Outline.column) * height
+            let drawn = CGRect(x: left, y: -top * height, width: width, height: top * height)
+            return bends.map { $0.bounds(of: drawn).offsetBy(dx: foot.x, dy: foot.y) }
         }
     }
 

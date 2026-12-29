@@ -656,11 +656,11 @@ long, and the seated child's landing with its joins about 120 pt, so the slope d
 有看到"). Pitfall: measure a ground rule on the smallest canvas. The spans are in figure units, and the small widget's slope is
 barely two figures long.
 
-**Since 4 December 2026: the figure bent to the slope.** The whole clip takes a vertical shear about its ground point at the
-road's gradient (`PlaceholderLayout.figureShear`: minus the tangent of the slope's angle, y down; `SceneDrawnLightView.bend`,
-a `transformEffect` between the clip's frame and its offset). x stays and y moves by the gradient times the distance from the
-ground point, so what is drawn on level ground lies on the slope through the ground point, and uprights stay upright. The line
-keeps its slope. Nothing is drawn over the bent clip (until 7 December 2026 a veil covered its bent box: "The pool of shadow,
+**Since 4 December 2026: the figure bent to the slope.** Until 28 December the whole clip took a vertical shear about its ground
+point at the road's gradient (`PlaceholderLayout.figureShear`: minus the tangent of the slope's angle, y down), a `transformEffect`
+between the clip's frame and its offset; since then a projection in its place ("His face straight" below). x stayed and y moved by the
+gradient times the distance from the ground point, so what is drawn on level ground lay on the slope through the ground point, and
+uprights stayed upright. The line keeps its slope. Nothing is drawn over the bent clip (until 7 December 2026 a veil covered its bent box: "The pool of shadow,
 and no veil" below). Steady has no transform at all.
 
 **Since 25 December 2026: no landing (D-UI-26).** Until then the ground was level beside the road, and the same spans carried
@@ -671,12 +671,32 @@ is drawn on level ground and knows neither the slope nor the landing. Its place 
 from `figureShear`, and neither moved on the small or the medium widget; the landing shaped only the still picture behind it
 (the line, the hill under it, the edge the pool of shadow is cut to).
 
-**Limits.** The bend takes the whole picture, so the head and the shoulders tilt with the slope: across a head about 10 pt wide
-in the small widget, about 1 pt on Go, 2 pt on Care and 3 pt on Recover. The app bends only the low body (`SceneFrameGround`).
-The shear resamples the clip's glyphs, a little softer than pixel for pixel. A transform over the timers has not been seen on a
-phone: if the moving widget turns black or flickers, "Moving widget" in Settings shows a still, and the bend is the
-first suspect. The drawings' own floats remain: some walk frames lift both feet off the ground (the app drops each frame; the
-fonts are baked as drawn), a bake change left for its own round.
+**His face straight (28 December 2026, D-UI-33; SceneRendering 3.47.0).** The shear took the whole picture, so the head tilted with the
+slope, by all of its 18 degrees on Recover. This page called that a limit (about 3 pt across a head) and it passed while he walked in
+profile; it was plainly wrong once he turned his face to the reader and waved. Pitfall: look at a face large, on the steepest road,
+before a new action is shown. One picture can take one transform only, so the shear gave way to the one projection that lays level
+ground on the road and leaves a line higher up level (`SceneFigureBend`; `projectionEffect` in `SceneDrawnBend`). From his ground
+point, y down, with the road's gradient `s` and `k = s / H`: `x' = x / (1 - k x)`, `y' = (y + s x) / (1 - k x)`. What is upright stays
+upright, what touches level ground touches the road, and at the height `H` nothing is askew. `H` is 0.8 of his standing height
+(`DrawnFigureClips.tall`, from his standing rest in the table), under the eyes of one who stands and over those of one who sits:
+
+| on Recover, 18 degrees | before | now |
+| --- | --- | --- |
+| a standing face | 18° | 1.4° to 3.3° the other way |
+| a seated face | 18° | 4.4° to 6.3° |
+
+The price: he grows a little narrower up the road and wider down it, by less than a twentieth across his head, a tenth or so where his
+longest stride ends and a quarter at the one thing that reaches further, the seated child's hand behind him (40 pt, now 49 on Recover). At
+the picture's left edge that hand was cut off, so on a road that climbs he begins his day up to 7 pt further along it
+(`SceneLayoutMetrics.livingBehind`); the road, the sky and the coast stay where they are. Without his height (`Motion.tall` nil) the bend is
+the plain shear of before.
+
+**Limits.** The transform resamples the clip's glyphs, a little softer than pixel for pixel. No transform over the timers has been
+seen on a phone, neither the shear nor the projection: if the moving widget turns black, flickers or loses him on a hill, "Moving
+widget" in Settings shows a still, and the bend is the first suspect. In the Internal build "Widget clip (beta)" has "Slanted on a
+hill, as before", which is the shear: if he is there with it and not without it, the projection is at fault. The drawings' own floats
+remain: some walk frames lift both feet off the ground (the app drops each frame; the fonts are baked as drawn), a bake change left for its
+own round.
 
 ## The light picture's sky and ground (4 December 2026)
 

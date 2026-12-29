@@ -58,20 +58,21 @@ def outlines() -> dict[str, tuple[float, list[float]]]:
 
 
 class Him:
-    """`SceneFigureRoom`: his outline on the picture, each column from its top down to the ground."""
+    """`SceneFigureRoom`: his outline on the picture, each column from its top down to the ground, as the smallest and as the tallest is bent."""
     COLUMN, AIR = 0.04, 2.0
     OUTLINES = outlines()
 
     def __init__(self, layout: sp.Layout, u: float, runs: bool):
-        x, _ = layout.ground_point(u)
+        x, y = layout.ground_point(u)
         height = layout.figure_height
         start, tops = self.OUTLINES["runner" if runs else "walker"]
         self.columns = []
-        for index, top in enumerate(tops):
-            left = x + (start + index * self.COLUMN) * height
-            right = left + self.COLUMN * height
-            ground = min(layout.ground_y(left), layout.ground_y(right))
-            self.columns.append((left, ground - top * height, right, ground))
+        for tall in (sp.SMALLEST, sp.TALLEST):
+            for index, top in enumerate(tops):
+                left = start + index * self.COLUMN
+                across, down = zip(*(sp.bent(a * height, -b * height, layout.figure_shear, tall * height)
+                                     for a in (left, left + self.COLUMN) for b in (top, 0)))
+                self.columns.append((x + min(across), y + min(down), x + max(across), y + max(down)))
         self.top = min(column[1] for column in self.columns)
 
     def head(self, y: float):

@@ -602,6 +602,14 @@ public struct Label<Title: View, Icon: View>: View {
     typealias Content = _ViewModifier_Content<Self>
 }
 
+/// `ProjectionTransform` (iOS 13): its nine numbers, the identity to begin with.
+@frozen public struct ProjectionTransform: Equatable, Sendable {
+    public var m11: CGFloat = 1, m12: CGFloat = 0, m13: CGFloat = 0
+    public var m21: CGFloat = 0, m22: CGFloat = 1, m23: CGFloat = 0
+    public var m31: CGFloat = 0, m32: CGFloat = 0, m33: CGFloat = 1
+    public init() {}
+}
+
 public struct _ViewModifier_Content<Modifier: ViewModifier>: View {
     public var body: Never { fatalError() }
 }
@@ -627,6 +635,8 @@ extension View {
     public func offset(x: CGFloat = 0, y: CGFloat = 0) -> some View { _Modified<Self>() }
     public func rotationEffect(_ angle: Angle, anchor: UnitPoint = .center) -> some View { _Modified<Self>() }
     public func transformEffect(_ transform: CGAffineTransform) -> some View { _Modified<Self>() }
+    /// `View.projectionEffect(_:)` (iOS 13).
+    public func projectionEffect(_ transform: ProjectionTransform) -> some View { _Modified<Self>() }
     public func scaledToFit() -> some View { _Modified<Self>() }
     public func ignoresSafeArea(_ regions: SafeAreaRegions = .all, edges: Edge.Set = .all) -> some View { _Modified<Self>() }
     public func safeAreaInset<V: View>(edge: VerticalEdge, alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil,
