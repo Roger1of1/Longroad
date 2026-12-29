@@ -45,23 +45,24 @@ By day he walks (the old person with a cane and half as fast), and from 8 PM he 
 
 | | Kid | Grown-up | Old person |
 |---|---|---|---|
-| Now and then, by himself | stops and looks out over the water; stretches, or yawns on a tired day | stops and looks; sits down by the road for a minute or two | as the grown-up, slower |
-| First tap, while he walks | stops, looks, walks on: 8 seconds | the same: 8 seconds | the same: 13 seconds |
-| Second tap within a minute | stretches | sits down, and soon gets up | the same, slower |
-| At night: from your usual bedtime (11 PM until Longroad knows it) to 6 AM | still sits there, with his eyes open | sleeps where he sits; a tap opens his eyes for a moment | the same |
+| Now and then, by himself | looks at you as he walks; stops and looks out over the water, a hand at his brow; stretches, scratches his head; yawns on a tired day; dozes off where he sits | the same | the same, slower; he strokes his chin where the others scratch their heads |
+| A tap, while he walks | turns his head to you at once, and then waves as he walks on, or stops and laughs, or stops and does his trick: jumps for joy | the same; his trick: a few dance steps on the spot | the same; his trick: a bow |
+| More taps, each within a minute | another of the three each time, and then he has had enough: folds his arms and looks away | then a flat hand | then a wagging finger |
+| At night: from your usual bedtime (11 PM until Longroad knows it) to 6 AM | sleeps where he sits; a tap opens his eyes for a moment | the same | the same |
 
-- With every tap three short pencil strokes should stand over his head at once; what he does comes a moment later. He finishes what he is doing first, so tap him while he walks (by
+- With every tap he should turn his head to you at once, three short pencil strokes over it; what he does comes a moment later. In the middle of something he finishes that first, so tap him while he walks (by
   himself he may stop about 10 and 40 seconds past the minute). A tap beside him opens the app, on Home.
-- After a minute without a tap he begins again with the first answer. Wait that minute before the next take.
+- **What he does first goes round:** a wave, a laugh, a wave, his trick, one for each time you come back after a minute without a tap. So wait the minute, tap, and keep the take with
+  the wave: it is every other one. After the wave the next tap is a laugh one time and his trick the other.
 - When your energy is low he stands, and when your recovery is very low he sits, by day too. Then he answers in other ways: film Video 1 while he walks.
 
 **If he is slow.** Find out on the day you get the build, not on 12 January: tap him ten times, a minute apart, film it with the other phone, and count from the strokes to the moment
-his step changes. (Two and six seconds are our guess at what a viewer bears.)
+his arm goes up or his step changes. (Two and six seconds are our guess at what a viewer bears.)
 
 | What you find | What you do |
 |---|---|
 | Under 2 seconds, ten times out of ten | Video 1 as it stands: the tap and the answer in one take |
-| 2 to 6 seconds | Film the answer as a cut. First the hand: it taps, leaves, and the strokes are there (a second and a half). Then a closer picture of him, which begins as he slows down |
+| 2 to 6 seconds | Film the answer as a cut. First the hand: it taps, leaves, and the strokes are there (a second and a half). Then a closer picture of him, which begins as he waves |
 | Longer, or he misses a tap now and then | Begin Video 1 in the app: tap the person on Home, and the page "You today" opens (caption "This is me, after last night." 这就是昨晚之后的我). Then the widget without a finger: he walks, and stops by himself ("He lives on my Home Screen, too." 他也住在我的主屏幕上) |
 | No strokes, a flicker, a black or an empty widget | Tell the main line. Video 2 and the loop need no widget: post them first |
 
@@ -75,15 +76,14 @@ among them.
 
 | s | Hand and camera | On the screen | Caption | 中文（可选） | Said | Why this shot |
 |---|---|---|---|---|---|---|
-| 0–4 | Camera, close on the widget. He walks. The finger taps his shoes within the first second and leaves | Three pencil strokes over his head at once. Then he stops in the middle of his walk, stands and looks | Someone lives on my Home Screen. | 我的主屏幕上住了个人 | "Somebody lives on my Home Screen." | Nobody expects a widget to feel a finger |
-| 4–8 | Camera, the same take. Tap him again while he stands | The strokes again, and now he does more: a kid stretches, a grown-up sits down by the road | Tap him. He answers. | 点点他，他会回应 | "Tap him, and he answers." | It was no accident, and it is not the same twice |
+| 0–4 | Camera, close on the widget. He walks. The finger taps his shoes within the first second and leaves | He turns his head to you at once, three pencil strokes over it. Then he waves, and walks on without stopping | Someone lives on my Home Screen. | 我的主屏幕上住了个人 | "Somebody lives on my Home Screen." | Nobody expects a widget to feel a finger |
+| 4–8 | Camera, the same take. Tap him again | He stops, turns to you and laughs. (Or his trick, if you like it better: the kid jumps for joy, the grown-up dances a few steps, the old person bows) | Tap him again. He laughs. | 再点一下，他笑了 | "Tap him again, and he laughs." | It was no accident, and it is not the same twice |
 | 8–12 | Camera. Tap beside him, near the widget's edge; the app opens; tap him there too | The same picture over the whole screen, without a word. Then the page "You today", for example "You slept longer. You may feel like a kid today", and "8h 20m asleep, usually 7h 36m" | He's me, after last night. | 他就是昨晚之后的我 | "And he's me, after last night." | The turn: not a game, but how I am |
 | 12–15 | Recording. Close the page and touch the sun or the cloud | The page "Energy", for example "High energy now", under the sky of the day ("From 2:45 PM") | The sky: my energy now. | 天：现在的精力 | "The sky is my energy right now." | Without it, people read the weather |
 | 15–18 | Recording. Close the page and tap the road | The page "Recovery", for example "Your body is rested as usual", and under it "Last 7 nights" | The hill: my last 7 nights. | 坡：最近 7 晚的恢复 | "And the hill is my recovery, over seven nights." | All three are said, each with its own time |
 | 18–21 | Camera, that night, after your usual bedtime. The phone stands on the night table; your hand turns the lamp off | The widget in the dark. He sits by the road, asleep | At night he sleeps. | 晚上他也睡觉 | "At night he sleeps. So do I." | He goes on living when nobody looks |
 | 21–25 | End card (below) | | | | "You need an Apple Watch you sleep with." | What it takes |
 
-- **A kid does not sleep yet.** On such a day film the shot at 18 s from 8 PM on: "In the evening he sits down." / 晚上他坐下来了. Said: "In the evening he sits down. So do I."
 - **For the recordings:** one tap on a part opens its page. Begin each shot at the tap, let the page stand for two seconds, and cut the closing.
 
 Under the video: "My own picture of that day. How old he looks comes from last night. What he does in between is up to him."
@@ -207,7 +207,7 @@ words. Then show the whole video and ask: "Who is he?" Good is "you, after last 
 - [ ] Every sentence quoted in this list stands on the screen, word for word. Where it does not, the caption or the spoken line is changed here.
 - [ ] A fresh install opens on the sample day, with the stamp, and "Look around first" asks for nothing. Every page behind the road, the sun and the person says "Sample day".
 - [ ] Settings > "How it works" shows Rested, Usual and Worn out, and each tap changes the picture at once.
-- [ ] No word stands on the widget, by day or at night. A tap beside him opens the app. From 8 PM he sits, and at night he sleeps (a kid sits with open eyes).
+- [ ] No word stands on the widget, by day or at night. A tap beside him opens the app. From 8 PM he sits, and at night he sleeps.
 - [ ] The ten taps of "If he is slow" are done: he answered after ___ s, ___ times out of ten, without a flicker or a black box.
 - [ ] The Body age page shows a number, and it is the one you say.
 - [ ] The link works on a phone that is not signed in to your developer account (only with a public link).
@@ -218,21 +218,10 @@ words. Then show the whole video and ask: "Who is he?" Good is "you, after last 
 
 - That Longroad finds, prevents or treats anything, or knows how you slept or how long you will live. It reads what the watch recorded.
 - That one night moves the hill, or that he walks, stops or sits down because you do.
-- That he waves or looks at you (not in today's build), or that he is hungry or sad and needs you: nothing happens to him when nobody taps.
+- That he is hungry or sad and needs you: nothing happens to him when nobody taps.
 - "Hand-drawn" or "hand-painted" about the moving person or the coast. The [launch kit](launch-kit.md) has the honest sentence on who made them.
 - A price, a date for the App Store, "the first", "the best", "accurate".
 
-## With the new actions, once they are in
+## A second loop (6 s, your own day, no sound)
 
-More actions are drawn and filmed and wait for the owner's yes. **Until then they are in no build, and nothing above needs them.** The build you film has them if he turns his
-head to you the moment you tap him. Then these shots take the place of the ones above, with the same captions where none is given. How soon he begins has to be tried with them too.
-
-**What he does first goes round:** a wave, a laugh, a wave, his trick, one for each time you come back after a minute without a tap. So wait the minute, tap, and keep the take with the wave: it is every other one. After the
-wave the next tap is a laugh one time and his trick the other.
-
-| Where | On the screen | Caption | 中文（可选） | Said |
-|---|---|---|---|---|
-| Video 1, 0–4 | One tap: he turns his head to you and waves, and walks on without stopping (three seconds) | | | |
-| Video 1, 4–8 | Tap him again: he stops and laughs (three seconds), or does his trick, if you like that better: the kid jumps for joy, the grown-up dances on the spot, the old person bows | Tap him again. He laughs. | 再点一下，他笑了 | "Tap him again, and he laughs." |
-| Video 1, 18–21 | The kid sleeps at night too, so the shot is the same for all three | | | |
-| The loop, a second one beside the first (6 s, your own day, no sound) | He walks; a tap; the strokes; he waves and walks on. The end joins the beginning in his walk | Tap him. He waves. | 点点他，他挥挥手 | |
+He walks; a tap; he turns his head, the strokes over it; he waves and walks on. The end joins the beginning in his walk. Caption: "Tap him. He waves." / 点点他，他挥挥手

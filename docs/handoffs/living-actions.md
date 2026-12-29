@@ -3,10 +3,10 @@
 Branch `claude/living-actions-in`, 26 December 2026 (Seattle): the living widget ([living-widget.md](living-widget.md)) with every new action baked in. It is `claude/coast-and-pages` and one step more, renewed
 after the living widget's seven mends ([review](../reviews/2026-12-26-living-widget.md)) were in.
 
-**It waits for Roger's yes.** He was sent the film of all of it on 26 December, about 04:50, with the question whether the actions may go into the app. A yes is one merge of this branch. Without it the
-branch stays where it is, and the widget lives with the drawings he has seen before. A change he asks for is made first, in the packs, and baked again.
+**It is in the app's test builds since 28 December 2026, about 18:50.** Roger was sent the film of the actions on 26 December, about 04:50, and the film of the look at a finger about 09:45, with the question whether they may go into the app: "你先全都放进去吧". A change he asks for
+is made in the packs and baked again.
 
-`claude/instant-answer` (later the same morning) goes one step further and waits with it: **he looks at you in the very picture your finger touches**, and his answers begin on that look. The drawings for it are put together from the ones here;
+`claude/instant-answer` (later the same morning) went one step further and came in with it: **he looks at you in the very picture your finger touches**, and his answers begin on that look. The drawings for it are put together from the ones here;
 nothing was bought. What this page says is that branch's.
 
 ## What is in it
@@ -53,6 +53,7 @@ Forty-two packs, fourteen an age (`tools/build_looks.py` in the record's folder;
 
 ## What is weak, and known
 
+- **The yawn:** his face looks a little askew in it. Roger saw it in the film of 28 December and left it: a small thing like this need not be mended.
 - `child-seat-turn-to-us` (1.54) and `middle-look-wave-stand` (1.63) have an end step over our limit of 1.3 times the largest step inside: the first is the last tenth of a turn of four, in the second hardly anything moves there.
 - `child-rise` changes from one clip to another between its pictures 22 and 23: the scarf's tail changes its shape in one step.
 - `middle-stretch` keeps his heels on the ground, where a person would rise on his toes. The grown-up's scratching hand is hidden behind his head.

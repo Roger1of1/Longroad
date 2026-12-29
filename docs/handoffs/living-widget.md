@@ -13,7 +13,7 @@ The Home Screen widget of the Internal and Beta builds is a picture without a wo
 4. The touch: he looks at you in the very picture the finger touches, and the new timeline goes on from there with his answer. Stored with its count, touches in a row growing. **Done**; the look and the answers that begin on it since the morning
    of 26 December (`claude/instant-answer`).
 5. Films of it, drawn from the baked fonts by the lanes' own arithmetic. **Left for later** (below).
-6. The new actions (`claude/living-actions`): **one command, when Roger has said yes** (below). The ground's strip: **left for later** (below).
+6. The new actions ([living-actions.md](living-actions.md)): **Done**, in since 28 December 2026, about 18:50 (Roger: "你先全都放进去吧"). The ground's strip: **left for later** (below).
 
 The public build's painted widget and the Lock Screen keep what they have.
 
@@ -21,15 +21,15 @@ The public build's painted widget and the Lock Screen keep what they have.
 
 `claude/coast-and-pages` as of `014ba966` is merged in, the new Home and the sky in the coast's paint with it ([soft-sky.md](soft-sky.md)); `SceneRendering` is 3.46.0 here.
 
-Everything of 1 to 4 is in the code, type-checked in the four builds and tested where Linux can (below). **Nothing of it has been on a Mac or on a phone.** The fonts and the table of his clips are installed: 35 clips, 579 pictures, 154
-fonts, 10.51 MB (the widget of 25 December had 415 fonts, 20.13 MB).
+Everything of 1 to 4 is in the code, type-checked in the four builds and tested where Linux can (below). **Nothing of it has been on a Mac or on a phone.** The fonts and the table of his clips are installed: 103 clips, 1,837
+pictures, 245 fonts, 29,965,148 bytes (35 clips, 154 fonts and 10.51 MB before the new actions; the widget of 25 December had 415 fonts, 20.13 MB).
 
 An independent review of 26 December found seven faults in it. They are mended, and this page describes the widget as it is since: [2026-12-26-living-widget.md](../reviews/2026-12-26-living-widget.md).
 
-**On `claude/instant-answer`**, which was cut from `claude/living-actions-in` and so has the forty-three new actions too, stands what this page says of the look at a finger: 103 clips, 1,837 pictures, 245 fonts, 29,965,148 bytes
-([living-actions.md](living-actions.md) says what he does there). It waits for Roger's yes with them.
+**The forty-three new actions and the look at a finger** (`claude/living-actions-in` and `claude/instant-answer`) are in since 28 December 2026, about 18:50, after Roger had seen their films. [living-actions.md](living-actions.md), "What is in it", says what he does with them;
+the table below is what he did before, with the drawings of November and December alone.
 
-What he does today, with the drawings Roger has seen (a dash: not drawn, so he does without):
+What he did until then (a dash: not drawn, so he did without):
 
 | | the child | the grown-up | the older man |
 | --- | --- | --- | --- |
@@ -58,9 +58,9 @@ After a change of scenes, answers or hours alone, `clip_bake.py life` writes the
 No scene and nothing of the day goes there, only a finger. The answers stand on the look (`"on": "faceWalk"`), the older rows behind them for a finger he did not see coming and for an age whose look is not drawn; a row with `"looks": true` is only for
 an age that has it. Without those drawings everything is as it was. A clip that is drawn and that nothing plays is not baked: eighteen at present, the older waves, seated laughs, tricks and enoughs.
 
-### The new actions of `claude/living-actions`: one command
+### How the new actions came in: one command
 
-They are not on this branch: Roger sees their videos first. Every row that needs them is in the table. When he has said yes:
+They are in since 28 December 2026, about 18:50. This is how it was done, and how another set of packs would come in; every row that needs them was in the table before:
 
 1. raise `TOTAL_FONT_BYTES_CAP` in `tools/widget-bake/drawn_bake.py` to `30_000_000` (the lead's decision of 26 December; with all 43 packs the fonts are 27.32 MB);
 2. in a checkout of the branch they go to:

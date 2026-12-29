@@ -7,8 +7,11 @@
 > **State (26 December, 08:29): complete, in three parts.** The first (24 December, 22:30, to 25 December, 12:58) is the sample day, one name per reading, the straight hill, body age as one
 > number and the focus timer's minutes. The second (25 December, from 18:09) is the coast the person walks along and the pages that say it in plain words first. The third (26 December, from 00:01) is
 > what Roger asked for when he had looked at both: Home is only the picture, the sky is painted again, and the widget is a picture without a word in which somebody lives.
-> Checked on Linux as one: the whole suite (4,014 tests), every target type-checked against the stub SDKs, words, art, ink and the coast's checks.
-> **Not run: anything on a Mac or on a phone.** The next step is the Mac round (below, "What the Mac round has to show").
+> On 28 December, back from his trip, he had the person's face put straight on a hill, saw the film of the forty-three new actions, and said yes to all of them.
+> Checked on Linux as one: the whole suite (4,022 tests), every target type-checked against the stub SDKs, words, art, ink and the coast's checks.
+> **Not run: anything on a Mac or on a phone.** **The next step is a Beta on Roger's phone**, before the full round (28 December, about 18:50: "你先全都放进去吧，然后给我推送一下，我自己去体验一下", put it all in, push it to me, I
+> will try it myself). In this order: the round before an archive (`tools/mac-close-out.sh --with-app --skip-replay`; this branch has never been compiled on a Mac, so mend here what the compiler finds), `tools/widget-sim-check.sh`,
+> `tools/testflight-upload.sh` (the Beta), and only then the full round (below, "What the Mac round has to show"). He writes a full report when he has used it.
 >
 > **No build from an earlier commit of this branch** (`5d9c5b53` and before): those show a Home and a widget that Roger has taken back.
 
@@ -39,7 +42,7 @@ The decisions are D-UI-25 to D-UI-33 in [ui-design-decisions.md](../specs/ui-des
 | The hill | a level piece, a slope, a level piece | one straight line from the left edge to the right edge, in every picture |
 | Home (scene, test builds) | the date, the day's sentence, the picture, two buttons; what the picture meant had to be guessed | only the picture, with a larger person: the date, one mark for Details, one small mark for a note, and the grabber at the foot. One touch on the road, the sky or the person opens the page that explains it; until the first touch, one day at most, a line over the grabber says so. Words stand there only where something is asked for, or while a focus session runs |
 | A page behind a touch (every build) | a number with its unit, bars, shares, a method | the picture close up, one sentence ("Your body needs more rest"), what to do today ("Take it easy today. Leave hard exercise for another day."), one drawing that explains it. Every number and the method stand behind one closed row, "See the numbers" |
-| The Home Screen widget (test builds) | the person walks for a moment, then sits; no words; a touch opens the app | a picture without a word in which somebody lives. He walks through the day, stops and looks, stretches, sits down from 20:00 and sleeps from bedtime to the morning, with something new about every quarter of an hour. A touch on him gets three pencil strokes at once and then an answer, and touches in a row get other ones; a touch beside him opens the app. VoiceOver keeps the words |
+| The Home Screen widget (test builds) | the person walks for a moment, then sits; no words; a touch opens the app | a picture without a word in which somebody lives. He walks through the day, stops and looks, stretches, sits down from 20:00 and sleeps from bedtime to the morning, with something new about every quarter of an hour. A touch on him: he turns his head to you at once, three pencil strokes over it, and then answers (a wave, a laugh, his trick, enough), not the same way twice running; a touch beside him opens the app. VoiceOver keeps the words |
 | Details (the Notebook) | cards named after the picture's parts | the day's sentence as its title, then five cards named after the readings (Energy, Recovery, Last night, Steps, Body age), each with its word and one plain line, and "Focus timer" as the last row; Settings opens from its header |
 | Body age | veiled, a range, "on par with your peers" | one number at once: "By our formula, your body age is 33", "3 years younger than your real age, 36" |
 | The formula | nearly everybody within a year or two of their age, the typical person two years older | AgeEngine 3.8.0: the typical person about their real age, a fit one younger |
@@ -76,8 +79,8 @@ Each note has its decisions, its checks, and lists for the Mac and the phone.
 | O The sky in the coast's paint | `claude/soft-sky` | [soft-sky.md](soft-sky.md) | in |
 | P The widget somebody lives in | `claude/living-widget` | [living-widget.md](living-widget.md) | in, with the drawings Roger has seen |
 | Q The ground that moves behind the widget's person | `claude/coast-ground` | [coast-widget.md](coast-widget.md), "The ground that moves" | a proof, in no build |
-| R Forty-three new actions | `claude/living-actions`, and built in on `claude/living-actions-in` | `docs/handoffs/living-actions.md` on those branches | not in: they wait for Roger's yes after the film of 26 December |
-| S He looks at you the moment a finger touches him | `claude/instant-answer` (it has R in it) | `docs/handoffs/living-widget.md` on that branch, "The touch" | not in: it waits with R, after a film of its own |
+| R Forty-three new actions | `claude/living-actions`, and built in on `claude/living-actions-in` | `docs/handoffs/living-actions.md` | in, since 28 December 2026, about 18:50 |
+| S He looks at you the moment a finger touches him | `claude/instant-answer` (it has R in it) | `docs/handoffs/living-widget.md`, "The touch" | in, with R |
 
 Lanes K and J took back parts of C and F on the evening of 25 December, and N and P took back parts of K, F and E on the 26th; where two notes disagree, the later holds. Lane E's widget with words is gone. How the coast and the pages came about, and what the
 other branches on GitHub hold that the app does not: [coast-and-pages.md](coast-and-pages.md).
@@ -127,10 +130,9 @@ All stored additions are optional and left out of the encoding when they are nil
     the minute.
 15. **No page contradicts Home or the person.** What the day asks for is decided once (`DayCall`): the person's own mark, then in the evening the bed, then Home's easy day, then the look, then a low week. A page's own advice
     ("A good day for a hard workout") stands only where the day asks for nothing.
-16. **His face stays straight on a hill** (Roger, 28 December: D-UI-33). No picture of him is slanted from his soles to his hair. Before a new action is shown to Roger, look at his face large, on the steepest road.
-
 16. **He is alive, and he is well** (D-UI-31, the matrix of 23 November): he answers every touch; a fine day never yawns or droops; no props and no umbrella; nothing that floats, twitches or pumps; every clip begins and ends on the very
     picture of the posture it joins. A new action is a folder of drawings and one row in `tools/widget-bake/drawn-minutes/life.json`, and Roger sees its film first.
+17. **His face stays straight on a hill** (Roger, 28 December: D-UI-33). No picture of him is slanted from his soles to his hair. Before a new action is shown to Roger, look at his face large, on the steepest road.
 
 ## What the Mac round has to show
 
@@ -179,7 +181,7 @@ against stub SDKs. New or changed tests worth reading first when something is re
 One pass: [field-validation.md](../field-validation.md), item 84. What each lane wants looked at beyond it is in its note: the widget's list in [living-widget.md](living-widget.md), Home's in [quiet-home.md](quiet-home.md), that of
 the pages in [coast-pages.md](coast-pages.md). A simulator does not show these:
 
-- **the widget, first of all:** whether he moves smoothly, without a flicker, a black tile or a box, walking and when he stops and sets off; how long after the strokes he answers, and four touches in a row; seated at
+- **the widget, first of all:** whether he moves smoothly, without a flicker, a black tile or a box, walking and when he stops and sets off; whether he looks at you in the very moment of the touch, his legs going on; how long until he answers, and four touches in a row; seated at
   20:00, asleep at night, up in the morning; small and medium together; tinted and clear Home Screens; and that it is never black after some days;
 - the widget's link opening Home, also when the app was not running (`longroad://scene`, from Notes or Safari);
 - Home's marks against the grass in the sun, a pull up from the grabber beside the home indicator, and the quick note at every text size;
@@ -197,8 +199,8 @@ the pages in [coast-pages.md](coast-pages.md). A simulator does not show these:
 
 | Day | What |
 |---|---|
-| As soon as Roger is back at his Mac (he travels from 26 December; the plan had the 27th or 28th) | The Mac round on this branch. The public link's papers go into App Store Connect ([public-test.md](../release/public-test.md)) |
-| The same evening, or the next day (planned for the 30th) | The first Beta build on Roger's phone: the pass above, twenty touches on the widget's person first |
+| At once (Roger, 28 December, about 18:50) | The round before an archive, the widget's simulator check, and the first Beta build on Roger's phone: the pass above, twenty touches on the widget's person first. Then his report |
+| After that build is up | The full Mac round on this branch. The public link's papers go into App Store Connect ([public-test.md](../release/public-test.md)) |
 | Sun 3 January, or two days after that build | The first build to Beta App Review: it takes a day or two, so the 6th is the last day on which the dates below still hold |
 | Tue 5 or Wed 6 January | Ten seconds with strangers, on the phone ([field-validation.md](../field-validation.md), item 84) |
 | Thu 7 January | A full Mac round on the last tree |
@@ -230,10 +232,8 @@ rest until Roger takes them up.
 **What still waits for him:**
 
 1. His yes to the merge, after the green round.
-2. **The new actions** (he waves, bows, starts, laughs, scratches his head, looks far, dozes off, yawns). And he turns his head to whoever touches him, at once, and does not greet you the same way twice running. The films were sent on 26 December, about 04:50 and 09:45. Roger's yes is one merge of `claude/instant-answer`, which has both; to the
-   actions alone, of `claude/living-actions-in`; without it they stay out.
-3. Whether the road moves back behind the widget's person too. The proof is made ([coast-widget.md](coast-widget.md)); recommended, on a branch of its own, once a phone has shown what the living widget costs.
-4. One word: whether the person who slept badly "may feel old today" or "may feel tired today" (asked on 25 December; "old" stands until he answers, because it is what the picture shows).
+2. Whether the road moves back behind the widget's person too. The proof is made ([coast-widget.md](coast-widget.md)); recommended, on a branch of its own, once a phone has shown what the living widget costs.
+3. One word: whether the person who slept badly "may feel old today" or "may feel tired today" (asked on 25 December; "old" stands until he answers, because it is what the picture shows).
 
 ## Known, and left as it is
 
@@ -246,7 +246,6 @@ None of these stops a build. Each is told in its lane's note.
 - The living widget has never been on a phone. What it may use at once (300 texts, 60 MB of drawings) is what a phone bore in November and December; if one shows a fault, "Moving widget" in Settings stops it on that phone, and
   `LONGROAD_STILL_WIDGET` in a build.
 - On a road the app does not know yet the grabber stands at 2.65:1 at dusk on the smallest screen (3.5:1 on the grass). Details opens from the mark at the top too.
-- Two pictures are changes of picture and not of posture until the new actions are in: the child sits down in one step, and at night he sits with open eyes.
 - Nobody who reads Chinese and has never seen the app has read its Chinese. Worth an hour before the freeze.
 
 ## Found on the way

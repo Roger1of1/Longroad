@@ -98,10 +98,12 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     bedtime to the morning, and does something else about every quarter of an hour. A touch on him gets three pencil strokes at once and, at the next join of
     his walk, an answer; touches in a row get other ones; a touch beside him opens the app. VoiceOver keeps the words. Nothing waits for the app, a new timeline goes on
     with the very picture on the screen, and where the system is late the evening, the night and the morning come all the same
-    ([handoffs/living-widget.md](docs/handoffs/living-widget.md); [an independent review](docs/reviews/2026-12-26-living-widget.md) found seven faults, all mended). The fonts are 10.51 MB in 154 files (20.13 in 415). The Internal
+    ([handoffs/living-widget.md](docs/handoffs/living-widget.md); [an independent review](docs/reviews/2026-12-26-living-widget.md) found seven faults, all mended). The fonts are 29.97 MB in 245 files (20.13 in 415). The Internal
     build has a second one to touch, "Longroad — touch test (MVP)", in the place of the motion test and the words test. `LONGROAD_STILL_WIDGET`, set nowhere, builds a widget that does not
     move. The public build's painted widget is unchanged but for its sky. On a hill the person's face stays straight (28 December, D-UI-33; Roger: "整个脸是歪着的"): the slope is in the
     drawing at the soles and gone under the eyes, where the whole of it was slanted with the road;
+  - forty-three new actions for him ([handoffs/living-actions.md](docs/handoffs/living-actions.md)): he waves, laughs, jumps for joy or bows, has had enough, starts when touched in the middle of something, looks far, scratches his head, yawns, dozes off; the
+    child sits down and gets up in drawn steps and sleeps at night;
   - a touch on him is answered in the very picture the finger touches (`claude/instant-answer`): he turns his head and smiles at you, his legs going on by the clock, and the new timeline goes on from there: he waves, laughs, does
     his trick, has had enough, and does not greet you the same way twice running. Forty-two packs put together from the drawings there were, nothing bought; 245 fonts, 29.97 MB ([handoffs/living-widget.md](docs/handoffs/living-widget.md), "The touch");
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
