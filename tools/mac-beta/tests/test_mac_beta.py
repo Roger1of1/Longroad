@@ -305,6 +305,22 @@ class Beta(Fixture):
         self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.CHECKED, self.CHECKED,
                                         "round --skip-replay --with-app --skip-tests", self.ARCHIVED])
 
+    def test_the_tests_run_while_the_checks_fix_is_on_its_way(self):
+        # 28 December 2026, the check's third run: red again, and the Mac would have waited idle for the fix, with 35 minutes of tests still
+        # owed to the head. They hold nothing of the widget's; the shipping builds do, and wait.
+        self.plan(checks=["judged", "judged"], looks=["Sources/a.swift", "nothing", "Widget/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.CHECKED, "round --skip-replay", self.CHECKED,
+                                        "round --skip-replay --with-app --skip-tests", self.ARCHIVED])
+
+    def test_red_tests_and_a_red_check_each_wait_for_their_own_fix(self):
+        self.plan(rounds=["green", "tests"], checks=["judged", "judged"], looks=["Sources/a.swift", "Tests/a.swift", "Widget/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.CHECKED, "round --skip-replay", "round --skip-replay", self.CHECKED,
+                                        "round --skip-replay --with-app --skip-tests", self.ARCHIVED])
+
     def test_it_gives_up_after_a_while_and_says_so_on_the_branch(self):
         self.plan(rounds=["compile"])
         done = self.beta(LONGROAD_BETA_MAX_POLLS="3")
