@@ -232,6 +232,9 @@ reads every font back and compares its sixty values with the table).
 | `app-typecheck`, all of it: App and Widget in four builds, the Mac-only tests, the packages' bodies, the release harness's words | 0 errors, 0 warnings |
 | the review's simulation of a Home Screen on this code | 6,280 minutes in both states without a fault. Over 156 days on which a timeline is seen the moment it is made, no jump at any of 4,167 touches; over thirty on which it is seen 0.5 to 1.5 s after it, none of 828 (44 of 825 before he finished the clips he is about to begin; what is left, once in the run before this one, is a third touch before the second one's timeline had been seen). Nobody touching him, no jump but where he grows older; the app's own changes and a late entry jump less often than before |
 
+**With his face straight on a hill** (28 December 2026, D-UI-33 merged in): the whole suite again, 4,022 tests, all passed, and the type check of every target, 0 errors, 0 warnings. The piece of the backdrop that covers him while he looks at
+you is measured with the same bend as he is; `SceneTouchPlaceTests` holds it to every drawing, on every road, with his face straight and with the slant a tester can bring back.
+
 ## For the Mac round and the phone
 
 - **The Mac:** the four builds without a warning; the package tests of SceneRendering, WidgetCore and AppCore; the release harness (Release: no `LRDrawn` font, no table; Beta: no touch test); then `tools/widget-sim-check.sh`: it places the touch test
