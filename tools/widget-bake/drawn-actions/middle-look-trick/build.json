@@ -1,0 +1,53 @@
+{
+ "action": "middle-look-trick",
+ "age": "middle",
+ "from": "faceStand",
+ "to": "S",
+ "source": "clips/middle-trick-1.mp4, without the pictures in which he turned to us",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 32,
+ "fps": 10,
+ "seconds": 3.1,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  368,
+  723
+ ],
+ "originPx": [
+  156,
+  713
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

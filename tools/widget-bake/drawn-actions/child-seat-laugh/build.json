@@ -1,0 +1,137 @@
+{
+ "action": "child-seat-laugh",
+ "age": "child",
+ "from": "T",
+ "to": "T",
+ "source": "clips/child-startle-1.mp4",
+ "pictures": [
+  "key",
+  {
+   "seat": 4
+  },
+  {
+   "seat": 11
+  },
+  {
+   "seat": 14.8
+  },
+  {
+   "laugh": 66,
+   "nod": 0,
+   "dy": 0
+  },
+  {
+   "laugh": 64.5,
+   "nod": -2.5,
+   "dy": -2
+  },
+  {
+   "laugh": 65.5,
+   "nod": -3.5,
+   "dy": -3
+  },
+  {
+   "laugh": 66,
+   "nod": -1,
+   "dy": -1
+  },
+  {
+   "laugh": 64.5,
+   "nod": 0,
+   "dy": 0
+  },
+  {
+   "laugh": 65.5,
+   "nod": -2.5,
+   "dy": -2
+  },
+  {
+   "laugh": 66,
+   "nod": -3.5,
+   "dy": -3
+  },
+  {
+   "laugh": 65,
+   "nod": -1,
+   "dy": -1
+  },
+  {
+   "laugh": 66,
+   "nod": 0,
+   "dy": 0
+  },
+  {
+   "laugh": 68.2
+  },
+  {
+   "laugh": 70
+  },
+  {
+   "laugh": 74
+  },
+  {
+   "laugh": 82
+  },
+  {
+   "laugh": 85.5,
+   "rot": 9,
+   "lift": -4
+  },
+  {
+   "laugh": 88,
+   "rot": 16.5,
+   "lift": 0
+  },
+  {
+   "seat": 68.4
+  },
+  {
+   "seat": 70.5
+  },
+  {
+   "seat": 73
+  },
+  {
+   "seat": 77
+  },
+  "key"
+ ],
+ "footTravelPxPerFrame": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "frames": 24,
+ "fps": 10,
+ "seconds": 2.3,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  471,
+  414
+ ],
+ "originPx": [
+  281,
+  406
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

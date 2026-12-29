@@ -24,6 +24,22 @@ public struct SceneTouchPlace: Sendable, Equatable {
         }
     }
 
+    /// The room his drawings take round the point he stands on, in the same units: to its left and right (`left` is below 0), over it and
+    /// under it.
+    public struct Room: Sendable, Equatable {
+        public let left: Double
+        public let right: Double
+        public let over: Double
+        public let under: Double
+
+        public init(left: Double, right: Double, over: Double, under: Double) {
+            self.left = left
+            self.right = right
+            self.over = over
+            self.under = under
+        }
+    }
+
     public struct Stroke: Sendable, Equatable {
         public let start: CGPoint
         public let end: CGPoint
@@ -96,5 +112,32 @@ public struct SceneTouchPlace: Sendable, Equatable {
             )
         }
         strokeWidth = Measure.pencil * scale
+    }
+
+    /// The upright part of the picture that holds `room` where he stands, bent to the slope as his drawings are (`tall`: how high he stands, in
+    /// the same units): what a piece of the backdrop has to cover so that nothing of him is seen beside it. Its edges are whole pixels of a
+    /// screen of `displayScale`, so that the piece's pixels fall on the picture's, and it is a pixel larger on every side than it has to be:
+    /// his drawings begin on a whole pixel too (`SceneDrawnLightView.box`), up to half a one from here, and the bend makes that three quarters
+    /// of one at the most. Never wider than high, because the square of the piece's shutters is not: it reaches higher up where it would be.
+    public static func frame(
+        of room: Room, tall: Double?, parameters: SceneParameters, canvas: SceneCanvas, size: CGSize, displayScale: Double
+    ) -> CGRect {
+        let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier, composition: .living)
+        let foot: CGPoint = layout.groundPoint(at: parameters.position)
+        let unit: CGFloat = layout.figureHeight / CGFloat(childUnits)
+        let scale: CGFloat = displayScale.isFinite && displayScale > 0 ? CGFloat(displayScale) : 1
+        let bend = SceneFigureBend(gradient: layout.figureShear, tall: tall.map { CGFloat($0) * unit })
+        let drawn = CGRect(
+            x: CGFloat(room.left) * unit, y: -CGFloat(room.over) * unit, width: CGFloat(room.right - room.left) * unit,
+            height: CGFloat(room.over + room.under) * unit
+        )
+        let him: CGRect = bend.bounds(of: drawn).offsetBy(dx: foot.x, dy: foot.y)
+        func before(_ value: CGFloat) -> CGFloat { ((value * scale).rounded(.down) - 1) / scale }
+        func after(_ value: CGFloat) -> CGFloat { ((value * scale).rounded(.up) + 1) / scale }
+        let start: CGFloat = before(him.minX)
+        let width: CGFloat = after(him.maxX) - start
+        let end: CGFloat = after(him.maxY)
+        let height: CGFloat = max(end - before(him.minY), width)
+        return CGRect(x: start, y: end - height, width: width, height: height)
     }
 }

@@ -19477,6 +19477,23 @@
         }
       }
     },
+    "settings.widgetClip.noLooks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No look at a tap"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点他时不看你"
+          }
+        }
+      }
+    },
     "settings.widgetClip.noScenes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19507,6 +19524,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点击不画那三笔"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.noWalkingLook" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No look at a tap while he walks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "走路时点他不看你"
           }
         }
       }
@@ -19565,23 +19599,6 @@
         }
       }
     },
-    "settings.widgetClip.sleep" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Asleep"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "睡着"
-          }
-        }
-      }
-    },
     "settings.widgetClip.slanted" : {
       "comment" : "Internal builds only: the widget clip row's pick that slants him from his soles to his hair on a hill, as before 28 December 2026.",
       "extractionState" : "manual",
@@ -19596,6 +19613,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "坡上整个人斜着（老画法）"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.sleep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡着"
           }
         }
       }

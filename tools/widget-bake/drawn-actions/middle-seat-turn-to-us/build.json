@@ -1,0 +1,27 @@
+{
+ "action": "middle-seat-turn-to-us",
+ "age": "middle",
+ "from": "T",
+ "to": "faceSeat",
+ "source": "the first pictures of the seated laugh as it was: the head from clips/middle-wave-walk-1.mp4",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 6,
+ "fps": 10,
+ "seconds": 0.5,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  444,
+  505
+ ],
+ "originPx": [
+  221,
+  498
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

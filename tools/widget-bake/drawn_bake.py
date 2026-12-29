@@ -66,7 +66,10 @@ SCALE = 3
 # 24.3 MB in 484). Internal and Beta carry every font twice (the widget and the app), so about 49 MB in the bundle. The
 # fallback, if that is too much: keep only the grown-up's walk in drawn-ages/ages.json (delete the other entries) and bake
 # again: 15.8 MB, under the old 16 MB.
-TOTAL_FONT_BYTES_CAP = 25_000_000
+# Raised on purpose to 30 MB on 26 December 2026: the 43 new actions of the living widget (tools/widget-bake/drawn-actions, Roger: the
+# widget must be "多变性拉满", as varied as it can be) bring the fonts from 10.5 to 27.3 MB in 200 files. What Internal and Beta carry
+# twice is about 55 MB then; no action is made smaller or worse to fit. The public build carries none of them.
+TOTAL_FONT_BYTES_CAP = 30_000_000
 # The sequences a drawing plays (WidgetCore's `DrawnFigureSequenceName`, in its order): A for the fine stand and walk (and the
 # motion test), B for the tired drawings. Their fonts: LRDrawn<Sequence><lane>-Regular (`family`), and the pulse shutter of
 # their period, LRDrawnPulse<L>-Regular (`pulse_family`).

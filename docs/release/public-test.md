@@ -95,7 +95,7 @@ Asked for with each build. A length limit is not verified (an old forum post say
 > 1. The first minute. Tap the road, the sky and the person, then "Use my data". Was there a step you didn't understand?
 > 2. Your own picture. Tap the same three again. Is there a page you don't understand, or don't believe?
 > 3. Details (the small page at the upper right, or swipe up), then Body age. Is it clear where the number comes from?
-> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: three pencil strokes come at once, and a moment later the person does something. How many seconds does it take? Tap a few times in a row, and look again in the evening and at night. Does anything flicker, jump or go blank?
+> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: the person looks at you at once, with three pencil strokes overhead, and a moment later does something. How many seconds does it take? Tap a few times in a row, and look again in the evening and at night. Does anything flicker, jump or go blank?
 > 5. After a few days, look at Settings > Battery. Is Longroad near the top?
 >
 > Something wrong or confusing? Take a screenshot and send it with a sentence through TestFlight. It shows your readings, so look at it first.
@@ -139,7 +139,7 @@ Chinese (optional):
 > OTHER FEATURES
 > - Focus session ("Focus timer", the last row of Details): work or reading with walk breaks, also as a Live Activity. The first stretch has the day's own length, 25 to 50 minutes. After it a built-in personal experiment varies the breaks (5 or 10 minutes) and the later stretches (25 or 50 minutes); Settings turns it off.
 > - "How do you feel?" (the pencil at the foot of Home): one touch on a face keeps the answer on the device.
-> - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. The Home Screen widget is the picture without words; VoiceOver says the day in words. The person walks by day and sits by the road in the evening and at night. A tap on the person is answered there: three pencil strokes at once, then a small action, such as a stop to look around or a stretch. A tap beside the person opens the app.
+> - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. The Home Screen widget is the picture without words; VoiceOver says the day in words. The person walks by day and sits by the road in the evening and at night. A tap on the person is answered there: the person looks up at once, with three pencil strokes overhead, then does something small, such as a wave or a laugh. A tap beside the person opens the app.
 > - How that widget moves: SwiftUI timer text, with fonts in the app that hold the drawn frames; the tap is a Toggle with an App Intent. Public API only. It stands still with Reduce Motion and on the Always-On display, and "Moving widget" in Settings stops it; a tap then opens the app.
 > - Notifications, all local: rare strain alerts, a weekly summary on Sunday evening, a nudge to walk during focus.
 > - Settings > Your data: encrypted backup export and import, a diagnostics report the user sees in full before sharing it, Delete all data.

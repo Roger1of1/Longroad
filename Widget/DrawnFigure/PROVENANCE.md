@@ -4,12 +4,18 @@ Not bundled: project.yml's widget target excludes this file in every configurati
 
 ## What is installed now (26 December 2026)
 
-The table `drawn-clips.json` and its fonts (`LRDrawnLife*-Regular.ttf`, 154 of them, 10.51 MB; Internal and Beta carry them twice, in
-the widget and in the app): 35 clips of 579 pictures, baked by `tools/widget-bake/bake.sh --life` under the pinned tools from
-`tools/widget-bake/drawn-minutes/life.json` ([docs/handoffs/living-widget.md](../../docs/handoffs/living-widget.md)). **Nothing was
-generated for it.** Its pictures are frames the app and the widget had before, whose sources are told below: the loops and rests of
-`tools/widget-bake/drawn-frames/` and `drawn-ages/`, and three cuts of them in `drawn-actions/` (`child-stretch`, `middle-stop`,
-`middle-start`). The alpha is binary with the blue noise of 23 November 2026; the colours are a palette of 255 an age.
+The table `drawn-clips.json` and its fonts (`LRDrawnLife*-Regular.ttf`, 245 of them, 29.97 MB; Internal and Beta carry them twice, in
+the widget and in the app): 103 clips of 1,837 pictures, baked by `tools/widget-bake/bake.sh --life --lids` under the pinned tools from
+`tools/widget-bake/drawn-minutes/life.json` ([docs/handoffs/living-widget.md](../../docs/handoffs/living-widget.md)). Its pictures are
+
+- frames the app and the widget had before, whose sources are told below: the loops and rests of `tools/widget-bake/drawn-frames/` and
+  `drawn-ages/`, and three cuts of them in `drawn-actions/` (`child-stretch`, `middle-stop`, `middle-start`);
+- the new actions and the looks at a finger, the other packs of `drawn-actions/`: those same frames with a head, a hand or a big movement
+  from 29 short clips of an image model. Each pack's `build.json` names its clip; the models, the prompts, the ledger and the scripts are in
+  `docs/specs/ui-mocks/living-actions-2026-12-26/`, the way it was done in [living-actions.md](../../docs/handoffs/living-actions.md). For the
+  looks nothing was generated: they are put together from the same clips and frames.
+
+The alpha is binary with the blue noise of 23 November 2026; the colours are a palette of 255 an age.
 
 **Everything below is history**: the stills (`drawn-*.png`, `drawn-figure.json`), the table `drawn-loops.json` and the fonts it names
 left the widget on 26 December 2026. The drawings themselves are the sources of what is installed now, so how each was made still

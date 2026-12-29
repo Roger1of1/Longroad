@@ -1,0 +1,26 @@
+{
+ "action": "old-seat-turn-to-us",
+ "age": "old",
+ "from": "T",
+ "to": "faceSeat",
+ "source": "the first pictures of the seated laugh as it was: the head from clips/old-wave-walk-2.mp4",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 5,
+ "fps": 10,
+ "seconds": 0.4,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  390,
+  462
+ ],
+ "originPx": [
+  195,
+  454
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

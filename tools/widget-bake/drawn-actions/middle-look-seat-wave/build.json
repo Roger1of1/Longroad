@@ -1,0 +1,48 @@
+{
+ "action": "middle-look-seat-wave",
+ "age": "middle",
+ "from": "faceSeat",
+ "to": "T",
+ "source": "clips/middle-wave-walk-1.mp4 (head and far arm); everything else: the rest, as it is",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 27,
+ "fps": 10,
+ "seconds": 2.6,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  444,
+  504
+ ],
+ "originPx": [
+  221,
+  497
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

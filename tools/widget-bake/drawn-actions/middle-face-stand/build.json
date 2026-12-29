@@ -1,0 +1,21 @@
+{
+ "action": "middle-face-stand",
+ "age": "middle",
+ "from": "faceStand",
+ "to": "faceStand",
+ "source": "the standing rest with the head of the key F (clips/middle-wave-walk-1.mp4, its mouth closed: keys/middle-face.webp)",
+ "footTravelPxPerFrame": [],
+ "frames": 1,
+ "fps": 10,
+ "seconds": 0.0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  177,
+  717
+ ],
+ "originPx": [
+  91,
+  709
+ ],
+ "play": "one picture, held"
+}

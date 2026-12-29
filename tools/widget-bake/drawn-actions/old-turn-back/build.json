@@ -1,0 +1,37 @@
+{
+ "action": "old-turn-back",
+ "age": "old",
+ "from": "faceWalk",
+ "to": "W",
+ "source": "the walk loop; the head from clips/old-wave-walk-2.mp4, as in glance",
+ "footTravelPxPerFrame": [
+  15.64,
+  13.46,
+  18.09,
+  14.73,
+  12.27,
+  15.01,
+  18.54,
+  20.01,
+  10.8,
+  4.17,
+  4.36,
+  11.97,
+  20.86,
+  22.15,
+  19.7
+ ],
+ "frames": 16,
+ "fps": 10,
+ "seconds": 1.5,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  325,
+  693
+ ],
+ "originPx": [
+  152,
+  685
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

@@ -1,0 +1,154 @@
+{
+ "action": "child-scratch-head",
+ "age": "child",
+ "from": "S",
+ "to": "S",
+ "source": "clips/child-scratch-head-1.mp4",
+ "pictures": [
+  "key",
+  {
+   "b": 3
+  },
+  {
+   "b": 5.5
+  },
+  {
+   "b": 8
+  },
+  {
+   "b": 10.5
+  },
+  {
+   "b": 13
+  },
+  {
+   "b": 15.5
+  },
+  {
+   "b": 18
+  },
+  {
+   "b": 20.5,
+   "lean": 0.4
+  },
+  {
+   "b": 23,
+   "lean": 0.9
+  },
+  {
+   "b": 25.5,
+   "lean": 1.5
+  },
+  {
+   "b": 28,
+   "lean": 2
+  },
+  {
+   "b": 30,
+   "lean": 2.3
+  },
+  {
+   "b": 32.5,
+   "lean": 2.5
+  },
+  {
+   "b": 35,
+   "lean": 2.5
+  },
+  {
+   "b": 37.5,
+   "lean": 2.4
+  },
+  {
+   "b": 40,
+   "lean": 2.4
+  },
+  {
+   "b": 43,
+   "lean": 2.3
+  },
+  {
+   "b": 46,
+   "lean": 2
+  },
+  {
+   "b": 49,
+   "lean": 1.6
+  },
+  {
+   "b": 52,
+   "lean": 1.2
+  },
+  {
+   "b": 55,
+   "lean": 0.8
+  },
+  {
+   "b": 58,
+   "lean": 0.4
+  },
+  {
+   "b": 68
+  },
+  {
+   "b": 70
+  },
+  {
+   "b": 72
+  },
+  {
+   "b": 74
+  },
+  {
+   "b": 76.3
+  },
+  {
+   "b": 79
+  },
+  "key"
+ ],
+ "footTravelPxPerFrame": [
+  0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 30,
+ "fps": 10,
+ "seconds": 2.9,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  334,
+  616
+ ],
+ "originPx": [
+  135,
+  608
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

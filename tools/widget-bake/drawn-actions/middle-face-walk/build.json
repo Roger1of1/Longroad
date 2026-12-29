@@ -1,0 +1,32 @@
+{
+ "action": "middle-face-walk",
+ "age": "middle",
+ "from": "faceWalk",
+ "to": "faceWalk",
+ "source": "the walk loop, every third drawn frame, with the head of the key F (clips/middle-wave-walk-1.mp4, its mouth closed: keys/middle-face.webp)",
+ "footTravelPxPerFrame": [
+  49.78,
+  42.83,
+  27.71,
+  33.52,
+  40.36,
+  51.9,
+  40.92,
+  34.64,
+  30.04,
+  39.22
+ ],
+ "frames": 10,
+ "fps": 10,
+ "seconds": 0.9,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  347,
+  720
+ ],
+ "originPx": [
+  150,
+  712
+ ],
+ "play": "one round of the walk: picture (tenth % frames) by the clock"
+}
