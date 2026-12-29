@@ -273,6 +273,15 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The official version is the test version plus the purchase: Roger's rule (28 December 2026, about 22:07, Seattle; branch `claude/release-is-beta`)
+
+- **Roger**, on hearing that the living widget is not in the build that will be sold: "因为我的想法是测试版总是要放到正式版上的，这是不用商量的。" What is in the test version always goes into the official
+  one, and nobody asks again. The compile switch that has kept the scene Home, the drawn figure, the coast, the sample day and the living widget out of Release since November was our own caution, no rule of Apple's; no official version was ever
+  submitted, so nothing went out without them.
+- **It is being built on `claude/release-is-beta`** (cut from `d0dcdd6d` at 22:11 by the outside session; please do not do it a second time). `LONGROAD_FREE` will say one thing, that a build has no purchase; Release and Beta carry the same
+  code, pictures and fonts, and a test keeps it so. It does not go to this branch before the Beta is on Roger's phone, and is due before the full round of 7 January.
+- **For the widget's third check** (the evidence of the second, `d0dcdd6d`): two findings, neither tried on a Mac, in [handoffs/living-widget.md](handoffs/living-widget.md), "Notes on the second check".
+
 ## The Beta first: the branch goes to the Mac (28 December 2026, from 19:05, Seattle; branch `claude/clear-first-minute`)
 
 - Roger, about 19:05: this branch's Beta on the phone comes before everything else. The order: `tools/mac-close-out.sh

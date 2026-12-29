@@ -278,3 +278,19 @@ you is measured with the same bend as he is; `SceneTouchPlaceTests` holds it to 
 - `docs/release/pilot-tester-guide.md` ("What the picture says"), `docs/release/launch-shot-list.md` (the shot with "Tap for more"), `docs/release/public-test.md`: the widget has no words now; touch him, and he answers.
 - `CHANGELOG.md` and `docs/progress.md`: `SceneRendering` 3.46.0; the fonts 20.13 MB to 10.51.
 - `longroad://scene?answer=...`, which only the widget's words sent, went after this lane's hand-over: the link is the plain `longroad://scene` again.
+
+## Notes on the second check
+
+(28 December 2026, 22:20, Seattle; from the outside session, for whoever mends the widget. Read out of `docs/ui-screenshots/widget-sim-20261228-215709-d9ee4dd32/` and the code; nothing here has been tried on a Mac.)
+
+- **The memory is mostly the old rig's skins, loaded for his shadow.** `memory-regions.txt`: 24.72 MB in 50 arrays of `FigureSkin.Binding` and 4.02 MB of `Vec2`, nearly all of the 29.6 MB in MALLOC_LARGE. Nothing in the living picture is drawn with
+  them: `SceneDrawnLightView.shadow` asks `FigurePoseSources.source(for: body)` for one still pose to lay the pool under, that makes a `RigPoseSource` with a `StripLayout` of the whole body, and the source is kept for good (`bodySources`). Once for
+  every age drawn: the check places two widgets of two ages, a phone with one widget has about half. The pool itself is a few numbers for an age, a slope and a posture. Baked into the clips' table, or worked out once and kept without its source,
+  it would leave the process some 30 MB lighter here, and lighter on a phone, where the limit is much closer.
+- **The touch: the control was there and the finger was on it.** The label said "60 more at a touch", the test touches (43, 98) of 164 pt, the column is x 21 to 69, y 43 to 147. So the picture's place is not the fault, and a thousandth of white was
+  not the whole cause. Left: the style that draws only a face (`DrawnFigureTouchStyle` holds no control; Apple's page on widgets says a style of one's own need only look at `isOn`, but nothing here has ever proven it), `accessibilityHidden(true)`, and a
+  fill too faint to count.
+- **Every guess costs a run of twelve minutes; one run can answer them all.** In the Internal build's touch test, medium size, put six controls side by side, each with an intent that says which it was, and let the test touch each: the toggle as it
+  is; the same without `accessibilityHidden`; its face inside `Button { configuration.isOn.toggle() }` in the style; the toggle in the system's own `.button` style; a `Button(intent:)` over the same faint fill; a `Button(intent:)` over a fill that can be seen.
+  The table says which cause it was, and whether the plain button (he answers half a second later, without the look at once) would do for this Beta; Roger said yes to the look at once, so he is to be told if it is left out.
+
