@@ -390,6 +390,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   built it at 01:12), failed without one line that says `error:`, and the round brought back only such lines: so its result named no reason. A compiler that crashes or is killed, a script and a step of the packaging fail in that way. Now a build that fails so is made once more at
   once, in case the Mac and not the code was the reason, and the first one's own words (the commands that failed, a crash's own account, the end of the log) go into the result either way (`tools/mac-close-out.sh`, `build_app`; three tests). The Mac's line takes this push for the mend it
   waits for and builds again.
+- **The Mac's line keeps a package that is made.** Fixes the full round should take are pushed while the archive waits for Roger; the same line pasted again would have spent an hour on another archive first, and a new version of the script itself, taken over
+  after his Return, the same. Now an archive goes to its upload whatever has come since, and after the upload the full round is next; another package is asked for with the line `Mac: new package` in a commit (`tools/mac-beta.sh`; four tests, red on the old script).
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 

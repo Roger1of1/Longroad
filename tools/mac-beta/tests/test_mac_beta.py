@@ -345,6 +345,65 @@ class Beta(Fixture):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.steps()[4:], ["open Longroad Beta 1.0.0 (2860.2) abc.xcarchive"])
 
+    def cloud(self, path, message=None):
+        """The cloud changes `path` and pushes, between two starts of the line."""
+        cloud = Path(self.env["FAKE_CLOUD"])
+        self.git("pull", "-q", "--rebase", "origin", BRANCH, cwd=cloud)
+        with (cloud / path).open("a") as file:
+            file.write("# later\n")
+        self.git("commit", "-qam", message or f"fix: {path}", cwd=cloud)
+        self.git("push", "-q", "origin", BRANCH, cwd=cloud)
+
+    OPENED = "open Longroad Beta 1.0.0 (2860.2) abc.xcarchive"
+
+    def test_an_archive_that_waits_is_opened_again_whatever_came_since(self):
+        # 29 December 2026: the first screen's fix waited on the branch for the full round while the archive waited for Roger. The same line,
+        # pasted again, would have run the check, the builds and another archive first.
+        self.assertEqual(self.beta().returncode, 0)
+        for path in ("App/a.swift", "Widget/a.swift", "Sources/a.swift", "Tests/a.swift"):
+            self.cloud(path)
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED, self.OPENED])
+        self.assertIn("TestFlight Internal Only", done.stdout)
+
+    def test_a_new_package_is_made_when_the_cloud_asks_for_one(self):
+        self.assertEqual(self.beta().returncode, 0)
+        self.cloud("App/a.swift", "fix: a fault on the first screen\n\nWhat it was.\n\nMac: new package\n")
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps()[3:], ["round --skip-replay --with-app --skip-tests", self.CHECKED, self.ARCHIVED])
+        # Asked for with nothing to build: it is made all the same, on the checks that stand.
+        self.cloud("docs/a.md", "docs: the archive could not be uploaded\n\nMac: new package\n")
+        self.assertEqual(self.beta().returncode, 0)
+        self.assertEqual(self.steps()[6:], [self.ARCHIVED])
+        # And the ask is answered: from here on that archive waits.
+        self.assertEqual(self.beta().returncode, 0)
+        self.assertEqual(self.steps()[7:], [self.OPENED])
+
+    def test_after_the_upload_the_full_round_is_next_whatever_came_since(self):
+        status, said = self.terminal(presses=["回到这个窗口按一下回车"])
+        self.assertEqual(status, 0, said)
+        self.assertEqual(self.steps()[3:], [self.WHOLE, self.LONG])
+        self.cloud("App/a.swift")
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps()[5:], [self.ALL_UI])
+        self.assertIn("已经传过了", done.stdout)
+        self.assertNotIn("TestFlight Internal Only", done.stdout)
+
+    def test_fixes_and_a_new_version_that_came_while_the_archive_waited(self):
+        # After Return it pulls, goes on as the new copy of itself, and that one goes to the full round, not back to an archive.
+        (self.repo / "tools" / "testflight-upload.sh").write_text(ARCHIVE.replace(
+            'exit "$status"\n', '(sleep "$LONGROAD_BETA_POLL"; sleep "$LONGROAD_BETA_POLL")\nexit "$status"\n'))
+        self.git("commit", "-qam", "fixture: an archive after which the cloud pushes")
+        self.git("push", "-q", "origin", BRANCH)
+        self.plan(looks=["tools/mac-beta.sh", "App/a.swift"])
+        status, said = self.terminal(presses=["回到这个窗口按一下回车"])
+        self.assertEqual(status, 0, said)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED, self.WHOLE, self.LONG])
+        self.assertIn("换成新版接着跑", said)
+
     def test_results_of_another_branch_do_not_count(self):
         sha = self.git("rev-parse", "--short", "HEAD")
         self.git("commit", "-q", "--allow-empty", "-m", f"docs(progress): Mac validation results (claude/another at {sha})", "-m",
