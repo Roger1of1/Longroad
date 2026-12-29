@@ -338,7 +338,7 @@ that he fails with a button *and* a toggle does not yet clear it: both carry the
 
 ## Notes on the fourth check
 
-(29 December 2026, 00:30, Seattle; from the outside session, read out of report `1dad5f5a` and the code. The notes on the third check guessed wrong: it is neither the timers under the control nor his intent.)
+(29 December 2026, 00:24, Seattle; from the outside session, read out of report `1dad5f5a` and the code. The notes on the third check guessed wrong: it is neither the timers under the control nor his intent.)
 
 (Answered the same hour by the main line, which had read it the same way: the look is out of the toggle, the cells and the three ways out are among the touch test's twelve kinds, and the system's log is no longer asked. The folder was read and is out of the tree again; it is in
 the report's commit, `1dad5f5a`.)
@@ -353,4 +353,15 @@ the report's commit, `1dad5f5a`.)
 - **Ways out to try in the same run:** `.contentShape(.interaction, .rect)` round all that the toggle's style draws; `.allowsHitTesting(false)` on what it shows; and the look outside of every control: a view marked `.invalidatableContent()` that draws it only while `redactionReasons` holds `.invalidated`, with `.unredacted()` on the look. Apple's page says that a view so
   marked is invalidated "from the moment the user interacts with a control on the widget to the moment when a new timeline update has been presented" (<https://developer.apple.com/documentation/swiftui/view/invalidatablecontent(_:)>): the very time the look is for. Only its standard styling is in question, so look at the picture, not at the count alone.
 - **`touch-system.txt` holds the test's own questions and nothing of the system's:** 200 lines a kind go to `com.apple.defaults` and `com.apple.dt.xctest`. Leave those two subsystems out of the predicate before the cut.
+
+## Notes on the green check
+
+(29 December 2026, 01:31, Seattle; from the outside session, read out of report `b2ca4ad2` and its pictures. Nothing here holds up the Beta.)
+
+- **What kept the finger out is what counts in the control on tenths of a second of its own, and nothing else of him.** `timers` has plain letters, no font of his, no shutter, no view of the scene, and the app opened; the same sixty on one second (`timers-in-step`) were answered, and so was all of him standing still (`look-still`).
+  The likely reason, a guess: the system lays the control out anew whenever something in it changes, ten times a second with his lanes, and a press begun on the old one ends with it. Then timers in step would lose a finger now and then too, the one that is down as the second turns. So: nothing that counts goes into a control, a still picture may.
+- **`waiting` took the finger and showed nothing, and the touch test itself may be why.** Its root says `.unredacted()` (`TouchTestWidget.swift`, over `TouchTestView`), and that "removes any reason to apply a redaction to this view hierarchy" (<https://developer.apple.com/documentation/swiftui/view/unredacted()>): `.invalidated` is
+  such a reason, so the view that waits for it could never see it. The real widget says it for the gallery's sample alone (`unredactedSample`), so there it may come through. To ask at the next check: the same kind with `.unredacted()` off the root (on the picture and on the control, not on the view that waits), and beside it a plain colour that waits,
+  to see whether the system shows anything so at all.
+- **If it does, the look comes back whole**, live lanes and all, because it stands in no control: nothing new to draw, to bake or to show to Roger, who has said yes to exactly that. If it does not: the still look where he stands or sits (`look-still` is that, seen 0.8 s after the finger), and the head alone for the walk, as the main line has it above.
 
