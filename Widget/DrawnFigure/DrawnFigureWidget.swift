@@ -156,7 +156,7 @@ struct DrawnFigureEntryView: View {
         if let place {
             DrawnFigureTouch(
                 place: place, size: size, daylight: daylight, isOneInk: isOneInk, hasStrokes: entry.pick?.leavesOut(.strokes) != true,
-                intent: TouchHimIntent(DrawnFigureWidgetName(kind: kind, family: family))
+                widget: DrawnFigureWidgetName(kind: kind, family: family)
             ) {
                 look(picture, size: size)
             }

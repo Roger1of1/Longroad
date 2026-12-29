@@ -60,7 +60,8 @@
   - **The Mac on this branch, tonight** (the newest entry): two stops at the compile step (19:37 and 19:42), then its first whole round on
     `a8bd78e6` (result `e7cbbf26`, 20:45): the app and the widget build in Debug, Release, Internal and Beta without a warning, the release
     harness is clean, and four of the 6,095 package tests were red, all four mended since. The widget's simulator check failed at 21:26 on three
-    things (the newest entry). Still to come: that check again, the tests once more, the Beta's archive.
+    things and at 22:09 on two of them, the touch and the memory (the newest entry); both are mended since. Still to come: its third run, the
+    tests once more, the Beta's archive.
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
@@ -350,6 +351,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **The second run of the tests** (21:26 to 21:56, on `b444e996`, result `61a50c86`): 6,093 of 6,095 passed, every suite of the Python tools is green
   on the Mac too, the one line's own among them. The two red ones are the sky's pictures again: the built bundles are called `LongroadKit_…`, after the package, and the
   round looked for `Longroad_…`. A test takes the name from `Package.swift` now.
+- **The widget's second check** (21:57 to 22:09, on `d9ee4dd3`, report `d0dcdd6d`): the first seconds are clean and nothing is blank; two things were still not right, and this is what was found and done:
+  - **the touch:** the app opened again at both touches on him, and the widget's log says that his intent never ran, so the thousandth of white was not the cause, or not alone. Two controls lie on him now, both drawn by their label and open to VoiceOver: the
+    toggle, which shows him looking at us at once, and under it a button with the same intent, for a touch the toggle lets through; he then answers about half a second later, without the look. The check says which of the two took a touch. And so that no
+    further guess costs a run, the touch test's medium size holds twenty ways of laying a control over a picture, and the check touches every one and says which the system takes (`CONTROLS ...`; it fails nothing). If the look at once does not work
+    in this Beta, Roger is to be told: he said yes to it;
+  - **the memory** (67.5 MB at its highest, 63.9 steady, over 58): the evidence says where it was. For the pool of shadow under him the widget poses the old rig once, and that still kept the corners of its whole skin, twice: 29 MB for two bodies. A still keeps
+    none now, in the widget and in the app. Measured here: half a megabyte a body in place of fifteen, and no pose changed by a bit;
+  - **the picture without him** of the first check was the gallery's own sample going over into the widget. The gallery has the first two seconds, and the check judges from then on.
 - **A check that fails now sends what there is to look at** (`tools/mac-report.sh`, a step's `evidence/` folder): the pictures of the first seconds and round each touch, what the widget's process holds, by kind and by class, its log. Until now all of
   that stayed in a folder on the Mac. And the one line tries a mended check at once (12 minutes) instead of a whole round first.
 - **After a green full round the long runs start by themselves** (`tools/mac-close-out.sh --long-runs`, about 25 minutes): the experiment's simulations in full, with their tables in the result, and the replays on sleep regularity, compared with the

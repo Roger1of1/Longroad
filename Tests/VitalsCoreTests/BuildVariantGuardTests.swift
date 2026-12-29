@@ -439,7 +439,7 @@ struct BuildVariantGuardTests {
     @Test("The drawn widget, its touch, its records and its kill switch are compiled only under LONGROAD_FREE, its touch test and the testers' tools only under LONGROAD_MOTION_TEST too (none of it in the package), its provenance ships in no build, and the release harness looks for the widget in Release only and for the test and the tools in Release and Beta")
     func drawnFigureWidgetIsBetaOnly() throws {
         // The touch test's own names: compiled only where both flags are set, the Internal build.
-        let touchTestTokens: [String] = ["TouchTestWidget", "TouchTestCopy", "TouchTestDay", "(MVP)", "words-test"]
+        let touchTestTokens: [String] = ["TouchTestWidget", "TouchTestCopy", "TouchTestDay", "TouchKind", "(MVP)", "words-test"]
         // The testers' tools (the Internal build's alone since 25 December 2026): the diagnostic line, the stopwatch's writer in the
         // widget, its row and page in the app.
         let testerTokens: [String] = [

@@ -21,7 +21,8 @@ The public build's painted widget and the Lock Screen keep what they have.
 
 `claude/coast-and-pages` as of `014ba966` is merged in, the new Home and the sky in the coast's paint with it ([soft-sky.md](soft-sky.md)); `SceneRendering` is 3.46.0 here.
 
-Everything of 1 to 4 is in the code, type-checked in the four builds and tested where Linux can (below). **Nothing of it has been on a Mac or on a phone.** The fonts and the table of his clips are installed: 103 clips, 1,837
+Everything of 1 to 4 is in the code, type-checked in the four builds and tested where Linux can (below). On a Mac since the evening of 28 December 2026, in a simulator: both widgets move, no picture is blank and the first seconds are clean; the memory and the
+touch were not right at the first two checks and are mended since ("What the process holds", "The touch"). **Nothing of it has been on a phone.** The fonts and the table of his clips are installed: 103 clips, 1,837
 pictures, 245 fonts, 29,965,148 bytes (35 clips, 154 fonts and 10.51 MB before the new actions; the widget of 25 December had 415 fonts, 20.13 MB).
 
 An independent review of 26 December found seven faults in it. They are mended, and this page describes the widget as it is since: [2026-12-26-living-widget.md](../reviews/2026-12-26-living-widget.md).
@@ -109,6 +110,11 @@ What a minute costs: a walk 60 texts, any clip 60 more (a short one three a fram
 a minute apart, so stop, stretch, set off beside stop, look, set off is about 260. An answer out of the walk (he looks, looks ahead, stops, turns to us, laughs) is 225 to 246, and 261 to 282 with the blinks of the fifteen seconds in which the day
 takes him on; a whole minute's blinks after it would be more than the phone draws. The most is 300 texts and 60,000,000 bytes, and a minute over either is not laid.
 
+**What the process holds** (28 December 2026). At its first two checks on a simulator the widget's process held 66 and 64 MB, over the check's 58, and the largest part was not his pictures. For the pool of shadow under him the widget poses the old rig
+once (`FigurePoseSources`), and a rig laid out for that one still kept the corners of every strip of its skin, for both ways of wearing the hair: 29 MB for the two bodies on the screen (`memory-regions.txt` in the report's commit, `d0dcdd6d`). A still works
+out the corners it needs and keeps none now, and the two ways of wearing the hair share everything but the hair (`StripLayout.Corners`; a figure that moves keeps them as before, once). Measured on Linux: half a megabyte a body in place of fifteen, and no pose
+changed by a bit (`StillCornersTests`). A phone gives a widget about 30 MB in all, so its own reading comes first in the list for the phone.
+
 **Files.** `Sources/WidgetCore`: `DrawnFigureClips` (the table), `DrawnFigureMinute` (the layers), `DrawnFigureLooks` (him looking at a finger), `DrawnFigureProgramme` (his day), `DrawnFigureLife` (a timeline of it), `DrawnFigureTimeline` (when the next one is asked for), `WidgetTouch`.
 `Sources/SceneRendering`: `SceneLayoutMetrics.living` (the picture), `SceneTouchPlace`, `SceneTouchStrokes`. `Widget/DrawnFigure`: the widget, its provider, its views, the touch and the look (`DrawnFigureLooksView`). `tools/widget-bake`: `clip_bake.py`, `life.py`, `child_lids.py`.
 
@@ -166,15 +172,22 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
 - **A finger is always answered.** Where what he is doing and his answer together are more than a phone draws (he was just setting off, and is to stop, show that he has had enough, and set off again), the answer ends where he gave it and the day takes
   him on from there; where even that is too much, the answer before it comes again, and at the very last he blinks at us (the sixth quick touch on a seated man who has just laughed twice).
 - **Beside him**, and wherever he stands still for good (Reduce Motion, Always-On, "Moving widget" off, no data yet), a touch opens the app.
-- **VoiceOver** has one element: the day's sentence and the picture by its names, as before; its action opens the app. The toggle is hidden from it.
-- **What shows nothing is not empty** (`SceneTouchArea`, 28 December 2026). At the first check on a simulator both touches on him opened the app: before a touch the toggle drew `Color.clear`, and on the Home Screen a finger goes through a
-  control of which nothing at all is drawn; `contentShape` changes nothing there ([a widget framework's own notes](https://docs.awaitwidget.com/guides/widget-button) say both). It draws a thousandth of white now, which nobody sees, and so does the public
-  widget's button on him. `WidgetPictureGuardTests` keeps `Color.clear` out of the widget. Not proven before the check says so; the next to suspect are the toggle's own style and `accessibilityHidden`.
+- **VoiceOver** has the day's sentence and the picture by its names, as before, whose action opens the app, and him ("Figure"), where a double tap is a finger's touch. (Until the evening of 28 December the control on him was hidden from it; that is one of the
+  suspects in the next item, and somebody who cannot see him may touch him too.)
+- **Which control a finger finds** (28 December 2026; not settled). At both checks on a simulator that evening a touch on him opened the app, and the widget's log says that the intent never ran: the finger went through the control to the app. The toggle's style
+  then drew a face of its own (`Color.clear` at the first check, a thousandth of white at the second), its label was empty and it was hidden from VoiceOver; Apple's pages on controls in widgets say nothing about any of the three. Until it is known which it was,
+  two controls lie on him, each drawn by its label and open to VoiceOver: the toggle, which brings the look at once, and under it a button with the same intent, for a touch that the toggle lets through. He then answers too, with the new timeline and without the
+  look. The widget's log says which of the two took a touch, and the check says it after its times ("through the toggle").
+- **The system is asked, instead of guessed at.** The medium size of the touch test holds twenty ways of laying a control over a picture, side by side (`TouchKindsView`: buttons and toggles, seen and unseen, with a label and with a face, hidden and not, moved
+  from their place, with live timers in the other state). The check touches every one and says in one line which answered, which opened the app, which did nothing, and which toggle's other state it saw at once (`CONTROLS ...`; it fails nothing). When it has
+  spoken: one control stays on him, the public widget's button on him (`HomeSceneView`) follows it, and that page goes (`TouchTestWidget.swift`, `testTouchKinds`, step 3d of `tools/widget-sim-check.sh`).
+- **What shows nothing is not empty** (`SceneTouchArea`): half a hundredth of white, one step of the 255 a screen has, which nobody sees. A control of which nothing at all is drawn lets the finger through, and `contentShape` changes nothing there
+  ([a widget framework's own notes](https://docs.awaitwidget.com/guides/widget-button) say both). `WidgetPictureGuardTests` keeps `Color.clear` out of the widget.
 
 ## For testers
 
 In the Internal build's Settings: "Widget clip (beta)" steps through his day as it is, each posture of each age, each scene of each age (every three minutes), and his day without the scenes, the blinks, the coast, the strokes or the look at a tap; "No look at a tap while he walks" keeps it where he stands or sits, and then no timer counts in the state a finger brings.
-VoiceOver's line of the build says how many texts that state has ("34 more at a touch"). "Widget start times (beta)" shows each start and the latest touch in milliseconds. The gallery there has a second widget, "Longroad — touch test (MVP)": the same widget over a made-up morning, to touch before there is a night's data; he walks in it at every hour.
+VoiceOver's line of the build says how many texts that state has ("34 more at a touch"). "Widget start times (beta)" shows each start and the latest touch in milliseconds. The gallery there has a second widget, "Longroad — touch test (MVP)": the same widget over a made-up morning, to touch before there is a night's data; he walks in it at every hour. Its medium size is the table of controls ("The touch").
 `LONGROAD_STILL_WIDGET` and "Moving widget" keep working: he then stands in the same picture.
 
 ## Decisions
@@ -187,7 +200,7 @@ VoiceOver's line of the build says how many texts that state has ("34 more at a 
 - **The second touch sits him down and the third gets him up** (the grown-up and the older man) until the start and the trick are drawn. Seated or standing, **the child answers with a yawn**, also on a fine day: it is the only thing drawn that he can
   do there. Both go with the new actions.
 - **The strokes cannot be kept to 0.7 s:** nothing of ours runs in a widget; they stand until the system brings the new timeline.
-- **The toggle, not a button:** a button's answer comes only with the new timeline.
+- **The toggle, not a button:** a button's answer comes only with the new timeline. (One lies under it all the same since 28 December, for a touch the toggle does not take: "The touch".)
 - **He looks with a closed smile,** not with the open laugh he has when he glances at us of his own accord: a mouth that stands open while he looks reads as talking, and his trick and his enough begin on the closed one.
 - **Every entry has the look,** the minutes for a system that comes late too: the texts of a timeline by day (least, middle, most) go from 2,121, 2,950, 3,068 to 2,573, 3,800, 3,978 for the child, from 2,103, 2,974, 3,056 to
   2,547, 3,811, 3,964 for the grown-up and from 2,393, 2,710, 2,930 to 2,983, 3,482, 3,837 for the older man: 31 of a hundred at most, less than the third that was the limit for it. Without the late minutes it would be 21.
@@ -241,7 +254,9 @@ you is measured with the same bend as he is; `SceneTouchPlaceTests` holds it to 
 ## For the Mac round and the phone
 
 - **The Mac:** the four builds without a warning; the package tests of SceneRendering, WidgetCore and AppCore; the release harness (Release: no `LRDrawn` font, no table; Beta: no touch test); then `tools/widget-sim-check.sh`: it places the touch test
-  and the Hillside Walker, films a minute of them, touches him twice and beside him once. The touch test must move, at any hour of the Mac's clock, and say "answers touch 1", "answers touch 2" in its label; the simulator's Hillside Walker has no day, so he waits and need not move.
+  and the Hillside Walker, films a minute of them, touches him twice and beside him once, and then every kind of control in the touch test's medium size. The touch test must move, at any hour of the Mac's clock, and say "answers touch 1", "answers touch 2" in its label; the simulator's
+  Hillside Walker has no day, so he waits and need not move. The memory's highest reading stays under 58 MB.
+- **The phone, before all else:** the picture is there after a minute, an hour and a night, and never black: iOS ends a widget's process at about 30 MB, and what this one holds has only been read on a simulator.
 - **The phone, first:** (1) he moves smoothly and nothing flickers, goes black or shows as a box, walking and when he stops and sets off, on a level road and on a steep one, where his face has to be straight and his soles on the road; (2) touch him: the strokes at once, and how long until he answers (Settings, "Widget start times (beta)"): **this
   first test sets `touch.margin`**, which has to be a little longer than the phone takes from making the timeline to showing it. If he jumps into the middle of his answer it is too short, if he goes on for long under the strokes it is too long; touch
   him four times in a row; (3) touch the hill: the app opens; (4) sitting at 20:00 and asleep at night, and up again in the morning, also on a phone that nobody
@@ -283,6 +298,9 @@ you is measured with the same bend as he is; `SceneTouchPlaceTests` holds it to 
 
 (28 December 2026, 22:20, Seattle; from the outside session, for whoever mends the widget. Read out of `docs/ui-screenshots/widget-sim-20261228-215709-d9ee4dd32/` and the code; nothing here has been tried on a Mac.)
 
+(Answered the same night by the main line. The memory is what the first note says, mended where the corners are kept rather than by baking the pool: "What the process holds" above. The table of controls is in the touch test, the six ways named here among its
+twenty: "The touch". The folder was read and is out of the tree again; it is in the report's commit, `d0dcdd6d`.)
+
 - **The memory is mostly the old rig's skins, loaded for his shadow.** `memory-regions.txt`: 24.72 MB in 50 arrays of `FigureSkin.Binding` and 4.02 MB of `Vec2`, nearly all of the 29.6 MB in MALLOC_LARGE. Nothing in the living picture is drawn with
   them: `SceneDrawnLightView.shadow` asks `FigurePoseSources.source(for: body)` for one still pose to lay the pool under, that makes a `RigPoseSource` with a `StripLayout` of the whole body, and the source is kept for good (`bodySources`). Once for
   every age drawn: the check places two widgets of two ages, a phone with one widget has about half. The pool itself is a few numbers for an age, a slope and a posture. Baked into the clips' table, or worked out once and kept without its source,
@@ -293,4 +311,3 @@ you is measured with the same bend as he is; `SceneTouchPlaceTests` holds it to 
 - **Every guess costs a run of twelve minutes; one run can answer them all.** In the Internal build's touch test, medium size, put six controls side by side, each with an intent that says which it was, and let the test touch each: the toggle as it
   is; the same without `accessibilityHidden`; its face inside `Button { configuration.isOn.toggle() }` in the style; the toggle in the system's own `.button` style; a `Button(intent:)` over the same faint fill; a `Button(intent:)` over a fill that can be seen.
   The table says which cause it was, and whether the plain button (he answers half a second later, without the look at once) would do for this Beta; Roger said yes to the look at once, so he is to be told if it is left out.
-

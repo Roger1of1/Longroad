@@ -222,8 +222,9 @@ enum DrawnFigureRequestLog {
         ))
     }
 
-    static func touch(_ widget: DrawnFigureWidgetName, at date: Date) {
-        logger.notice("touch \(widget.full, privacy: .public)")
+    /// `control`: which of the two on him the finger found (`TouchHimIntent.Control`); tools/widget-sim-check.sh reads the line.
+    static func touch(_ widget: DrawnFigureWidgetName, through control: String, at date: Date) {
+        logger.notice("touch \(widget.full, privacy: .public) through the \(control, privacy: .public)")
         record(.touch(widget: widget.kind, size: widget.size, build: DrawnFigureWidgetName.build, at: date))
     }
 

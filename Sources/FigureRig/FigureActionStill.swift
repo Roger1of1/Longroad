@@ -51,7 +51,7 @@ extension FigureActionPlayer {
     ) -> (PlayerFrame, FigureActionPlayer) {
         var player = FigureActionPlayer(
             parameters: parameters, clips: FigureClipLibrary([clip]), options: Options(breathing: false, blinks: false, c2Weights: c2Weights),
-            stripTolerance: stripTolerance, body: body, clipsOnBody: onBody
+            stripTolerance: stripTolerance, body: body, clipsOnBody: onBody, keepsCorners: false
         )
         let playable = player.playable[clip.name] ?? PlayableClip(clip)
         if let seat, isValid(seat) { player.seatPlace = seat } else { player.seatPlace = playable.clip.stageSeat }

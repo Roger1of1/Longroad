@@ -480,7 +480,7 @@ sim_check_lines() {
     echo "    no run.log in it"
     return 0
   fi
-  lines=$(grep -a -E '^widget-sim-check: (VERDICT|CHECK (PASSED|FAILED)|FAILED)' "$1/run.log" | tail -8 | cut -c1-420)
+  lines=$(grep -a -E '^widget-sim-check: (VERDICT|CHECK (PASSED|FAILED)|FAILED)' "$1/run.log" | tail -10 | cut -c1-1000)
   if [ -z "${lines}" ]; then
     echo "    no verdict line in its run.log (a check that is running, or one that was stopped); its last lines:"
     lines=$(tail -n 3 "$1/run.log" | cut -c1-420)

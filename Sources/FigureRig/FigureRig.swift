@@ -78,13 +78,18 @@ public struct FigureRig: Sendable {
     /// 0.25 px).
     public init(parameters: WalkParameters = WalkParameters(), stripTolerance: Double = FigureRig.defaultStripTolerance, time: Double = 0,
                 body: FigureBody = .reference) {
+        self.init(parameters: parameters, stripTolerance: stripTolerance, time: time, body: body, keepsCorners: true)
+    }
+
+    /// `keepsCorners`: false for a still, which cuts one frame (`StripLayout.keepsCorners`).
+    private init(parameters: WalkParameters, stripTolerance: Double, time: Double, body: FigureBody, keepsCorners: Bool) {
         boxedParameters = CopyOnWriteBox(wrappedValue: parameters)
         self.stripTolerance = max(0.25, stripTolerance)
         self.time = time
         self.body = body
         startTime = time
-        layout = self.stripTolerance == Self.defaultStripTolerance && body.isReference
-            ? Self.defaultLayout : StripLayout(tolerance: self.stripTolerance, body: body)
+        layout = self.stripTolerance == Self.defaultStripTolerance && body.isReference && keepsCorners
+            ? Self.defaultLayout : StripLayout(tolerance: self.stripTolerance, keepsCorners: keepsCorners, body: body)
         let start = WalkState(slopeDegrees: parameters.slopeDegrees)
         boxedState = CopyOnWriteBox(wrappedValue: start)
         var peek = start
@@ -151,7 +156,7 @@ public struct FigureRig: Sendable {
     /// `warmUpCycles` cycles, so the springs have settled, then sampled.
     public static func settledPose(phase: Double, parameters: WalkParameters, stripTolerance: Double = FigureRig.defaultStripTolerance,
                                    body: FigureBody = .reference) -> FigurePose {
-        var rig = FigureRig(parameters: parameters, stripTolerance: stripTolerance, body: body)
+        var rig = FigureRig(parameters: parameters, stripTolerance: stripTolerance, time: 0, body: body, keepsCorners: false)
         rig.advance(to: (Double(warmUpCycles) + phase - phase.rounded(.down)) * parameters.cycleDuration)
         return rig.pose()
     }

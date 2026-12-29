@@ -44,8 +44,8 @@ public final class FigureBody: Sendable {
 
     let art: FigureBodyArt
     let skeleton: RigSkeleton
-    /// The step 2 slots' lattices at the default levels, the hair rigid (the walk) and bending (the action player); nil for the
-    /// reference, which is drawn in the first PSD's parts (`StripLayout`'s own lattices).
+    /// The step 2 slots' lattices at the default levels, the hair rigid (the walk) and bending (the action player), which share all but
+    /// the hair's; nil for the reference, which is drawn in the first PSD's parts (`StripLayout`'s own lattices).
     let slots: (rigidHair: [SlotSkin.Slot], bendingHair: [SlotSkin.Slot])?
 
     /// Whether this is the reference figure.
@@ -184,9 +184,9 @@ public final class FigureBody: Sendable {
         self.tempo = tempo.isFinite && tempo > 0 ? tempo : 1
         self.art = art
         self.skeleton = skeleton
-        slots = (SlotSkin.layOut(levels: StripLayout.defaultLevels, hairBends: false, art: art, skeleton: skeleton),
-                 SlotSkin.layOut(levels: StripLayout.defaultLevels, hairBends: true, art: art, skeleton: skeleton))
-        let drawn = Set(slots!.rigidHair.map(\.slot))
+        let rigidHair = SlotSkin.layOut(levels: StripLayout.defaultLevels, hairBends: false, art: art, skeleton: skeleton)
+        slots = (rigidHair, SlotSkin.layOut(levels: StripLayout.defaultLevels, hairBends: true, art: art, skeleton: skeleton, sharing: rigidHair))
+        let drawn = Set(rigidHair.map(\.slot))
         let needed: [FigureSlot] = [.thighNear, .thighFar, .shinNear, .shinFar, .shoeNear, .shoeFar, .pelvis, .chest, .neck, .face, .hair,
                                     .upperArmNear, .upperArmFar, .forearmNear, .forearmFar, .handNear, .handFar]
         let absent = needed.filter { !drawn.contains($0) }
