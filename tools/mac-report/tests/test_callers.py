@@ -45,7 +45,10 @@ TOOLS = {
 
 # The Mac's tools these scripts call beyond those of test_mac_report.py.
 PATH_STAND_INS = {
-    "swift": '#!/bin/sh\necho "swift $*" >> "$FAKE_CALLS"\necho "Swift version ${FAKE_SWIFT:-6.2} (a stand-in)"\n',
+    "swift": ('#!/bin/sh\necho "swift $*" >> "$FAKE_CALLS"\nif [ "$1" = build ] && [ -n "${FAKE_COMPILE_ERROR:-}" ]; then\n'
+              '  echo "$PWD/Sources/A.b/X.swift:9:3: error: cannot find \'y\' in scope"\n'
+              '  echo "error: cannot open $HOME/Library/Caches/x: No such file"\n  exit 1\nfi\n'
+              'echo "Swift version ${FAKE_SWIFT:-6.2} (a stand-in)"\n'),
     "sysctl": '#!/bin/sh\necho 10\n',
     "xcodegen": '#!/bin/sh\nexit 0\n',
     "open": '#!/bin/sh\necho "open $(basename "$1")" >> "$FAKE_CALLS"\n',
@@ -183,6 +186,19 @@ class Callers(Fixture):
         self.assert_no_word_of_a_report(done)
         self.assertEqual(self.git("rev-parse", "HEAD"), self.remote_head())
         self.assertIn("Shipping builds: Release, Internal and Beta NOT built", self.remote_message())
+
+    def test_a_compile_error_s_path_is_the_repository_s_and_names_no_folder_of_the_mac(self):
+        # 28 December 2026: the first two results of the evening showed the whole path of the checkout, in a public message.
+        done = self.run_tool("mac-close-out.sh", "--skip-replay", FAKE_COMPILE_ERROR="1")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        short = self.git("rev-parse", "--short", self.head)
+        self.assertEqual(self.new_commits(), [f"docs(progress): Mac validation results ({BRANCH} at {short})"])
+        message = self.remote_message()
+        self.assertIn("Stopped after the compile step", message)
+        self.assertIn("\nSources/A.b/X.swift:9:3: error: cannot find 'y' in scope\n", message)
+        self.assertIn("\nerror: cannot open ~/Library/Caches/x: No such file\n", message)
+        self.assertNotIn(str(self.repo), message)
+        self.assertNotIn(str(self.home), message)
 
     def test_a_round_whose_result_is_refused_says_that_it_stays_on_the_mac(self):
         # The remote refuses the round's result (and nothing else): its push fails, the rebase finds nothing new, the second
