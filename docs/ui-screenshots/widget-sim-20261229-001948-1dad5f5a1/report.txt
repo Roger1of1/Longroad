@@ -1,0 +1,12 @@
+48 screenshots of 1206 x 2622 px (3.0 px a point), 1.305 s apart over 61.32 s
+widget touch-test at (211, 89) 164 x 164 pt: 16 distinct picture(s), 46 change(s): MOVES; 0 change(s) of action: ONE ACTION (figure 131-156 pt wide, 118-118 pt high; changes at [] s); 0 blank screenshot(s) (ink under 1073.5 of a median 2147 sq pt)  [sheet-touch-test.png]
+widget prototype at (26, 89) 164 x 164 pt: 2 distinct picture(s), 2 change(s): CHANGED ONCE OR TWICE; 0 change(s) of action: ONE ACTION (figure 59-59 pt wide, 51-51 pt high; changes at [] s); 0 blank screenshot(s) (ink under 631.5 of a median 1263 sq pt)  [sheet-prototype.png]
+region 1 that changed, at (232, 132) 48 x 104 pt: 16 distinct picture(s), 46 change(s)  [sheet-region-1.png]
+region 2 that changed, at (56, 180) 16 x 8 pt: 2 distinct picture(s), 2 change(s)  [sheet-region-2.png]
+CHECK PASSED: touch-test: each moves and shows the figure in every screenshot; prototype: there, the figure in every screenshot
+FIRST FRAMES CLEAN: every widget's first settled picture came within the film and stayed
+MEMORY OK: the widget extension's peak 40.8 MB, steady 35.3 MB (budget 58 MB; renders [35.3, 35.3, 35.3, 35.3, 35.3, 35.3, 35.3, 35.3])
+TOUCHES NOT OK: 1 of 3 held (xcodebuild exit 65): TOUCHED him FAILED: the app opened;TOUCHED again FAILED: the app opened;FAILED touches that did not do what they should: him, again; labels seen (type:label): 2:  | 44:Maps | 44:Calendar | 44:Calendar | 44:Photos | 44:Reminders | 44 (through the toggle, toggle, toggle, toggle, toggle, toggle, toggle, button, button)
+memory after-the-touches: pid 81631: 35.4 MB (peak 39.5) (after the touches: not judged)
+HIM TAKEN APART (for information): answered: white (shown at once), still (shown at once), no-look (shown at once), one-timer (shown at once), timers (shown at once), timers-in-step (shown at once), timers-beside (shown at once), button-seen, button-alone; opened the app: as-he-is, taken-apart, backdrop, him, no-accent, no-voiceover, no-masks, level, slant, no-hits, behind, container, label, him-label, accented; nothing: ; not tried: 
+CHECK FAILED: a touch on the touch test did not do what it should (/Volumes/Longroad Build/close-out-logs/widget-sim-20261229-001948-1dad5f5a1/touches.log, /Volumes/Longroad Build/close-out-logs/widget-sim-20261229-001948-1dad5f5a1/touches/)

@@ -1,0 +1,152 @@
+[widget-sim] launched the app
+[widget-sim] step 01: home
+[widget-sim] step 02: edit-mode
+[widget-sim] edit mode after a long press at 0.5, 0.78
+[widget-sim] step 03: edit-menu
+[widget-sim] tapped Edit, then "Add Widget"
+[widget-sim] step 04: gallery
+[widget-sim] searched the gallery for Longroad
+[widget-sim] step 05: gallery-search
+[widget-sim] no Longroad in SpringBoard's tree: tapping the first result row at 119 254 2 2
+[widget-sim] step 06: gallery-longroad
+[widget-sim] opened Longroad's widgets
+[widget-sim] "Longroad — touch test (MVP)" on screen after 2 swipe(s)
+[widget-sim] step 07: widget-touch-kinds
+[widget-sim] step 08: added-touch-kinds
+[widget-sim] added "Longroad — touch test (MVP)"
+[widget-sim] tapped Done
+[widget-sim] KINDS 26 89 349 164 6 x 4, him in 211 290 164 164
+[widget-sim] step 09: kinds
+[widget-sim] TREE 44 209 288 168 191 Longroad
+[widget-sim] TREE 1 211 290 164 178 
+[widget-sim] TREE 1 211 290 164 164 
+[widget-sim] TREE 46 211 290 164 164 
+[widget-sim] TREE 1 0 0 164 164 
+[widget-sim] TREE 1 0 0 164 164 Longroad
+[widget-sim] TREE 1 0 0 0 0 
+[widget-sim] TREE 1 0 0 164 164 Slept 5h 50m, so you look old. Slept 5h 50m, usually 7h 36m.
+[widget-sim] TREE 1 0 0 370 78 Uphill, Cloudy, Person walking, just setting out, spirits st
+[widget-sim] TREE 43 -41 -1 479 142 
+[widget-sim] TREE 43 87 0 76 75 
+[widget-sim] TREE 43 95 26 72 34 
+[widget-sim] TREE 43 0 83 341 63 
+[widget-sim] TREE 43 0 55 370 110 
+[widget-sim] TREE 1 27 137 42 5 
+[widget-sim] TREE 43 0 77 370 139 
+[widget-sim] TREE 1 0 0 164 164 Uphill, Cloudy, Person walking, just setting out, spirits st
+[widget-sim] TREE 48 40 84 41 100 8:30:19
+[widget-sim] TREE 48 40 84 41 100 8:31:15
+[widget-sim] TREE 48 40 84 41 100 8:31:14
+[widget-sim] TREE 48 40 84 41 100 8:31:16
+[widget-sim] TREE 48 40 84 41 100 8:30:18
+[widget-sim] TREE 48 40 84 41 100 8:30:17
+[widget-sim] TREE 9 14 0 61 148 Figure
+[widget-sim] TREE 40 14 0 61 148 Figure
+[widget-sim] TREE 1 211 422 164 30 Horizontal scroll bar, 1 page
+[widget-sim] TREE 1 214 449 155 3 
+[widget-sim] TREE 1 258 458 70 19 
+[widget-sim] TREE 43 249 448 88 39 
+[widget-sim] TREE 43 258 458 70 19 
+[widget-sim] MOVES as-he-is yes
+[widget-sim] WINDOW as-he-is 2026-12-29 00:29:18.656 2026-12-29 00:29:20.656
+[widget-sim] KIND as-he-is opened the app after 1670 ms
+[widget-sim] WINDOW as-he-is 2026-12-29 00:29:32.138 2026-12-29 00:29:34.138
+[widget-sim] KIND as-he-is opened the app after 1594 ms (again)
+[widget-sim] MOVES taken-apart yes
+[widget-sim] WINDOW taken-apart 2026-12-29 00:29:50.886 2026-12-29 00:29:52.886
+[widget-sim] KIND taken-apart opened the app after 1422 ms
+[widget-sim] WINDOW taken-apart 2026-12-29 00:30:04.092 2026-12-29 00:30:06.092
+[widget-sim] KIND taken-apart opened the app after 1364 ms (again)
+[widget-sim] MOVES white no
+[widget-sim] WINDOW white 2026-12-29 00:30:20.408 2026-12-29 00:30:22.408
+[widget-sim] KIND white answered after 729 ms, its other state seen after 569 ms
+[widget-sim] MOVES backdrop no
+[widget-sim] WINDOW backdrop 2026-12-29 00:30:26.507 2026-12-29 00:30:28.507
+[widget-sim] KIND backdrop opened the app after 1449 ms
+[widget-sim] WINDOW backdrop 2026-12-29 00:30:39.718 2026-12-29 00:30:41.718
+[widget-sim] KIND backdrop opened the app after 1420 ms (again)
+[widget-sim] MOVES him yes
+[widget-sim] WINDOW him 2026-12-29 00:30:58.142 2026-12-29 00:31:00.142
+[widget-sim] KIND him opened the app after 1442 ms
+[widget-sim] WINDOW him 2026-12-29 00:31:11.382 2026-12-29 00:31:13.382
+[widget-sim] KIND him opened the app after 1450 ms (again)
+[widget-sim] MOVES still no
+[widget-sim] WINDOW still 2026-12-29 00:31:27.726 2026-12-29 00:31:29.726
+[widget-sim] KIND still answered after 988 ms, its other state seen after 812 ms
+[widget-sim] MOVES no-accent yes
+[widget-sim] WINDOW no-accent 2026-12-29 00:31:35.949 2026-12-29 00:31:37.949
+[widget-sim] KIND no-accent opened the app after 1263 ms
+[widget-sim] WINDOW no-accent 2026-12-29 00:31:49.078 2026-12-29 00:31:51.078
+[widget-sim] KIND no-accent opened the app after 1569 ms (again)
+[widget-sim] MOVES no-voiceover yes
+[widget-sim] WINDOW no-voiceover 2026-12-29 00:32:07.965 2026-12-29 00:32:09.965
+[widget-sim] KIND no-voiceover opened the app after 1423 ms
+[widget-sim] WINDOW no-voiceover 2026-12-29 00:32:21.172 2026-12-29 00:32:23.172
+[widget-sim] KIND no-voiceover opened the app after 1400 ms (again)
+[widget-sim] MOVES no-look yes
+[widget-sim] WINDOW no-look 2026-12-29 00:32:38.868 2026-12-29 00:32:40.868
+[widget-sim] KIND no-look answered after 2172 ms, its other state seen after 667 ms
+[widget-sim] MOVES no-masks yes
+[widget-sim] WINDOW no-masks 2026-12-29 00:32:47.168 2026-12-29 00:32:49.168
+[widget-sim] KIND no-masks opened the app after 1387 ms
+[widget-sim] WINDOW no-masks 2026-12-29 00:33:00.335 2026-12-29 00:33:02.335
+[widget-sim] KIND no-masks opened the app after 1368 ms (again)
+[widget-sim] MOVES level yes
+[widget-sim] WINDOW level 2026-12-29 00:33:18.626 2026-12-29 00:33:20.626
+[widget-sim] KIND level opened the app after 1373 ms
+[widget-sim] WINDOW level 2026-12-29 00:33:31.786 2026-12-29 00:33:33.786
+[widget-sim] KIND level opened the app after 1439 ms (again)
+[widget-sim] MOVES slant yes
+[widget-sim] WINDOW slant 2026-12-29 00:33:50.116 2026-12-29 00:33:52.116
+[widget-sim] KIND slant opened the app after 1408 ms
+[widget-sim] WINDOW slant 2026-12-29 00:34:03.291 2026-12-29 00:34:05.291
+[widget-sim] KIND slant opened the app after 1530 ms (again)
+[widget-sim] MOVES one-timer yes
+[widget-sim] WINDOW one-timer 2026-12-29 00:34:19.697 2026-12-29 00:34:21.697
+[widget-sim] KIND one-timer answered after 735 ms, its other state seen after 570 ms
+[widget-sim] MOVES timers yes
+[widget-sim] WINDOW timers 2026-12-29 00:34:25.805 2026-12-29 00:34:27.805
+[widget-sim] KIND timers answered after 1806 ms, its other state seen after 773 ms
+[widget-sim] MOVES timers-in-step yes
+[widget-sim] WINDOW timers-in-step 2026-12-29 00:34:33.451 2026-12-29 00:34:35.451
+[widget-sim] KIND timers-in-step answered after 1780 ms, its other state seen after 769 ms
+[widget-sim] MOVES timers-beside yes
+[widget-sim] WINDOW timers-beside 2026-12-29 00:34:41.023 2026-12-29 00:34:43.023
+[widget-sim] KIND timers-beside answered after 1888 ms, its other state seen after 829 ms
+[widget-sim] MOVES button-seen no
+[widget-sim] WINDOW button-seen 2026-12-29 00:34:48.824 2026-12-29 00:34:50.824
+[widget-sim] KIND button-seen answered after 2653 ms
+[widget-sim] MOVES button-alone yes
+[widget-sim] WINDOW button-alone 2026-12-29 00:34:57.362 2026-12-29 00:34:59.362
+[widget-sim] KIND button-alone answered after 2192 ms
+[widget-sim] MOVES no-hits no
+[widget-sim] WINDOW no-hits 2026-12-29 00:35:06.426 2026-12-29 00:35:08.426
+[widget-sim] KIND no-hits opened the app after 1613 ms
+[widget-sim] WINDOW no-hits 2026-12-29 00:35:19.857 2026-12-29 00:35:21.857
+[widget-sim] KIND no-hits opened the app after 1479 ms (again)
+[widget-sim] MOVES behind yes
+[widget-sim] WINDOW behind 2026-12-29 00:35:38.241 2026-12-29 00:35:40.241
+[widget-sim] KIND behind opened the app after 1375 ms
+[widget-sim] WINDOW behind 2026-12-29 00:35:51.403 2026-12-29 00:35:53.403
+[widget-sim] KIND behind opened the app after 1377 ms (again)
+[widget-sim] MOVES container yes
+[widget-sim] WINDOW container 2026-12-29 00:36:10.092 2026-12-29 00:36:12.092
+[widget-sim] KIND container opened the app after 1396 ms
+[widget-sim] WINDOW container 2026-12-29 00:36:23.284 2026-12-29 00:36:25.284
+[widget-sim] KIND container opened the app after 1386 ms (again)
+[widget-sim] MOVES label yes
+[widget-sim] WINDOW label 2026-12-29 00:36:41.550 2026-12-29 00:36:43.550
+[widget-sim] KIND label opened the app after 1395 ms
+[widget-sim] WINDOW label 2026-12-29 00:36:54.742 2026-12-29 00:36:56.742
+[widget-sim] KIND label opened the app after 1386 ms (again)
+[widget-sim] MOVES him-label yes
+[widget-sim] WINDOW him-label 2026-12-29 00:37:13.044 2026-12-29 00:37:15.044
+[widget-sim] KIND him-label opened the app after 1363 ms
+[widget-sim] WINDOW him-label 2026-12-29 00:37:26.270 2026-12-29 00:37:28.270
+[widget-sim] KIND him-label opened the app after 1400 ms (again)
+[widget-sim] MOVES accented yes
+[widget-sim] WINDOW accented 2026-12-29 00:37:44.542 2026-12-29 00:37:46.542
+[widget-sim] KIND accented opened the app after 1394 ms
+[widget-sim] WINDOW accented 2026-12-29 00:37:57.718 2026-12-29 00:37:59.718
+[widget-sim] KIND accented opened the app after 1393 ms (again)
+[widget-sim] step 10: kinds-touched
