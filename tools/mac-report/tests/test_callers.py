@@ -45,7 +45,9 @@ TOOLS = {
 
 # The Mac's tools these scripts call beyond those of test_mac_report.py.
 PATH_STAND_INS = {
-    "swift": ('#!/bin/sh\necho "swift $*" >> "$FAKE_CALLS"\nif [ "$1" = build ] && [ -n "${FAKE_COMPILE_ERROR:-}" ]; then\n'
+    "swift": ('#!/bin/sh\necho "swift $*" >> "$FAKE_CALLS"\n'
+              'if [ "$1" = build ]; then echo "bundles: $(ls -d "$FAKE_BUNDLES"/*.bundle 2>/dev/null | wc -l | tr -d " ")" >> "$FAKE_CALLS"; fi\n'
+              'if [ "$1" = build ] && [ -n "${FAKE_COMPILE_ERROR:-}" ]; then\n'
               '  echo "$PWD/Sources/A.b/X.swift:9:3: error: cannot find \'y\' in scope"\n'
               '  echo "error: cannot open $HOME/Library/Caches/x: No such file"\n  exit 1\nfi\n'
               'echo "Swift version ${FAKE_SWIFT:-6.2} (a stand-in)"\n'),
@@ -96,7 +98,7 @@ class Callers(Fixture):
         super().setUp()
         for name, body in PATH_STAND_INS.items():
             self.stand_in(name, body)
-        self.env.update(FAKE_LN=str(self.tmp / "ln.log"))
+        self.env.update(FAKE_LN=str(self.tmp / "ln.log"), FAKE_BUNDLES=str(self.tmp / "none"))
         self.head = self.remote_head()
 
     def run_tool(self, script, *args, **variables):
@@ -199,6 +201,17 @@ class Callers(Fixture):
         self.assertIn("\nerror: cannot open ~/Library/Caches/x: No such file\n", message)
         self.assertNotIn(str(self.repo), message)
         self.assertNotIn(str(self.home), message)
+
+    def test_the_built_resource_bundles_are_taken_away_before_the_package_is_built(self):
+        # SwiftPM leaves a deleted resource in the bundle it once copied it to (28 December 2026: the sun's old night picture).
+        products = self.tmp / "swiftpm" / "arm64-apple-macosx" / "debug"
+        for name in ("Longroad_SceneRendering.bundle/watercolor-sun-dark.png", "Other_Package.bundle/a.png", "Longroad.swiftmodule/a"):
+            (products / name).parent.mkdir(parents=True)
+            (products / name).write_text("x")
+        self.run_tool("mac-close-out.sh", "--skip-replay", FAKE_COMPILE_ERROR="1", FAKE_BUNDLES=str(products),
+                      LONGROAD_SWIFT_SCRATCH=str(self.tmp / "swiftpm"))
+        self.assertIn("bundles: 1", self.calls(), "the other package's alone, when swift build starts")
+        self.assertEqual(sorted(path.name for path in products.iterdir()), ["Longroad.swiftmodule", "Other_Package.bundle"])
 
     def test_a_round_whose_result_is_refused_says_that_it_stays_on_the_mac(self):
         # The remote refuses the round's result (and nothing else): its push fails, the rebase finds nothing new, the second

@@ -11,8 +11,8 @@
 # What it runs, each through its own script, which leaves its outcome on the branch as before:
 #   1. tools/mac-close-out.sh --with-app --skip-replay: the package's tests, the app and widget in Debug, Release, Internal and
 #      Beta, the release harness;
-#   2. tools/widget-sim-check.sh: the drawn widget in a simulator (also while a fix for red tests is on its way: it only needs
-#      builds that passed);
+#   2. tools/widget-sim-check.sh: the drawn widget in a simulator, as soon as the builds have passed: also while a fix for red
+#      tests is on its way, and before those tests run again;
 #   3. tools/testflight-upload.sh --archive-only: the Beta's archive, and the Organizer open at it. The upload is Roger's click
 #      (Distribute App, TestFlight Internal Only); this script never uploads;
 #   4. once Roger presses Return to say it is uploaded: the full round (--skip-replay --ui-tests --slow), waiting for fixes in
@@ -378,12 +378,14 @@ run_the_archive() {
 until_the_checks_are_green() {
   while :; do
     bring_up_to_date
-    if due tests || due builds; then
-      say "第 1 步：编译和测试（大约 40 分钟到一小时）"
-      run_the_round tests builds
-    elif stands builds && due check; then
+    # With the builds green, the widget's check comes before a second run of the tests: of the two it is the one nothing on
+    # Linux can foretell, so its fix and theirs come in one push.
+    if stands builds && due check; then
       say "第 2 步：小组件在模拟器里的检查（大约 20 分钟，会弹出一个模拟器，不用管它）"
       run_the_check
+    elif due tests || due builds; then
+      say "第 1 步：编译和测试（大约 40 分钟到一小时）"
+      run_the_round tests builds
     elif stands tests && stands builds && stands check; then
       return
     else

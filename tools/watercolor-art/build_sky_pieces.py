@@ -397,6 +397,17 @@ def packed(image):
     return stream.getvalue()
 
 
+def repainted(there, now):
+    """Whether two pictures are different paintings. Another machine's math library may round the last bit of an `exp` the other way, and
+    a value on the border of two steps then falls on the other side: about 700 of the night moon's 652,864 values, one step each (the
+    Mac, 28 December 2026). A piece painted otherwise is further off, or in more places."""
+    there, now = np.asarray(there).astype(int), np.asarray(now).astype(int)
+    if there.shape != now.shape:
+        return True
+    off = np.abs(there - now)
+    return bool(off.max() > 2 or (off > 0).mean() > 0.004)
+
+
 def problems(painted):
     """What differs between the resources and `painted` (file name to picture): a piece changed, one missing, one nobody paints any more."""
     found = []
@@ -404,7 +415,7 @@ def problems(painted):
         path = RESOURCES / name
         if not path.exists():
             found.append(f"{name} is not in the resources")
-        elif path.read_bytes() != packed(image) and not np.array_equal(np.asarray(Image.open(path).convert("RGBA")), np.asarray(image)):
+        elif path.read_bytes() != packed(image) and repainted(Image.open(path).convert("RGBA"), image):
             found.append(f"{name} differs")
     for piece in PIECES:
         for name in (f"watercolor-{piece}.png", f"watercolor-{piece}-dark.png"):

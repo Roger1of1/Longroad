@@ -314,6 +314,9 @@ LINK_DETAILS=""
 LINK_RETRY=""
 if [ "${RUN_TESTS}" = 1 ] || [ "${COMPILE_ONLY}" = 1 ]; then
   echo "== 先编译：swift build --build-tests（日志 ${LOG_DIR}/compile-package.log）"
+  # SwiftPM never takes a file out of a built resource bundle: one deleted from the repository goes on being found by the tests
+  # (28 December 2026: the sun's old night picture, two red tests). So the bundles are copied afresh, a second's work.
+  rm -rf "${SWIFT_SCRATCH:-.build}"/*/debug/Longroad_*.bundle
   set +e
   swift build ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
   PACKAGE_STATUS=${PIPESTATUS[0]}
@@ -326,7 +329,7 @@ if [ "${RUN_TESTS}" = 1 ] || [ "${COMPILE_ONLY}" = 1 ]; then
     LINK_DETAILS=$( (grep -nE -A8 "${LINKER_LINES}" "${LOG_DIR}/compile-package.log" || true) | awk 'NR <= 80')
     echo "== 链接失败：清掉构建产物重编一次（日志 ${LOG_DIR}/compile-package-clean.log）"
     mv "${LOG_DIR}/compile-package.log" "${LOG_DIR}/compile-package-incremental.log"
-    swift package clean
+    swift package ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} clean
     set +e
     swift build ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
     PACKAGE_STATUS=${PIPESTATUS[0]}
@@ -462,7 +465,12 @@ if [ "${RUN_TESTS}" = 1 ]; then
   PYTHON_SUMMARY=$( (grep -E '^python-tests: ' "${LOG_DIR}/python-tests.log" || true) | sed 's/^python-tests: //' | awk 'NR > 1 { printf "; " } { printf "%s", $0 }')
   PYTHON_SUMMARY="${PYTHON_SUMMARY:-no summary line} (exit status ${PYTHON_STATUS})"
   echo "${PYTHON_SUMMARY}"
-  [ "${PYTHON_STATUS}" = 0 ] || PYTHON_FAILURES=$(tail -40 "${LOG_DIR}/python-tests.log")
+  # What each suite that failed printed (its red tests and its last lines), not only the last one's; else the log's end.
+  if [ "${PYTHON_STATUS}" != 0 ]; then
+    PYTHON_FAILURES=$(LC_ALL=C awk '/^python-tests: / { if (/: FAILED /) { for (i = 1; i <= n; i++) print line[i]; print } n = 0; next }
+      { line[++n] = $0 }' "${LOG_DIR}/python-tests.log" | awk 'NR <= 240')
+    [ -n "${PYTHON_FAILURES}" ] || PYTHON_FAILURES=$(tail -40 "${LOG_DIR}/python-tests.log")
+  fi
 fi
 
 # ---- 3. Shipping builds and the release harness check -------------------------------------------------------------------
@@ -799,7 +807,7 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
   fi
   if [ -n "${PYTHON_FAILURES}" ]; then
     echo
-    echo "Python tools' tests (tools/linux-check/python-tests.sh; the last 40 lines of its log):"
+    echo "Python tools' tests (tools/linux-check/python-tests.sh; what each suite that failed printed, at most 240 lines):"
     echo "${PYTHON_FAILURES}"
   fi
   if [ -n "${LINK_RETRY}" ]; then

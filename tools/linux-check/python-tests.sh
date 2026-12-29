@@ -43,7 +43,7 @@
 #     its places, the painted strip, its font's rules, his planted shoe), which need numpy, Pillow and fontTools: skipped with a
 #     line saying so when this python3 lacks one, and a failure instead when LONGROAD_REQUIRE_IMAGING=1 (the CI workflow).
 # Run by tools/linux-check/run.sh, tools/mac-close-out.sh and .github/workflows/tools-linux.yml; PYTHON picks the interpreter
-# (default python3). Prints one line a suite ("python-tests: ..."), and the last lines of a suite that fails. Exit 1 when a
+# (default python3). Prints one line a suite ("python-tests: ..."), and a failing suite's red tests and last lines. Exit 1 when a
 # test fails or a required suite cannot run. Written for the bash 3.2 that macOS ships.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -61,6 +61,7 @@ suite() {
     ok=$(grep -E '^OK' "${log}" | tail -1 | sed 's/^OK *//' || true)
     echo "python-tests: ${name}: ${ran:-no unittest summary}${ok:+ ${ok}}"
   else
+    grep -E '^(FAIL|ERROR): ' "${log}" || true
     tail -40 "${log}"
     echo "python-tests: ${name}: FAILED (its last lines above)" >&2
     failed=1

@@ -247,10 +247,23 @@ class Beta(Fixture):
         self.plan(checks=["judged"], looks=["Tests/b.txt", "tools/widget-sim-check/analyze.py"])
         done = self.beta()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        # A change to Tests/ does not end the wait. Once the check's own fix is there, the head holds both: the package's tests
-        # run again for the one, the check for the other, and no build.
+        # A change to Tests/ does not end the wait. Once the check's own fix is there, the head holds both: the check runs again
+        # for the one, the package's tests for the other, and no build.
         self.assertEqual(self.looks(), 2)
-        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, "round --skip-replay", self.CHECKED, self.ARCHIVED])
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.CHECKED, "round --skip-replay", self.ARCHIVED])
+
+    def test_a_fix_for_red_tests_that_is_there_already_waits_for_the_check(self):
+        # 28 December 2026: a red round whose fix came while it ran. The check needs only the builds, and nothing on Linux can say
+        # how it ends; the tests come after it, once, with whatever it asked for.
+        (self.repo / "tools" / "mac-close-out.sh").write_text(ROUND.replace(
+            "git commit -q --allow-empty", '[ "$outcome" = green ] || (sleep "$LONGROAD_BETA_POLL")\ngit commit -q --allow-empty'))
+        self.git("commit", "-qam", "fixture: a round during which the cloud pushes")
+        self.git("push", "-q", "origin", BRANCH)
+        self.plan(rounds=["tests"], looks=["Tests/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, "round --skip-replay", self.ARCHIVED])
+        self.assertEqual(self.looks(), 1)
 
     def test_an_archive_that_fails_is_made_again_when_the_cloud_asks(self):
         self.plan(archives=["signing"], looks=["nothing", "docs/a.md", "again"])

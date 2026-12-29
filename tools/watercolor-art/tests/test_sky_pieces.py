@@ -88,6 +88,18 @@ class FileTests(unittest.TestCase):
         with mock.patch.object(painter, "PIECES", (*painter.PIECES, "hail")):
             self.assertEqual(painter.problems(changed), ["watercolor-sun.png differs", "watercolor-hail.png is not in the resources"])
 
+    def test_a_step_at_the_border_of_two_is_the_same_painting_and_no_more_is(self):
+        """The Mac's `exp` and this one's differ in the last bit, so a few values fall one step (2) to the other side."""
+        there = np.asarray(FILES["watercolor-moon-dark.png"])
+        few, many, dark = there.copy(), there.copy(), there.copy()
+        few[100:110, 100:117] ^= 2                      # 680 of 652,864 values
+        many[100:140, 100:120] ^= 2                     # 3,200
+        dark[100, 100, 3] ^= 4                          # one value, two steps
+        self.assertFalse(painter.repainted(there, few))
+        self.assertTrue(painter.repainted(there, many))
+        self.assertTrue(painter.repainted(there, dark))
+        self.assertTrue(painter.repainted(there, there[:-1]))
+
     def test_they_weigh_no_more_than_half_as_much_again_as_the_ones_before(self):
         self.assertLessEqual(sum((painter.RESOURCES / name).stat().st_size for name in FILES), MOST_BYTES)
 
