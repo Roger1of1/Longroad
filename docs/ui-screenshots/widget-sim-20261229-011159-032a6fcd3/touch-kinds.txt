@@ -1,0 +1,39 @@
+[widget-sim] launched the app
+[widget-sim] step 01: home
+[widget-sim] step 02: edit-mode
+[widget-sim] edit mode after a long press at 0.5, 0.78
+[widget-sim] step 03: edit-menu
+[widget-sim] tapped Edit, then "Add Widget"
+[widget-sim] step 04: gallery
+[widget-sim] searched the gallery for Longroad
+[widget-sim] step 05: gallery-search
+[widget-sim] no Longroad in SpringBoard's tree: tapping the first result row at 119 254 2 2
+[widget-sim] step 06: gallery-longroad
+[widget-sim] opened Longroad's widgets
+[widget-sim] "Longroad — touch test (MVP)" on screen after 2 swipe(s)
+[widget-sim] step 07: widget-touch-kinds
+[widget-sim] step 08: added-touch-kinds
+[widget-sim] added "Longroad — touch test (MVP)"
+[widget-sim] tapped Done
+[widget-sim] KINDS 26 89 349 164 6 x 2, him in 211 290 164 164
+[widget-sim] step 09: kinds
+[widget-sim] KIND as-he-is answered after 2463 ms
+[widget-sim] KIND look opened the app after 1345 ms
+[widget-sim] KIND look opened the app after 1671 ms (again)
+[widget-sim] KIND look-still answered after 2363 ms, its other state seen after 791 ms
+[widget-sim] KIND him opened the app after 1733 ms
+[widget-sim] KIND him opened the app after 1698 ms (again)
+[widget-sim] KIND lanes opened the app after 1528 ms
+[widget-sim] KIND lanes opened the app after 1512 ms (again)
+[widget-sim] KIND no-shutters opened the app after 1507 ms
+[widget-sim] KIND no-shutters opened the app after 1480 ms (again)
+[widget-sim] KIND timers opened the app after 1548 ms
+[widget-sim] KIND timers opened the app after 1530 ms (again)
+[widget-sim] KIND timers-in-step answered after 3408 ms, its other state seen after 873 ms
+[widget-sim] KIND backdrop answered after 2858 ms, its other state seen after 1017 ms
+[widget-sim] KIND shape opened the app after 1345 ms
+[widget-sim] KIND shape opened the app after 1539 ms (again)
+[widget-sim] KIND no-hits opened the app after 1526 ms
+[widget-sim] KIND no-hits opened the app after 1528 ms (again)
+[widget-sim] KIND waiting answered after 1858 ms
+[widget-sim] step 10: kinds-touched
