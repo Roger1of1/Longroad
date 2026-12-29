@@ -283,11 +283,13 @@ class Script(unittest.TestCase):
             lines.append(f"[widget-sim] RECT {tag} " + (" ".join(map(str, rect)) if tag in found else "unknown"))
         (self.state / "ui-steps.txt").write_text("\n".join(lines) + "\n")
 
-    def touches(self, failed: str | None = None, status: int = 0):
-        """The second UI test's lines: the three touches, `failed` among them not doing what it should."""
+    def touches(self, failed: str | None = None, status: int = 0, twice: str | None = None):
+        """The second UI test's lines: the three touches, `failed` among them not doing what it should, and what two taps at once came to."""
         said = {"him": "he answers after 480 ms", "again": "he answers after 1310 ms", "beside": "the app opened"}
         lines = [f"[widget-sim] TOUCHED {what} " + ("FAILED: nothing came of it" if what == failed else f"ok: {words}")
                  for what, words in said.items()]
+        if twice:
+            lines.append(f"[widget-sim] TWICE {twice}")
         (self.state / "touches.txt").write_text("\n".join(["[widget-sim] TOUCHTEST 5 20 40 60", *lines]) + "\n")
         (self.state / "touches-status").write_text(f"{status}\n")
 
@@ -352,6 +354,19 @@ class Script(unittest.TestCase):
         self.assertLess(order.index("== 3. "), order.index("== 3c. "))
         self.assertLess(order.index("== 3c. "), order.index("== 3d. "))
         self.assertLess(order.index("== 3d. "), order.index("== 4. "))
+
+    def test_two_taps_at_once_are_said_and_fail_nothing(self):
+        self.frames(FILM)
+        for said in ("he answers touch 4", "the app opened"):
+            with self.subTest(said=said):
+                self.touches(twice=said)
+                done, out = self.run_script()
+                self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+                line = f"TOUCHES OK: he answers after 480 ms, he answers after 1310 ms; two taps at once: {said}\n"
+                self.assertIn(f"VERDICT {line}", done.stdout)
+                self.assertIn(line, (out / "report.txt").read_text())
+                shutil.rmtree(out)
+                (self.state / "count").unlink()
 
     def test_the_widgets_log_says_which_control_took_each_touch(self):
         self.frames(FILM)

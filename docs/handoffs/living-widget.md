@@ -253,7 +253,7 @@ you is measured with the same bend as he is; `SceneTouchPlaceTests` holds it to 
 ## For the Mac round and the phone
 
 - **The Mac:** the four builds without a warning; the package tests of SceneRendering, WidgetCore and AppCore; the release harness (Release: no `LRDrawn` font, no table; Beta: no touch test); then `tools/widget-sim-check.sh`: it places the touch test
-  and the Hillside Walker, films a minute of them, touches him twice and beside him once, and then once in each of the kinds in the touch test's medium size. The touch test must move, at any hour of the Mac's clock, and say "answers touch 1", "answers touch 2" in its label; the simulator's
+  and the Hillside Walker, films a minute of them, touches him twice and beside him once, taps him twice at once (for information), and then touches him in each of the kinds in the touch test's medium size. The touch test must move, at any hour of the Mac's clock, and say "answers touch 1", "answers touch 2" in its label; the simulator's
   Hillside Walker has no day, so he waits and need not move. The memory's highest reading stays under 58 MB.
 - **The phone, before all else:** the picture is there after a minute, an hour and a night, and never black: iOS ends a widget's process at about 30 MB, and what this one holds has only been read on a simulator.
 - **The phone, first:** (1) he moves smoothly and nothing flickers, goes black or shows as a box, walking and when he stops and sets off, on a level road and on a steep one, where his face has to be straight and his soles on the road; (2) touch him: the strokes at once, and how long until he answers (Settings, "Widget start times (beta)"): **this

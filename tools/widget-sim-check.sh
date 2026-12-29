@@ -37,7 +37,8 @@
 #   6. (26 December 2026, D-UI-31) the touch, after the memory's judged readings: a second UI test, `testTouchHim`, touches him in
 #      the touch test, touches him again, and touches beside him: he answers, he answers the second one, the app opens. Its steps
 #      go into touches.log, its pictures into touches/ (the pencil strokes over his head are in the first after a touch), and the
-#      widget's log says which of the two controls on him took each. One more memory reading after them is said and not judged;
+#      widget's log says which of the two controls on him took each. What two taps at once came to, and one more memory reading
+#      after them all, are said and not judged;
 #   6b. (29 December 2026, for the next build) what a touch may show at once: a third UI test, `testTouchKinds`, puts the touch test's
 #      medium size on the Home Screen, whose buttons put him looking at us into the control's other state, whole and part by part, and
 #      touches him in each (touch-kinds.log, kinds/). Said in one line, `THE LOOK TAKEN APART ...`, and judged by nothing.
@@ -497,6 +498,9 @@ if [ "${RUN_TEST}" = 1 ]; then
     touch_line="TOUCHES NOT OK: ${held} of ${TOUCHES} held (xcodebuild exit ${touch_status}): ${touch_failed:-see xcodebuild-touches.log}"
     touch_status=1
   fi
+  # For information: what two taps at once came to.
+  twice=$(sed -n 's/^\[widget-sim\] TWICE //p' "${OUT}/touches.log" | tail -1 || true)
+  [ -z "${twice}" ] || touch_line="${touch_line}; two taps at once: ${twice}"
 fi
 
 # ---- 3d. What a touch may show at once (for information) ------------------------------------------------------------------

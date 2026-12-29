@@ -54,6 +54,8 @@ final class WidgetSimCheckTests: XCTestCase {
     /// see him moving after it.
     static let firstSeconds: TimeInterval = 10
     static let firstInterval: TimeInterval = 0.25
+    /// How long a picture stands before it is touched again: a touch while the system brings another one may go through to the app.
+    static let rest: TimeInterval = 1.6
 
     /// One element of a SpringBoard snapshot.
     struct Seen {
@@ -100,6 +102,8 @@ final class WidgetSimCheckTests: XCTestCase {
     /// Each is a line `TOUCHED <what> ok …` or `TOUCHED <what> FAILED …`, which the script counts; the test fails when one did not hold. The
     /// first moments after a touch on him are filmed (attachments `widget_sim_touch_<what>_<nn>_<ms>ms`): the three pencil strokes stand over
     /// his head before the new timeline is there, and only a picture tells that.
+    ///
+    /// Last, and for information, two taps at once, as an impatient finger has them: a line `TWICE ...` with what came of them.
     @MainActor
     func testTouchHim() throws {
         try skipUnlessAsked()
@@ -120,6 +124,7 @@ final class WidgetSimCheckTests: XCTestCase {
         }
         var failed: [String] = []
         for (row, what) in [(1, "him"), (2, "again")] {
+            Thread.sleep(forTimeInterval: Self.rest)
             if let milliseconds = answer(row, toTouchAt: point(Self.him), named: what, in: springboard) {
                 log("TOUCHED \(what) ok: he answers after \(milliseconds) ms")
             } else if app.state == .runningForeground {
@@ -133,6 +138,7 @@ final class WidgetSimCheckTests: XCTestCase {
             }
         }
         if !opensTheApp(app, touching: point(Self.beside), named: "beside", from: springboard) { failed.append("beside") }
+        if failed.isEmpty { log("TWICE \(whatTwoTaps(at: point(Self.him), bring: app, from: springboard))") }
         if !failed.isEmpty {
             throw stop("touches that did not do what they should: \(failed.joined(separator: ", "))", springboard)
         }
@@ -187,8 +193,7 @@ final class WidgetSimCheckTests: XCTestCase {
                 drawn.append(nil)
                 continue
             }
-            // A touch before the picture has come to rest is one the system lets through to the app.
-            Thread.sleep(forTimeInterval: 1.6)
+            Thread.sleep(forTimeInterval: Self.rest)
             let first = touchKind(name, at: him, in: small.picture, app: app, springboard: springboard)
             drawn.append(first.drawn)
             log("KIND \(name) \(first.said)")
@@ -623,10 +628,32 @@ final class WidgetSimCheckTests: XCTestCase {
         return opened
     }
 
+    /// Two taps at once on him, the third and the fourth touch in the row: what the picture's label says when both have had their time, or that
+    /// the app opened. The Home Screen is in front again afterwards.
+    @MainActor
+    private func whatTwoTaps(at point: CGPoint, bring app: XCUIApplication, from springboard: XCUIApplication) -> String {
+        Thread.sleep(forTimeInterval: Self.rest)
+        place(point, in: springboard).doubleTap()
+        if app.wait(for: .runningForeground, timeout: 4) {
+            XCUIDevice.shared.press(.home)
+            waitUntil { self.touchTest(springboard) != nil }
+            return "the app opened"
+        }
+        let label: String = touchTest(springboard)?.label ?? ""
+        guard let found = label.range(of: Self.answers) else { return "nothing came of them" }
+        let row = String(label[found.upperBound...].prefix(while: { $0.isNumber }))
+        return "he \(Self.answers)\(row)"
+    }
+
     @MainActor
     private func touch(_ point: CGPoint, in springboard: XCUIApplication) {
+        place(point, in: springboard).tap()
+    }
+
+    @MainActor
+    private func place(_ point: CGPoint, in springboard: XCUIApplication) -> XCUICoordinate {
         let origin: XCUICoordinate = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-        origin.withOffset(CGVector(dx: point.x, dy: point.y)).tap()
+        return origin.withOffset(CGVector(dx: point.x, dy: point.y))
     }
 
     // MARK: - Waiting

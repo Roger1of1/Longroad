@@ -59,6 +59,7 @@ open class XCTAttachment: NSObject {
 public struct XCUIGestureVelocity: Sendable { public init(_ v: CGFloat) {}; public static let slow = XCUIGestureVelocity(0), `default` = XCUIGestureVelocity(1), fast = XCUIGestureVelocity(2) }
 @MainActor public final class XCUICoordinate {
     public func tap() {}
+    public func doubleTap() {}
     public func withOffset(_ vector: CGVector) -> XCUICoordinate { self }
     public func press(forDuration duration: TimeInterval, thenDragTo other: XCUICoordinate, withVelocity velocity: XCUIGestureVelocity, thenHoldForDuration holdDuration: TimeInterval) {}
     /// The SDK's long press and press-and-drag (UITests/WidgetSimCheckTests: SpringBoard's edit mode and the gallery's pages).
