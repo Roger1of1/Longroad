@@ -311,4 +311,23 @@ twenty: "The touch". The folder was read and is out of the tree again; it is in 
   fill too faint to count.
 - **Every guess costs a run of twelve minutes; one run can answer them all.** In the Internal build's touch test, medium size, put six controls side by side, each with an intent that says which it was, and let the test touch each: the toggle as it
   is; the same without `accessibilityHidden`; its face inside `Button { configuration.isOn.toggle() }` in the style; the toggle in the system's own `.button` style; a `Button(intent:)` over the same faint fill; a `Button(intent:)` over a fill that can be seen.
-  The table says which cause it was, and whether the plain button (he answers half a second later, without the look at once) would do for this Beta; Roger said yes to the look at once, so he is to be told if it is left out.
+  The table says which cause it was, and whether the plain button (he answers half a second later, without the look at once) would do for this Beta; Roger said yes to the look at once, so Roger is to be told if it is left out.
+
+## Notes on the third check
+
+(28 December 2026, 23:30, Seattle; from the outside session, read out of report `ebae24d6` and the code; nothing here has been tried on a Mac.)
+
+- **The memory holds** (39.8 MB at its highest, 35.5 steady), and the table has cleared every kind of control: all twenty took the finger, the one that was on him at the second check and the toggle over the button too. So the fault is not in the control but in the
+  picture it lies on, for the plain button under the toggle was passed over as well.
+- **What the page of controls does not have and he has:** (1) live timers under the control in the same widget, some sixty of them changing at different tenths of a second (in the table they stood only in a toggle's other state); (2) the small size; (3) the masks, the
+  bend (`projectionEffect`) and the pictures. The first is the likeliest: a press is a finger down and a finger up, and if the system lays the widget out anew at every tick, no press lives from the one to the other. While other widgets ran beside it, the page
+  took every touch, so it is not the load of the machine.
+- **Between a picture that fails and a page that works the cause can be halved, all of it in one run.** Let the touch test read a mode from the App Group, which the UI test sets by launching the app with an argument (a launch reloads the timelines anyway), and touch him once in
+  each: as he is; his lanes left out; one timer in their place; sixty timers without masks; the lanes without the bend; `allowsHitTesting(false)` on the whole scene under the control; the lanes in `containerBackground` and the control alone in front of them; and the small
+  size with one button on white. The first that answers names the cause, and two of the eight are themselves ways out.
+- If it is the timers and neither way out holds, a finger can only be answered while he stands still: worth knowing before more is built on it, and a thing for Roger to hear plainly.
+
+**Left out of the list above, and cheaper than any of it** (28 December, 23:35): his controls differ from the page's in three things of their own. The intent is another one (`TouchHimIntent` with its three parameters; every cell of the page has `TouchKindIntent`), so
+that he fails with a button *and* a toggle does not yet clear it: both carry the same one. Both controls have an `accessibilityLabel`, no cell has. And the toggle's style ends in `contentTransition(.identity)`, no cell's does. Three more cells answer all three: a button with
+`TouchHimIntent`, one with a label, a toggle with the transition. The other way round, one `TouchKindIntent` button on him would say at once whether it is the picture. The system's log in the evidence holds the widget's own process alone; the lines of SpringBoard, `chronod` and
+`WidgetRenderer` from the second of the touch would say what was found under the finger, or that nothing was.

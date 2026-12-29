@@ -98,7 +98,8 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
   which opens the Organizer at the Beta; then it waits for Roger's Return ("it is uploaded") and runs the full round, and
   after it, once green, `mac-close-out.sh --long-runs`.
 - **A widget check that was red comes first of all when its fix is there**: it builds the Internal app itself, in about 12
-  minutes, and while it is red no shipping build is made of a head its next fix will change again.
+  minutes, and while it is red no shipping build is made of a head its next fix will change again. The package's tests hold
+  nothing of the widget's, so where they are due they run while the check's fix is on its way.
 - **When a step is not green** it keeps the terminal and looks at the branch every 30 seconds. A push that can change the
   step's outcome brings it back: anything but papers for a round, the app or the check's own files for the widget's check,
   the app or the archive's scripts for the archive. For another run without a change, push a commit whose message has the

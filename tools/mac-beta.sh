@@ -339,12 +339,12 @@ stopped_by_hand() {
 }
 
 # One round for whichever of its two halves is due: $1 the package's tests (tests, or slow in the full round), $2 the builds
-# (builds, or ui with the UI tests).
+# (builds, or ui with the UI tests; none: the tests alone).
 run_the_round() {
-  local before status half args="--skip-replay" halves=""
-  if due "$2"; then
-    halves="$2"
-    if [ "$2" = ui ]; then args="${args} --ui-tests"; else args="${args} --with-app"; fi
+  local before status half builds=${2:-} args="--skip-replay" halves=""
+  if [ -n "${builds}" ] && due "${builds}"; then
+    halves="${builds}"
+    if [ "${builds}" = ui ]; then args="${args} --ui-tests"; else args="${args} --with-app"; fi
   fi
   if due "$1"; then
     halves="${halves} $1"
@@ -435,12 +435,18 @@ until_the_checks_are_green() {
     # With the builds green, the widget's check comes before a second run of the tests: of the two it is the one nothing on
     # Linux can foretell, so its fix and theirs come in one push. And a check that was red comes first of all when its fix is
     # there (28 December 2026): it builds the Internal app itself, in 12 minutes, where the round takes the better part of an
-    # hour. While it stays red, nothing is built of a head that its next fix will change again.
+    # hour. While it stays red, no shipping build is made of a head that its next fix will change again; the package's tests
+    # hold nothing of the widget's, so they run while its fix is on the way.
     if due check && { stands builds || [ -n "$(known RED check)" ]; }; then
       say "第 2 步：小组件在模拟器里的检查（大约 20 分钟，会弹出一个模拟器，不用管它）"
       run_the_check
     elif [ -n "$(known RED check)" ] && ! stands builds; then
-      wait_for_a_fix check
+      if due tests; then
+        say "小组件的修正还在路上，这台 Mac 先把测试跑了（大约 35 分钟）"
+        run_the_round tests
+      else
+        wait_for_a_fix tests check
+      fi
     elif due tests || due builds; then
       say "第 1 步：编译和测试（大约 40 分钟到一小时）"
       run_the_round tests builds
