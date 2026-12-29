@@ -102,6 +102,10 @@ preference.
 - 30 October 2026: put the backend first ("注重后端代码"); predictions, even estimated ones, must fit the person's own body so the
   app feels uncannily right ("就算有些预判的属性也要贴合用户的身体情况要用了觉得神奇"); and the picture must follow the body
   quickly, not hours later ("更新要快不要几个小时动画还没变"); the backend is to be ready before the UI is finished.
+- 28 December 2026, back from a trip: a fault that shows at once in a film is mended before anything else ("他整个脸是歪着的，就很不自然"), but **a small one is not
+  worth a round**. Of the yawn, where the face looks a little askew: "这种小细节就不用管了". Say that it is there, put everything in, get it onto Roger's phone, and let the
+  full report from the phone say what is mended next ("你先全都放进去吧，然后给我推送一下，我自己去体验一下，然后再给你一份就是完整的体验报告").
+  - After an absence Roger wants the present state in a few lines, not the history ("我看到了很多历史记录，但我不想去读了").
 
 ## The Mac rounds
 

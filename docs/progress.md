@@ -514,7 +514,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 18:58, Seattle; branch `claude/clear-first-minute`)
+## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 
 Roger, after the film of everything the person does: "你先全都放进去吧，然后给我推送一下，我自己去体验一下，然后再给你一份就是完整的体验报告" (put it all in, push it to me, I will try it myself and then give you a full report).
 
@@ -523,7 +523,7 @@ Roger, after the film of everything the person does: "你先全都放进去吧�
   touch always brings a new timeline ([Apple](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities), [WWDC23, session 10028](https://developer.apple.com/videos/play/wwdc2023/10028)). Taps
   only: no other control works there. **Not said by Apple, and so not known before a phone has shown it:** whether live timers go on counting in the state a touch brings. If they do not, he stands still or vanishes until the new timeline
   is there, and then answers all the same; the way back is one word (`DrawnFigureLife.Choice.looks`, [handoffs/living-widget.md](handoffs/living-widget.md)).
-- **Left as it is, by his word:** the face looks a little askew in the yawn ("这种小细节就不用管了").
+- **Left as it is, by his word:** the face looks a little askew in the yawn ("这种小细节就不用管了"; [working-with-roger.md](working-with-roger.md), "How Roger likes work done").
 - **Next, on the Mac:** the round before an archive, the widget's simulator check, the Beta, and the full round after it ([handoffs/clear-first-minute.md](handoffs/clear-first-minute.md), its first lines). No Mac is within this session's reach: the main line does it.
 
 ## His face straight on a hill (28 December 2026, 17:05 to about 18:05, Seattle; branch `claude/coast-and-pages`)
