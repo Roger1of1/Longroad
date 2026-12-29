@@ -31,6 +31,8 @@
 #     only;
 #   - what the Linux run of the Mac-only tests calls new (tools/linux-check/app-tests/tests, 28 December 2026: judge.py on made-up
 #     results); standard library only;
+#   - the Linux package's tests side by side (tools/linux-check/tests, 29 December 2026: run-tests.py with a stand-in bundle: the
+#     order, what it calls failed, a target that crashes or leaves tests out); standard library only;
 #   - the drawn Home's packer (tools/drawn-home/tests, 1 December 2026), which needs numpy and a Pillow that writes WebP,
 #     skipped likewise;
 #   - the coast's bake (tools/coast/tests, 25 December 2026: its lights' arithmetic, its strips' joins, App/Coast/ and Widget/Coast/
@@ -95,6 +97,8 @@ suite "the repository's hygiene (tools/repo-check/tests)" repo-check \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/repo-check/tests" -p 'test_*.py'
 suite "the Mac-only tests run on Linux (tools/linux-check/app-tests/tests)" app-tests \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/linux-check/app-tests/tests" -p 'test_*.py'
+suite "the Linux package's tests side by side (tools/linux-check/tests)" linux-check \
+  "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/linux-check/tests" -p 'test_*.py'
 
 missing=$("${PYTHON}" -I -c 'import importlib.util as u; print(" ".join(m for m in ("numpy", "PIL", "fontTools") if u.find_spec(m) is None))')
 if [ -z "${missing}" ]; then

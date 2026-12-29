@@ -10,6 +10,8 @@
 # timing warnings and fails the run on an expression or function body over its limits (the Mac's type checker rejects what
 # Linux's accepts slowly), about 1.5 minutes; LINUX_CHECK_TYPECHECK_TIME=0 skips it for a quick filtered run, never before a
 # Mac round.
+# A whole run goes side by side (29 December 2026): run-tests.py gives each test target a process of its own, as many at once as
+# there are processors, 4 minutes where one process took 22. With arguments it is one `swift test` with them.
 set -euo pipefail
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 CHECK=${LINUX_CHECK_DIR:-/tmp/longroad-linux-check}
@@ -81,7 +83,11 @@ else
     echo "linux-check: the slow type-check guard is skipped (LINUX_CHECK_TYPECHECK_TIME=0)"
 fi
 set +e
-swift test --no-parallel --skip-build --manifest-cache none "$@" > test.log 2>&1
+if [ $# -gt 0 ]; then
+    swift test --no-parallel --skip-build --manifest-cache none "$@" > test.log 2>&1
+else
+    python3 -I "$ROOT/tools/linux-check/run-tests.py" .build/debug/*.xctest test-logs > test.log
+fi
 status=$?
 set -e
 failed=$( { grep -E "^✘ Test .* failed after" test.log | grep -v "^✘ Test run with" | sed -E 's/ failed after.*//'
@@ -96,7 +102,7 @@ if [ -n "$failed" ]; then
     exit 1
 fi
 if [ "$status" != 0 ]; then
-    echo "linux-check: swift test exited with status $status without naming a failed test (log: $CHECK/test.log)" >&2
+    echo "linux-check: the tests ended with status $status without naming a failed one (log: $CHECK/test.log)" >&2
     exit 1
 fi
 # A run that traps ends before Swift Testing prints its summary. Every finished run prints the summary line, so its absence is a

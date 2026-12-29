@@ -234,6 +234,11 @@ which `sqlite3-shim/` names `SQLite3` as the SDKs do, when libsqlite3-dev's head
 (1 November 2026) the bitwise fingerprint tests carry a glibc value beside the macOS one (the macOS value stays the authority),
 so the run is expected to be fully green (`docs/architecture.md`, sections 6 and 7).
 
+A whole run goes side by side (29 December 2026): `run-tests.py` gives each test target a process of its own, as many at once as
+there are processors, and fails when a target did not run every test it has. The tests take 4 minutes where one process took 22, and
+the run about 7 to 10 with the build and the guard below. `DV_SLOW_TESTS=1` before it takes the slow tests in. With arguments it is
+one `swift test` with them.
+
 Slow type-checks (12 November 2026): after the build, `run.sh` runs `typecheck-time.py package`, which type-checks every module
 of the Linux package again (SwiftPM's own commands, with `-typecheck` and the frontend's timing warnings) and fails the run on any
 expression over 2 s or function body over 6 s of type-checking, printed as `path:line:column  <ms>  <what>`, slowest first. The

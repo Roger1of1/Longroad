@@ -72,9 +72,9 @@
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
-  - **On Linux, before every push:** `tools/check.sh` (about 4 minutes). Before a Mac round `tools/check.sh --full` (about 55): the pure packages'
-    tests (4,022 on this branch), every target type-checked against stubs with the search for the harness's needles, and since 28 December the
-    tests of the seven packages only the Mac could run until then (2,837, of which 20 need the Mac;
+  - **On Linux, before every push:** `tools/check.sh` (about 4 minutes). Before a Mac round `tools/check.sh --full` (about 40): the pure packages'
+    tests (4,031 on this branch), every target type-checked against stubs with the search for the harness's needles, and since 28 December the
+    tests of the seven packages only the Mac could run until then (2,841, of which 20 need the Mac;
     [tools/linux-check/app-tests/](../tools/linux-check/app-tests/README.md)).
   - **On GitHub** every push to the work branch and `main` runs "Repository check"; figure and tool changes run "Figure (Linux)" and "Tools and
     logic (Linux)". They do not run on `claude/clear-first-minute`: there the checks are the sessions' own.
@@ -448,7 +448,11 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **The touch test asks only what is still open** (with the same push; the Internal build's alone): can the look at a finger stand outside of the control while the widget waits for its new timeline? The sixth check could not say, because the test's root lifted the very mark the view waits for. Five
   kinds are left of the twelve ([handoffs/living-widget.md](handoffs/living-widget.md), "The touch"); the Mac asks last of all, after the full round and the long runs.
 - **What the full round will build is checked on Linux as a whole** (04:22 on 29 December, `401a20768`: the mends above and the App Store build of the entry above together): `tools/check.sh --full` is green, 4,031 tests of the pure packages, 2,841 of the seven that are the Mac's with their 20 known gaps and
-  nothing new, every target type-checked in the four builds without an error or a warning, the harness's needles, and the harness's own tests with the Mac's old bash too. Nothing is left to do here until Roger's Return.
+  nothing new, every target type-checked in the four builds without an error or a warning, the harness's needles, and the harness's own tests with the Mac's old bash too.
+- **The slow tests ran here ahead of the full round** (until 06:28 on 29 December), the first time since this branch changed the engines: all 4,031 tests of the pure packages with `DV_SLOW_TESTS=1`, nothing red; and the two sleep-regularity replays say what
+  [replay-results.md](replay-results.md) says, the age engine's version apart. What stays the Mac's own: its build, the UI tests with their accessibility audits, the screenshots.
+- **The Linux run takes 7 minutes where it took 25,** so a fix the Mac waits for is checked that much sooner: a process for each test target, as many at once as there are processors (`tools/linux-check/run-tests.py`), and the figure's and the widget's code built optimised there.
+  The longest of the widget's slow tests, a finger at every tenth of a minute, asked for the same pictures again at each of its 94,256 touches; it asks once now: 230 s instead of 408 as the Mac builds it, with the same counts. Nothing is left to do here until Roger's Return.
 
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 

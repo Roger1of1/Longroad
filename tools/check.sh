@@ -15,7 +15,7 @@
 #     living     tools/watercolor-art/render_living_widget.py check: that widget's lighthouse, sea and sky on every size and slope
 #     python     tools/linux-check/python-tests.sh: the Python tools' tests, the imaging ones included
 #     python39   the same suites on Python 3.9, the Mac's own python3 (the imaging ones skip there, as on the Mac)
-#   --full     then, one after the other (about 50 more minutes): the pure-logic Swift package's tests with the slow type-check
+#   --full     then, one after the other (about 35 more minutes): the pure-logic Swift package's tests with the slow type-check
 #              guard (tools/linux-check/run.sh), the App, Widget and UI tests type-checked against stub SDKs
 #              (tools/linux-check/app-typecheck/run-all.sh) and the Mac-only packages' tests run against stand-ins
 #              (tools/linux-check/app-tests/run.sh): before a Mac round that follows such changes (CLAUDE.md)

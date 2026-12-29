@@ -38,6 +38,8 @@ let ingestionTestSources: [String] = ((try? FileManager.default.contentsOfDirect
     }
     .sorted()
 
+/// What the longest tests spend their time in, built with `-O`: ModelEngine and Experiment as `Package.swift` builds them on the Mac,
+/// FigureRig and WidgetCore here only (29 December 2026: their tests took 842 of a run's 1,336 seconds, and take 306 so).
 let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 
 /// SceneRendering's files that import only Foundation, VitalsCore, SceneEngine and FigureRig, and the tests that need nothing else.
@@ -113,7 +115,7 @@ let package = Package(
         .testTarget(name: "AgeEngineTests", dependencies: ["AgeEngine", "VitalsCore", "ModelEngine"]),
         .target(name: "SceneEngine", dependencies: ["VitalsCore"]),
         .testTarget(name: "SceneEngineTests", dependencies: ["SceneEngine", "VitalsCore", "TestSupport"]),
-        .target(name: "FigureRig", resources: [.process("Resources")]),
+        .target(name: "FigureRig", resources: [.process("Resources")], swiftSettings: optimized),
         .testTarget(name: "FigureRigTests", dependencies: ["FigureRig"]),
         // SceneRendering's Foundation-only logic builds here and its tests run (the rest of SceneRendering is SwiftUI, Mac-only):
         // since D-UI-17 (9 November 2026) the picture's light by the time of day; since picture 2 (10 November 2026) the
@@ -130,7 +132,8 @@ let package = Package(
         ),
         // The drawn-figure widgets' arithmetic (`pureWidgetCore` above).
         .target(
-            name: "WidgetCore", dependencies: ["SceneEngine", "VitalsCore", "SceneRendering", "FocusSession"], sources: pureWidgetCore
+            name: "WidgetCore", dependencies: ["SceneEngine", "VitalsCore", "SceneRendering", "FocusSession"], sources: pureWidgetCore,
+            swiftSettings: optimized
         ),
         .testTarget(
             name: "WidgetCoreTests",

@@ -94,6 +94,10 @@ struct DrawnFigureLooksTests {
                 let parts: [Part] = Self.parts(age, posture, quarters: quarters)
                 for (index, part) in parts.enumerated() {
                     let looks: [DrawnFigureLooks.Stay] = DrawnFigureLooks.stays(of: part.minute, clips: Self.table)
+                    /// What the toggle's other state shows at each tenth of the minute, asked once for all the touches in it.
+                    let brought: [DrawnFigureLanesSeen.Picture] = (0..<DrawnFigureMinute.frames).map { tenth in
+                        Self.seen.picture(DrawnFigureLooks.due(at: tenth, in: part.minute, clips: Self.table))
+                    }
                     // While it is on the screen; the last one goes round.
                     let gone: Int = index + 1 < parts.count ? min(parts[index + 1].at, part.at + 620) : part.at + 620
                     for touched in stride(from: part.at + 20 + index % every, to: gone, by: every) {
@@ -110,7 +114,7 @@ struct DrawnFigureLooksTests {
                             // that he does not begin, because he is looking at us: never one of the time a new timeline may take to be seen.
                             #expect(met.at >= max(touched + Self.table.touch.soonest, now + Self.table.touch.margin), "\(what)")
                             let first: Int? = (now..<met.at).first { tenth in
-                                Self.seen.picture(DrawnFigureLooks.due(at: tenth, in: part.minute, clips: Self.table)) != Self.seen.picture(answer.minute.due(at: tenth))
+                                brought[DrawnFigureMinute.inMinute(tenth)] != Self.seen.picture(answer.minute.due(at: tenth))
                             }
                             let look: DrawnFigureLooks.Stay? = looks.first { $0.holds(now) }
                             if look != nil { looked += 1 }
