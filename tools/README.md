@@ -52,6 +52,7 @@
 | [mac-stay-awake.sh](mac-stay-awake.sh) | Keeps the Mac fully awake while a build runs (30 November 2026): `caffeinate -i` alone does not hold a dark wake | Mac, called by the same scripts |
 | [mac-disk-room.sh](mac-disk-room.sh) | Room on the Mac's own disk before a script builds (25 November 2026): with too little, clears the caches a round may clear, else stops with what to free | Mac, called by the same scripts |
 | [mac-report.sh](mac-report.sh) | What a step on the Mac leaves on the work branch by itself (19 December 2026): the step's outcome and the Mac's state (the checkout, a build that is running, the newest archives and log folders, the room) as the message of one empty commit, with the IDs and names taken out; also one line Roger can run alone ([below](#what-a-mac-step-leaves-on-the-branch-by-itself)); tests in `mac-report/tests/` | Mac, called by the round, the upload and the widget check, or alone |
+| [mac-beta.sh](mac-beta.sh) | One line on Roger's Mac from the checks to the upload window (28 December 2026): the round before an archive (`mac-close-out.sh --with-app --skip-replay`), then what the branch brings next, without a second paste. Its first version runs the round and waits for the next one | Mac |
 | [xcode-cloud.py](xcode-cloud.py) | Reads and starts Xcode Cloud builds through the App Store Connect API ([docs/xcode-cloud.md](../docs/xcode-cloud.md)); the key comes from the environment, never from the repository | Anywhere the key is set (standard library, Python 3.9) |
 
 ## Mac 上的验证

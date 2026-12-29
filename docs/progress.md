@@ -514,6 +514,17 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The Beta first: the branch goes to the Mac (28 December 2026, from 19:05, Seattle; branch `claude/clear-first-minute`)
+
+- Roger, about 19:05: this branch's Beta on the phone comes before everything else. The order: `tools/mac-close-out.sh
+  --with-app --skip-replay` and `tools/widget-sim-check.sh`, with what they find mended on this branch; the Beta, with the
+  upload window open for Roger (TestFlight Internal Only) and its row in [release/builds.md](release/builds.md); then the
+  full round; the two terms pages of Owner to-do 17; no merge into `main` before that round is green and Roger says yes.
+- No Mac can be reached from the cloud session, and this branch has never been compiled on one, so the first rounds may
+  stop. Instead of a paste for each, `tools/mac-beta.sh` is one line for the terminal that runs the round, waits for the
+  branch and goes on by itself. Its first version, pushed so that the first round can start at once, only runs the round and
+  waits for the next version.
+
 ## Everything in, and a build for Roger's phone (28 December 2026, 18:50 to about 19:00, Seattle; branch `claude/clear-first-minute`)
 
 Roger, after the film of everything the person does: "你先全都放进去吧，然后给我推送一下，我自己去体验一下，然后再给你一份就是完整的体验报告" (put it all in, push it to me, I will try it myself and then give you a full report).
