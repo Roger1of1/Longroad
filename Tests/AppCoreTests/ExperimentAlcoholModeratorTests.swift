@@ -1,5 +1,6 @@
 import Experiment
 import Foundation
+import Ingestion
 import Storage
 import Testing
 import VitalsCore
@@ -54,16 +55,19 @@ struct ExperimentAlcoholModeratorTests {
 
     @Test("周任务从库里读 journal：导入了饮酒标签的库，分析事件带 alcohol 调节项，与按同一份标签离线整理的分析逐位相同；没导入的库不带")
     func weeklyJobReadsJournalTags() async throws {
-        let units = ExperimentAnalysisJobTests.units(days: 0..<70)
-        let cycles = (0..<76).map { Fixture.cycle(startDay: $0, id: "cycle-\($0)") }
+        // 84 days of two drawn stretches each (a session's first is not drawn since `rhythm-2x2-v2`): past the 150 a factor needs.
+        let units = ExperimentAnalysisJobTests.units(days: 0..<84)
+        let cycles = (0..<90).map { Fixture.cycle(startDay: $0, id: "cycle-\($0)") }
         // 每三天喝一次（按周期）。
-        let tags = cycles.prefix(70).enumerated().map { index, cycle in Self.tag(cycle.start, yes: index % 3 == 0) }
-        let week = ExperimentAnalysisJobTests.week
+        let tags = cycles.prefix(84).enumerated().map { index, cycle in Self.tag(cycle.start, yes: index % 3 == 0) }
+        // The Friday two weeks after `ExperimentAnalysisJobTests.week`'s; its Monday is day 85.
+        let friday = Fixture.at(day: 89, hour: 8)
+        let week = WeekIndex.index(of: friday, calendar: Fixture.calendar)
         let weekStart = try #require(ExperimentAnalysisJob.weekStart(week, calendar: Fixture.calendar))
 
         var analyses: [Bool: ExperimentAnalysis] = [:]
         for imported in [true, false] {
-            let harness = try await ExperimentAnalysisJobTests.Harness(units: units)
+            let harness = try await ExperimentAnalysisJobTests.Harness(units: units, now: friday)
             for cycle in cycles {
                 _ = try await harness.store.ingest(cycle: cycle, fetchedAt: Fixture.day0)
             }
@@ -96,12 +100,12 @@ struct ExperimentAlcoholModeratorTests {
 
     @Test("没戴 WHOOP 的占位日与 journal 导入时段之外的单元没有饮酒答案：不进 alcohol 调节项（不按「没喝」计）；主分析与其余调节项与没导入 journal 时逐位相同")
     func placeholderAndOutOfRangeUnitsHaveNoAnswer() throws {
-        let units = ExperimentAnalysisJobTests.units(days: 0..<70)
+        let units = ExperimentAnalysisJobTests.units(days: 0..<90)
         // 第 39 天夜里没戴 WHOOP：库里没有 cycle-40，引擎在第 39 天 23:00 插占位行，第 40 天的会话落在它上面（R4-C-3）。
-        let startDays = (0..<76).filter { $0 != 40 }
+        let startDays = (0..<96).filter { $0 != 40 }
         let cycles = startDays.map { Fixture.cycle(startDay: $0, id: "cycle-\($0)") }
-        // journal 只导到第 60 个周期之前（每三天喝一次）：第 60–69 天的会话在导入时段之外。
-        let tags = zip(startDays, cycles).filter { $0.0 < 60 }.map { Self.tag($0.1.start, yes: $0.0 % 3 == 0) }
+        // journal 只导到第 80 个周期之前（每三天喝一次）：第 80–89 天的会话在导入时段之外。
+        let tags = zip(startDays, cycles).filter { $0.0 < 80 }.map { Self.tag($0.1.start, yes: $0.0 % 3 == 0) }
 
         let inputs = ExperimentAnalysisInputsBuilder.inputs(
             units: units, outputs: [:], cycles: cycles, calendar: Fixture.calendar, journalTags: tags
@@ -112,14 +116,14 @@ struct ExperimentAlcoholModeratorTests {
         let dayForty = units.filter { $0.plannedStart >= Fixture.at(day: 40, hour: 0) && $0.plannedStart < Fixture.at(day: 41, hour: 0) }
         #expect(!dayForty.isEmpty && dayForty.allSatisfy { inputs.cycleID(of: $0) == placeholder.cycleID.rawValue })
         #expect(answers[placeholder.cycleID.rawValue] == nil, "占位行没有答案")
-        for day in 60..<70 {
+        for day in 80..<90 {
             #expect(answers["cycle-\(day)"] == nil, "第 \(day) 天在导入时段之外")
         }
-        for day in startDays where day < 60 {
+        for day in startDays where day < 80 {
             #expect(answers["cycle-\(day)"] == (day % 3 == 0))
         }
 
-        let asOf = Fixture.at(day: 77, hour: 0)
+        let asOf = Fixture.at(day: 97, hour: 0)
         let withJournal = ExperimentAnalyzer.analyze(inputs, asOf: asOf)
         let without = ExperimentAnalyzer.analyze(
             ExperimentAnalysisInputsBuilder.inputs(units: units, outputs: [:], cycles: cycles, calendar: Fixture.calendar),
@@ -128,7 +132,7 @@ struct ExperimentAlcoholModeratorTests {
         #expect(withJournal.rating == without.rating, "主效应逐位不变")
         #expect(withJournal.moderators.filter { $0.moderator != "alcohol" } == without.moderators)
         let alcohol = withJournal.moderators.filter { $0.moderator == "alcohol" }
-        #expect(!alcohol.isEmpty, "答了的单元（59 天 × 3 段）够间隔因子的 150")
+        #expect(!alcohol.isEmpty, "答了的单元（79 天 × 2 段：每场第一段不随机化，`rhythm-2x2-v2`）够间隔因子的 150")
 
         // 旧口径：占位日与导入时段之外按「没喝」计——参照组混进了不知道的日子，alcohol 一项不同。
         var asNo = answers

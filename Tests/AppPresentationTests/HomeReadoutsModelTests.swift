@@ -431,6 +431,8 @@ struct HomeReadoutsModelTests {
         let h = try Harness()
         let report = ReadoutFixtures.report()
         h.insights.reports = [report]
+        // The page's week ends on the latest record's day, last night's (without one it would end on today, whose night is to come).
+        h.insights.figureAgeRecords = [FigureAgeReadoutTests.record(daysAgo: 0, level: .old, reason: .lateBedtime)]
         // The usual bedtime, 11:30 PM tonight.
         h.scene.detail = SceneTodayDetail(
             at: ReadoutFixtures.now, since: ReadoutFixtures.now, buckets: [], stepsNow: 520, stepRatePerMinute120: nil, projectedSteps: nil,
@@ -447,7 +449,7 @@ struct HomeReadoutsModelTests {
         let late = try #require(h.model.bedtimeAgainstUsual(drawn: drawn))
         #expect(late.bedtime == h.model.sleepWindow(drawn: drawn)?.lowerBound && late.usual == h.model.todayDetail?.habitualBedtime)
         let bars = try #require(h.model.nightBars(drawn: drawn))
-        #expect(bars.nights.map(\.day) == h.model.figureAgePage(drawn: drawn)?.week)
+        #expect(bars.nights.map(\.day) == h.model.figureAgePage(drawn: drawn)?.week && bars.nights.last?.day.day == report.day)
         #expect(bars.nights.last?.height == NightBars.height(hours: 5.5) && bars.usual == DurationParts(hours: 7, minutes: 36))
 
         h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
