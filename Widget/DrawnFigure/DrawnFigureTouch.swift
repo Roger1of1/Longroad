@@ -15,8 +15,9 @@ import WidgetKit
 ///
 /// **What moves keeps the finger out** (29 December 2026). With him looking at us in the other state, his timers counting, the app opened at
 /// every touch, at five simulator checks out of five and whatever lay under the control; with the strokes alone he answered, over the same
-/// moving picture. So the widget hands in an empty `look` (`DrawnFigureEntryView`), and he turns his head with the new timeline, not with the
-/// finger. Which part of it is to blame, and how it could be shown all the same, `TouchKind` asks.
+/// moving picture. What is to blame is that it counts, on tenths of a second of its own; a still picture in there leaves the finger alone. So
+/// the widget hands in an empty `look` (`DrawnFigureEntryView`), and he turns his head with the new timeline, not with the finger. How it
+/// could be shown all the same, `TouchKind` asks.
 ///
 /// Under the toggle lies a button with the same intent, for a touch the toggle does not take. The widget's log says which of the two a
 /// finger found (`TouchHimIntent.Control`).

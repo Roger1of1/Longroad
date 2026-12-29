@@ -25,8 +25,10 @@ struct TouchTestWidget: Widget {
     var body: some WidgetConfiguration {
         let provider = DrawnFigureTimelineProvider(kind: Self.kind, day: TouchTestDay.timeline, choice: .walking(.old))
         return StaticConfiguration(kind: Self.kind, provider: provider) { entry in
+            // Unredacted for the gallery's sample alone, as the widget itself: `.unredacted()` lifts every reason to redact, `.invalidated`
+            // among them, which `TouchKindWaiting` waits for (the sixth check, 29 December 2026, asked it under one).
             TouchTestView(entry: entry)
-                .unredacted()
+                .unredactedSample(entry.scene.isSample)
                 .sceneTint()
                 .widgetLanguageEnvironment()
                 .widgetURL(WidgetCoreConstants.sceneURL)
@@ -89,39 +91,32 @@ enum TouchTestDay {
 
 // MARK: - What a touch may show at once
 
-/// Him looking at us, taken apart in the toggle's other state (29 December 2026). It was to come with the finger; but with it in there the
-/// finger went through to the app, at five simulator checks out of five and whatever lay under the control. So the widget does without it,
-/// and he looks at us with the new timeline (`DrawnFigureTouch`). These ask which part of it is to blame, and whether it can be shown all
-/// the same.
+/// Him looking at us at the finger, tried in the ways that are still open (29 December 2026). With the whole look in the toggle's other state
+/// the finger went through to the app, at five simulator checks out of five. The sixth took it apart in twelve kinds: what counts in the
+/// control on tenths of a second of its own keeps the finger out, whatever it draws, and a still picture does not. So the widget does without
+/// it for now, and he looks at us with the new timeline (`DrawnFigureTouch`).
 ///
 /// The medium size has a button for each; it sets how the small one is drawn, and the check touches him in every one
 /// (`WidgetSimCheckTests.testTouchKinds`). For information, so it fails nothing. It goes when the look is back, or given up
 /// (docs/handoffs/living-widget.md, "The touch").
 enum TouchKind: String, CaseIterable {
-    // The widget itself, the strokes alone; and the whole look in the toggle, which has kept the finger out.
+    // The widget itself, the strokes alone; and him looking at us in the toggle, held still.
     case asHeIs = "as-he-is"
-    case look
-    // The look with one thing less: its pictures held, so that no timer counts in it; he alone, without the piece of the backdrop; his lanes
-    // without the scene's view round them; these without their shutters.
     case lookStill = "look-still"
-    case him
-    case lanes
-    case noShutters = "no-shutters"
-    // Nothing of him: sixty timers, each on its own tenth of a second; sixty on the same second; the piece of the backdrop alone, a still one.
-    case timers
-    case timersInStep = "timers-in-step"
-    case backdrop
-    // Ways out, with the whole look: the toggle says that its place is a rectangle for fingers; what it shows takes none; and the look stands
-    // outside of every control, there while the widget waits for the new timeline.
-    case shape
-    case noHits = "no-hits"
+    // Outside of every control, there while the widget waits for the new timeline: the whole look, his timers counting; the still one; and
+    // nothing but the check's square, to see whether the system shows anything of ours so.
     case waiting
+    case waitingStill = "waiting-still"
+    case waitingPlain = "waiting-plain"
+
+    /// What it has for a touch stands outside of the control.
+    var waits: Bool { self == .waiting || self == .waitingStill || self == .waitingPlain }
 }
 
 /// The buttons, one each in reading order, plain ones one can see: on this page the system takes every touch.
 struct TouchKindsView: View {
-    private static let columns = 6
-    private static let rows = 2
+    private static let columns = 5
+    private static let rows = 1
 
     var body: some View {
         let kinds: [TouchKind] = TouchKind.allCases
@@ -152,7 +147,7 @@ struct TouchKindsView: View {
     }
 }
 
-/// The small picture: the drawn widget's own pieces (`DrawnFigureEntryView`) with the look, or a part of it, where a kind has it.
+/// The small picture: the drawn widget's own pieces (`DrawnFigureEntryView`), with the look where a kind has it.
 struct TouchKindPicture: View {
     let entry: DrawnFigureEntry
     let kind: TouchKind
@@ -182,24 +177,16 @@ struct TouchKindPicture: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(name)
-            if kind == .waiting {
+            if kind.waits {
                 TouchKindWaiting { tried(picture, size: size) }
                     .invalidatableContent()
             }
             if let place = SceneTouchPlace(parameters: parameters, canvas: .systemSmall, size: size, body: picture.outline, tall: picture.tall) {
-                if kind == .shape {
-                    shaped(picture, at: place.column, size: size)
-                } else {
-                    // The very control that is on him.
-                    DrawnFigureTouch(
-                        place: place, size: size, daylight: daylight, isOneInk: renderingMode != .fullColor, hasStrokes: true, widget: Self.widget
-                    ) {
-                        switch kind {
-                        case .waiting: EmptyView()
-                        case .noHits: tried(picture, size: size).allowsHitTesting(false)
-                        default: tried(picture, size: size)
-                        }
-                    }
+                // The very control that is on him.
+                DrawnFigureTouch(
+                    place: place, size: size, daylight: daylight, isOneInk: renderingMode != .fullColor, hasStrokes: true, widget: Self.widget
+                ) {
+                    if !kind.waits { tried(picture, size: size) }
                 }
             }
         }
@@ -219,22 +206,6 @@ struct TouchKindPicture: View {
             .widgetAccentable()
     }
 
-    /// The control with the whole look, its style's place a rectangle for fingers whatever it draws.
-    private func shaped(_ picture: DrawnFigurePicture, at column: CGRect, size: CGSize) -> some View {
-        Toggle(isOn: false, intent: TouchHimIntent(Self.widget, through: .toggle)) {
-            SceneTouchArea()
-        }
-        .toggleStyle(TouchKindShapedStyle {
-            tried(picture, size: size)
-                .frame(width: size.width, height: size.height, alignment: .topLeading)
-                .offset(x: -column.minX, y: -column.minY)
-                .frame(width: column.width, height: column.height, alignment: .topLeading)
-        })
-        .accessibilityLabel(WidgetCopy.figure.text(WidgetLanguage.current))
-        .frame(width: column.width, height: column.height)
-        .offset(x: column.minX, y: column.minY)
-    }
-
     // MARK: What a touch shows
 
     /// What this kind has for a touch, and over it the square the check looks for; laid in the picture's own coordinates.
@@ -249,24 +220,13 @@ struct TouchKindPicture: View {
 
     @ViewBuilder
     private func part(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
-        if let looking = picture.looking {
-            switch kind {
-            case .him:
-                figure(looking.motion)
-            case .lanes:
-                lanes(looking.looks.layers, of: looking, size: size)
-            case .noShutters:
-                lanes(looking.looks.layers.map { Self.bare($0) }, of: looking, size: size)
-            case .timers, .timersInStep:
-                timers
-            case .backdrop:
-                look(picture, covers: [[]], size: size) { EmptyView() }
-            case .lookStill:
+        if let looking = picture.looking, kind != .waitingPlain {
+            if kind == .waiting {
+                look(picture, covers: looking.looks.covers, size: size) { figure(looking.motion) }
+            } else {
                 look(picture, covers: [[]], size: size) {
                     if let held = held(looking, tall: picture.tall) { figure(held) }
                 }
-            default:
-                look(picture, covers: looking.looks.covers, size: size) { figure(looking.motion) }
             }
         }
     }
@@ -288,20 +248,6 @@ struct TouchKindPicture: View {
         }
     }
 
-    /// `layers` with nothing of the scene round them, in the picture's upper left corner.
-    @ViewBuilder
-    private func lanes(_ layers: [DrawnFigureMinute.Layer], of looking: DrawnFigurePicture.Looking, size: CGSize) -> some View {
-        if let box = DrawnFigureTable.clips?.box(looking.looks.age) {
-            DrawnFigureMinuteView(
-                layers: layers, clip: { looking.looks.clip($0) }, box: box, reference: reference, size: CGSize(width: size.width, height: size.width)
-            )
-        }
-    }
-
-    private static func bare(_ layer: DrawnFigureMinute.Layer) -> DrawnFigureMinute.Layer {
-        DrawnFigureMinute.Layer(pack: layer.pack, font: layer.font, picture: layer.picture, masks: [])
-    }
-
     /// Him looking at us in the first picture of it, held, laid on the road as the counting one is.
     private func held(_ looking: DrawnFigurePicture.Looking, tall: Double?) -> SceneDrawnFigure.Motion? {
         guard let table = DrawnFigureTable.clips, let box = table.box(looking.looks.age), let layer = looking.looks.layers.first,
@@ -318,50 +264,11 @@ struct TouchKindPicture: View {
         }
     }
 
-    /// Sixty timers in the system's letters. On the same second: as a toggle over a plain page held them, and took the finger (the third
-    /// check). Or each on its own tenth of a second, laid out as his lanes are, in six columns.
-    @ViewBuilder
-    private var timers: some View {
-        if kind == .timersInStep {
-            ForEach(0..<60, id: \.self) { _ in
-                Text(Date(), style: .timer)
-                    .font(.caption2)
-                    .lineLimit(1)
-            }
-        } else {
-            VStack(spacing: 0) {
-                ForEach(0..<10, id: \.self) { row in
-                    HStack(spacing: 0) {
-                        ForEach(0..<6, id: \.self) { _ in
-                            DrawnFigureGlyph(
-                                date: reference.addingTimeInterval(-Double(row) / 10), font: "HelveticaNeue", size: CGSize(width: 13, height: 13)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private var reference: Date { DrawnFigureMinute.reference(for: entry.date) }
     private var daylight: SceneDaylight { SceneDaylight(at: entry.date, calendar: .autoupdatingCurrent) }
 
     private func context(_ layers: SceneLayers) -> SceneRenderContext {
         .widget(.systemSmall, monochrome: renderingMode != .fullColor, layers: layers, daylight: daylight, composition: .living)
-    }
-}
-
-/// The toggle's style (`DrawnFigureTouchStyle`) whose place is a rectangle for fingers, whatever it draws.
-private struct TouchKindShapedStyle<Shown: View>: ToggleStyle {
-    @ViewBuilder let shown: Shown
-
-    func makeBody(configuration: Configuration) -> some View {
-        ZStack(alignment: .topLeading) {
-            configuration.label
-            if configuration.isOn { shown }
-        }
-        .contentTransition(.identity)
-        .contentShape(.interaction, Rectangle())
     }
 }
 
