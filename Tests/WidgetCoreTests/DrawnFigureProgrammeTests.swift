@@ -22,7 +22,7 @@ struct DrawnFigureProgrammeTests {
         calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
         return calendar
     }()
-    /// The start of a quarter of an hour, a second before it: 26 December 2026, midnight in Seattle.
+    /// The start of a half hour, a second before it: 26 December 2026, midnight in Seattle.
     private static let midnight: Int = 17_982_720_000 + 8 * 36_000
 
     private typealias Moment = DrawnFigureProgramme.Moment
@@ -70,7 +70,7 @@ struct DrawnFigureProgrammeTests {
                     #expect(faults(course.parts, "\(mood), day \(day)") == [])
                     #expect(course.parts.count <= 8 && course.parts.last?.minute.isRound == true && course.ends > now)
                     laid += course.parts.map(\.minute)
-                    guard course.ends > now else { Issue.record("PRINT \(mood) \(day) \(now - start) ends \(course.ends - now) parts \(course.parts.count) \(course.parts.first?.minute.stretches ?? []) \(programme.course(from: now - 9_000, until: now + 72_000, moments: [Moment(at: 0, mood: mood)], atMost: 40).parts.map { $0.at - now })"); return }
+                    guard course.ends > now else { Issue.record("nothing laid: \(mood) \(day) \(now - start) ends \(course.ends - now) parts \(course.parts.count) \(course.parts.first?.minute.stretches ?? []) \(programme.course(from: now - 9_000, until: now + 72_000, moments: [Moment(at: 0, mood: mood)], atMost: 40).parts.map { $0.at - now })"); return }
                     now = course.ends
                 }
             }
@@ -130,10 +130,10 @@ struct DrawnFigureProgrammeTests {
             let may: [DrawnFigureScene] = Self.table.scenes.filter { $0.on == mood.posture && $0.ages.contains(mood.age) }
             var last: [String: Int] = [:]
             var before: String?
-            for quarter in 0..<96 {
-                let index: Int = Self.midnight / 9_000 + quarter
-                let choice = programme.choice(quarter: index, mood: mood)
-                let hour: Int = Self.seattle.component(.hour, from: Date(timeIntervalSince1970: Double(index) * 900))
+            for spell in 0..<48 {
+                let index: Int = Self.midnight / 18_000 + spell
+                let choice = programme.choice(spell: index, mood: mood)
+                let hour: Int = Self.seattle.component(.hour, from: Date(timeIntervalSince1970: Double(index) * 1_800))
                 for laid in [choice.first, choice.second, choice.own].compactMap({ $0 }) {
                     guard let scene = may.first(where: { $0.name == laid.name }) else {
                         Issue.record("\(mood): \(laid.name) is not theirs")
@@ -141,14 +141,89 @@ struct DrawnFigureProgrammeTests {
                     }
                     #expect(scene.days.contains(mood.isTired ? .tired : .fine) && scene.hours[0] <= hour && hour < scene.hours[1], "\(laid.name)")
                     // A new chain begins with the UTC day.
-                    if let used = last[laid.name], index % 96 > used % 96 { #expect((index - used) * 15 > scene.cooldown, "\(laid.name)") }
+                    if let used = last[laid.name], index % 48 > used % 48 { #expect((index - used) * 30 > scene.cooldown, "\(laid.name)") }
                     last[laid.name] = index
                 }
                 #expect(choice.first == nil || choice.first?.name != choice.second?.name)
-                if may.filter({ $0.weight > 0 && $0.cooldown == 0 && !$0.comesOnce && $0.hours[0] <= hour && hour < $0.hours[1] }).count > 2, index % 96 > 0 {
-                    #expect(choice.first == nil || choice.first?.name != before, "\(mood) quarter \(quarter): \(before ?? "")")
+                if may.filter({ $0.weight > 0 && $0.cooldown == 0 && !$0.comesOnce && $0.hours[0] <= hour && hour < $0.hours[1] }).count > 2, index % 48 > 0 {
+                    #expect(choice.first == nil || choice.first?.name != before, "\(mood) spell \(spell): \(before ?? "")")
                 }
                 before = choice.second?.name ?? choice.first?.name
+            }
+        }
+    }
+
+    /// The longest he keeps still in `posture` on a day he is in `mood`, in tenths of a second: nothing changes on the screen but his eyelids, which
+    /// nobody sees there.
+    static func stillAtMost(_ mood: DrawnFigurePosture, in posture: DrawnFigurePosture) -> Int {
+        switch posture {
+        case .seat: 245
+        case .sleep: 320
+        case .stand where mood == .stand: 280
+        default: 135
+        }
+    }
+
+    struct Still {
+        var tenths: Int
+        var at: Int
+    }
+
+    /// How long he keeps still at most in each posture in `parts`, the last of which goes on for two minutes, and when that begins.
+    static func still(_ parts: [DrawnFigureProgramme.Part]) -> [DrawnFigurePosture: Still] {
+        /// What is due but for his eyelids.
+        func seen(_ minute: DrawnFigureMinute, _ tenth: Int) -> String {
+            let due = minute.due(at: tenth)
+            let isBlink: Bool = table.rests.values.contains { $0.blink == due.pack.action }
+            return isBlink ? "\(minute.posture(at: tenth)) 0" : "\(due.pack.action.rawValue) \(due.picture)"
+        }
+        var longest: [DrawnFigurePosture: Still] = [:]
+        var before: String?
+        var since: Int = parts.first?.at ?? 0
+        for (index, part) in parts.enumerated() {
+            let ends: Int = index + 1 < parts.count ? parts[index + 1].at : part.at + 2 * DrawnFigureMinute.frames
+            var tenth: Int = part.at
+            while tenth < ends {
+                // The minute comes again and again: two of them, and what is left over at the end.
+                if tenth == part.at + 2 * DrawnFigureMinute.frames {
+                    let skipped: Int = (ends - tenth) / DrawnFigureMinute.frames * DrawnFigureMinute.frames
+                    tenth += skipped
+                    since += skipped
+                    guard tenth < ends else { break }
+                }
+                let now: String = seen(part.minute, tenth)
+                if now != before { since = tenth }
+                let posture: DrawnFigurePosture = part.minute.posture(at: tenth)
+                if tenth - since > longest[posture]?.tenths ?? 0 { longest[posture] = Still(tenths: tenth - since, at: since) }
+                before = now
+                tenth += 1
+            }
+        }
+        return longest
+    }
+
+    @Test("he is never still: whatever his age, his state and the hour, no more seconds go by than `stillAtMost` says in which nothing but his eyelids moves")
+    func neverStill() {
+        for mood in Self.moods {
+            let programme = Self.programme()
+            let start: Int = Self.midnight + 5 * 864_000 - 10
+            let course = programme.course(from: start, until: start + 864_000, moments: [Moment(at: start, mood: mood)], atMost: 400)
+            #expect(course.ends >= start + 864_000)
+            for (posture, found) in Self.still(course.parts) {
+                let clock: Double = Double(found.at - Self.midnight) / 36_000
+                let atMost: Int = Self.stillAtMost(mood.posture, in: posture)
+                #expect(found.tenths <= atMost, "\(mood), \(posture): \(Double(found.tenths) / 10) s from \(clock) h on")
+            }
+        }
+    }
+
+    @Test("wherever he keeps still there are two scenes in every minute, whatever the hour")
+    func twoScenes() {
+        for mood in Self.moods where Self.table.held(mood.age, mood.posture)?.kind == .rest {
+            let programme = Self.programme()
+            for spell in 0..<48 {
+                let choice = programme.choice(spell: Self.midnight / 18_000 + spell, mood: mood)
+                #expect(choice.first != nil && choice.second != nil, "\(mood), spell \(spell): \(choice.first?.name ?? "") \(choice.second?.name ?? "")")
             }
         }
     }
@@ -214,35 +289,38 @@ struct DrawnFigureProgrammeTests {
         }
     }
 
-    @Test("a scene that comes once is played though the system comes too late for its quarter of an hour, once, in one breath with what is on the screen; not where the last timeline has laid it, and not where nobody knows")
+    @Test("a scene that comes once is played though the system comes too late for its half hour, once, in one breath with what is on the screen; not where the last timeline has laid it, and not where nobody knows")
     func lateForAScene() throws {
-        /// How often he sits down in what begins before `end`.
+        /// How often he stops and sits down in what begins before `end`. (Where he sits he may get up and sit down again.)
         func sits(_ parts: [Part], before end: Int) -> Int {
-            parts.filter { $0.at < end }.reduce(0) { sum, part in sum + part.minute.stretches.count { $0.act?.rawValue == "sit" } }
+            parts.count { part in
+                let acts: [String] = part.minute.stretches.compactMap { $0.act?.rawValue }
+                return part.at < end && acts.contains("stop") && acts.contains("sit")
+            }
         }
         var played = 0
         for age in [FigureAgeLevel.middle, .old] {
             let programme = Self.programme()
             let mood = DrawnFigureMood(age: age, posture: .walk)
-            // Two days, from eight to eight.
-            let quarters: [Int] = [0, 1].flatMap { day in (32..<80).map { Self.midnight / 9_000 + 96 * day + $0 } }
-            for quarter in quarters {
-                guard programme.choice(quarter: quarter, mood: mood).own != nil else { continue }
-                let begins: Int = quarter * 9_000 - 10
-                let over: Int = begins + 9_000
+            // Four days, from eight to ten.
+            let spells: [Int] = [0, 1, 2, 3].flatMap { day in (16..<44).map { Self.midnight / 18_000 + 48 * day + $0 } }
+            for spell in spells {
+                guard programme.choice(spell: spell, mood: mood).own != nil else { continue }
+                let begins: Int = spell * 18_000 - 10
+                let over: Int = begins + 18_000
                 let earlier = programme.course(from: begins - 4_000, until: begins, moments: [Moment(at: 0, mood: mood)], atMost: 8)
                 let shown = try #require(earlier.parts.last)
                 #expect(earlier.ends == begins)
                 for late in [1, 9, 11, 14, 20, 90, 605, 1_830] {
                     let now: Int = begins + late
-                    let what = "\(age), quarter \(quarter), \(late) tenths late"
+                    let what = "\(age), spell \(spell), \(late) tenths late"
                     func next(_ shown: Part, laid: Int?, at now: Int) -> DrawnFigureProgramme.Course {
-                        programme.course(from: now, until: now + 9_000, moments: [Moment(at: now, mood: mood)], shown: shown, laid: laid, atMost: 8)
+                        programme.course(from: now, until: now + 18_000, moments: [Moment(at: now, mood: mood)], shown: shown, laid: laid, atMost: 8)
                     }
                     let course = next(shown, laid: earlier.ends, at: now)
                     #expect(sits(course.parts, before: over) == 1, "\(what)")
                     let first = try #require(course.parts.first)
-                    let isAlike: Bool = (now...now + 100).allSatisfy { first.minute.due(at: $0) == shown.minute.due(at: $0) }
+                    let isAlike: Bool = (now...now + DrawnFigureProgramme.drawn).allSatisfy { first.minute.due(at: $0) == shown.minute.due(at: $0) }
                     #expect(first.at == now && isAlike, "\(what): another picture than on the screen")
                     #expect(faults(course.parts, what) == [])
                     played += 1

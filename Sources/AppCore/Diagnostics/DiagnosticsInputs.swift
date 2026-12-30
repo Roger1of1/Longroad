@@ -48,11 +48,47 @@ public struct DiagnosticsInputs: Sendable, Equatable {
     /// HealthKit 来源的分类与近 7 天有样本的天数（实地核对 1，`HealthKitSource.sourceReport`）；nil = 没取到（来源缓存没刷上、锁屏）。
     /// 行里只有量名、脱敏后的来源写法、分类、型号标识与计数。
     public var healthSources: [HealthSourceReportRow]?
+    /// What became of the last timeline each moving widget gave the system (29 December 2026).
+    public var movingWidgets: [MovingWidgetReportRow] = []
 
     public init(environment: DiagnosticsEnvironment, generatedOn: String, versions: [String: String], schemaVersion: String) {
         self.environment = environment
         self.generatedOn = generatedOn
         self.versions = versions
         self.schemaVersion = schemaVersion
+    }
+}
+
+/// One moving widget's last timeline (the widget extension's `DrawnFigureReceipt`): a widget that stands still on somebody's Home Screen says why
+/// here. Counts, the build and the local day it was made on; nothing of what the figure does, which would say what the person's day is like.
+public struct MovingWidgetReportRow: Sendable, Equatable {
+    /// Its kind and size.
+    public var widget: String
+    public var build: String
+    /// `yyyy-MM-dd`.
+    public var day: String
+    /// Whether it was given the whole day or a lighter one.
+    public var weight: String
+    public var entries: Int
+    /// How many of them the system has drawn, and whether the last one was: a phone that stops on the way shows none of them.
+    public var drawn: Int
+    public var isDrawnWhole: Bool
+    /// What it weighs.
+    public var texts: Int
+    /// Why the figure stands still in the last one drawn; nil: it moves.
+    public var still: String?
+
+    public init(
+        widget: String, build: String, day: String, weight: String, entries: Int, drawn: Int, isDrawnWhole: Bool, texts: Int, still: String?
+    ) {
+        self.widget = widget
+        self.build = build
+        self.day = day
+        self.weight = weight
+        self.entries = entries
+        self.drawn = drawn
+        self.isDrawnWhole = isDrawnWhole
+        self.texts = texts
+        self.still = still
     }
 }

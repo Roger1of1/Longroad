@@ -28,12 +28,18 @@ struct DrawnFigureLifeTests {
 
     private func life(
         _ entries: [SceneWidgetEntry], now: Date, bedtime: Date? = nil, settledAt: Date? = nil, record: DrawnFigureRecord? = nil,
-        touch: WidgetTouch? = nil, choice: DrawnFigureLife.Choice = DrawnFigureLife.Choice()
+        touch: WidgetTouch? = nil, choice: DrawnFigureLife.Choice = DrawnFigureLife.Choice(), weight: DrawnFigureWeight = .whole
     ) throws -> DrawnFigureLife {
         let timeline = SceneWidgetTimeline(entries: entries, policy: .atEnd, bedtime: bedtime, settledAt: settledAt)
         return try #require(DrawnFigureLife(
-            timeline, clips: Self.clips, calendar: Fixture.calendar, language: .en, now: now, build: "1", record: record, touch: touch, choice: choice
+            timeline, clips: Self.clips, calendar: Fixture.calendar, language: .en, now: now, build: "1", record: record, touch: touch, choice: choice,
+            weight: weight
         ) { $0.parameters.figureAge })
+    }
+
+    /// What the system has to draw and keep of it (the second in which a cold start stands still is one picture).
+    private func texts(_ life: DrawnFigureLife) -> Int {
+        life.entries.reduce(0) { $0 + ($1.holds == nil ? $1.minute.texts : 0) }
     }
 
     private func posture(_ life: DrawnFigureLife, at date: Date) -> DrawnFigurePosture? {
@@ -61,7 +67,7 @@ struct DrawnFigureLifeTests {
 
     private func light(at date: Date) -> SceneDaylight { SceneDaylight(at: date, calendar: Fixture.calendar) }
 
-    @Test("nobody asks again until the next morning: the dusk and its rain come, he sits down, sleeps, waits for the day and gets up, each at its hour and by himself where that is drawn")
+    @Test("nobody asks again until the next morning: the dusk and its rain come, he sits down, sleeps, and sets out again waiting for the day, each at its hour, and by himself for as long as somebody may be looking")
     func nobodyAsks() throws {
         for age in FigureAgeLevel.allCases {
             for hour in [14.08, 14.7, 16.33, 17.67] {
@@ -71,12 +77,14 @@ struct DrawnFigureLifeTests {
                 let hasNight: Bool = Self.clips.held(age, .sleep) != nil
                 #expect(try shown(life, at: Fixture.at(hour: 19)).scene.parameters.weather == .rain, "\(what)")
                 #expect(posture(life, at: Fixture.at(hour: 19)) == .walk, "\(what)")
-                #expect(posture(life, at: Fixture.at(hour: 21.5)) == .seat, "\(what)")
+                #expect(posture(life, at: Fixture.at(hour: 21.5)) == .walk, "\(what)")
+                #expect(posture(life, at: Fixture.at(hour: 22.5)) == .seat, "\(what)")
                 #expect(posture(life, at: Fixture.at(hour: 23.5)) == (hasNight ? .sleep : .seat), "\(what)")
                 #expect(try shown(life, at: Fixture.at(hour: 28.1)).scene.placeholder == .stale, "\(what)")
                 #expect(posture(life, at: Fixture.at(hour: 29)) == (hasNight ? .sleep : .seat), "\(what)")
-                #expect(posture(life, at: Fixture.at(hour: 30.1)) == .seat, "\(what)")
-                for look in [20.1, 21.5, 23.5, 26, 28.5, 31.6, 33] {
+                #expect(posture(life, at: Fixture.at(hour: 30.1)) == .walk, "\(what)")
+                // (Between eight and ten the night may still be the dusk's: of a late system's entries only the ones that matter are kept.)
+                for look in [23.5, 26, 28.5, 31.6, 33] {
                     let date: Date = Fixture.at(hour: look)
                     #expect(try light(at: shown(life, at: date).date.addingTimeInterval(1)) == light(at: date), "\(what), looked at at \(look)")
                 }
@@ -87,8 +95,8 @@ struct DrawnFigureLifeTests {
                 }
                 let later: [DrawnFigureLife.Entry] = life.entries.filter { $0.date >= life.reload }
                 #expect(!later.isEmpty && life.entries.count <= DrawnFigureLife.entriesAtMost + 1, "\(what)")
-                guard hasNight else { continue }
-                for (one, next) in zip(life.entries, life.entries.dropFirst()) {
+                let seen: Date = life.reload.addingTimeInterval(DrawnFigureLife.waysWithin)
+                for (one, next) in zip(life.entries, life.entries.dropFirst()) where hasNight && next.date < seen {
                     let tenth: Int = DrawnFigureMinute.tenths(at: next.date)
                     #expect(one.minute.posture(at: tenth) == next.minute.posture(at: tenth), "\(what): a jump at \(next.date)")
                 }
@@ -186,30 +194,34 @@ struct DrawnFigureLifeTests {
                     #expect(try (start + margin..<start + 150).contains(where: differs), "\(what): no answer")
                     let moving: [DrawnFigureRecord.Shown] = life.record.shown.filter { $0.at < life.record.ends ?? 0 }
                     #expect(moving.count <= DrawnFigureLife.partsAtMostTouched, "\(what)")
-                    // (Seated or asleep there is next to nothing to draw but the answer.)
-                    guard hour < 20 else { continue }
-                    let texts: Int = life.entries.reduce(0) { $0 + $1.minute.texts }
-                    #expect(texts < before.entries.reduce(0) { $0 + $1.minute.texts }, "\(what): drawn sooner than an ordinary one")
+                    #expect(texts(life) <= DrawnFigureLife.Room.of(.whole).texts, "\(what): \(texts(life)) texts")
                 }
             }
         }
     }
 
-    @Test("touched shortly before the evening or the night: the short timeline ends about there, and he still sits down and falls asleep by himself")
+    @Test("touched shortly before the evening or the night: from one timeline to the next he sits down and falls asleep by himself, never at one stroke")
     func touchedBeforeAChange() throws {
         for age in [FigureAgeLevel.middle, .old] {
-            for (hour, change) in [(19.55, 20.0), (19.7, 20), (19.9, 20), (22.4, 23), (22.6, 23), (22.9, 23)] {
+            for (hour, change) in [(21.55, 22.0), (21.7, 22), (21.9, 22), (22.4, 23), (22.6, 23), (22.9, 23)] {
                 let now: Date = Fixture.at(hour: hour)
                 let day: [SceneWidgetEntry] = aWholeDay(age, from: now)
                 let before = try life(day, now: now)
                 let touched: Date = now.addingTimeInterval(50)
+                let over: Date = Fixture.at(hour: change).addingTimeInterval(120)
                 for row in 1...3 {
-                    let touch = WidgetTouch(at: touched, row: row)
-                    let life = try life(day, now: touched.addingTimeInterval(0.4), record: before.record, touch: touch)
                     let what = "\(age), touch \(row) at \(hour)"
-                    let over: Date = Fixture.at(hour: change).addingTimeInterval(120)
-                    #expect(life.answers == row && posture(life, at: over) == (change < 23 ? .seat : .sleep), "\(what)")
-                    for (one, next) in zip(life.entries, life.entries.dropFirst()) where next.date < over {
+                    var shown = try life(day, now: touched.addingTimeInterval(0.4), record: before.record, touch: WidgetTouch(at: touched, row: row))
+                    #expect(shown.answers == row, "\(what)")
+                    var entries: [DrawnFigureLife.Entry] = []
+                    while shown.reload < over {
+                        entries += shown.entries.filter { $0.date < shown.reload }
+                        shown = try life(aWholeDay(age, from: shown.reload), now: shown.reload.addingTimeInterval(0.4), record: shown.record)
+                    }
+                    entries += shown.entries.filter { $0.date <= over }
+                    let last = try #require(entries.last)
+                    #expect(last.minute.posture(at: DrawnFigureMinute.tenths(at: over)) == (change < 23 ? .seat : .sleep), "\(what)")
+                    for (one, next) in zip(entries, entries.dropFirst()) {
                         let tenth: Int = DrawnFigureMinute.tenths(at: next.date)
                         #expect(one.minute.posture(at: tenth) == next.minute.posture(at: tenth), "\(what): a jump at \(next.date)")
                     }
@@ -228,10 +240,10 @@ struct DrawnFigureLifeTests {
             == Tops(from: 0, column: 6, heights: [3, 9, 1, 2]))
         #expect(Tops.highest([]) == .none)
         for age in [FigureAgeLevel.middle, .old] {
-            let now: Date = Fixture.at(hour: 19.9)
+            let now: Date = Fixture.at(hour: 21.9)
             let evening = try life(aWholeDay(age, from: now), now: now)
             let changes: [DrawnFigureMinute] = evening.entries.map(\.minute).filter { Set($0.stretches.map(\.posture)).count > 1 }
-            #expect(!changes.isEmpty, "at eight he sits down")
+            #expect(!changes.isEmpty, "at ten he sits down")
             for minute in evening.entries.map(\.minute) {
                 for posture in Set(minute.stretches.map(\.posture)) {
                     let his = try #require(Self.clips.held(age, posture)?.tops)
@@ -283,7 +295,7 @@ struct DrawnFigureLifeTests {
         }
     }
 
-    @Test("what the day has him do: walking, in the evening he sits, from bedtime on he sleeps, and with the new picture he is up")
+    @Test("what the day has him do: he walks until ten, or an hour before bedtime where that is known, sits until it, sleeps from it on, and with the morning he is up and out")
     func hisDay() throws {
         let ends: Date = Fixture.at(day: 1, hour: 4)
         let day: [SceneWidgetEntry] = [picture(at: Fixture.at(hour: 6)), .placeholder(.stale, at: ends)]
@@ -291,15 +303,17 @@ struct DrawnFigureLifeTests {
             let date: Date = Fixture.at(hour: hour)
             return try posture(life(day, now: date, bedtime: bedtime, settledAt: settledAt), at: date)
         }
-        let hours: [DrawnFigurePosture?] = try [at(12), at(19.9), at(20.5), at(23.5), at(27)]
-        #expect(hours == [.walk, .walk, .seat, .sleep, .sleep])
+        let hours: [DrawnFigurePosture?] = try [at(12), at(20.5), at(21.9), at(22.5), at(23.5), at(27)]
+        #expect(hours == [.walk, .walk, .walk, .seat, .sleep, .sleep])
         #expect(try at(28.5) == .sleep, "the picture that waits is his night's until six")
-        #expect(try at(30.5) == .seat, "then he waits by the road")
+        #expect(try at(30.5) == .walk, "then he waits for the day on his way")
         // The usual bedtime where it is known, the evening's of every day.
         let late: Date = Fixture.at(hour: 24.75)
-        let nights: [DrawnFigurePosture?] = try [at(23.5, bedtime: late), at(24.9, bedtime: late)]
-        #expect(nights == [.seat, .sleep])
-        #expect(try at(22.2, bedtime: Fixture.at(hour: 22)) == .sleep)
+        let nights: [DrawnFigurePosture?] = try [at(23.5, bedtime: late), at(24, bedtime: late), at(24.9, bedtime: late)]
+        #expect(nights == [.walk, .seat, .sleep])
+        let early: Date = Fixture.at(hour: 22)
+        let evenings: [DrawnFigurePosture?] = try [at(20.8, bedtime: early), at(21.2, bedtime: early), at(22.2, bedtime: early)]
+        #expect(evenings == [.walk, .seat, .sleep])
         let morning: [SceneWidgetEntry] = [picture(at: Fixture.at(day: 1, hour: 5.2))]
         let up = try life(morning, now: Fixture.at(day: 1, hour: 5.4), bedtime: Fixture.at(day: 1, hour: 23), settledAt: Fixture.at(day: 1, hour: 5.1))
         #expect(posture(up, at: Fixture.at(day: 1, hour: 5.4)) == .seat)
@@ -307,20 +321,62 @@ struct DrawnFigureLifeTests {
         #expect(posture(still, at: Fixture.at(day: 1, hour: 5.4)) == .sleep, "a picture made in the night is not the morning's")
     }
 
-    @Test("what the picture says he does: his breath after a workout, a run in one, a tired day on his feet; where a posture is not drawn for his age, the next true one")
+    @Test("a whole day, one timeline after another, however late the system comes for each: he is never still for long, and no timeline is heavier than what the phone has moved",
+          arguments: DrawnFigureWeight.allCases)
+    func neverStill(weight: DrawnFigureWeight) throws {
+        let days: [(name: String, posture: Posture, spirit: SpiritBand)] = [
+            ("fine", .reading, .steady), ("tired", .standing, .low), ("resting", .resting, .steady), ("waiting", .standing, .steady),
+        ]
+        for (index, age) in FigureAgeLevel.allCases.enumerated() {
+            for (number, day) in days.enumerated() {
+                let late: Double = [0, 0.4, 1.3, 7, 61, 400][(3 * index + number) % 6]
+                var now: Date = Fixture.at(hour: 6.3)
+                var record: DrawnFigureRecord?
+                var parts: [DrawnFigureProgramme.Part] = []
+                var asked = 0
+                var drawn = 0
+                while now < Fixture.at(hour: 30) {
+                    let shown: SceneWidgetEntry = day.name == "waiting" ? .placeholder(.noScene, at: now) : picture(day.posture, age: age, spirit: day.spirit, at: now)
+                    let life = try life([shown] + (now < Fixture.at(hour: 28) ? [.placeholder(.stale, at: Fixture.at(hour: 28))] : []), now: now, record: record, weight: weight)
+                    let what = "\(age), \(day.name), \(late) s late, at \(now.timeIntervalSince(Fixture.day0) / 3_600) h"
+                    // (More than it may hold where he first has to come out of what is on the screen, or sits down.)
+                    #expect(texts(life) <= (weight == .whole ? 1_700 : 1_450), "\(what): \(texts(life)) texts")
+                    drawn += texts(life)
+                    let next: Date = life.reload.addingTimeInterval(late)
+                    parts += life.entries.filter { $0.date < next && $0.holds == nil }.map {
+                        DrawnFigureProgramme.Part(at: DrawnFigureMinute.tenths(at: $0.date), minute: $0.minute)
+                    }
+                    record = life.record
+                    now = next
+                    asked += 1
+                }
+                #expect(asked <= (weight == .whole ? 40 : 80), "\(age), \(day.name): asked for \(asked) timelines a day")
+                #expect(drawn / asked <= (weight == .whole ? 1_200 : 750), "\(age), \(day.name): \(drawn / asked) texts in one of them")
+                for (posture, found) in DrawnFigureProgrammeTests.still(parts) {
+                    let hour: Double = DrawnFigureMinute.date(tenths: found.at).timeIntervalSince(Fixture.day0) / 3_600
+                    #expect(found.tenths < 600, "\(age), \(day.name), \(late) s late, \(posture): \(Double(found.tenths) / 10) s from \(hour) h on")
+                }
+            }
+        }
+    }
+
+    @Test("what the picture says he does: his breath after a workout, a run in one; tired or waiting for the day he walks as on any other; where a posture is not drawn for his age, the next true one")
     func moods() {
         func mood(_ entry: SceneWidgetEntry, _ age: FigureAgeLevel, evening: Bool = false, asleep: Bool = false) -> DrawnFigureMood {
             DrawnFigureMood(entry, age: age, isEvening: evening, isAsleep: asleep, clips: Self.clips)
         }
         #expect(mood(picture(.standing), .middle) == DrawnFigureMood(age: .middle, posture: .walk))
-        #expect(mood(picture(.standing, spirit: .low), .middle) == DrawnFigureMood(age: .middle, posture: .stand, isTired: true))
+        #expect(mood(picture(.standing, spirit: .low), .middle) == DrawnFigureMood(age: .middle, posture: .walk, isTired: true))
         #expect(mood(picture(.resting), .old) == DrawnFigureMood(age: .old, posture: .seat))
         #expect(mood(picture(.standing, recovering: true), .child).posture == .knees)
         #expect(mood(picture(.standing, recovering: true), .middle).posture == .stand)
         #expect(mood(picture(.running), .child).posture == .run && mood(picture(.running), .old).posture == .walk)
         #expect(mood(picture(.reading, focusActive: true), .middle, asleep: true).posture == .seat, "a session is awake")
         #expect(mood(picture(.walking, focusActive: true), .middle, evening: true).posture == .walk)
-        #expect(mood(.placeholder(.noScene, at: Fixture.at(hour: 9)), .middle) == DrawnFigureMood(age: .middle, posture: .seat))
+        for waiting in [SceneWidgetPlaceholder.noScene, .stale, .unavailable, .needsAppUpdate] {
+            #expect(mood(.placeholder(waiting, at: Fixture.at(hour: 9)), .middle) == DrawnFigureMood(age: .middle, posture: .walk), "\(waiting)")
+        }
+        #expect(mood(.placeholder(.locked, at: Fixture.at(hour: 9)), .child) == DrawnFigureMood(age: .child, posture: .seat), "the trial is over")
     }
 
     @Test("a touch: the timeline goes on where the screen is, he answers, and the record keeps it: asked again for another reason he does not answer twice")
@@ -340,7 +396,9 @@ struct DrawnFigureLifeTests {
         #expect(first.minute.due(at: tenth) == self.touched(there, at: tenth))
         // Two seconds later the app writes: the same minute goes on.
         let again = try life(day, now: asked.addingTimeInterval(2), record: answered.record, touch: touch)
-        #expect(again.entries.first?.minute == first.minute)
+        let on: DrawnFigureMinute = try #require(again.entries.first).minute
+        let next: Int = DrawnFigureMinute.tenths(at: try #require(answered.entries.dropFirst().first).date)
+        #expect((tenth + 20..<next).allSatisfy { on.due(at: $0) == first.minute.due(at: $0) })
         // An old touch, and one from a clock that was set back, are not answered.
         for other in [touched.addingTimeInterval(-600), touched.addingTimeInterval(60)] {
             #expect(try life(day, now: asked, record: before.record, touch: WidgetTouch(at: other, row: 1)).entries.first?.minute == shown)
@@ -359,7 +417,7 @@ struct DrawnFigureLifeTests {
         #expect(rule.orders.count > 1 && rule.orders.allSatisfy { Set($0).count == $0.count && $0.last == rule.orders[0].last })
         #expect((1...6).map { rule.answer(row: $0, earlier: 0) } == rule.orders[0] + [4, 4] && DrawnFigureTouchRule().answer(row: 3, earlier: 9) == 3)
         for age in FigureAgeLevel.allCases {
-            for hour in [10.02, 21.13] {
+            for hour in [10.3, 22.6] {
                 let now: Date = Fixture.at(hour: hour)
                 let day: [SceneWidgetEntry] = aWholeDay(age, from: now)
                 let before = try life(day, now: now)

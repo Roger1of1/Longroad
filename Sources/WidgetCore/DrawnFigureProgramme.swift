@@ -19,7 +19,7 @@ public struct DrawnFigureMood: Sendable, Equatable, Hashable {
 /// 4.3; docs/handoffs/living-widget.md, "The day").
 ///
 /// **A part** of the day is a minute that repeats (`DrawnFigureMinute`) from a moment on: what he does on the whole and up to two short scenes,
-/// half a minute apart. There is a new one every quarter of an hour, and wherever the picture round him changes.
+/// half a minute apart. There is a new one every half hour, and wherever the picture round him changes.
 ///
 /// **Where one part follows another nothing jumps.** The next part comes only while both show him doing the same thing in the same step, and
 /// both go on so for `quiet` tenths, because the system may put an entry up late. In every minute the second before the whole one and ten
@@ -31,7 +31,11 @@ public struct DrawnFigureMood: Sendable, Equatable, Hashable {
 ///
 /// **Where nobody asks for the next timeline in time** his day goes on without scenes (`goesOn`): a minute that repeats from each change on.
 ///
-/// **Always the same day:** which scenes come is drawn from the date's quarter of an hour, his age and his state, so every process and every
+/// **He is never still** (29 December 2026; Roger, Beta 2905.2 on the phone: "完全就是静止不动的"). A blink cannot be seen on a Home Screen, so it does
+/// not count: walking he moves by himself, and wherever he sits, stands or sleeps the table has scenes for every hour that need no rest between
+/// them, two of them go into every minute, and the longest he keeps still is `DrawnFigureProgrammeTests.stillAtMost`.
+///
+/// **Always the same day:** which scenes come is drawn from the date's half hour, his age and his state, so every process and every
 /// timeline finds the same ones. Pure arithmetic on the table of his life; every time is a number of tenths of a second since 1970.
 public struct DrawnFigureProgramme {
     /// From `at` on the widget plays `minute`.
@@ -62,14 +66,25 @@ public struct DrawnFigureProgramme {
     public struct Course: Sendable, Equatable {
         public let parts: [Part]
         public let ends: Int
+
+        /// Without its last part, and without those before it that cannot follow themselves; nil: there would be none left.
+        var shorter: Course? {
+            var left: [Part] = parts
+            while let last = left.popLast() {
+                if left.last?.minute.isRound == true { return Course(parts: left, ends: last.at) }
+            }
+            return nil
+        }
     }
 
-    /// How long one choice of scenes lasts: a quarter of an hour.
-    public static let quarter = 9_000
+    /// How long one choice of scenes lasts: half an hour (until 29 December 2026 half of that: `DrawnFigureLife.Room`).
+    public static let spell = 18_000
     /// The tenth of every minute at which one part follows another: a second before the whole minute.
     static let turn = 590
     /// How long the picture on either side goes on alike after a change: an entry that comes eleven seconds late is not seen to be late.
     static let quiet = 110
+    /// How long the phone may need until a new timeline is on the screen.
+    static let drawn = 50
     /// Where the minute's first scene begins, and how long after it the second one does: half a minute, so that both can stop and set off on
     /// the same lanes.
     static let first = 100
@@ -90,14 +105,14 @@ public struct DrawnFigureProgramme {
 
     public let clips: DrawnFigureClips
     public let calendar: Calendar
-    private let quarter: Int
+    private let spell: Int
     private let memory = Memory()
 
-    /// `quarter`: tenths of a second one choice of scenes lasts, a whole number of minutes that goes into the day (a tester's shorter one).
-    public init(clips: DrawnFigureClips, calendar: Calendar, quarter: Int = DrawnFigureProgramme.quarter) {
+    /// `spell`: tenths of a second one choice of scenes lasts, a whole number of minutes that goes into the day (a tester's shorter one).
+    public init(clips: DrawnFigureClips, calendar: Calendar, spell: Int = DrawnFigureProgramme.spell) {
         self.clips = clips
         self.calendar = calendar
-        self.quarter = quarter
+        self.spell = spell
     }
 
     /// What has been worked out already, for one programme's life.
@@ -122,6 +137,7 @@ public struct DrawnFigureProgramme {
         var choices: [Day: [Choice]] = [:]
         var used: [Day: [String: Int]] = [:]
         var blinks: [Rest: [Int]] = [:]
+        var lightest: [DrawnFigureMood: Choice] = [:]
     }
 
     // MARK: - The day
@@ -132,7 +148,7 @@ public struct DrawnFigureProgramme {
     /// - `shown`: what the widget shows at `now`. Where that is not what the day would show by itself (the app has written another state; he
     ///   has just answered a touch), it goes on until he comes to rest in it, and from there he goes on to what the day wants.
     /// - `laid`: until when the timeline before this one laid his day (`Course.ends`); nil: not known. A timeline often ends where a scene begins
-    ///   that comes once, and the system asks for the next one a moment later: a scene of the running quarter of an hour that nobody has laid
+    ///   that comes once, and the system asks for the next one a moment later: a scene of the running half hour that nobody has laid
     ///   comes then, as soon as he is at rest or at the turn of the minute after that, if it is over before the next change.
     public func course(
         from now: Int, until end: Int, moments: [Moment], shown: Part? = nil, laid: Int? = nil, atMost: Int
@@ -140,38 +156,75 @@ public struct DrawnFigureProgramme {
         // What has gone by is the first moment's: it holds from the beginning.
         let moments: [Moment] = Array(moments.suffix(from: moments.lastIndex { $0.at <= now } ?? 0))
         guard let mood = Self.mood(at: now, in: moments) else { return Course(parts: [], ends: end) }
-        let begins: Int = self.begins(quarter: quarter(at: now + Self.lead))
-        // From the quarter's beginning, so more parts than are asked for.
+        let begins: Int = self.begins(spell: spell(at: now + Self.lead))
+        // From the half hour's beginning, so more parts than are asked for.
         let day: Course = flow(from: begins, posture: mood.posture, until: end, moments: moments, atMost: atMost + 16)
         guard let current = day.parts.last(where: { $0.at <= now }) else { return Course(parts: [], ends: end) }
-        /// The quarter of an hour `tenth` is in, if a scene that comes once belongs to it and nobody has laid it. (What the timeline before laid from
+        /// The half hour `tenth` is in, if a scene that comes once belongs to it and nobody has laid it. (What the timeline before laid from
         /// now on nobody sees: this one takes its place.)
         func owed(at tenth: Int) -> Int? {
-            let quarter: Int = self.quarter(at: tenth + Self.lead)
-            guard let laid, min(laid, now) <= self.begins(quarter: quarter), let mood = Self.mood(at: tenth + Self.lead, in: moments)
+            let spell: Int = self.spell(at: tenth + Self.lead)
+            guard let laid, min(laid, now) <= self.begins(spell: spell), let mood = Self.mood(at: tenth + Self.lead, in: moments)
             else { return nil }
-            return choice(quarter: quarter, mood: mood).own == nil ? nil : quarter
+            return choice(spell: spell, mood: mood).own == nil ? nil : spell
         }
-        if let shown, shown.minute.age == mood.age, shown.minute != current.minute || owed(at: now) != nil {
+        /// Whether the day's own part can take its place at once: the two are alike for as long as the phone may need to draw it, and a scene that
+        /// comes once begins with it or is none of this half hour's. So it is where the system comes for the next timeline as the last one ends.
+        /// (Not within a minute of a touch: he may still have to answer it.)
+        func goesOver(from shown: Part) -> Bool {
+            let begins: Bool = owed(at: now) != nil && current.at == self.begins(spell: spell(at: now + Self.lead))
+            guard begins || choice(spell: spell(at: now + Self.lead), mood: mood).own == nil, now - shown.at >= DrawnFigureMinute.frames
+            else { return false }
+            return Self.isAlike(shown.minute, current.minute, from: now, to: now + Self.drawn)
+        }
+        if let shown, shown.minute.age == mood.age, shown.minute != current.minute || owed(at: now) != nil, !goesOver(from: shown) {
             // (He always comes to rest: `stays`. If he did not, he would be cut where the minute that brought him there ends.)
             let free: Int = calm(in: shown, after: now) ?? cut(of: shown.minute, after: now)
+            let still: DrawnFigureMinute = seen(of: shown.minute, from: now - Self.lead, to: free + Self.quiet)
             let rest: Course = flow(
                 from: free, posture: shown.minute.posture(at: free), until: end, moments: moments, unplayed: owed(at: free),
                 atMost: free > now ? atMost - 1 : atMost
             )
-            return Course(parts: (free > now ? [Part(at: now, minute: shown.minute)] : []) + rest.parts, ends: rest.ends)
+            return Course(parts: (free > now ? [Part(at: now, minute: still)] : []) + rest.parts, ends: rest.ends)
         }
         let later: [Part] = day.parts.filter { $0.at > now }
         return Self.whole([Part(at: now, minute: current.minute)] + later, ends: day.ends, atMost: atMost)
     }
 
+    /// `minute` without what nobody sees of it: where he is in one posture at both ends of these tenths, he stays in it for all of the minute that
+    /// is not between them.
+    private func seen(of minute: DrawnFigureMinute, from: Int, to: Int) -> DrawnFigureMinute {
+        guard let first = minute.stretch(at: from) else { return minute }
+        // (An act that is under way there is played whole.)
+        let begins: Int = first.act == nil ? from : from - DrawnFigureMinute.inMinute(from - first.begins)
+        let posture: DrawnFigurePosture = minute.posture(at: begins)
+        var steps: [DrawnFigureStep] = []
+        var passed: Int = begins
+        while passed <= to, let stretch = minute.stretch(at: passed) {
+            let left: Int = stretch.frames - DrawnFigureMinute.inMinute(passed - stretch.begins)
+            steps.append(stretch.act.map { .act($0) } ?? .stay(left...left))
+            passed += left
+        }
+        let left: Int = begins + DrawnFigureMinute.frames - passed
+        guard left > 0, minute.posture(at: passed) == posture else { return minute }
+        steps.append(.stay(left...left))
+        let seen = try? DrawnFigureMinute(clips: clips, age: minute.age, posture: posture, begins: begins, steps: steps)
+        guard let seen, seen.texts < minute.texts, Self.isAlike(seen, minute, from: from, to: to) else { return minute }
+        return seen
+    }
+
+    /// Whether nobody could tell the one from the other in these tenths.
+    private static func isAlike(_ one: DrawnFigureMinute, _ other: DrawnFigureMinute, from: Int, to: Int) -> Bool {
+        (from...to).allSatisfy { one.due(at: $0) == other.due(at: $0) }
+    }
+
     /// A part begins so long before the minute it is for.
     static let lead = DrawnFigureMinute.frames - turn
 
-    private func quarter(at tenth: Int) -> Int { Int((Double(tenth) / Double(quarter)).rounded(.down)) }
+    private func spell(at tenth: Int) -> Int { Int((Double(tenth) / Double(spell)).rounded(.down)) }
 
-    /// The moment the parts of a quarter of an hour begin: a second before it.
-    private func begins(quarter index: Int) -> Int { index * quarter - Self.lead }
+    /// The moment the parts of half an hour begin: a second before it.
+    private func begins(spell index: Int) -> Int { index * spell - Self.lead }
 
     static func mood(at tenth: Int, in moments: [Moment]) -> DrawnFigureMood? {
         (moments.last { $0.at <= tenth } ?? moments.first)?.mood
@@ -193,7 +246,7 @@ public struct DrawnFigureProgramme {
         return Course(parts: kept, ends: end)
     }
 
-    /// The parts from `start`, a moment at which he is in `posture` and nothing else for a good while on either side. `unplayed`: a quarter of an
+    /// The parts from `start`, a moment at which he is in `posture` and nothing else for a good while on either side. `unplayed`: a half
     /// hour that has begun without the scene that comes once in it; he plays it as soon as he does what the day has him do.
     private func flow(
         from start: Int, posture: DrawnFigurePosture, until end: Int, moments: [Moment], unplayed: Int? = nil, atMost: Int
@@ -211,22 +264,27 @@ public struct DrawnFigureProgramme {
                 continue
             }
             posture = mood.posture
-            let quarter: Int = self.quarter(at: now + Self.lead)
-            let choice: Choice = self.choice(quarter: quarter, mood: mood)
-            let next: Int = self.next(after: now, quarter: quarter, moments: moments)
-            let isTime: Bool = now == begins(quarter: quarter) || quarter == unplayed
+            let spell: Int = self.spell(at: now + Self.lead)
+            let choice: Choice = self.choice(spell: spell, mood: mood)
+            let next: Int = self.next(after: now, spell: spell, moments: moments)
+            let isTime: Bool = now == begins(spell: spell) || spell == unplayed
             if isTime, let own = choice.own, let played = play(own, at: now, before: next, mood: mood) {
                 unplayed = nil
                 parts.append(contentsOf: played.parts)
                 now = played.free
+                // Out walking again he has done his share for this half hour: a glance at us a minute, one light part for the rest of it.
+                if clips.held(mood.age, mood.posture)?.kind == .loop, let light = lightly(mood, from: now) {
+                    parts.append(Part(at: now, minute: light))
+                    now = next
+                }
                 continue
             }
             // (From the turn of a minute such a scene is never more than the phone draws; from another moment it is, where the blinks fall badly.
             // Then he waits for the turn.)
-            let waits: Bool = quarter == unplayed && now != Self.nextTurn(now)
+            let waits: Bool = spell == unplayed && now != Self.nextTurn(now)
             if !waits { unplayed = nil }
-            let whole: DrawnFigureMinute? = minute(mood, choice, quietAt: nil)
-            guard let calm = minute(mood, choice, quietAt: now) ?? minute(mood, Choice(), quietAt: nil) else { break }
+            let whole: DrawnFigureMinute? = minute(mood, choice)
+            guard let calm = minute(mood, choice, quietAt: now) ?? minute(mood, Choice()) else { break }
             parts.append(Part(at: now, minute: calm))
             now = calm == whole && !waits ? next : min(Self.nextTurn(now + Self.quiet), next)
         }
@@ -234,15 +292,15 @@ public struct DrawnFigureProgramme {
     }
 
     /// His day after a course's last part, for a system that does not come for the next one: from each of `turns` on what he does on the whole
-    /// then, a minute without a scene that can follow itself. The first `ways` times that he comes to another posture, and before `until`, he goes
-    /// there by himself, in a part of its own; after that, and where the way is not drawn, the picture changes.
+    /// then, a minute that can follow itself, without a scene where he walks and with the lightest one where he keeps still. The first
+    /// `ways` times that he comes to another posture, and before `until`, he goes there by himself, in a part of its own; after that, and where
+    /// the way is not drawn, the picture changes.
     func goesOn(from posture: DrawnFigurePosture, at turns: [Moment], ways: Int, until: Int = .max) -> [Part] {
         guard var now = turns.first?.at else { return [] }
         var parts: [Part] = []
         var posture: DrawnFigurePosture = posture
         var ways: Int = ways
         while let mood = Self.mood(at: now, in: turns) {
-            guard let round = self.minute(mood, Choice(), quietAt: nil) else { break }
             if ways > 0, now < until, posture != mood.posture, let steps = way(from: posture, to: mood.posture, age: mood.age),
                let (minute, free) = change(at: now, from: posture, by: steps, age: mood.age) {
                 parts.append(Part(at: now, minute: minute))
@@ -251,6 +309,8 @@ public struct DrawnFigureProgramme {
             }
             posture = mood.posture
             // (A turn that came while he was on his way is what he has come to, or the next one's.)
+            let keepsStill: Bool = clips.held(mood.age, mood.posture)?.kind == .rest
+            guard let round = (keepsStill ? lightly(mood, from: now) : nil) ?? self.minute(mood, Choice()) else { break }
             parts.append(Part(at: now, minute: round))
             guard let next = turns.first(where: { $0.at > now }) else { break }
             now = next.at
@@ -258,16 +318,16 @@ public struct DrawnFigureProgramme {
         return parts
     }
 
-    /// The next change after `now`: the next quarter of an hour, or the turn of the minute at which something of the picture is new (not the first
+    /// The next change after `now`: the next half hour, or the turn of the minute at which something of the picture is new (not the first
     /// of `moments`, which holds from the beginning).
-    private func next(after now: Int, quarter: Int, moments: [Moment]) -> Int {
+    private func next(after now: Int, spell: Int, moments: [Moment]) -> Int {
         let turns: [Int] = moments.dropFirst().map { Self.nextTurn($0.at - Self.lead) }.filter { $0 > now }
-        return min(begins(quarter: quarter + 1), turns.min() ?? .max)
+        return min(begins(spell: spell + 1), turns.min() ?? .max)
     }
 
     // MARK: - A minute of it
 
-    /// The scenes of a quarter of an hour: up to two in every minute, and one that comes once, at its beginning.
+    /// The scenes of half an hour: up to two in every minute, and one that comes once, at its beginning.
     struct Choice: Equatable {
         var first: Laid?
         var second: Laid?
@@ -281,19 +341,21 @@ public struct DrawnFigureProgramme {
     }
 
     /// The minute of `mood` with the scenes of `choice`; without the ones that would play round the tenth `quietAt`, at which it begins.
-    /// nil where it cannot be laid.
-    private func minute(_ mood: DrawnFigureMood, _ choice: Choice, quietAt: Int?) -> DrawnFigureMinute? {
-        let begins: Int = Self.turn - DrawnFigureMinute.frames
+    /// `turn`: the tenth at which it begins and is left again, where that is not the one of every minute. nil where it cannot be laid.
+    private func minute(_ mood: DrawnFigureMood, _ choice: Choice, quietAt: Int? = nil, turn: Int = turn) -> DrawnFigureMinute? {
+        let ends: Int = turn == Self.turn ? turn : open(from: turn - Self.lead, mood.age, mood.posture)
+        let begins: Int = ends - DrawnFigureMinute.frames
         var steps: [DrawnFigureStep] = []
         var passed: Int = begins
         for (scene, place) in [(choice.first, Self.first), (choice.second, Self.first + Self.apart)] {
             guard let scene else { continue }
-            let start: Int = onStep(place, mood)
+            let start: Int = onStep(place + turn - Self.turn, mood)
             let length: Int = frames(scene.steps, mood.age)
-            if let quietAt {
+            // (The turn of every minute is quiet as it is.)
+            if let quietAt, DrawnFigureMinute.inMinute(quietAt - turn) != 0 {
                 let since: Int = DrawnFigureMinute.inMinute(start - quietAt)
                 let until: Int = DrawnFigureMinute.inMinute(quietAt - start)
-                if since < Self.quiet || until < length + Self.lead { continue }
+                if since < Self.quiet || until < length + Self.lead + blinking(mood) { continue }
             }
             steps.append(.stay(start - passed...start - passed))
             steps += scene.steps
@@ -302,7 +364,10 @@ public struct DrawnFigureProgramme {
         let left: Int = begins + DrawnFigureMinute.frames - passed
         guard left > 0 else { return nil }
         steps.append(.stay(left...left))
-        return laid(steps, from: mood.posture, at: begins, age: mood.age)
+        // (With all its blinks: a part that had to leave one out would not agree with the one before it.)
+        let alive: [DrawnFigureStep] = blinking(steps, from: mood.posture, at: begins, age: mood.age, since: 0)
+        let minute = try? DrawnFigureMinute(clips: clips, age: mood.age, posture: mood.posture, begins: begins, steps: alive)
+        return minute?.isWithinBudget == true ? minute : nil
     }
 
     /// `place` or the next beginning of a round, where he keeps to a loop.
@@ -310,6 +375,12 @@ public struct DrawnFigureProgramme {
         let round: Int = clips.held(mood.age, mood.posture)?.frames ?? 0
         guard round > 0 else { return place }
         return place + (round - DrawnFigureMinute.inMinute(place) % round) % round
+    }
+
+    /// How long after a scene a blink may be missing: he does not blink at once after an act, and the part beside it may have him blink there.
+    private func blinking(_ mood: DrawnFigureMood) -> Int {
+        guard let blink = clips.rests[mood.posture]?.blink, !blinks(mood.age, mood.posture).isEmpty else { return 0 }
+        return length(blink, mood.age) + Self.awake
     }
 
     private func frames(_ steps: [DrawnFigureStep], _ age: FigureAgeLevel) -> Int {
@@ -382,8 +453,10 @@ public struct DrawnFigureProgramme {
         return (minute, over + Self.settled)
     }
 
-    /// A scene that comes once, from `now` on, the beginning of a quarter of an hour or a moment in it at which he is at rest: he gets up and looks
-    /// round; or he sits down for a minute or two, a stay of whole minutes in between. nil where it would not be over before the next change.
+    /// A scene that comes once, from `now` on, the beginning of half an hour or a moment in it at which he is at rest: he gets up and looks
+    /// round; or he sits down for a minute or two, a stay of whole minutes in between. Where he strolls about and comes back to a rest, he goes on
+    /// until he settles at the turn of a minute, so that no scene of the rest has to be left out as he comes to it. nil where it would not be over
+    /// before the next change.
     private func play(_ scene: Laid, at now: Int, before next: Int, mood: DrawnFigureMood) -> (parts: [Part], free: Int)? {
         var pieces: [[DrawnFigureStep]] = [[]]
         var stays: [Int] = []
@@ -400,15 +473,28 @@ public struct DrawnFigureProgramme {
         var free: Int = now
         var posture: DrawnFigurePosture = mood.posture
         for (index, piece) in pieces.enumerated() {
-            guard let (minute, settled) = change(at: at, from: posture, by: piece, age: mood.age) else { return nil }
+            guard var (minute, settled) = change(at: at, from: posture, by: piece, age: mood.age) else { return nil }
+            if index > 0, index == stays.count, let round = clips.held(mood.age, posture), round.kind == .loop,
+               clips.held(mood.age, mood.posture)?.kind == .rest {
+                let left: Int = DrawnFigureMinute.inMinute(Self.turn - settled)
+                at += left / round.frames * round.frames
+                let steps: [DrawnFigureStep] = Self.longer(piece, by: left % round.frames)
+                guard let turned = change(at: at, from: posture, by: steps, age: mood.age) else { return nil }
+                (minute, settled) = turned
+            }
             parts.append(Part(at: at, minute: minute))
             free = settled
             for case .act(let action) in piece { posture = clips.clip(mood.age, action)?.to ?? posture }
             guard index < stays.count else { continue }
+            // Where he keeps still meanwhile, he does what he does on any day he is like that, in minutes that turn where he has settled: he goes on
+            // from there after whole ones.
             let meanwhile = DrawnFigureMood(age: mood.age, posture: posture, isTired: mood.isTired)
-            guard let resting = self.minute(meanwhile, Choice(), quietAt: nil) else { return nil }
-            parts.append(Part(at: settled, minute: resting))
-            at += (stays[index] + 1) * DrawnFigureMinute.frames
+            let keepsStill: Bool = clips.held(mood.age, posture)?.kind == .rest
+            let scenes: Choice = keepsStill ? choice(spell: spell(at: settled + Self.lead), mood: meanwhile) : Choice()
+            guard let staying = self.minute(meanwhile, scenes, turn: settled) ?? self.minute(meanwhile, Choice(first: scenes.first), turn: settled)
+                ?? self.minute(meanwhile, Choice()) else { return nil }
+            parts.append(Part(at: settled, minute: staying))
+            at = settled + stays[index] * DrawnFigureMinute.frames
         }
         guard posture == mood.posture, free + Self.quiet < next else { return nil }
         return (parts, free)
@@ -416,18 +502,18 @@ public struct DrawnFigureProgramme {
 
     // MARK: - Which scenes
 
-    /// The scenes of the quarter of an hour `quarter` for `mood`. Each quarter's follow from the ones before it since the (UTC) day began, as if he
+    /// The scenes of the half hour `spell` for `mood`. Each spell's follow from the ones before it since the (UTC) day began, as if he
     /// had been in this mood since: a scene does not come again before its time, and never twice in a row while there is another.
-    func choice(quarter: Int, mood: DrawnFigureMood) -> Choice {
-        let quarters: Int = 86_400 * 10 / self.quarter
-        let first: Int = quarter - ((quarter % quarters) + quarters) % quarters
+    func choice(spell: Int, mood: DrawnFigureMood) -> Choice {
+        let spells: Int = 86_400 * 10 / self.spell
+        let first: Int = spell - ((spell % spells) + spells) % spells
         let day = Memory.Day(first: first, mood: mood)
         var choices: [Choice] = memory.choices[day] ?? []
         var used: [String: Int] = memory.used[day] ?? [:]
-        while choices.count <= quarter - first {
+        while choices.count <= spell - first {
             let index: Int = first + choices.count
             let before: Choice? = choices.last
-            let choice: Choice = draw(quarter: index, mood: mood, after: before?.second?.name ?? before?.first?.name, used: used)
+            let choice: Choice = draw(spell: index, mood: mood, after: before?.second?.name ?? before?.first?.name, used: used)
             for scene in [choice.first, choice.second, choice.own] {
                 if let scene { used[scene.name] = index }
             }
@@ -435,11 +521,11 @@ public struct DrawnFigureProgramme {
         }
         memory.choices[day] = choices
         memory.used[day] = used
-        return choices[quarter - first]
+        return choices[spell - first]
     }
 
-    private func draw(quarter: Int, mood: DrawnFigureMood, after before: String?, used: [String: Int]) -> Choice {
-        let begins = Date(timeIntervalSince1970: Double(quarter * self.quarter) / 10)
+    private func draw(spell: Int, mood: DrawnFigureMood, after before: String?, used: [String: Int]) -> Choice {
+        let begins = Date(timeIntervalSince1970: Double(spell * self.spell) / 10)
         let hour: Int = calendar.component(.hour, from: begins)
         let day: DrawnFigureScene.Day = mood.isTired ? .tired : .fine
         let may: [DrawnFigureScene] = clips.scenes.filter { scene in
@@ -447,9 +533,9 @@ public struct DrawnFigureProgramme {
                   scene.hours.count == 2, scene.hours[0] <= hour, hour < scene.hours[1], clips.plays(scene.steps, mood.age)
             else { return false }
             guard let last = used[scene.name] else { return true }
-            return (quarter - last) * self.quarter / DrawnFigureMinute.frames > scene.cooldown
+            return (spell - last) * self.spell / DrawnFigureMinute.frames > scene.cooldown
         }
-        var dice = DrawnFigureDice(seed: UInt64(bitPattern: Int64(quarter)) &* 31 &+ UInt64(FigureAgeLevel.allCases.firstIndex(of: mood.age) ?? 0))
+        var dice = DrawnFigureDice(seed: UInt64(bitPattern: Int64(spell)) &* 31 &+ UInt64(FigureAgeLevel.allCases.firstIndex(of: mood.age) ?? 0))
         func drawn(_ scenes: [DrawnFigureScene]) -> DrawnFigureScene? {
             let total: Int = scenes.reduce(0) { $0 + $1.weight }
             guard total > 0 else { return nil }
@@ -479,6 +565,37 @@ public struct DrawnFigureProgramme {
         let pair: (first: Laid?, second: Laid?) = lay(one, two, mood) { dice.pick($0) }
         choice.first = pair.first
         choice.second = pair.second
+        if minute(mood, choice) == nil {
+            // (Two turns of his head that fall on the same lanes with their longest stays and not with these.)
+            let known: (first: Laid?, second: Laid?) = lay(one, two, mood, pick: \.upperBound)
+            choice.first = known.first
+            choice.second = known.second
+        }
+        return choice
+    }
+
+    /// A minute with the lightest scene, in whichever half of it nothing plays round the tenth `now`.
+    private func lightly(_ mood: DrawnFigureMood, from now: Int) -> DrawnFigureMinute? {
+        guard let scene = lightest(mood).first, let plain = minute(mood, Choice()) else { return nil }
+        for choice in [Choice(first: scene), Choice(second: scene)] {
+            if let minute = minute(mood, choice, quietAt: now), minute != plain { return minute }
+        }
+        return plain
+    }
+
+    /// The scene that takes the fewest texts of those he may play every minute at any hour, once a minute.
+    private func lightest(_ mood: DrawnFigureMood) -> Choice {
+        if let known = memory.lightest[mood] { return known }
+        let day: DrawnFigureScene.Day = mood.isTired ? .tired : .fine
+        var least: (texts: Int, choice: Choice)?
+        for scene in clips.scenes where scene.on == mood.posture && scene.ages.contains(mood.age) && scene.days.contains(day) {
+            guard scene.weight > 0, scene.hours == [0, 24], !scene.comesOnce, clips.plays(scene.steps, mood.age), fits(mood, scene, nil) else { continue }
+            let choice = Choice(first: lay(scene, nil, mood, pick: \.lowerBound).first)
+            guard let texts = minute(mood, choice)?.texts, texts < least?.texts ?? .max else { continue }
+            least = (texts, choice)
+        }
+        let choice: Choice = least?.choice ?? Choice()
+        memory.lightest[mood] = choice
         return choice
     }
 
@@ -490,12 +607,12 @@ public struct DrawnFigureProgramme {
         var isGood: Bool = laid.first != nil && (two == nil || laid.second != nil)
         if let first = laid.first {
             let over: Int = onStep(Self.first, mood) + frames(first.steps, mood.age)
-            isGood = isGood && over <= (two == nil ? Self.last : onStep(Self.first + Self.apart, mood) - Self.between)
+            isGood = isGood && over <= (two == nil ? Self.last - blinking(mood) : onStep(Self.first + Self.apart, mood) - Self.between)
         }
         if let second = laid.second {
-            isGood = isGood && onStep(Self.first + Self.apart, mood) + frames(second.steps, mood.age) <= Self.last
+            isGood = isGood && onStep(Self.first + Self.apart, mood) + frames(second.steps, mood.age) <= Self.last - blinking(mood)
         }
-        isGood = isGood && minute(mood, Choice(first: laid.first, second: laid.second), quietAt: nil) != nil
+        isGood = isGood && minute(mood, Choice(first: laid.first, second: laid.second)) != nil
         memory.fits[pair] = isGood
         return isGood
     }
@@ -604,16 +721,22 @@ public struct DrawnFigureProgramme {
 
     /// The last tenth up to `tenth` at which a minute that begins in `posture` can be cut without cutting a blink in two.
     private func open(before tenth: Int, _ age: FigureAgeLevel, _ posture: DrawnFigurePosture) -> Int {
+        (tenth - DrawnFigureMinute.frames / 2 + 1...tenth).last { isOpen($0, age, posture) } ?? tenth
+    }
+
+    /// The first one from `tenth` on.
+    private func open(from tenth: Int, _ age: FigureAgeLevel, _ posture: DrawnFigurePosture) -> Int {
+        (tenth..<tenth + DrawnFigureMinute.frames / 2).first { isOpen($0, age, posture) } ?? tenth
+    }
+
+    private func isOpen(_ cut: Int, _ age: FigureAgeLevel, _ posture: DrawnFigurePosture) -> Bool {
         let moments: [Int] = blinks(age, posture)
-        guard !moments.isEmpty, let blink = clips.rests[posture]?.blink, let frames = clips.clip(age, blink)?.frames else { return tenth }
+        guard !moments.isEmpty, let blink = clips.rests[posture]?.blink, let frames = clips.clip(age, blink)?.frames else { return true }
         let half: Int = DrawnFigureMinute.frames / 2
-        func isOpen(_ cut: Int) -> Bool {
-            moments.allSatisfy { moment in
-                let since: Int = (((cut - moment) % half) + half) % half
-                return since >= frames + Self.awake && half - since >= Self.awake
-            }
+        return moments.allSatisfy { moment in
+            let since: Int = (((cut - moment) % half) + half) % half
+            return since >= frames + Self.awake && half - since >= Self.awake
         }
-        return (tenth - half + 1...tenth).last { isOpen($0) } ?? tenth
     }
 
     private static func seed(_ age: FigureAgeLevel, _ posture: DrawnFigurePosture) -> UInt64 {
@@ -890,7 +1013,7 @@ extension DrawnFigureProgramme {
 }
 
 extension DrawnFigureScene {
-    /// It comes once, at the beginning of a quarter of an hour, and not every minute of it: the table says so, or a stay in it lasts longer than a
+    /// It comes once, at the beginning of half an hour, and not every minute of it: the table says so, or a stay in it lasts longer than a
     /// minute.
     var comesOnce: Bool {
         once || steps.contains { step in

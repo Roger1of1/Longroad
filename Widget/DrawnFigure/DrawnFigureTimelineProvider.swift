@@ -2,6 +2,7 @@ import Foundation
 import os
 import SceneRendering
 import Storage
+import Synchronization
 import VitalsCore
 import WidgetCore
 import WidgetKit
@@ -81,10 +82,16 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
         let choice: DrawnFigureLife.Choice = self.choice
         Task {
             let timeline: SceneWidgetTimeline = await day()
-            let answer: Answer = Self.answer(widget, day: timeline, choice: choice, now: Date())
-            if let record = answer.record { DrawnFigureRecords.keep(record, of: widget) }
-            DrawnFigureRequestLog.timeline(widget, entries: answer.entries, started: started)
-            completion(Timeline(entries: answer.entries, policy: .after(answer.reload)))
+            let next = DrawnFigureReceipts.next(of: widget)
+            let answer: Answer = Self.answer(widget, day: timeline, choice: choice, weight: next.weight, now: Date())
+            var entries: [DrawnFigureEntry] = answer.entries
+            if let record = answer.record {
+                DrawnFigureRecords.keep(record, of: widget)
+                let made: Date = DrawnFigureReceipts.begin(entries, of: widget, weight: next.weight, isFirm: next.isFirm)
+                for index in entries.indices { entries[index].place = DrawnFigureEntry.Place(made: made, index: index) }
+            }
+            DrawnFigureRequestLog.timeline(widget, entries: entries, weight: next.weight, started: started)
+            completion(Timeline(entries: entries, policy: .after(answer.reload)))
         }
     }
 
@@ -107,7 +114,7 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
     }
 
     private static func answer(
-        _ widget: DrawnFigureWidgetName, day: SceneWidgetTimeline, choice: DrawnFigureLife.Choice, now: Date
+        _ widget: DrawnFigureWidgetName, day: SceneWidgetTimeline, choice: DrawnFigureLife.Choice, weight: DrawnFigureWeight = .whole, now: Date
     ) -> Answer {
         let calendar: Calendar = .autoupdatingCurrent
         let alone: SceneWidgetTimeline = day.alone(calendar: calendar)
@@ -118,7 +125,7 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
         let life: DrawnFigureLife? = DrawnFigureTable.clips.flatMap { clips in
             DrawnFigureLife(
                 alone, clips: clips, calendar: calendar, language: WidgetLanguage.current, now: now, build: DrawnFigureWidgetName.build,
-                record: DrawnFigureRecords.last(of: widget), touch: touch, choice: picked?.choice(in: clips) ?? choice
+                record: DrawnFigureRecords.last(of: widget), touch: touch, choice: picked?.choice(in: clips) ?? choice, weight: weight
             ) { picture in
                 WidgetStoreAccess.figureAge(for: picture.parameters, at: picture.date)
             }
@@ -165,21 +172,76 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
 enum DrawnFigureRecords {
     static let prefix = "drawn-figure-life."
 
-    static func fileURL(of widget: DrawnFigureWidgetName) -> URL? {
+    static func fileURL(of widget: DrawnFigureWidgetName, suffix: String = ".json") -> URL? {
         guard let container = try? VitalsStoreLocation.appGroupContainerURL(identifier: VitalsSchema.appGroupIdentifier) else { return nil }
         let caches: URL = container.appendingPathComponent("Library/Caches", isDirectory: true)
-        return caches.appendingPathComponent(prefix + widget.full + ".json", isDirectory: false)
+        return caches.appendingPathComponent(prefix + widget.full + suffix, isDirectory: false)
     }
 
     static func last(of widget: DrawnFigureWidgetName) -> DrawnFigureRecord? {
-        guard let url = fileURL(of: widget), let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(DrawnFigureRecord.self, from: data)
+        read(DrawnFigureRecord.self, from: fileURL(of: widget))
     }
 
     static func keep(_ record: DrawnFigureRecord, of widget: DrawnFigureWidgetName) {
-        guard let url = fileURL(of: widget), let data = try? JSONEncoder().encode(record) else { return }
+        write(record, to: fileURL(of: widget))
+    }
+
+    static func read<Kept: Decodable>(_ kept: Kept.Type, from url: URL?) -> Kept? {
+        guard let url, let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(kept, from: data)
+    }
+
+    static func write<Kept: Encodable>(_ kept: Kept, to url: URL?) {
+        guard let url, let data = try? JSONEncoder().encode(kept) else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
+    }
+}
+
+/// What became of each drawn widget's last timeline (`DrawnFigureReceipt`, 29 December 2026), beside its record: how many entries it has, and
+/// which of them WidgetKit has drawn. One that a phone did not draw to its end is followed by a lighter one; and the app's diagnostics report
+/// lists them, so that a widget that stands still says why (App/Home/DrawnFigure.swift, `DrawnFigureRecordFiles`, the same names).
+enum DrawnFigureReceipts {
+    static let suffix = ".receipt.json"
+    /// This process, by a name of its own.
+    private static let process: String = UUID().uuidString
+    /// The receipts of the timelines this process made, by the widget's name.
+    private static let kept = Mutex<[String: DrawnFigureReceipt]>([:])
+
+    static func next(of widget: DrawnFigureWidgetName) -> (weight: DrawnFigureWeight, isFirm: Bool) {
+        let last: DrawnFigureReceipt? = DrawnFigureRecords.read(
+            DrawnFigureReceipt.self, from: DrawnFigureRecords.fileURL(of: widget, suffix: suffix)
+        )
+        return DrawnFigureReceipt.next(after: last, build: DrawnFigureWidgetName.build, process: process)
+    }
+
+    /// The timeline of `entries` is given to the system now: when, by which its entries are known.
+    static func begin(_ entries: [DrawnFigureEntry], of widget: DrawnFigureWidgetName, weight: DrawnFigureWeight, isFirm: Bool) -> Date {
+        let now = Date()
+        var texts = 0
+        for entry in entries where entry.holds == nil { texts += entry.minute?.texts ?? 0 }
+        let receipt = DrawnFigureReceipt(
+            build: DrawnFigureWidgetName.build, made: now, process: process, weight: weight, isFirm: isFirm, entries: entries.count, texts: texts
+        )
+        kept.withLock { $0[widget.full] = receipt }
+        DrawnFigureRecords.write(receipt, to: DrawnFigureRecords.fileURL(of: widget, suffix: suffix))
+        return now
+    }
+
+    /// WidgetKit draws `entry`, showing `picture` (nil: the painted scene). A placeholder and a snapshot are no part of a timeline.
+    @MainActor
+    static func drew(_ entry: DrawnFigureEntry, _ picture: DrawnFigurePicture?, of widget: DrawnFigureWidgetName) {
+        guard let place = entry.place else { return }
+        let still: String?
+        if let picture { still = picture.still?.inWords } else { still = "not drawn" }
+        let receipt: DrawnFigureReceipt? = kept.withLock { kept in
+            guard var receipt = kept[widget.full], receipt.made == place.made, receipt.drew(place.index, still: still) else { return nil }
+            kept[widget.full] = receipt
+            return receipt
+        }
+        guard let receipt else { return }
+        DrawnFigureRecords.write(receipt, to: DrawnFigureRecords.fileURL(of: widget, suffix: suffix))
+        if place.index == receipt.entries - 1 { DrawnFigureRequestLog.drawn(widget, receipt) }
     }
 }
 
@@ -208,17 +270,27 @@ enum DrawnFigureRequestLog {
         ))
     }
 
-    static func timeline(_ widget: DrawnFigureWidgetName, entries: [DrawnFigureEntry], started: Date) {
+    static func timeline(_ widget: DrawnFigureWidgetName, entries: [DrawnFigureEntry], weight: DrawnFigureWeight, started: Date) {
         let answered = Date()
         let elapsed: Int = DrawnFigureStopwatch.milliseconds(answered.timeIntervalSince(started))
         let startsStill: Bool = entries.first?.holds != nil
         let first: String = startsStill ? "starts still" : "moves at once"
         let count: Int = entries.count
-        logger.notice("timeline \(widget.full, privacy: .public): \(count) entries, \(first, privacy: .public), in \(elapsed) ms")
+        let day: String = weight.rawValue
+        logger.notice("timeline \(widget.full, privacy: .public): \(count) entries, \(first, privacy: .public), \(day, privacy: .public), in \(elapsed) ms")
         record(.timeline(
             widget: widget.kind, size: widget.size, entries: count, startsStill: startsStill, build: DrawnFigureWidgetName.build,
             started: started, at: answered
         ))
+    }
+
+    /// The last entry of a timeline is drawn: how many of them were, what the timeline weighs, and whether he moves in it
+    /// (tools/widget-sim-check.sh reads the line).
+    static func drawn(_ widget: DrawnFigureWidgetName, _ receipt: DrawnFigureReceipt) {
+        let counts = "\(receipt.drawn.count) of \(receipt.entries) entries, \(receipt.texts) texts"
+        let elapsed: Int = DrawnFigureStopwatch.milliseconds(Date().timeIntervalSince(receipt.made))
+        let shown: String = receipt.still ?? "he moves"
+        logger.notice("drawn \(widget.full, privacy: .public): \(counts, privacy: .public), \(shown, privacy: .public), after \(elapsed) ms")
     }
 
     /// `control`: which of the two on him the finger found (`TouchHimIntent.Control`); tools/widget-sim-check.sh reads the line.

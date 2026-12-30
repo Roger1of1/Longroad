@@ -56,5 +56,16 @@ public enum DrawnFigureMotion {
         case startingUp
         /// This many of the fonts asked about are not registered (the widget's `UIAppFonts`): a timer would show its digits.
         case fontsMissing(Int)
+
+        /// For the diagnostics report (`DrawnFigureReceipt.still`).
+        public var inWords: String {
+            switch self {
+            case .switchedOff: "switched off"
+            // (Which one would say something of the person.)
+            case .reduceMotion, .luminanceReduced: "a setting of the phone"
+            case .startingUp: "starting up"
+            case .fontsMissing(let count): "\(count) fonts missing"
+            }
+        }
     }
 }

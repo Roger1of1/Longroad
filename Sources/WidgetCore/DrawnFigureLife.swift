@@ -64,17 +64,44 @@ public struct DrawnFigureLife: Sendable, Equatable {
         public static func walking(_ age: FigureAgeLevel) -> Choice { Choice(mood: DrawnFigureMood(age: age, posture: .walk)) }
     }
 
-    /// The most parts of his day with their scenes; in a timeline that a finger asked for, fewer: the phone has to draw it before anyone sees him
-    /// answer.
-    static let partsAtMost = 8
+    /// How much a timeline holds at the most.
+    struct Room: Sendable, Equatable {
+        /// The texts of all its entries. The system keeps every one of them drawn, in one file, at 3 to 5 KB a text (`timeline-archives.txt` of the
+        /// simulator check), and the widget's process has some 30 MB to make it in; how much a phone takes nobody says. A day out walking was
+        /// 2,400 to 3,000 texts until 29 December 2026, when the widget stood still on Roger's phone, and the simulator, where he only waited for a
+        /// day, had never been given more than 1,600; the widget that did move there, on 18 December, came to about 1,000. Where the day is more
+        /// than this its last parts go, and the next timeline is asked for sooner.
+        let texts: Int
+        /// The parts of his day with their scenes.
+        let parts: Int
+        /// After them, for a system that is late: the changes of the day that come with a minute of their own.
+        let later: Int
+
+        static func of(_ weight: DrawnFigureWeight) -> Room {
+            switch weight {
+            case .whole: Room(texts: 1_200, parts: 6, later: 6)
+            case .light: Room(texts: 600, parts: 3, later: 2)
+            }
+        }
+    }
+
+    /// The most parts in a timeline that a finger asked for, and the most changes after them: the phone has to draw it before anyone sees him answer.
     static let partsAtMostTouched = 4
-    /// After them, for a system that is late: the most changes of the day that come with a minute of their own, and the most times that he goes
-    /// from one posture to another by himself between them, which takes an entry more. (Where a finger waits for the timeline, only as long as it
-    /// lasts at most: `DrawnFigureTimeline.renewal`.)
-    static let laterAtMost = 8
-    static let waysAtMost = 4
+    static let laterAtMostTouched = 4
+    /// A timeline that is too much is made shorter, down to this, or the system would be asked for the next one all day long; and where that is not
+    /// enough, down to a third of it with less of what follows.
+    static let lastsAtLeast: TimeInterval = 900
+    static let shortestLasts: TimeInterval = 300
+    /// The most times that he goes to another posture by himself after the parts, which takes an entry more; and until how long after the next timeline
+    /// is due, where there is room for it and where there is not. Later nobody is likely to be looking, and a way there is as heavy as any minute.
+    static let waysAtMost = 1
+    static let waysWithin: TimeInterval = 3_600
+    static let shortestWaysWithin: TimeInterval = 300
     /// The most entries that move: all of these, and the starts of the UTC days, one before the last of them and two after it.
-    public static let entriesAtMost: Int = partsAtMost + laterAtMost + waysAtMost + 1 + DrawnFigureTimeline.anchorDays
+    public static let entriesAtMost: Int = {
+        let room: Room = .of(.whole)
+        return room.parts + room.later + waysAtMost + 1 + DrawnFigureTimeline.anchorDays
+    }()
     /// A touch older than this (seconds) is not answered any more: he would wave at nobody.
     static let forgotten: TimeInterval = 30
 
@@ -89,17 +116,19 @@ public struct DrawnFigureLife: Sendable, Equatable {
     /// - `age`: how old he looks in a picture; nil: the body Home draws without an age, the child. A picture that waits has none.
     /// - `record`: what the widget gave the system last, if it was this build.
     /// - `touch`: the last touch on the widget of this size.
+    /// - `weight`: how much of his day the system is given at once; less than all of it where the last timeline was too much for the phone.
     /// nil: he cannot be drawn at all.
     public init?(
         _ timeline: SceneWidgetTimeline, clips table: DrawnFigureClips, calendar: Calendar, language: CopyLanguage, now: Date, build: String,
-        record: DrawnFigureRecord? = nil, touch: WidgetTouch? = nil, choice: Choice = Choice(),
+        record: DrawnFigureRecord? = nil, touch: WidgetTouch? = nil, choice: Choice = Choice(), weight: DrawnFigureWeight = .whole,
         age: (SceneWidgetEntry) -> FigureAgeLevel?
     ) {
         guard let first = timeline.entries.first else { return nil }
         let clips: DrawnFigureClips = table.playing(choice)
         let programme = DrawnFigureProgramme(
-            clips: clips, calendar: calendar, quarter: choice.scene == nil ? DrawnFigureProgramme.quarter : Self.testersQuarter
+            clips: clips, calendar: calendar, spell: choice.scene == nil ? DrawnFigureProgramme.spell : Self.testersSpell
         )
+        let room: Room = .of(weight)
         let day = DrawnFigureDayClock(timeline: timeline, day: clips.day, calendar: calendar)
         func picture(at date: Date) -> SceneWidgetEntry { timeline.picture(at: date) ?? first }
         /// While he waits for the day he stays who he was. With no picture at all (a new install, everything deleted) nothing is known of him,
@@ -148,12 +177,10 @@ public struct DrawnFigureLife: Sendable, Equatable {
             if answer != nil { answers = touch.row }
             shown = answer ?? before
         }
-        let course: DrawnFigureProgramme.Course = programme.course(
+        var course: DrawnFigureProgramme.Course = programme.course(
             from: start, until: DrawnFigureMinute.tenths(at: end), moments: moments, shown: shown,
-            laid: record.flatMap { $0.build == build ? $0.ends : nil }, atMost: isTouched ? Self.partsAtMostTouched : Self.partsAtMost
+            laid: record.flatMap { $0.build == build ? $0.ends : nil }, atMost: isTouched ? min(room.parts, Self.partsAtMostTouched) : room.parts
         )
-        guard let last = course.parts.last else { return nil }
-
         // A part begins a second before the moment it is for.
         let lead: Int = DrawnFigureProgramme.lead
         /// What there is to see from the tenth `at` on.
@@ -162,19 +189,44 @@ public struct DrawnFigureLife: Sendable, Equatable {
             let light = SceneDaylight(at: moment, calendar: calendar)
             return DrawnFigureNews(at: at, mood: mood(at: moment), picture: picture(at: moment), light: light)
         }
-        let here: DrawnFigurePosture = last.minute.posture(at: DrawnFigureProgramme.turn)
-        // (A course may end in the middle of a scene that comes once, while he sits by the road or strolls about: he still goes back when it is over.)
-        let back: [Int] = here == mood(at: DrawnFigureMinute.date(tenths: last.at + lead)).posture ? [] : [course.ends]
-        let turns: [Int] = Self.turns(of: timeline, day: day, after: last.at, calendar: calendar)
-        let new: [DrawnFigureNews] = DrawnFigureNews.kept(turns.map(news), after: news(last.at), atMost: Self.laterAtMost - back.count)
-        let over: Date = DrawnFigureMinute.date(tenths: new.last?.at ?? last.at)
-        let anchors: [Int] = DrawnFigureTimeline.anchorDates(after: last.date, last: over).map { DrawnFigureMinute.tenths(at: $0) }
-        let later: [DrawnFigureProgramme.Moment] = Set(back + new.map(\.at) + anchors).sorted().map { at in
-            DrawnFigureProgramme.Moment(at: at, mood: mood(at: DrawnFigureMinute.date(tenths: at + lead)))
+        func reload(after course: DrawnFigureProgramme.Course) -> Date {
+            DrawnFigureTimeline.reloadDate(
+                timeline.policy, ends: DrawnFigureMinute.date(tenths: course.ends), placeholder: picture(at: now).placeholder != nil, now: now
+            )
         }
-        let parts: [DrawnFigureProgramme.Part] = course.parts + programme.goesOn(
-            from: here, at: later, ways: Self.waysAtMost, until: isTouched ? DrawnFigureMinute.tenths(at: end) : .max
-        )
+        /// The parts of `course`, and after its last one his day for a system that is late: at most `later` news of it, and a way there until
+        /// `within` seconds after the system is to come.
+        func whole(_ course: DrawnFigureProgramme.Course, later atMost: Int, within: TimeInterval) -> [DrawnFigureProgramme.Part] {
+            guard let last = course.parts.last else { return [] }
+            let here: DrawnFigurePosture = last.minute.posture(at: DrawnFigureProgramme.turn)
+            // (A course may end in the middle of a scene that comes once, while he sits by the road or strolls about: he still goes back when it is
+            // over.)
+            let back: [Int] = here == mood(at: DrawnFigureMinute.date(tenths: last.at + lead)).posture ? [] : [course.ends]
+            let turns: [Int] = Self.turns(of: timeline, day: day, after: last.at, calendar: calendar)
+            let new: [DrawnFigureNews] = DrawnFigureNews.kept(turns.map(news), after: news(last.at), atMost: atMost - back.count)
+            let over: Date = DrawnFigureMinute.date(tenths: new.last?.at ?? last.at)
+            let anchors: [Int] = DrawnFigureTimeline.anchorDates(after: last.date, last: over).map { DrawnFigureMinute.tenths(at: $0) }
+            let later: [DrawnFigureProgramme.Moment] = Set(back + new.map(\.at) + anchors).sorted().map { at in
+                DrawnFigureProgramme.Moment(at: at, mood: mood(at: DrawnFigureMinute.date(tenths: at + lead)))
+            }
+            let until: Int = DrawnFigureMinute.tenths(at: reload(after: course).addingTimeInterval(within))
+            return course.parts + programme.goesOn(from: here, at: later, ways: Self.waysAtMost, until: until)
+        }
+        var parts: [DrawnFigureProgramme.Part] = []
+        func isTooMuch() -> Bool { parts.reduce(0) { $0 + $1.minute.texts } > room.texts }
+        /// As much of the course as there is room for, and no less than `lasts` seconds of it.
+        func fill(later: Int, within: TimeInterval, lasts: TimeInterval) {
+            let least: Int = DrawnFigureMinute.tenths(at: now.addingTimeInterval(lasts))
+            parts = whole(course, later: later, within: within)
+            while isTooMuch(), let shorter = course.shorter, shorter.ends >= least {
+                course = shorter
+                parts = whole(course, later: later, within: within)
+            }
+        }
+        let later: Int = isTouched ? min(room.later, Self.laterAtMostTouched) : room.later
+        fill(later: later, within: Self.waysWithin, lasts: isTouched ? 0 : Self.lastsAtLeast)
+        if isTooMuch() { fill(later: min(later, Self.laterAtMostTouched), within: Self.shortestWaysWithin, lasts: isTouched ? 0 : Self.shortestLasts) }
+        guard !parts.isEmpty else { return nil }
 
         /// The picture that stands in `part`, with him in the posture the minute has him in there.
         func entry(_ part: DrawnFigureProgramme.Part) -> Entry {
@@ -199,9 +251,7 @@ public struct DrawnFigureLife: Sendable, Equatable {
         }
         self.entries = entries
         self.answers = answers
-        self.reload = DrawnFigureTimeline.reloadDate(
-            timeline.policy, ends: DrawnFigureMinute.date(tenths: course.ends), placeholder: picture(at: now).placeholder != nil, now: now
-        )
+        self.reload = reload(after: course)
         self.record = DrawnFigureRecord(
             build: build, at: start, parts: parts, ends: course.ends, answered: touch.map { DrawnFigureMinute.tenths(at: $0.at) }
         )
@@ -223,15 +273,20 @@ public struct DrawnFigureLife: Sendable, Equatable {
     }
 
     /// A tester's scene comes every three minutes.
-    private static let testersQuarter = 3 * DrawnFigureMinute.frames
+    private static let testersSpell = 3 * DrawnFigureMinute.frames
 }
 
 // MARK: - What the day has him do
 
 extension DrawnFigureMood {
-    /// What he is like in `picture`. Not a gesture says anything the day does not: he runs in a workout, gets his breath back after it, is out
-    /// walking by day unless he is tired (`SceneParameters.walkingByDay(focusActive:)`), and sits by the road in the evening and while he
-    /// waits for the day. A posture he has no drawing of is the next one that is true.
+    /// What he is like in `picture`. Not a gesture says anything the day does not: he runs in a workout, gets his breath back after it, sits by the
+    /// road where the day has him rest (`PostureMapper`: after a workout, on a very low morning, before bed) and late in the evening, and is
+    /// out walking at every other hour he is up. A posture he has no drawing of is the next one that is true.
+    ///
+    /// **Tired he walks too, and while he waits for the day** (29 December 2026; Roger, Beta 2905.2 on the phone: "完全就是静止不动的"): until then a
+    /// tired day had him stand and a day without data had him sit, and what moved was his eyelids. That he is tired his yawns say, and the sits
+    /// he takes. Home keeps `SceneParameters.walkingByDay(focusActive:)`, by which a tired body stays where it is. Where the trial has ended he
+    /// does not walk on: he sits there and waits (D-UI-34).
     init(_ picture: SceneWidgetEntry, age: FigureAgeLevel, isEvening: Bool, isAsleep: Bool, clips: DrawnFigureClips) {
         func drawn(_ posture: DrawnFigurePosture, else other: DrawnFigurePosture) -> DrawnFigurePosture {
             clips.held(age, posture) == nil ? other : posture
@@ -243,12 +298,14 @@ extension DrawnFigureMood {
             posture = Self.posture(parameters.posture)
         } else if isAsleep {
             posture = .sleep
-        } else if isEvening || picture.placeholder != nil {
+        } else if isEvening || picture.placeholder == .locked {
             posture = .seat
+        } else if picture.placeholder != nil {
+            posture = .walk
         } else if parameters.recovering {
             posture = .knees
         } else {
-            posture = Self.posture(parameters.walkingByDay(focusActive: false).posture)
+            posture = Self.byDay(parameters.posture)
         }
         switch posture {
         case .sleep: self.init(age: age, posture: drawn(.sleep, else: .seat), isTired: false)
@@ -265,6 +322,15 @@ extension DrawnFigureMood {
         case .running: .run
         case .standing: .stand
         case .reading, .resting: .seat
+        }
+    }
+
+    /// Whoever stands or reads is out walking here.
+    private static func byDay(_ posture: Posture) -> DrawnFigurePosture {
+        switch posture {
+        case .standing, .walking, .reading: .walk
+        case .running: .run
+        case .resting: .seat
         }
     }
 }
@@ -295,10 +361,11 @@ struct DrawnFigureDayClock {
         self.settled = timeline.settledAt
     }
 
-    /// From `evening` on, until it is morning.
+    /// From an hour before the usual bedtime where the picture knows it, else from `evening` on, until it is morning.
     func isEvening(_ date: Date) -> Bool {
         let hour: Int = calendar.component(.hour, from: date)
-        return hour >= day.evening || hour < day.morning
+        guard let bedtime else { return hour >= day.evening || hour < day.morning }
+        return hour < day.morning || isSince(bedtime.addingTimeInterval(-Self.beforeBed), date)
     }
 
     /// From the usual bedtime where the picture knows it, else from `night`, until `morning`, or until the day's new picture is there, if that
@@ -310,22 +377,28 @@ struct DrawnFigureDayClock {
             return false
         }
         guard let bedtime else { return hour >= day.night || hour < day.morning }
-        // The last of the evenings' bedtimes, and he has not got up since.
-        let since: TimeInterval = date.timeIntervalSince(bedtime)
+        return isSince(bedtime, date)
+    }
+
+    /// Whether the last of the days' `moment`s has gone by at `date`, and he has not got up since.
+    private func isSince(_ moment: Date, _ date: Date) -> Bool {
+        let since: TimeInterval = date.timeIntervalSince(moment)
         let last: Date = date.addingTimeInterval((since / Self.day).rounded(.down) * Self.day - since)
         guard let morning = calendar.date(bySettingHour: day.morning, minute: 0, second: 0, of: date) else { return false }
-        let woke: Date = hour < day.morning ? morning.addingTimeInterval(-Self.day) : morning
+        let woke: Date = calendar.component(.hour, from: date) < day.morning ? morning.addingTimeInterval(-Self.day) : morning
         return last > woke
     }
 
     private static let day: TimeInterval = 86_400
+    /// How long before the usual bedtime he sits down.
+    private static let beforeBed: TimeInterval = 3_600
 
     /// The moments between the two dates at which one of these may change.
     func changes(from start: Date, until end: Date) -> [Date] {
         var found: [Date] = []
-        if let bedtime {
-            let days: Double = (start.timeIntervalSince(bedtime) / Self.day).rounded(.up)
-            found = [bedtime.addingTimeInterval(days * Self.day)]
+        for moment in bedtime.map({ [$0.addingTimeInterval(-Self.beforeBed), $0] }) ?? [] {
+            let days: Double = (start.timeIntervalSince(moment) / Self.day).rounded(.up)
+            found.append(moment.addingTimeInterval(days * Self.day))
         }
         var midnight: Date = calendar.startOfDay(for: start)
         while midnight < end {

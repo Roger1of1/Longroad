@@ -135,9 +135,9 @@ struct StoredNameGuardTests {
         "Sources/Storage/VitalsStoreCompaction.swift": ["compact-pending"],
         "Sources/AppCore/Constants/AppCoreConstants+Diagnostics.swift": ["Diagnostics"],
         "Sources/AppCore/Diagnostics/MetricKitEnergy.swift": ["longroadEnergy"],
-        "App/Home/DrawnFigure.swift": ["drawn-figure-stopwatch.json", "drawn-figure-life."],
+        "App/Home/DrawnFigure.swift": ["drawn-figure-stopwatch.json", "drawn-figure-life.", ".receipt.json"],
         "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift": ["drawn-figure-stopwatch.json"],
-        "Widget/DrawnFigure/DrawnFigureTimelineProvider.swift": ["drawn-figure-life."],
+        "Widget/DrawnFigure/DrawnFigureTimelineProvider.swift": ["drawn-figure-life.", ".receipt.json"],
         "Sources/AppCore/Insights/WellnessExportFile.swift": ["wellness-export-"],
         "Sources/WhoopClient/KeychainCredentialStore.swift": ["com.longroad.app.whoop", "client_id", "client_secret", "tokens"],
     ]

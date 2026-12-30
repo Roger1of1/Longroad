@@ -452,7 +452,7 @@ public struct DrawnFigureScene: Sendable, Equatable, Decodable {
     /// How often it comes beside the others, and how many minutes before it may come again.
     public let weight: Int
     public let cooldown: Int
-    /// It comes once, at the beginning of a quarter of an hour, not every minute of it.
+    /// It comes once, at the beginning of half an hour, not every minute of it.
     public let once: Bool
     public let steps: [DrawnFigureStep]
 

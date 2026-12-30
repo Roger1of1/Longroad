@@ -62,6 +62,13 @@ struct DrawnFigureEntry: TimelineEntry {
     var answers: Int?
     /// What a tester has picked in the Internal build's Settings; always nil in every other build.
     var pick: DrawnFigureTesterPick?
+    /// Where it stands in the timeline that was made at `made` (`DrawnFigureReceipts`); nil: a placeholder or a snapshot.
+    var place: Place?
+
+    struct Place: Sendable, Equatable {
+        let made: Date
+        let index: Int
+    }
 
     var date: Date { scene.date }
     var relevance: TimelineEntryRelevance? { scene.relevance }
@@ -87,10 +94,13 @@ struct DrawnFigureEntryView: View {
             showsContainerBackground: showsContainerBackground
         )
         let picture = DrawnFigurePicture(entry: entry, environment: environment)
+        let widget = DrawnFigureWidgetName(kind: kind, family: family)
+        // WidgetKit draws this entry now, in this process.
+        let _: Void = DrawnFigureReceipts.drew(entry, picture, of: widget)
         #if LONGROAD_MOTION_TEST
         let tester: String? = DrawnFigureDiagnostic(picture: picture, environment: environment, entry: entry).line(WidgetLanguage.current)
         // This entry drawn, once, and what it showed.
-        let _: Void = DrawnFigureStopwatchLog.rendered(picture, of: DrawnFigureWidgetName(kind: kind, family: family), entry: entry)
+        let _: Void = DrawnFigureStopwatchLog.rendered(picture, of: widget, entry: entry)
         #else
         let tester: String? = nil
         #endif

@@ -219,16 +219,31 @@ enum DrawnFigureStopwatchFile {
 
 /// What each drawn widget gave the system last, beside the stopwatch (`DrawnFigureRecords` in
 /// Widget/DrawnFigure/DrawnFigureTimelineProvider.swift, the same names): how old he looked and what he did, so that the widget's next
-/// timeline goes on where he is. The app only removes them.
+/// timeline goes on where he is; and what became of that timeline (`DrawnFigureReceipt`). The app removes them, and lists the second kind in the
+/// diagnostics report (`AppEnvironment.diagnosticsReport`).
 enum DrawnFigureRecordFiles {
     static let prefix = "drawn-figure-life."
+    static let receiptSuffix = ".receipt.json"
 
-    static func remove() {
+    private static var all: [URL] {
         guard let caches = DrawnFigureStopwatchFile.url?.deletingLastPathComponent(),
               let names = try? FileManager.default.contentsOfDirectory(atPath: caches.path)
-        else { return }
-        for name in names where name.hasPrefix(prefix) {
-            try? FileManager.default.removeItem(at: caches.appendingPathComponent(name, isDirectory: false))
+        else { return [] }
+        return names.filter { $0.hasPrefix(prefix) }.sorted().map { caches.appendingPathComponent($0, isDirectory: false) }
+    }
+
+    static func remove() {
+        for url in all { try? FileManager.default.removeItem(at: url) }
+    }
+
+    /// By the widget's kind and size ("com.longroad.app.widget.drawn-prototype.small").
+    static func receipts() -> [(widget: String, receipt: DrawnFigureReceipt)] {
+        all.filter { $0.lastPathComponent.hasSuffix(receiptSuffix) }.compactMap { url in
+            guard let data = try? Data(contentsOf: url),
+                  let receipt = try? JSONDecoder().decode(DrawnFigureReceipt.self, from: data)
+            else { return nil }
+            let name: String = String(url.lastPathComponent.dropFirst(prefix.count).dropLast(receiptSuffix.count))
+            return (widget: name, receipt: receipt)
         }
     }
 }

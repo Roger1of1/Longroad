@@ -13,6 +13,9 @@ import Ingestion
 /// `NotificationMonthCounts`), so it says so wherever it is described (its header line, Settings, the privacy policy, the
 /// support page; 1 November 2026): no health readings, but those counts.
 ///
+/// Since 29 December 2026 it says what became of each moving widget's last timeline (`MovingWidgetReportRow`): counts, never what the figure
+/// does.
+///
 /// Research BG-1 (1 November 2026) adds the background refresh's latest runs and the HealthKit observer deliveries. A run
 /// shows its start as its local day only; its other times are durations (the delay after the requested earliest begin date,
 /// the time used, the time until the system's expiration handler), never a time of day.
@@ -54,6 +57,7 @@ public enum DiagnosticsReportBuilder {
             "Notifications sent (latest \(AppCoreConstants.Diagnostics.notificationMonths) months with any)",
             notifications(inputs.notificationMonths)
         )
+        lines += section("Moving widgets (the last timeline of each)", movingWidgets(inputs.movingWidgets))
         lines += section("Pipeline gate (since launch)", inputs.pipeline.map { gate in
             [
                 "- Generations issued: \(gate.generationsIssued), handover waits: \(gate.handoverWaits), "
@@ -174,6 +178,17 @@ public enum DiagnosticsReportBuilder {
             "- Over these \(counts.months.count) months: acute alerts \(acute), notifications in all \(pushes). Replay budget for a "
                 + "person with nothing going on: red events at most 3.0 and pushes at most 6.0 a person-year.",
         ]
+    }
+
+    /// 29 December 2026: a phone that did not draw a timeline to its end goes on showing what was there before, and the widget cannot tell. With
+    /// none listed, no moving widget has been asked for a timeline since this version was installed.
+    private static func movingWidgets(_ rows: [MovingWidgetReportRow]) -> [String] {
+        table(["widget", "build", "day", "given", "entries", "drawn", "to its end", "texts", "figure"], rows.map { row in
+            [
+                identifier(row.widget), safe(row.build), safe(row.day), safe(row.weight), String(row.entries), String(row.drawn),
+                row.isDrawnWhole ? "yes" : "no", String(row.texts), row.still.map(safe) ?? "moves",
+            ]
+        })
     }
 
     /// 实地核对 1：每个量的每个来源——脱敏写法（`SourceAllowlist.redactedBundle`：没有设备 UUID、没有第三方 app 名）、分类、进不进白名单、
