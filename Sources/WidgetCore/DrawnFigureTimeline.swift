@@ -7,8 +7,12 @@ import Foundation
 ///
 /// It never depends on the app now: it asks for its next timeline within `renewal` (a placeholder within `placeholderRetry`), and an entry
 /// stands at every start of a UTC day for `anchorDays` past its last one, so no timer counts much past a day even when the system is late to
-/// ask. A timeline the widget has not drawn moving lately starts with one still second (`warmUp`). Pure arithmetic; `DrawnFigureLife` applies
-/// it. The Lock Screen's painted widget keeps its own policy (`SceneWidgetPlanner`).
+/// ask. Pure arithmetic; `DrawnFigureLife` applies it. The Lock Screen's painted widget keeps its own policy (`SceneWidgetPlanner`).
+///
+/// **No entry stands still, the first one neither** (30 December 2026). From 23 November on a widget that had not moved lately began with a still
+/// picture, eight seconds of it and later one, and moved with the entry after it. That needs the system to put up the next entry when it is due,
+/// and Roger's phone did not: with 2171.2 he stood there for a long time before he moved, with 2905.2 he never did, while 2062.2, whose first
+/// entry moved, began within seconds. The still was to cover a black start, and the placeholder has been a finished picture since 26 November.
 public enum DrawnFigureTimeline {
     /// The longest a timeline lasts before the next one is asked for (plan 4.3). Most end sooner, when the parts of his day in them are over:
     /// without a touch 24 to 38 a day (simulated, 29 December 2026, `DrawnFigureLife.Room`), and those of the touches and of the app come on
@@ -39,32 +43,5 @@ public enum DrawnFigureTimeline {
         func number(_ date: Date) -> Int { Int((date.timeIntervalSince1970 / day).rounded(.down)) }
         guard first <= last else { return [] }
         return (number(first) + 1...number(last) + anchorDays).map { Date(timeIntervalSince1970: Double($0) * day) }
-    }
-
-    // MARK: - The first second (23 November 2026; Roger, TestFlight 2062.2: "一开始下载进去会黑屏，卡住好几秒才正常")
-
-    /// How long he stands still at the start of a timeline the widget has not drawn moving lately (just installed or updated, just added):
-    /// one picture and no timers, the very picture he then goes on from, so the system has a cheap, finished picture on the screen while it
-    /// makes the entry that moves, and the switch shows nothing. One second since 27 November 2026 (eight before: Roger waited "半天" for him
-    /// to move).
-    public static let warmUp: TimeInterval = 1
-    /// How long after the last timeline that moved a new one goes straight on: a day and a renewal, so a renewal never shows the still again.
-    public static let warmWithin: TimeInterval = day + renewal
-
-    /// Whether a timeline made at `now` starts with the still: this build gave the widget of this kind and size none that moved within
-    /// `warmWithin` (`last`: the last one's build and date, nil when there is none or it cannot be read). A new build starts still once, as an
-    /// install or an update does.
-    public static func startsStill(last: (build: String, date: Date)?, build: String, now: Date) -> Bool {
-        guard let last, last.build == build else { return true }
-        let since: TimeInterval = now.timeIntervalSince(last.date)
-        return since < 0 || since > warmWithin
-    }
-
-    /// The moving entry's date in a timeline that starts with the still: `warmUp` after the first entry (or after `now`, when later), or nil
-    /// when the timeline's next entry comes sooner than that (it moves anyway).
-    public static func movingFrom(first: Date, next: Date?, now: Date) -> Date? {
-        let moving: Date = max(first, now).addingTimeInterval(warmUp)
-        if let next, next <= moving { return nil }
-        return moving
     }
 }

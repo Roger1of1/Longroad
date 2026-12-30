@@ -56,8 +56,8 @@ struct DrawnFigureEntry: TimelineEntry {
     let minute: DrawnFigureMinute?
     /// Him looking at us, wherever in the minute a finger finds him in a stay (`DrawnFigureTouch`); nil: he does not in this one.
     var looks: DrawnFigureLooks?
-    /// He stands still in the picture due at this tenth of the minute: a cold start's first second, the placeholder, the gallery. nil: he
-    /// moves.
+    /// He stands still in the picture due at this tenth of the minute: the placeholder, the gallery, a snapshot. nil: he moves, as in every entry
+    /// of a timeline.
     var holds: Int?
     /// Which touch in a row its timeline answers (the tester's line says it); nil: none.
     var answers: Int?

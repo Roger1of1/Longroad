@@ -39,7 +39,7 @@ struct DrawnFigureLifeTests {
 
     /// What the system has to draw and keep of it (the second in which a cold start stands still is one picture).
     private func texts(_ life: DrawnFigureLife) -> Int {
-        life.entries.reduce(0) { $0 + ($1.holds == nil ? $1.minute.texts : 0) }
+        life.entries.reduce(0) { $0 + $1.minute.texts }
     }
 
     private func posture(_ life: DrawnFigureLife, at date: Date) -> DrawnFigurePosture? {
@@ -146,7 +146,7 @@ struct DrawnFigureLifeTests {
         for age in FigureAgeLevel.allCases {
             let now: Date = Fixture.at(hour: 15.05)
             let one = try life(aWholeDay(age, from: now), now: now)
-            let moving: [DrawnFigureLife.Entry] = one.entries.filter { $0.holds == nil }
+            let moving: [DrawnFigureLife.Entry] = one.entries
             #expect(one.record.shown.dropFirst().map(\.at) == moving.dropFirst().map { DrawnFigureMinute.tenths(at: $0.date) })
             #expect(one.record.ends == DrawnFigureMinute.tenths(at: one.reload))
             for look in [17.71, 20.4, 23.31, 28.52, 30.6, 33.03] {
@@ -156,7 +156,7 @@ struct DrawnFigureLifeTests {
                 let tenth: Int = DrawnFigureMinute.tenths(at: date)
                 let before = try shown(one, at: date).minute.due(at: tenth)
                 let after = next.minute.due(at: tenth)
-                #expect(next.holds == nil && before.pack == after.pack && before.picture == after.picture, "\(age), asked again at \(look)")
+                #expect(before.pack == after.pack && before.picture == after.picture, "\(age), asked again at \(look)")
             }
         }
         // A record from before its last field is read as one that does not say how far the day was laid.
@@ -287,18 +287,23 @@ struct DrawnFigureLifeTests {
             let what = "\(age), \(day.name), at \(hour) h"
             var now: Date = since
             var record: DrawnFigureRecord?
+            var asked = 0
             var parts: [DrawnFigureProgramme.Part] = []
             while now < over.addingTimeInterval(1_200) {
                 let shown: SceneWidgetEntry = day.name == "waiting" ? .placeholder(.noScene, at: now) : picture(day.posture, age: age, at: now)
-                let life = try life([shown], now: now, record: record, weight: record == nil ? .light : .whole, since: since)
-                if record == nil {
-                    #expect(texts(life) <= 750, "\(what): the first one is light, \(texts(life)) texts")
+                // (As the widget is given them: `aNewWidget`.)
+                let weight: DrawnFigureWeight = record == nil ? .bare : asked == 1 ? .light : .whole
+                let life = try life([shown], now: now, record: record, weight: weight, since: since)
+                if weight < .whole {
+                    // (A light one is more where his first hour ends in it on a day for resting: he sits down by himself.)
+                    #expect(texts(life) <= (weight == .bare ? 300 : 850), "\(what), \(weight): \(texts(life)) texts")
                     let walks: [Int] = life.entries.map(\.minute).filter { $0.isRound && $0.posture(at: $0.begins) == .walk }.map(\.texts)
-                    #expect(walks.count >= 2 && walks.allSatisfy { $0 <= 120 }, "\(what): and so is each minute of his walk, \(walks)")
-                    #expect(try filmed(life, from: now.addingTimeInterval(5)) >= 10, "\(what): seen to move at once")
+                    #expect(!walks.isEmpty && walks.allSatisfy { $0 <= (weight == .bare ? 60 : 120) }, "\(what), \(weight): \(walks)")
+                    #expect(try filmed(life, from: now) >= 10, "\(what), \(weight): seen to move at once")
                 }
-                let next: Date = life.reload.addingTimeInterval(0.4)
-                parts += life.entries.filter { $0.date < next && $0.holds == nil }.map {
+                asked += 1
+                let next: Date = (weight < .whole ? min(life.reload, now.addingTimeInterval(300)) : life.reload).addingTimeInterval(0.4)
+                parts += life.entries.filter { $0.date < next }.map {
                     DrawnFigureProgramme.Part(at: DrawnFigureMinute.tenths(at: $0.date), minute: $0.minute)
                 }
                 record = life.record
@@ -346,7 +351,7 @@ struct DrawnFigureLifeTests {
             let ends: Date = SceneWidgetPlanner.horizon(after: now, calendar: Fixture.calendar)
             let life = try life([picture(at: Fixture.at(hour: 5)), .placeholder(.stale, at: ends)], now: now)
             // Beside them the second in which a cold start stands still: no timer runs in it.
-            let moving: Int = life.entries.count { $0.holds == nil }
+            let moving: Int = life.entries.count
             #expect(moving <= DrawnFigureLife.entriesAtMost && life.entries.count <= moving + 1, "\(hour)")
             #expect(life.entries.first?.date == DrawnFigureMinute.date(tenths: DrawnFigureMinute.tenths(at: now)))
             #expect(life.reload > now && life.reload <= now.addingTimeInterval(DrawnFigureTimeline.renewal))
@@ -407,9 +412,14 @@ struct DrawnFigureLifeTests {
                     #expect(texts(life) <= (weight == .whole ? 1_700 : 1_000), "\(what): \(texts(life)) texts")
                     // (The ways from one posture to another are not round: they take what they take.)
                     #expect(weight == .whole || life.entries.allSatisfy { !$0.minute.isRound || $0.minute.isLight }, "\(what): a heavy minute")
+                    // One that stays longer than it lasts weighs no more than sequence A did; the last one stays until the system comes.
+                    for (entry, gone) in zip(life.entries, life.entries.dropFirst().map(\.date) + [.distantFuture]) {
+                        #expect(entry.minute.isWithinBudget, "\(what)")
+                        #expect(entry.minute.isWithinRoundBudget || gone.timeIntervalSince(entry.date) < 65, "\(what): \(entry.minute.bytes) bytes for long")
+                    }
                     drawn += texts(life)
                     let next: Date = life.reload.addingTimeInterval(late)
-                    parts += life.entries.filter { $0.date < next && $0.holds == nil }.map {
+                    parts += life.entries.filter { $0.date < next }.map {
                         DrawnFigureProgramme.Part(at: DrawnFigureMinute.tenths(at: $0.date), minute: $0.minute)
                     }
                     record = life.record
@@ -608,20 +618,81 @@ struct DrawnFigureLifeTests {
         #expect(locked.scene.placeholder == .locked && locked.scene.spoken == "Unlock in Longroad")
     }
 
-    @Test("a cold start: he stands for a second in the picture he then goes on from; a widget that moved within the day goes on at once")
-    func aColdStart() throws {
+    /// The timelines of a new widget from `since` on, one after another as the widget asks for them (Widget/DrawnFigure/DrawnFigureTimelineProvider.swift),
+    /// where the phone draws each to its end if `draws` says so; else its process ends on the way.
+    private func ladder(
+        from since: Date, count: Int, age: FigureAgeLevel = .child, draws: (DrawnFigureWeight) -> Bool
+    ) throws -> [(weight: DrawnFigureWeight, life: DrawnFigureLife, asks: Date)] {
+        var found: [(weight: DrawnFigureWeight, life: DrawnFigureLife, asks: Date)] = []
+        var now: Date = since
+        var receipt: DrawnFigureReceipt?
+        for number in 0..<count {
+            let next = DrawnFigureReceipt.next(after: receipt, build: "1", process: "\(number)", now: now)
+            let life = try life(aWholeDay(age, from: now), now: now, record: found.last?.life.record, weight: next.weight, since: next.since)
+            var made = DrawnFigureReceipt(build: "1", made: now, process: "\(number)", next: next, entries: life.entries.count, texts: texts(life))
+            for place in 0..<(draws(next.weight) ? life.entries.count : 1) { _ = made.drew(place, still: nil) }
+            receipt = made
+            now = next.soon(after: now).map { min($0, life.reload) } ?? life.reload
+            found.append((next.weight, life, now))
+        }
+        return found
+    }
+
+    @Test("a new widget: the first thing the phone is given is him walking and nothing else, a fifth of what it has moved, from its first entry on; then a step more with every timeline it draws")
+    func aNewWidget() throws {
+        for (number, hour) in [0.3, 7.5, 12.01, 18.4, 22.6].enumerated() {
+            let age: FigureAgeLevel = FigureAgeLevel.allCases[number % 3]
+            let since: Date = Fixture.at(hour: hour).addingTimeInterval(0.37)
+            let what = "\(age) at \(hour) h"
+            let all = try ladder(from: since, count: 6, age: age) { _ in true }
+            #expect(all.prefix(3).map(\.weight) == [.bare, .light, .whole] && all.dropFirst(3).allSatisfy { $0.weight == .whole }, "\(what)")
+            #expect(all[0].asks.timeIntervalSince(since) == 300, "\(what): and asks for more in five minutes")
+            let first: DrawnFigureLife = all[0].life
+            #expect(texts(first) <= 300 && first.entries.count <= 5, "\(what): \(texts(first)) texts")
+            for entry in first.entries {
+                #expect(entry.minute.texts == 60 && entry.minute.bytes <= 12_000_000 && entry.minute.isRound, "\(what)")
+                #expect(entry.minute.stretches.allSatisfy { $0.act == nil && $0.posture == .walk }, "\(what)")
+            }
+            #expect(first.entries[0].date.timeIntervalSince(since) <= 0, "\(what): from the first moment on")
+            #expect(try filmed(first, from: since) >= 10, "\(what)")
+            #expect(try filmed(first, from: since.addingTimeInterval(86_400)) >= 10, "\(what): and if the system never comes again, tomorrow too")
+        }
+    }
+
+    @Test("a phone that does not draw a light timeline to its end: he only walks, whatever the hour, and waves at a finger; nothing of it is heavier than that")
+    func onlyWalking() throws {
+        for (number, hour) in [3.2, 12.0, 21.9, 23.5].enumerated() {
+            let age: FigureAgeLevel = FigureAgeLevel.allCases[number % 3]
+            let all = try ladder(from: Fixture.at(hour: hour), count: 8, age: age) { $0 == .bare }
+            #expect(all.map(\.weight) == [.bare, .light, .bare, .light, .bare, .bare, .bare, .bare], "\(age): twice, and then no more")
+            let last = try #require(all.last)
+            #expect(last.life.entries.allSatisfy { $0.minute.texts == 60 && $0.minute.posture(at: 0) == .walk }, "\(age), hours later")
+            #expect(last.life.reload.timeIntervalSince(all[6].asks) >= DrawnFigureTimeline.placeholderRetry, "\(age): no hurry any more")
+            let touched: Date = all[6].asks.addingTimeInterval(100)
+            let asked: Date = touched.addingTimeInterval(0.8)
+            for row in 1...4 {
+                let touch = WidgetTouch(at: touched, row: row)
+                let answered = try life(aWholeDay(age, from: asked), now: asked, record: last.life.record, touch: touch, weight: .bare)
+                let acts: Set<String> = Set(answered.entries.flatMap(\.minute.stretches).compactMap { $0.act?.rawValue })
+                #expect(answered.answers == row && acts == ["lookWaveWalk"], "\(age), touch \(row): \(acts)")
+                #expect(texts(answered) <= 480 && answered.entries.allSatisfy(\.minute.isWithinRoundBudget), "\(age): \(texts(answered)) texts")
+                #expect(answered.entries.dropFirst().allSatisfy { $0.minute.texts == 60 }, "\(age): and he walks on")
+            }
+        }
+    }
+
+    @Test("a widget that has not moved lately, or whose record cannot be read, moves from its first entry on as any other")
+    func neverStillAtFirst() throws {
         let now: Date = Fixture.at(hour: 12).addingTimeInterval(0.37)
         let day: [SceneWidgetEntry] = [picture(at: Fixture.at(hour: 6))]
-        let cold = try life(day, now: now)
-        let still = try #require(cold.entries.first)
-        let moving = try #require(cold.entries.dropFirst().first)
-        #expect(moving.date.timeIntervalSince(now) >= 0.9 && moving.date.timeIntervalSince(now) <= 1.1 && moving.holds == nil)
-        #expect(still.holds == DrawnFigureMinute.tenth(at: moving.date) && still.minute == moving.minute)
-        #expect(cold.entries.dropFirst().allSatisfy { $0.holds == nil })
-        let warm = try life(day, now: now.addingTimeInterval(600), record: cold.record)
-        #expect(warm.entries.allSatisfy { $0.holds == nil }, "nothing stands still where he already moves")
-        let other = DrawnFigureRecord(build: "0", at: cold.record.at, parts: [], answered: nil)
-        #expect(try life(day, now: now, record: other).entries.first?.holds != nil, "a new build begins as a new widget does")
+        for weight in DrawnFigureWeight.allCases {
+            let cold = try life(day, now: now, weight: weight)
+            let old = DrawnFigureRecord(build: "0", at: cold.record.at, parts: [], answered: nil)
+            for life in [cold, try life(day, now: now, record: old, weight: weight)] {
+                #expect(life.entries[0].date <= now && life.entries[0].minute.texts >= 60, "\(weight)")
+                #expect(try filmed(life, from: now) >= 10, "\(weight)")
+            }
+        }
     }
 
     @Test("a tester's pick: written and read back; a posture, a scene, a layer left out; what the table has not is his day as it is")
@@ -662,9 +733,9 @@ struct DrawnFigureLifeTests {
                 let day: [SceneWidgetEntry] = aWholeDay(age, from: now)
                 let life = try life(day, now: now)
                 for entry in life.entries {
-                    #expect(entry.looks == (entry.holds == nil ? DrawnFigureLooks(entry.minute, clips: Self.clips) : nil), "\(age) at \(hour)")
+                    #expect(entry.looks == DrawnFigureLooks(entry.minute, clips: Self.clips), "\(age) at \(hour)")
                     let canLook: Bool = entry.minute.stretches.contains { Self.clips.look(age, $0.posture) != nil }
-                    #expect(entry.looks != nil || entry.holds != nil || !canLook, "\(age) at \(hour): \(entry.date)")
+                    #expect(entry.looks != nil || !canLook, "\(age) at \(hour): \(entry.date)")
                 }
                 // Without it he answers out of the walk or the rest itself.
                 let choice = DrawnFigureLife.Choice(looks: .none)

@@ -37,9 +37,10 @@
   - **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
 - **What comes first: the widget has to move on Roger's phone.** The Beta 1.0.0 (2905.2) was uploaded at 17:48 on 29 December. The first line of
   Roger's report, about 18:20: "主要的问题就是那个 widget 完全就是静止不动的，视觉效果倒还可以" (the widget stands completely still; its look is
-  all right). The mend is in this branch and the next Beta is asked for (the newest entry): the Mac's open window makes it once the full round it
-  is in has ended, and the Organizer opens for Roger's click. Then the full round again, on what is new; no merge, into the work branch or into
-  `main`, before that is green and Roger says yes.
+  all right); about 23:49: "你要确保新包出来的 widget 它是能动的" (make sure the next package's widget moves). The mend is in this branch and the next
+  Beta is asked for (the newest entry). Roger stopped the full round for it at 23:48 ("停了，先出新包"): the line that starts `tools/mac-beta.sh` makes
+  the package, and the Organizer opens for Roger's click. Then the full round, on what is new (the stopped one had passed 6,105 package tests, the
+  slow ones among them; its UI tests are not read yet); no merge, into the work branch or into `main`, before that is green and Roger says yes.
 - **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
   `main`: product v3, the UI plan, the Notebook's fit, the drawn figure on the scene Home and the widget, the slopes, Three Ages v4
   ([handoffs/v4-integration.md](handoffs/v4-integration.md)), the pricing papers. The way in for a reviewer:
@@ -299,15 +300,19 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
      bedtime (22:00 where that is not known). Seated he looks up at us, laughs, nods off, gets up or takes a stroll; asleep he stirs. Only clips Roger has
      seen (28 December), no new drawing; Home and SceneEngine are as they were. (`DrawnFigureMood`, `DrawnFigureProgramme`, `life.json`;
      `DrawnFigureLifeTests.neverStill` holds it, for every age, day and hour.)
-  2. *A timeline is less than half as heavy:* 977 to 1,120 texts on the average, 1,698 at the most; 20 to 38 timelines a day (`DrawnFigureLife.Room`).
-  3. *A new widget and a new build begin with half of that again,* and give the whole once the system has drawn the first to its end; where it does not
-     draw a whole one to its end, the widget stays with the light one (`DrawnFigureReceipt`). Since 22:20 its single pictures are light too: about 500
-     texts in the first timeline, 120 in each of its minutes; he walks and turns his head to us once a minute, without the stops in which he
-     stretches, looks far or scratches his head. Those come with the whole one, as a rule within an hour and a half (`DrawnFigureMinute.isLight`).
-  4. *In the first hour he is up and out walking, whatever the hour* (`DrawnFigureLife.newFor`): that is when somebody looks at a widget that has just come.
-  5. *The report a person can share* (Settings, "Share diagnostics") has a table of the moving widgets: how many entries the last timeline had, how
-     many were drawn, and whether he moves, or why not. No health value, no time of day.
-  6. *The simulator check fails when the drawn widget itself stands still,* says how many timelines were drawn to their end and how large they are
+  2. *A timeline is less than half as heavy:* 1,048 texts on the average, 1,614 at the most; 15 to 32 timelines a day (`DrawnFigureLife.Room`).
+  3. *No entry stands still, the first one neither* (30 December, 00:30). Until then a new widget began with one still second and moved with the entry after
+     it, and the phone does not always put that one up when it is due (2171.2 stood for a long time, 2062.2, whose first entry moved, walked at once).
+  4. *A new widget and a new build begin with the lightest there is, and climb* (`DrawnFigureWeight`, `DrawnFigureReceipt.next`): him walking and
+     nothing else, 60 texts and 9 to 11 MB, at most 300 texts a timeline, a tenth of what 2905.2 began with. Each one the system has drawn to its end is followed
+     by one a step heavier (a look at us once a minute; then the whole day), five minutes later in the first hour; one that it has not is followed by a lighter one.
+  5. *No picture that stays is heavier than what this phone has moved:* 40 MB where it was 60, and 50 for one that passes within a minute. **What that
+     leaves out for now:** in the middle of the walk he does not stop to stretch, look far, scratch his head or yawn (the older man: his back, his chin). He
+     does so where he stands or sits, and it comes back into the walk when a phone has shown the whole day moving.
+  6. *In the first hour he is up and out walking, whatever the hour* (`DrawnFigureLife.newFor`): that is when somebody looks at a widget that has just come.
+  7. *The report a person can share* (Settings, "Share diagnostics") has a table of the moving widgets: how many entries the last timeline had, how
+     many were drawn, how heavy it was and what this phone has not drawn to its end, and whether he moves, or why not. No health value, no time of day.
+  8. *The simulator check fails when the drawn widget itself stands still,* says how many timelines were drawn to their end and how large they are
      kept, and leaves its report on the branch when it passes too.
 - **Where the next one stands still too:** the shared report parts the causes. "To its end: no": still too heavy. "Figure" not "moves": the switch, a
   setting of the phone, or a font that is not there. Drawn to its end, and he moves, and nothing is seen to move: the phone does not run the timers.

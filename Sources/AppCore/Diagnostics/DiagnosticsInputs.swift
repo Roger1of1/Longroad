@@ -67,7 +67,7 @@ public struct MovingWidgetReportRow: Sendable, Equatable {
     public var build: String
     /// The local day it was made on (`yyyy-MM-dd`).
     public var day: String
-    /// Whether it was given the whole day or a lighter one.
+    /// Whether it was given the whole day or a lighter one, and why (`DrawnFigureReceipt.weightInWords`).
     public var weight: String
     public var entries: Int
     /// How many of them the system has drawn, and whether the last one was: a phone that stops on the way shows none of them.

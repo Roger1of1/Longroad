@@ -51,8 +51,7 @@ public enum DrawnFigureMotion {
         case switchedOff
         case reduceMotion
         case luminanceReduced
-        /// The first second of a timeline the widget has not drawn moving lately (`DrawnFigureTimeline.warmUp`): one picture, no timers,
-        /// while the system prepares the entry that moves.
+        /// The placeholder, the gallery's sample and a snapshot: one picture, no timers, until there is a timeline. No entry of a timeline is one.
         case startingUp
         /// This many of the fonts asked about are not registered (the widget's `UIAppFonts`): a timer would show its digits.
         case fontsMissing(Int)

@@ -23,15 +23,11 @@ public struct DrawnFigureLife: Sendable, Equatable {
         public let minute: DrawnFigureMinute
         /// What a finger finds in the same moment: he looks at us (`DrawnFigureLooks`). nil: nothing but the strokes over him.
         public let looks: DrawnFigureLooks?
-        /// He stands still in the picture due at this tenth of the minute, the one the entry after it goes on from: the first second of a
-        /// timeline the widget has not drawn moving lately (`DrawnFigureTimeline.warmUp`). nil: he moves.
-        public let holds: Int?
 
-        public init(scene: SceneWidgetEntry, minute: DrawnFigureMinute, looks: DrawnFigureLooks? = nil, holds: Int? = nil) {
+        public init(scene: SceneWidgetEntry, minute: DrawnFigureMinute, looks: DrawnFigureLooks? = nil) {
             self.scene = scene
             self.minute = minute
             self.looks = looks
-            self.holds = holds
         }
 
         public var date: Date { scene.date }
@@ -81,6 +77,8 @@ public struct DrawnFigureLife: Sendable, Equatable {
             switch weight {
             case .whole: Room(texts: 1_200, parts: 6, later: 6)
             case .light: Room(texts: 600, parts: 3, later: 2)
+            // Him walking, now, at one more change of the day and at the starts of two or three UTC days, 60 texts each.
+            case .bare: Room(texts: 300, parts: 1, later: 1)
             }
         }
     }
@@ -119,7 +117,8 @@ public struct DrawnFigureLife: Sendable, Equatable {
     /// - `age`: how old he looks in a picture; nil: the body Home draws without an age, the child. A picture that waits has none.
     /// - `record`: what the widget gave the system last, if it was this build.
     /// - `touch`: the last touch on the widget of this size.
-    /// - `weight`: how much of his day the system is given at once; less than all of it where the last timeline was too much for the phone.
+    /// - `weight`: how much of his day the system is given at once (`DrawnFigureReceipt.next`). In the lightest he walks at every hour and does
+    ///   nothing else, but for a workout, a focus session and a trial that has ended; and to a finger he waves.
     /// - `since`: when the widget came to the Home Screen, or this build of it; nil: long ago.
     /// nil: he cannot be drawn at all.
     public init?(
@@ -129,10 +128,11 @@ public struct DrawnFigureLife: Sendable, Equatable {
     ) {
         guard let first = timeline.entries.first else { return nil }
         let clips: DrawnFigureClips = table.playing(choice)
-        // (What a tester has picked is played as heavy as it is.)
+        // (The scene a tester has picked is played as heavy as it is.)
+        let weight: DrawnFigureWeight = choice.scene == nil ? weight : .whole
         let programme = DrawnFigureProgramme(
             clips: clips, calendar: calendar, spell: choice.scene == nil ? DrawnFigureProgramme.spell : Self.testersSpell,
-            isLight: weight == .light && choice.scene == nil
+            isLight: weight < .whole
         )
         let room: Room = .of(weight)
         let day = DrawnFigureDayClock(
@@ -156,8 +156,8 @@ public struct DrawnFigureLife: Sendable, Equatable {
         }
         func mood(at date: Date) -> DrawnFigureMood {
             choice.mood ?? DrawnFigureMood(
-                picture(at: date), age: level(at: date), isEvening: day.isEvening(date), isAsleep: day.isAsleep(date), isNew: day.isNew(date),
-                clips: clips
+                picture(at: date), age: level(at: date), isEvening: day.isEvening(date), isAsleep: day.isAsleep(date),
+                isNew: weight == .bare || day.isNew(date), clips: clips
             )
         }
 
@@ -178,18 +178,24 @@ public struct DrawnFigureLife: Sendable, Equatable {
             let before: DrawnFigureProgramme.Part? = shown
                 ?? programme.course(from: start, until: start + 1, moments: moments, atMost: 1).parts.first
             let answer: DrawnFigureProgramme.Part? = before.flatMap { part in
+                // (The table's first is him waving, out of the walk itself: the lightest there is.)
                 programme.answer(
-                    row: clips.touch.answer(row: touch.row, earlier: touch.earlier), touched: DrawnFigureMinute.tenths(at: touch.at), now: start,
-                    shown: part, mood: here
+                    row: weight == .bare ? 1 : clips.touch.answer(row: touch.row, earlier: touch.earlier),
+                    touched: DrawnFigureMinute.tenths(at: touch.at), now: start, shown: part, mood: here
                 )
             }
             if answer != nil { answers = touch.row }
             shown = answer ?? before
         }
-        var course: DrawnFigureProgramme.Course = programme.course(
-            from: start, until: DrawnFigureMinute.tenths(at: end), moments: moments, shown: shown,
-            laid: record.flatMap { $0.build == build ? $0.ends : nil }, atMost: isTouched ? min(room.parts, Self.partsAtMostTouched) : room.parts
-        )
+        var course: DrawnFigureProgramme.Course
+        if weight == .bare {
+            course = programme.plain(from: start, until: DrawnFigureMinute.tenths(at: end), moments: moments, answer: answers == nil ? nil : shown)
+        } else {
+            course = programme.course(
+                from: start, until: DrawnFigureMinute.tenths(at: end), moments: moments, shown: shown,
+                laid: record.flatMap { $0.build == build ? $0.ends : nil }, atMost: isTouched ? min(room.parts, Self.partsAtMostTouched) : room.parts
+            )
+        }
         // A part begins a second before the moment it is for.
         let lead: Int = DrawnFigureProgramme.lead
         /// What there is to see from the tenth `at` on.
@@ -219,7 +225,7 @@ public struct DrawnFigureLife: Sendable, Equatable {
                 DrawnFigureProgramme.Moment(at: at, mood: mood(at: DrawnFigureMinute.date(tenths: at + lead)))
             }
             let until: Int = DrawnFigureMinute.tenths(at: reload(after: course).addingTimeInterval(within))
-            return course.parts + programme.goesOn(from: here, at: later, ways: Self.waysAtMost, until: until)
+            return course.parts + programme.goesOn(from: here, at: later, ways: weight == .bare ? 0 : Self.waysAtMost, until: until)
         }
         var parts: [DrawnFigureProgramme.Part] = []
         func isTooMuch() -> Bool { parts.reduce(0) { $0 + $1.minute.texts } > room.texts }
@@ -234,7 +240,9 @@ public struct DrawnFigureLife: Sendable, Equatable {
         }
         let later: Int = isTouched ? min(room.later, Self.laterAtMostTouched) : room.later
         fill(later: later, within: Self.waysWithin, lasts: isTouched ? 0 : Self.lastsAtLeast)
-        if isTooMuch() { fill(later: min(later, Self.laterAtMostTouched), within: Self.shortestWaysWithin, lasts: isTouched ? 0 : Self.shortestLasts) }
+        for less in [later, min(later, Self.laterAtMostTouched)] where isTooMuch() {
+            fill(later: less, within: Self.shortestWaysWithin, lasts: isTouched ? 0 : Self.shortestLasts)
+        }
         guard !parts.isEmpty else { return nil }
 
         /// The picture that stands in `part`, with him in the posture the minute has him in there.
@@ -247,18 +255,9 @@ public struct DrawnFigureLife: Sendable, Equatable {
                 looks: DrawnFigureLooks(part.minute, clips: clips)
             )
         }
-        var entries: [Entry] = parts.map(entry)
-        // Nothing of it moved lately (just installed, just added): the picture he goes on from stands for a second.
-        if DrawnFigureTimeline.startsStill(last: record.map { ($0.build, $0.date) }, build: build, now: now), let first = entries.first {
-            let moving: Date? = DrawnFigureTimeline.movingFrom(first: first.date, next: entries.dropFirst().first?.date, now: now)
-            let from: Date = moving ?? entries.dropFirst().first?.date ?? now
-            entries[0] = Entry(scene: first.scene, minute: first.minute, holds: DrawnFigureMinute.tenth(at: from))
-            if let moving {
-                let scene: SceneWidgetEntry = first.scene.with(posture: first.scene.parameters.posture, at: moving, spoken: first.scene.spoken)
-                entries.insert(Entry(scene: scene, minute: first.minute, looks: first.looks), at: 1)
-            }
-        }
-        self.entries = entries
+        // (The first one moves too. Until 29 December 2026 a widget that had not moved lately began with a still picture for a second, and he moved
+        // with the entry after it, if the system came to put that up: DrawnFigureTimeline.swift.)
+        self.entries = parts.map(entry)
         self.answers = answers
         self.reload = reload(after: course)
         self.record = DrawnFigureRecord(

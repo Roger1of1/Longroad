@@ -2,8 +2,7 @@ import Foundation
 import Testing
 @testable import WidgetCore
 
-/// How the living widget's timelines renew themselves (`DrawnFigureTimeline`): they never wait for the app, no timer counts much past a day, and
-/// a cold start shows one still second.
+/// How the living widget's timelines renew themselves (`DrawnFigureTimeline`): they never wait for the app, and no timer counts much past a day.
 @Suite("The living widget: its timelines")
 struct DrawnFigureTimelineTests {
 
@@ -29,20 +28,5 @@ struct DrawnFigureTimelineTests {
             == [1, 2].map { day.addingTimeInterval($0 * 86_400) })
         #expect(DrawnFigureTimeline.anchorDates(after: day, last: day.addingTimeInterval(90_000))
             == [1, 2, 3].map { day.addingTimeInterval($0 * 86_400) })
-    }
-
-    @Test("the still starts a timeline only when this kind and size had none that moved from this build within a day and a renewal; the moving entry follows a second later unless the next comes sooner")
-    func warmUp() {
-        let limit: TimeInterval = DrawnFigureTimeline.warmWithin
-        func still(_ build: String, _ since: TimeInterval) -> Bool {
-            DrawnFigureTimeline.startsStill(last: (build, Self.after(-since)), build: "7", now: Self.now)
-        }
-        #expect(DrawnFigureTimeline.startsStill(last: nil, build: "7", now: Self.now))
-        #expect(!still("7", 60) && !still("7", limit) && still("7", limit + 1))
-        #expect(still("6", 60), "an update starts still once")
-        #expect(still("7", -5), "a clock set back")
-        #expect(DrawnFigureTimeline.movingFrom(first: Self.now, next: nil, now: Self.now) == Self.after(1))
-        #expect(DrawnFigureTimeline.movingFrom(first: Self.after(-60), next: Self.after(30), now: Self.now) == Self.after(1))
-        #expect(DrawnFigureTimeline.movingFrom(first: Self.now, next: Self.after(1), now: Self.now) == nil)
     }
 }

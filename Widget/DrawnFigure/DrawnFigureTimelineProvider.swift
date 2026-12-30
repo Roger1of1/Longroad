@@ -91,7 +91,9 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
                 for index in entries.indices { entries[index].place = DrawnFigureEntry.Place(made: made, index: index) }
             }
             DrawnFigureRequestLog.timeline(widget, entries: entries, weight: next.weight, started: started)
-            completion(Timeline(entries: entries, policy: .after(answer.reload)))
+            // (A new widget begins with him walking and nothing else, and asks for more in a few minutes.)
+            let reload: Date = next.soon(after: Date()).map { min($0, answer.reload) } ?? answer.reload
+            completion(Timeline(entries: entries, policy: .after(reload)))
         }
     }
 
@@ -140,9 +142,7 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
             SceneWidgetTimeline(entries: life.entries.map(\.scene), policy: .after(life.reload), freshPicture: alone.freshPicture)
         )
         let entries: [DrawnFigureEntry] = zip(scenes, life.entries).map { scene, shown in
-            DrawnFigureEntry(
-                scene: scene, minute: shown.minute, looks: shown.looks, holds: shown.holds, answers: life.answers, pick: picked
-            )
+            DrawnFigureEntry(scene: scene, minute: shown.minute, looks: shown.looks, answers: life.answers, pick: picked)
         }
         return Answer(entries: entries, reload: life.reload, record: life.record)
     }
@@ -168,8 +168,8 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
 /// What each drawn widget gave the system last (`DrawnFigureRecord`), a small file a widget, so that the next timeline goes on where this one
 /// is. In the App Group container's Library/Caches, not backed up: the record names how old he looked and what he did, which came from the
 /// person's day, so the app's Delete All Data removes it (App/Home/DrawnFigure.swift, `DrawnFigureRecordFiles`, the same names). A plain file,
-/// not a default: no reason to declare. One that cannot be read (before the first unlock, purged by the system) is a widget that has not moved
-/// yet, and he stands still for a second.
+/// not a default: no reason to declare. One that cannot be read (before the first unlock, purged by the system) is a widget that has shown nothing
+/// yet.
 enum DrawnFigureRecords {
     static let prefix = "drawn-figure-life."
 
@@ -200,8 +200,8 @@ enum DrawnFigureRecords {
 }
 
 /// What became of each drawn widget's last timeline (`DrawnFigureReceipt`, 29 December 2026), beside its record: how many entries it has, and
-/// which of them WidgetKit has drawn. A new widget begins with a light one, and stays with them where a phone does not draw a whole one to its end;
-/// and the app's diagnostics report lists them, so that a widget that stands still says why (App/Home/DrawnFigure.swift,
+/// which of them WidgetKit has drawn. A new widget begins with the lightest, gets more with every one that is drawn to its end and less where one is
+/// not; and the app's diagnostics report lists them, so that a widget that stands still says why (App/Home/DrawnFigure.swift,
 /// `DrawnFigureRecordFiles`, the same names).
 enum DrawnFigureReceipts {
     static let suffix = ".receipt.json"
@@ -220,8 +220,7 @@ enum DrawnFigureReceipts {
     /// The timeline of `entries` is given to the system now: when, by which its entries are known.
     static func begin(_ entries: [DrawnFigureEntry], of widget: DrawnFigureWidgetName, next: DrawnFigureReceipt.Next) -> Date {
         let now = Date()
-        var texts = 0
-        for entry in entries where entry.holds == nil { texts += entry.minute?.texts ?? 0 }
+        let texts: Int = entries.reduce(0) { $0 + ($1.minute?.texts ?? 0) }
         let receipt = DrawnFigureReceipt(
             build: DrawnFigureWidgetName.build, made: now, process: process, next: next, entries: entries.count, texts: texts
         )

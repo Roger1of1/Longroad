@@ -52,25 +52,42 @@ Roger, about 18:20, with Beta 1.0.0 (2905.2) on the phone: "主要的问题就�
   that did move on this phone (2343.2) had about 1,000. A widget's process has some 30 MB. A timeline that is not drawn to its end leaves what was there before: the placeholder, or the first second, in which he stands still.
 - **Possible: a single one of its pictures is slow to put up.** What the timers draw every second was 60 to 138 texts and 5 to 14 MB of layers in the build that did move; in 2905.2 it was more than 220 texts and 35 MB in half of all entries, up to 297 and 56 MB. On 27 November the
   phone did move two widgets of up to 300 texts side by side (2171.2), but only after a long wait ("要等半天").
+- **Likely as well: the first entry stood still by design, and the phone never went on to the second.** A widget that had not moved lately began with one still second, and he moved with the entry after it. The phone does not always put the next entry up when it is due: 2171.2 (eight still
+  seconds) stood for a long, unpredictable time; 2062.2 (20 November), whose first entry moved, walked within seconds. The still second was there to cover a black start, and the placeholder has been a finished picture since 26 November.
+
+Roger, about 23:49 the same evening: "你要确保新包出来的 widget 它是能动的，目前现在是不能动的，你要知道" (make sure the next package's widget moves). So motion comes before variety: a new widget begins with the least there is and is given more step by step.
 
 What has changed:
 
 1. **He is seen to move in every minute, whatever the day is** ("The day"). `DrawnFigureLifeTests.neverStill` looks at every hour of fine, tired, resting and waiting days at every age: never a minute without a movement of his.
-2. **A timeline has room for 1,200 texts** (`DrawnFigureLife.Room`; 1,698 at the most, where the evening's change falls into it and the system is late), so it is shorter and the next one is asked for sooner: 20 to 38 a day.
-3. **The widget keeps a receipt** (`DrawnFigureReceipt`, in the App Group's Caches beside its record): what it gave, and which entries the system has had it draw. **A new widget and a new build begin with a light timeline**, whatever the phone bears; once one has been drawn to its end the whole day follows. Where
-   another process of the widget finds that a whole one was not drawn to its end, that was too much for this phone, and it gives light ones for good (`isFirm`), until the next build: 21 to 45 timelines a day. **Light is each of its minutes too** (`DrawnFigureMinute.isLight`): out walking he does not stop, and turns his head to us once a
-   minute, 120 texts and 18 to 22 MB; seated he looks up at us twice a minute; nothing comes once in half an hour. The first timeline of a new widget is about 500 texts (750 at the most, on a day on which he sits down after his first hour), a fifth of what 2905.2 began with. His answers and his ways from one posture to another are the same in both.
-4. **In its first hour he is up and out walking, whatever the hour and the day** (`DrawnFigureLife.newFor`): whoever has just added the widget, or a new build, looks at it then. After that he sits down or goes to sleep by himself, where the day has him do so.
-5. **"Share diagnostics" in Settings has the receipts** as "Moving widgets", in every build. How to read it when a widget stands still:
+2. **No entry stands still, the first one neither** (30 December). What the system draws first is him walking; no switch to a second entry is needed for him to move. The still picture is the placeholder's, the gallery's and the snapshot's alone.
+3. **It begins with the lightest there is and climbs** (`DrawnFigureWeight`, `DrawnFigureReceipt.next`; whole days simulated at every age and state, 30 December):
+
+   | weight | what he does | texts in a timeline | one entry |
+   | --- | --- | --- | --- |
+   | `bare` | walks, whatever the hour and the day, and nothing else (a workout, a focus session and the lock are kept); to a finger he waves | 242 on the average, 300 at the most | 60 texts, 9 to 11 MB; his wave 180 and up to 34 |
+   | `light` | walks and turns his head to us once a minute; sits, falls asleep and sets out at his hours; every answer | 560, and 1,020 at the most | half of them 60 texts and 10 MB, nine in ten within 141 and 22; his ways from one posture to another up to 273 and 47 |
+   | `whole` | stops and looks at us, sits for a while, takes a stroll, everything seated and asleep | 1,048, and 1,614 at the most | half of them 60 texts and 10 MB, nine in ten within 207 and 35; the most 285 and 50 |
+
+   The widget keeps a receipt (`DrawnFigureReceipt`, in the App Group's Caches beside its record): what it gave, and which entries the system has had it draw. **Drawn to its end: the next one is a step heavier. Another process of the widget finds that it was not: the next one is a step lighter,** and the second time at the
+   same weight that is the most this build gives this phone; `bare` is given again and again. In its first hour, while there is more to come, the widget asks for the next timeline after five minutes instead of an hour or two, so he looks at us after about five minutes and has the whole day after about ten, if the
+   system comes when it is asked to. `DrawnFigureLifeTests.aNewWidget` and `onlyWalking` hold it.
+4. **No picture that stays is heavier than what this phone has moved.** A minute he plays over and over has at most 300 texts and 40 MB (`DrawnFigureMinute.roundBytesAtMost`; sequence A, which moved in November, had 300 and 38), and one that is on the screen for less than a minute (an answer, a way from one posture to
+   another, a scene that comes once) 50 MB (`bytesAtMost`, 60 until then; 52 were on one screen in November, in two widgets). **What this leaves out for now:** in the middle of the walk he no longer stops to stretch, to look far, to scratch his head or to yawn (the older man: to stretch his back, to stroke his chin), 41 to
+   49 MB a minute each; he does all of it where he stands or sits. Seated, the child's and the grown-up's jump at a third touch gives way to the laugh. They come back when a phone has shown the whole day moving: raise `roundBytesAtMost`, or play such a scene in two entries, or the idea below.
+5. **In its first hour he is up and out walking, whatever the hour and the day** (`DrawnFigureLife.newFor`): whoever has just added the widget, or a new build, looks at it then. After that he sits down or goes to sleep by himself, where the day has him do so.
+6. **"Share diagnostics" in Settings has the receipts** as "Moving widgets", in every build. "Given" is the weight of the last timeline, with what this phone has not drawn to its end ("light, missed whole", "bare, missed light, at most bare"). How to read it when a widget stands still:
 
    | the table says | it is |
    | --- | --- |
    | None | the system has never asked for a timeline: remove the widget and add it again, restart the phone |
-   | "to its end": no | still too heavy, or the process was ended while drawing (Settings, Privacy & Security, Analytics Data: `JetsamEvent`, `LongroadWidget`) |
+   | "to its end": no | the process was ended while drawing, or is drawing yet; "bare" and "no" for an hour: this phone does not draw even him walking (Settings, Privacy & Security, Analytics Data: `JetsamEvent`, `LongroadWidget`) |
    | "figure" not "moves" | the switch "Moving widget", a setting of the phone (Reduce Motion, Always-On), or fonts that are not registered (it says how many) |
-   | drawn to its end, and "moves" | the phone has the pictures and does not run the timers |
+   | drawn to its end, and "moves" | the phone has the pictures and does not run the timers; on a hill, look at the bend first: the projection of 28 December (`projectionEffect`, [widget-animation.md](widget-animation.md), "His face straight") lies over all of his lanes, and no phone has shown it; on a level road there is none |
 
-6. **The simulator check asks the drawn widget itself to move**, at every hour, and writes how many timelines were drawn to their end, with their texts, milliseconds and size.
+   **And without the report:** a screenshot late in the evening. By 23:00 he sits or sleeps (once his first hour is over). If he stands there in the middle of a step, the phone has never put up what came after.
+
+7. **The simulator check asks the drawn widget itself to move**, at every hour, and writes how many timelines were drawn to their end, with their texts, milliseconds and size.
 
 **If a phone wants the whole day lighter too** (an idea, not tried). A minute with a stop in it is heavy because every clip has fonts, and so lanes, of its own: the walk, the stop, the stretch and the setting off are 60 texts each. A font can name one picture under many values, and a
 timer's text has its minutes as well as its seconds: 3,600 values in place of 60. One set of twenty lanes for an age, whose fonts read both, could play anything he does, a different minute each time, for up to an hour in one entry, at 60 texts. It asks for one tile round all of an age's
@@ -143,7 +160,7 @@ that looks at us is on top. It is held to 130 texts beside the minute's own; the
 
 What a minute costs: a walk 60 texts, any clip 60 more (a short one three a frame), a held picture 3 or 1, a blink 12. Two scenes a minute that both stop and set off share those lanes if they lie half
 a minute apart, so stop, stretch, set off beside stop, look, set off is about 260. An answer out of the walk (he looks, looks ahead, stops, turns to us, laughs) is 225 to 246, and 261 to 282 with the blinks of the fifteen seconds in which the day
-takes him on; a whole minute's blinks after it would be more than the phone draws. The most is 300 texts and 60,000,000 bytes, and a minute over either is not laid.
+takes him on; a whole minute's blinks after it would be more than the phone draws. The most is 300 texts and 50,000,000 bytes, 40,000,000 where the minute is played over and over ("What the phone said", 4), and a minute over either is not laid.
 
 **What the process holds** (28 December 2026). At its first two checks on a simulator the widget's process held 66 and 64 MB, over the check's 58, and the largest part was not his pictures. For the pool of shadow under him the widget poses the old rig
 once (`FigurePoseSources`), and a rig laid out for that one still kept the corners of every strip of its skin, for both ways of wearing the hair: 29 MB for the two bodies on the screen (`memory-regions.txt` in the report's commit, `d0dcdd6d`). A still works
@@ -169,11 +186,11 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
 - **Where the system is late** his day goes on for 24 hours after the last part, in minutes without a scene where he walks and with the lightest one where he keeps still: one at each later change, that is at the app's own pictures, at the hours of his day and at the end of the dawn. Only what is new to the eye
   counts, and at most six of them. Where there are more, a change of the picture alone (rain) goes first and comes with the next one, then the lights that are missed for the shortest time; never what he does, and before any other light seven in the
   evening stays, when the picture turns to the night's. He goes from one posture to the next by himself there too, once, within the hour after the next timeline is due, in an entry of its own; later the picture changes. An entry stands at every start of a UTC day.
-- **How much that is** (whole days simulated at every age, 29 December): 977 to 1,120 texts a timeline on the average, 1,698 at the most; a light one 546 to 613, and 954 at the most.
+- **How much that is** (whole days simulated at every age and state, 30 December): 1,048 texts a timeline on the average and 1,614 at the most, 15 to 32 timelines a day; a light one 560 and 1,020, 22 to 28 a day; a bare one 242 and 300, 12 to 24 a day.
 - **A scene that comes once is played late too.** A timeline often ends where such a scene begins, and the system asks for the next one a moment after that. The record says how far the last timeline laid his day: a scene of the running half hour that
   nobody has laid comes as soon as he is at rest, or at the turn of the minute after that, if it is over before the next change. The app's reload in the middle of it does not begin it again.
 - **It goes on where the last one was.** The widget keeps every entry it gave the system (`DrawnFigureRecords`: a small file in the App Group's Caches, removed by Delete All Data), so a timeline asked for in the middle of a scene, or not until the
-  next morning, begins with the very minute on the screen. Only a widget that has not moved for a day, or is new, stands still for its first second.
+  next morning, begins with the very minute on the screen. No entry stands still, a new widget's first one neither.
 
 ## The touch
 
@@ -274,7 +291,7 @@ In the Internal build's Settings: "Widget clip (beta)" steps through his day as 
 | `python3 tools/strings.py check` | clean |
 
 What the Swift tests of the engine hold, on the installed table: every tenth of every minute laid, with each timer on time or up to 100 ms late, each on its own; a hundred minutes put together at random; every age and state through days of the
-year with the clocks' changes, every part within 300 texts and 60 MB and every change of part unseen; six touches in a row at every age, none answered before the phone can have drawn it; a day on which nobody asks again; a scene for which the
+year with the clocks' changes, every part within 300 texts and 50 MB (40 where it stays for longer than a minute) and every change of part unseen; six touches in a row at every age, none answered before the phone can have drawn it; a day on which nobody asks again; a scene for which the
 system comes too late. And of the look (`DrawnFigureLooksTests`): a finger at every tenth of a minute, at every age and in every posture, the timeline made 0.3 to 4 s later (one tenth in 31 in the quick suite, every one with `DV_SLOW_TESTS=1`): what the finger brought
 and what the new timeline shows is the same picture at every tenth until he answers, or until a clip that would begin only after the new timeline is seen; before and after it every change is a join of the table; wherever the piece covers him he is seen on it, and nowhere else. The review's simulation of weeks on a Home Screen (not in the repository) says the same of about 9,000 timelines; its numbers are in the review. **Not proved:** the same at 1 ms steps on the baked fonts (`lanes.py` does it for the older plans; the bake
 reads every font back and compares its sixty values with the table).

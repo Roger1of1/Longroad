@@ -28,11 +28,14 @@ public struct DrawnFigureMinute: Sendable, Equatable {
     public static let windowsALane = 30
     /// The most texts an entry may hold: what the phone has drawn (sequence A, November 2026: it moved, but only after a long wait).
     public static let textsAtMost = 300
-    /// The most bytes the layers of an entry may take, four a pixel. Sequence A took 38 MB, and a second widget moved beside it; he is larger now,
-    /// and no phone has been seen to move 60 MB of one entry.
-    public static let bytesAtMost = 60_000_000
-    /// The same for the minutes a widget begins with (`isLight`). Out walking, as he is in his first hour, that is 120 texts and 18 to 22 MB; the
-    /// widget of 18 December 2026, which did move on the phone, had at most 138 and 14 MB. Seated and standing it is up to what is here.
+    /// The most bytes the layers of an entry may take, four a pixel: his way from one posture to another, his answer to a finger. Until 30 December
+    /// 2026 it was 60 MB, and Beta 2905.2 with minutes of 56 stood still on Roger's phone. In November sequence A moved there with 38 MB and a
+    /// second widget beside it, 52 on one screen. (A renderer that is given too much goes on showing a picture, and nothing tells the widget so.)
+    public static let bytesAtMost = 50_000_000
+    /// The same for a minute he plays over and over: about sequence A alone.
+    public static let roundBytesAtMost = 40_000_000
+    /// The same for the minutes of a light timeline (`isLight`), which comes after one of him walking alone. Out walking that is 120 texts and 18 to
+    /// 22 MB; the widget of 18 December 2026, which did move on the phone, had at most 138 and 14 MB. Seated and standing it is up to what is here.
     public static let lightTextsAtMost = 200
     public static let lightBytesAtMost = 33_000_000
 
@@ -199,6 +202,12 @@ public struct DrawnFigureMinute: Sendable, Equatable {
 
     /// Whether the phone can be asked to draw it.
     public var isWithinBudget: Bool { texts <= Self.textsAtMost && bytes <= Self.bytesAtMost }
+
+    /// Whether the phone can be asked to draw it over and over.
+    public var isWithinRoundBudget: Bool { texts <= Self.textsAtMost && bytes <= Self.roundBytesAtMost }
+
+    /// Whether it may be the last thing on the screen for as long as the system does not come: it can follow itself, and is light enough to.
+    var mayStay: Bool { isRound && isWithinRoundBudget }
 
     /// Whether it asks little enough of the phone to begin with.
     public var isLight: Bool { texts <= Self.lightTextsAtMost && bytes <= Self.lightBytesAtMost }

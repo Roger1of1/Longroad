@@ -305,8 +305,8 @@ struct DrawnFigureProgrammeTests {
         for age in [FigureAgeLevel.middle, .old] {
             let programme = Self.programme()
             let mood = DrawnFigureMood(age: age, posture: .walk)
-            // Four days, from eight to ten.
-            let spells: [Int] = [0, 1, 2, 3].flatMap { day in (16..<44).map { Self.midnight / 18_000 + 48 * day + $0 } }
+            // Seven days, from eight to ten.
+            let spells: [Int] = (0...6).flatMap { day in (16..<44).map { Self.midnight / 18_000 + 48 * day + $0 } }
             for spell in spells {
                 guard programme.choice(spell: spell, mood: mood).own != nil else { continue }
                 let begins: Int = spell * 18_000 - 10

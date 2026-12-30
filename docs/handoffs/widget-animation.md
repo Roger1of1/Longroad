@@ -241,12 +241,35 @@ while, the prototype only later. When each began, the figure jumped to another p
 - The medium motion test's probes still appear only when the clip moves (they ask their own fonts).
 
 **The rule.** A warm-up is a frame of what follows, never another picture. When the reason for a wait goes away, remove the wait.
+(Since 30 December 2026 there is no warm-up at all: the next pitfall.)
 
 **How to check.**
 - Linux: `DrawnFigureStartFrameTests` (WidgetCoreTests, which now builds on Linux), `InstalledFirstFrames` (the bake's tests).
 - Simulator: `tools/widget-sim-check.sh`, step 4b (the first 10 s after Add Widget, `first_frames.py`) and the 15 s film: the
   picture settles at once and stays, and the clip moves.
 - Phone: add each drawn widget and watch the first seconds; then read the stopwatch below.
+
+## Pitfall: a first entry that stands still may stand there for good (30 December 2026)
+
+**What Roger saw** (Beta 2905.2 on the iPhone 17 Pro, 29 December): the Hillside Walker stood completely still, for hours.
+
+**What the builds say, side by side.** WidgetKit has to do two things for him to move: draw the timeline, and later put up the entry that
+moves. Every build whose first entry was a still picture needed the second one too, and the phone was slow to do it, or never did:
+
+| build | first entry | the entry that moves | on the phone |
+| --- | --- | --- | --- |
+| 1970.2, 2062.2 (18 to 23 November) | moves | the same | walked within seconds (a short black start, the placeholder of that time) |
+| 2171.2 (27 November) | 8 s still | 300 texts, 38 MB | stood for a long, unpredictable time ("要等半天"), then moved |
+| 2343.2 (18 December) | 1 s still | at most 138 texts, 14 MB; about 1,000 texts a timeline | moved |
+| 2905.2 (29 December) | 1 s still | up to 297 texts, 56 MB; 2,444 to 2,981 a timeline | stood still |
+
+**The rules since.**
+- **The first entry moves** (`DrawnFigureLife`, `DrawnFigureTimeline`: `warmUp`, `startsStill` and `movingFrom` are gone). The placeholder is a
+  finished picture, so no still entry has anything to cover.
+- **The first timeline is the lightest there is,** him walking and nothing else, and the next ones climb with each one drawn to its end
+  ([living-widget.md](living-widget.md), "What the phone said": the weights, the limits of one entry, what is left out for now).
+- **A limit is what a phone has been seen to move,** not what the arithmetic allows. The 60 MB an entry was allowed from 26 to 29 December came
+  from no phone.
 
 ## The stopwatch: how long the widgets take, on the phone (27 November 2026)
 
@@ -603,7 +626,7 @@ tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences too
 `DrawnFigurePlays.table` if it is not there yet (the four idle names are). `DrawnFigureCycleTests.bundledCycles` and the bake's
 `test_the_installed_cycles` hold the table to the recipe and to the moves table. **To add a move:** tools/drawn-moves/README.md.
 
-**The cold start** keeps the rule "a warm-up is a frame of what follows". A cycle's first second is the frame due at the moving
+**The cold start** (until 30 December 2026; the first entry moves since) keeps the rule "a warm-up is a frame of what follows". A cycle's first second is the frame due at the moving
 entry's date, drawn as the lane that draws it as its own: a relay lane's value, or the hold lane's. The still is the text "0:"
 and that value (`DrawnFigureStartFrame.text`; "0:00" for a clip), in that lane's chain font, laid twice, at the cycle's place.
 The bake's tests shape that text for every frame of the period and find the picture due.
@@ -778,7 +801,8 @@ it is drawn, decided and checked: [coast-widget.md](coast-widget.md).
   sky and ground" above). If the moving widget turns black or flickers after them, switch the motion off in Settings
   and report which weather and slope it showed.
 
-- **The cold start's first second (27 November 2026) not yet seen on a phone.** That a static text in a lane's font draws the
+- **The cold start's first second (27 November 2026) not yet seen on a phone** (and gone since 30 December: the placeholder and the snapshot
+  alone draw him so). That a static text in a lane's font draws the
   same pixels as its timer is proven on the fonts (the bake's `InstalledFirstFrames`) and by the shared layout code, not on a
   screen: the simulator check and Roger's phone confirm it. The stopwatch's numbers come from the phone only.
 - **Relay lanes not yet seen on a phone.** TestFlight 1980.2 carries them; until Roger has looked, the 100 ms bound is proven
