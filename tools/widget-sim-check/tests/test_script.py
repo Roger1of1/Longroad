@@ -325,8 +325,16 @@ class Script(unittest.TestCase):
         self.assertIn("simctl status_bar FAKE-UDID clear", (self.state / "xcrun.log").read_text())
         self.assertEqual(list((out / "shots").glob("*.bmp")), [], "no BMP left behind")
 
-    def test_the_one_that_walks_moves_and_the_one_that_waits_is_there(self):
+    def test_the_drawn_widget_itself_standing_still_fails_with_3(self):
+        # From 26 to 29 December 2026 it passed: he waited there without a day. Then he stood still on the phone.
         self.frames(FILM, [(7, 20)] * len(FILM))
+        done, out = self.run_script()
+        self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("CHECK FAILED: prototype: still (1 distinct picture(s))", done.stdout)
+        self.assert_cleaned_up(out)
+
+    def test_both_that_move_pass(self):
+        self.frames(FILM)
         done, out = self.run_script()
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
         self.assertIn("CHECK PASSED", done.stdout.strip().splitlines()[-1])
@@ -377,6 +385,8 @@ class Script(unittest.TestCase):
             "touch com.longroad.app.widget.words-test.small through the button")))
         done, out = self.run_script()
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("VERDICT TIMELINES NOT DRAWN TO THEIR END: words-test.small 0 of 1\n", done.stdout)
+        self.assertIn("TIMELINES NOT DRAWN TO THEIR END", (out / "report.txt").read_text())
         said = "TOUCHES OK: he answers after 480 ms, he answers after 1310 ms (through the toggle, button)\n"
         self.assertIn(f"VERDICT {said}", done.stdout)
         self.assertIn(said, (out / "report.txt").read_text())
@@ -426,21 +436,24 @@ class Script(unittest.TestCase):
         self.assertIn("MEMORY OVER BUDGET", (out / "evidence" / "report.txt").read_text())
         self.assertIn("footprint 52.0 MB, peak 61.5 MB", (out / "evidence" / "memory-regions.txt").read_text())
 
-    def test_a_check_that_passed_leaves_what_the_kinds_came_to(self):
+    def test_a_check_that_passed_leaves_its_report_and_what_the_kinds_came_to(self):
         self.frames(FILM)
         self.first_seconds({"touch-test": ["picture"] * 5, "prototype": ["picture"] * 5})
         (self.state / "attachments" / "widget_sim_90_kinds-sheet.png").write_bytes(b"a picture")
         done, out = self.run_script()
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
         self.assertEqual(sorted(path.name for path in (out / "evidence").iterdir()),
-                         ["touch-kinds.txt", "touches.txt", "widget_sim_90_kinds-sheet.jpg"])
+                         ["report.txt", "sheet-prototype.jpg", "timeline-archives.txt", "touch-kinds.txt", "touches.txt",
+                          "widget_sim_90_kinds-sheet.jpg"])
+        self.assertIn("widget prototype", (out / "evidence" / "report.txt").read_text())
 
-    def test_a_check_that_passed_without_the_kinds_leaves_nothing(self):
+    def test_a_check_that_passed_without_the_kinds_leaves_its_report(self):
         self.frames(FILM)
         (self.state / "kinds.txt").write_text("[widget-sim] FAILED the page has no further page\n")
         done, out = self.run_script()
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
-        self.assertFalse((out / "evidence").exists())
+        self.assertEqual(sorted(path.name for path in (out / "evidence").iterdir()),
+                         ["report.txt", "sheet-prototype.jpg", "timeline-archives.txt"])
 
     def test_a_touch_test_that_never_touched_fails_with_3(self):
         self.frames(FILM)

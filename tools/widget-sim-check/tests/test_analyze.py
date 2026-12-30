@@ -289,18 +289,9 @@ class Blanks(unittest.TestCase):
         self.assertTrue(report["check"]["passed"], report["check"])
         self.assertIn("0 change(s) of action: ONE ACTION", analyze.summary(report))
 
-    def test_a_widget_that_waits_need_not_move_and_must_be_there(self):
+    def test_a_widget_that_stands_still_fails(self):
         still = self.write([(7, 20, 0)] * 12, "still")
         self.assertEqual(self.analyse(still)["check"]["problems"], ["touch-test: still (1 distinct picture(s))"])
-        rects = [("touch-test", list(WIDGET_PT))]
-        for present, problems in ((["touch-test"], []), (["prototype"], ["prototype: not found by the UI test"])):
-            report = analyze.analyze(still / "shots", WIDTH_PT, rects, 12, still / "out", 0.25, [], present)
-            self.assertEqual(report["check"]["problems"][1:], problems)
-        film = [(7, 20, 0)] * 12
-        film[4] = (0, 0, 0)
-        gap = self.write(film, "still-gap")
-        report = analyze.analyze(gap / "shots", WIDTH_PT, rects, 12, gap / "out", 0.25, [], ["touch-test"])
-        self.assertIn("touch-test: 1 blank screenshot(s), at [4]", report["check"]["problems"])
 
     def test_times_json_gives_the_screenshots_own_times(self):
         times = [round(0.3 * i + (0.05 if i % 3 == 0 else 0), 3) for i in range(len(SEQUENCE))]

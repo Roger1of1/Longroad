@@ -10,7 +10,8 @@
 #      it drives SpringBoard to put "Longroad — touch test (MVP)" (the drawn widget over a made-up morning, in which he walks) and
 #      the drawn widget itself, both small, on the Home Screen, logging every step with a screenshot, and reports where each
 #      landed. The drawn widget is "Hillside Walker" in the gallery; this check's tag for it, its file names and its report say
-#      `prototype`, as the widget's kind does. A simulator has had no night, so he sits by the road there and waits;
+#      `prototype`, as the widget's kind does. A simulator has had no night, so he waits for his first day there, out walking (since
+#      29 December 2026; until then he sat);
 #   3. take 48 screenshots of the Home Screen one after another, at most one every 1.3 s (tools/widget-sim-check/film.py:
 #      `xcrun simctl io <device> screenshot --type=bmp`, each stopped after 20 s, the clock read before and after each in
 #      shots/times.json; about 62 s, a whole minute of his life, which repeats), and count, for each widget's rectangle, how many
@@ -47,11 +48,12 @@
 # PNG (as BMP they take about 600 MB) (review B-25, 20 November 2026).
 #
 # The verdict (review B-24, 20 November 2026; until then the script exited 0 whatever it found): the check passes when both
-# widgets were found, the touch test MOVES (he walks in it at every hour of the day and the night), neither shows a blank screenshot (B-9), the extension's memory
+# widgets were found and both MOVE, at every hour of the day and the night, neither shows a blank screenshot (B-9), the extension's memory
 # peak is within its budget (23 November 2026; not measured, when no process was found, is said and does not fail), and each
 # filmed widget's first seconds settle on a picture with no grey box, no sky without its figure once the gallery has gone, and
 # never go back (26 November 2026; not filmed, by a UI test of before that day, is said and does not fail), and the three touches
-# did what they should (not tried, with --skip-test, is said and does not fail). It is the last line
+# did what they should (not tried, with --skip-test, is said and does not fail). (Both, since 29 December 2026: for three days the drawn
+# widget itself only had to be there, because he sat and waited in it, and it did not move on Roger's phone either.) It is the last line
 # the check itself says; the report's two lines (the next paragraph) follow it on the terminal.
 #
 # The outcome goes to the work branch by itself (19 December 2026): on every way out, a stop before anything is started
@@ -119,8 +121,6 @@ KEEP_BMP=0
 # The drawn widgets the UI test places, by the tags it reports their rectangles under (UITests/WidgetSimCheckTests.swift's
 # `widgets`; tools/widget-sim-check/tests/test_names.py keeps the two lists, and the gallery names, in step).
 WIDGETS="touch-test prototype"
-# The one of them that has no day on a simulator: he waits, and need not move.
-WAITING="prototype"
 USAGE="usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S] [--report-only] [--keep-bmp]"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -547,9 +547,7 @@ while read -r tag x y w h; do
   [ -n "${tag:-}" ] || continue
   set -- "$@" --rect "${tag}" "${x}" "${y}" "${w}" "${h}"
 done <<<"${RECTS}"
-for tag in ${WIDGETS}; do
-  if [ "${tag}" = "${WAITING}" ]; then set -- "$@" --present "${tag}"; else set -- "$@" --expect "${tag}"; fi
-done
+for tag in ${WIDGETS}; do set -- "$@" --expect "${tag}"; done
 set +e
 python3 -I tools/widget-sim-check/analyze.py "${OUT}/shots" --screen-width-pt "${SCREEN_WIDTH_PT}" "$@" \
   --interval "${INTERVAL}" --out "${OUT}" | tee -a "${LOG}"
@@ -600,6 +598,12 @@ memory_line=$(python3 -I tools/widget-sim-check/memory.py report "${OUT}/memory-
 [ -n "${memory_line}" ] || memory_line="MEMORY NOT MEASURED: memory.py gave no summary (exit ${memory_status})"
 say "  ${memory_line}"
 echo "${memory_line}" >>"${OUT}/report.txt"
+# How much each timeline was, whether the system drew it to its end (the widget says so in its log), and how large it is kept: said, not
+# judged. A widget whose timeline is not drawn to its end stands still on a phone (29 December 2026), and gives less the next time.
+given_line=$(python3 -I tools/widget-sim-check/memory.py given "${OUT}/widget-log.txt" "${OUT}/timeline-archives.txt" 2>&1 | tail -1 || true)
+[ -n "${given_line}" ] || given_line="TIMELINES NOT READ: memory.py gave no line"
+say "  ${given_line}"
+echo "${given_line}" >>"${OUT}/report.txt"
 if [ "${memory_status}" = 3 ]; then
   analyzed=3
   echo "CHECK FAILED: the widget extension's memory is over its budget (${OUT}/memory.json)" >>"${OUT}/report.txt"
@@ -624,22 +628,22 @@ else
   verdict=$(grep -E '^CHECK (PASSED|FAILED)' "${OUT}/report.txt" || echo "CHECK FAILED: report.txt has no verdict")
 fi
 # What the check leaves to be looked at from the cloud (28 December 2026; tools/mac-report.sh puts `evidence/` into the report's
-# commit). One that failed: the numbers, the contact sheets, and the pictures round each touch, as small JPEGs. One that passed:
-# what the kinds of 3d came to, if they were tried.
+# commit). One that failed: the numbers, the contact sheets, and the pictures round each touch, as small JPEGs. One that passed: its report,
+# what the timelines weigh and what he did in the film (since 29 December 2026: a report that said "changed once or twice" of the drawn
+# widget had stayed on the Mac), and what the kinds of 3d came to, if they were tried.
 leave_the_evidence() {
   local evidence="${OUT}/evidence" file tag picture count=0
   mkdir -p "${evidence}"
   for file in "$@"; do
     [ ! -s "${OUT}/${file}" ] || head -c 120000 "${OUT}/${file}" >"${evidence}/${file/.log/.txt}"
   done
-  if [ "${analyzed}" = 3 ]; then
-    for tag in ${WIDGETS}; do
-      for picture in "${OUT}/first-${tag}.png" "${OUT}/sheet-${tag}.png"; do
-        [ -f "${picture}" ] || continue
-        sips -s format jpeg -s formatOptions 80 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true
-      done
+  for tag in ${WIDGETS}; do
+    for picture in "${OUT}/first-${tag}.png" "${OUT}/sheet-${tag}.png"; do
+      [ -f "${picture}" ] || continue
+      [ "${analyzed}" = 3 ] || [ "${picture}" = "${OUT}/sheet-prototype.png" ] || continue
+      sips -s format jpeg -s formatOptions 80 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true
     done
-  fi
+  done
   for picture in "${OUT}"/kinds/widget_sim_*_kinds*.png "${OUT}"/touches/widget_sim_touch_*.png; do
     [ -f "${picture}" ] && [ "${count}" -lt 10 ] || continue
     count=$((count + 1))
@@ -650,13 +654,16 @@ if [ "${analyzed}" = 3 ]; then
   leave_the_evidence report.txt first-frames.json memory.json memory-regions.txt timeline-archives.txt ui-test-steps.log touches.log \
     touch-kinds.log widget-log.txt || true
 elif grep -q ' KIND ' "${OUT}/touch-kinds.log" 2>/dev/null; then
-  leave_the_evidence touches.log touch-kinds.log || true
+  leave_the_evidence report.txt timeline-archives.txt touches.log touch-kinds.log || true
+else
+  leave_the_evidence report.txt timeline-archives.txt || true
 fi
 
 say "VERDICT ${touch_test}"
 say "VERDICT ${prototype}"
 say "VERDICT ${first_line}"
 say "VERDICT ${memory_line}"
+say "VERDICT ${given_line}"
 say "VERDICT ${touch_line}"
 [ -z "${kinds_line}" ] || say "VERDICT ${kinds_line}"
 say "${verdict}"

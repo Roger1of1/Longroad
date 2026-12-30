@@ -136,6 +136,25 @@ class Parsing(unittest.TestCase):
                                    "timelines/com.longroad.app.widget.drawn-prototype/systemSmall--1.chrono-timeline")
         self.assertNotIn(folder, said)
 
+    def test_how_many_timelines_were_drawn_to_their_end(self):
+        self.assertEqual(memory.given("", ""), "TIMELINES NOT READ: the widget's log names none")
+        begins = "2026-12-30 09:10:11.123 Df LongroadWidget[1:2] [com.longroad.app.widget:drawn-figure-requests] "
+        him, test = "com.longroad.app.widget.drawn-prototype.small", "com.longroad.app.widget.words-test.small"
+        log = [
+            f"timeline {him}: 14 entries, starts still, whole, in 52 ms", f"drawn {him}: 14 of 14 entries, 1016 texts, he moves, after 1380 ms",
+            f"timeline {him}: 13 entries, moves at once, whole, in 12 ms", f"timeline {him}: 13 entries, moves at once, whole, in 12 ms",
+            f"drawn {him}: 13 of 13 entries, 1104 texts, he moves, after 910 ms", f"placeholder {test} in 4 ms",
+        ]
+        archives = ("7.10 MB in 3 files; MB, what is in it, name:\n"
+                    "    4.02  8 png, 51 font names  timelines/com.longroad.app.widget.drawn-prototype/systemSmall----164.33w.chrono-timeline\n"
+                    "    0.60  5 png, 3 font names  placeholders/com.longroad.app.widget.drawn-prototype/systemSmall----164.33w.chrono-timeline\n")
+        self.assertEqual(memory.given("\n".join(begins + line for line in log), archives),
+                         "TIMELINES DRAWN TO THEIR END: drawn-prototype.small 2 of 3 (at most 1104 texts and 1380 ms, he moves, 4.02 MB kept)")
+        log.append(f"timeline {test}: 14 entries, moves at once, whole, in 5 ms")
+        self.assertEqual(memory.given("\n".join(begins + line for line in log), ""),
+                         "TIMELINES NOT DRAWN TO THEIR END: drawn-prototype.small 2 of 3 (at most 1104 texts and 1380 ms, he moves); "
+                         "words-test.small 0 of 1")
+
     def test_footprint_as_the_fallback(self):
         self.assertEqual(memory.parse_footprint("LongroadWidget [1]: 64-bit    Footprint: 17 MB (16384 bytes per page)"),
                          {"footprint": 17 * MB, "peak": None})

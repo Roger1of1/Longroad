@@ -255,6 +255,27 @@ struct DrawnFigureLifeTests {
         }
     }
 
+    /// How many different pictures the simulator check sees in a minute from `date` on: 48 screenshots, one every 1.3 s (tools/widget-sim-check.sh).
+    private func filmed(_ life: DrawnFigureLife, from date: Date) throws -> Int {
+        let start: Int = DrawnFigureMinute.tenths(at: date)
+        return Set(try (0..<48).map { shot -> String in
+            let tenth: Int = start + 13 * shot
+            let due = try shown(life, at: DrawnFigureMinute.date(tenths: tenth)).minute.due(at: tenth)
+            return "\(due.pack.action.rawValue) \(due.picture)"
+        }).count
+    }
+
+    @Test("the widget of a phone without a day yet moves in the simulator check's film whenever a Mac films it: by day he is out walking, at night he stirs")
+    func withoutADay() throws {
+        for tenth in 0..<240 {
+            let now: Date = Fixture.at(hour: Double(tenth) / 10 + 0.013)
+            let one = try life([.placeholder(.noScene, at: now)], now: now)
+            let isUp: Bool = (60..<220).contains(tenth)
+            let films: [Int] = try [5, 21, 38].map { try filmed(one, from: now.addingTimeInterval($0)) }
+            #expect((films.min() ?? 0) >= (isUp ? 10 : 3), "\(Double(tenth) / 10) h: \(films) pictures in 48 screenshots")
+        }
+    }
+
     @Test("the touch test's old man walks at every hour, never the same picture for long, and answers at each")
     func theTouchTest() throws {
         for hour in 0..<24 {
@@ -263,12 +284,8 @@ struct DrawnFigureLifeTests {
             let walks = DrawnFigureLife.Choice.walking(.old)
             let one = try life(day, now: now, choice: walks)
             #expect(one.entries.allSatisfy { $0.minute.posture(at: DrawnFigureMinute.tenths(at: $0.date)) == .walk }, "\(hour)")
-            let start: Int = DrawnFigureMinute.tenths(at: now) + 200
-            let film: Set<Int> = Set(try (0..<48).map { shot in
-                let tenth: Int = start + 13 * shot
-                return try shown(one, at: DrawnFigureMinute.date(tenths: tenth)).minute.due(at: tenth).picture
-            })
-            #expect(film.count >= 10, "\(hour): \(film.count) pictures in 48 screenshots")
+            let film: Int = try filmed(one, from: now.addingTimeInterval(20))
+            #expect(film >= 10, "\(hour): \(film) pictures in 48 screenshots")
             let touched: Date = now.addingTimeInterval(80)
             let touch = WidgetTouch(at: touched, row: 1)
             #expect(try life(day, now: touched.addingTimeInterval(0.4), record: one.record, touch: touch, choice: walks).answers == 1, "\(hour)")

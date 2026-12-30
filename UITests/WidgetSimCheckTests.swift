@@ -7,7 +7,7 @@ import XCTest
 /// phone): puts "Longroad — touch test (MVP)", the drawn widget over a made-up morning, and the drawn widget itself, "Hillside Walker"
 /// (its tag here stays `prototype`, as its kind does), both small, on the simulator's Home Screen by driving SpringBoard as a person
 /// would (long-press, Edit, Add Widget, search "Longroad", find the widget, Add Widget, Done), then reports where each landed. A fresh
-/// simulator has had no night, so its Hillside Walker sits by the road and waits; the touch test's walks. tools/widget-sim-check.sh runs
+/// simulator has had no night, so its Hillside Walker is out walking and waits for his first day. tools/widget-sim-check.sh runs
 /// it on the Internal configuration (the `Longroad Widget Check` scheme: Internal alone registers the test, `LONGROAD_MOTION_TEST`) and
 /// then films the Home Screen with `xcrun simctl io screenshot` to count how many different pictures each widget shows; `testTouchHim`
 /// touches him afterwards, and `testTouchKinds` asks which controls the system touches at all. In that build the Home Screen gallery has one

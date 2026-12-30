@@ -110,7 +110,6 @@ class Names(unittest.TestCase):
         self.assertIsNotNone(found, f"{SCRIPT}: no WIDGETS=")
         tags = [tag for _, tag in ui_test_widgets()]
         self.assertEqual(found.group(1).split(), tags)
-        self.assertIn(re.search(r'^WAITING="([^"]+)"$', SCRIPT.read_text(), re.M).group(1), tags)
 
     def test_the_words_the_ui_test_finds_the_widgets_by_are_written(self):
         ui_test = UI_TEST.read_text()

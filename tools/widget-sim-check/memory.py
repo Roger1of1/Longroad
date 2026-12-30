@@ -24,6 +24,7 @@ few to tell a leak from a cache filling once.
     memory.py report LOG [--budget-mb MB]    print the summary; exit 0 within budget or not measured, 3 over it
     memory.py regions UDID FILE              what the largest of those processes holds, by kind, into FILE
     memory.py archives UDID FILE             the timelines the system keeps drawn, how large each is and what is in it, into FILE
+    memory.py given WIDGET_LOG ARCHIVES      one line: how many timelines each drawn widget gave, how many the system drew to their end
 
 `regions` (28 December 2026) says where the memory is, so that a reading over the budget can be mended without guessing:
 `vmmap --summary`'s region types and malloc zones by what they hold that is dirty, and `heap`'s classes by their bytes.
@@ -31,6 +32,11 @@ few to tell a leak from a cache filling once.
 `archives` (the same day): WidgetKit draws a whole timeline at once, every entry in every light and ink it may need, and keeps it in a file.
 The process holds that file's contents while it is made, and the phone's Home Screen reads it, so its size is a second measure of what a
 timeline costs, and one that is the same on a phone.
+
+`given` (29 December 2026; Roger, Beta 2905.2: the widget stood still on the phone) reads the widget's own log, which says when a timeline is
+given and when the system has drawn its last entry (`DrawnFigureReceipts`), and `archives`' file: a widget whose timelines are not drawn to
+their end goes on showing what was there before, and gives less the next time. (One that is overtaken by the next is not drawn to its end
+either.)
 
 Standard library only (the Mac's python3); `ps`, `vmmap`, `heap` and `footprint` are macOS's. Tested on Linux with stand-ins
 (tests/test_memory.py).
@@ -207,6 +213,41 @@ def archives(udid: str, devices: Path | None = None) -> str:
     return "\n".join(lines) + "\n"
 
 
+GIVEN = re.compile(r"\] timeline (?P<widget>\S+): \d+ entries,")
+DRAWN = re.compile(r"\] drawn (?P<widget>\S+): \d+ of \d+ entries, (?P<texts>\d+) texts, (?P<shown>.+), after (?P<ms>\d+) ms")
+KEPT = re.compile(r"^\s*(?P<mb>[\d.]+)  .*  timelines/(?P<kind>com\.longroad\.\S+)/system(?P<size>[A-Z][a-z]+)")
+KINDS = "com.longroad.app.widget."
+
+
+def given(log: str, archives: str) -> str:
+    """What became of the drawn widgets' timelines, in one line: a widget (its kind and size) at a time, the most of its texts and of the
+    milliseconds until its last entry was drawn, what he did in the last one, and the size the system keeps."""
+    found: dict[str, dict] = {}
+    for line in log.splitlines():
+        if match := GIVEN.search(line):
+            found.setdefault(match["widget"], {"given": 0, "drawn": []})["given"] += 1
+        elif match := DRAWN.search(line):
+            found.setdefault(match["widget"], {"given": 0, "drawn": []})["drawn"].append(match)
+    if not found:
+        return "TIMELINES NOT READ: the widget's log names none"
+    kept: dict[str, float] = {}
+    for line in archives.splitlines():
+        if match := KEPT.match(line):
+            widget = f"{match['kind']}.{match['size'].lower()}"
+            kept[widget] = max(kept.get(widget, 0), float(match["mb"]))
+    said, whole = [], True
+    for widget, one in sorted(found.items()):
+        words = f"{widget.removeprefix(KINDS)} {len(one['drawn'])} of {one['given']}"
+        if one["drawn"]:
+            texts, ms = (max(int(match[key]) for match in one["drawn"]) for key in ("texts", "ms"))
+            words += f" (at most {texts} texts and {ms} ms, {one['drawn'][-1]['shown']}"
+            words += f", {kept[widget]:.2f} MB kept)" if widget in kept else ")"
+        else:
+            whole = False
+        said.append(words)
+    return ("TIMELINES DRAWN TO THEIR END: " if whole else "TIMELINES NOT DRAWN TO THEIR END: ") + "; ".join(said)
+
+
 def summarize(samples: list[dict], budget_mb: float = BUDGET_MB) -> dict:
     """The peak (the largest peak or footprint any process showed), the steady footprint (the median of the last three samples
     that found the process), the growth across the render rounds, and the verdict."""
@@ -249,6 +290,9 @@ def main(argv=None) -> int:
         p = sub.add_parser(name)
         p.add_argument("udid")
         p.add_argument("file")
+    p = sub.add_parser("given")
+    p.add_argument("log")
+    p.add_argument("archives")
     p = sub.add_parser("report")
     p.add_argument("log")
     p.add_argument("--budget-mb", type=float, default=float(os.environ.get("WIDGET_SIM_MEMORY_BUDGET_MB") or BUDGET_MB))
@@ -266,6 +310,10 @@ def main(argv=None) -> int:
         text = regions(args.udid) if args.command == "regions" else archives(args.udid)
         Path(args.file).write_text(text)
         print(text.splitlines()[0])
+        return 0
+    if args.command == "given":
+        texts = [Path(name).read_text(errors="replace") if Path(name).is_file() else "" for name in (args.log, args.archives)]
+        print(given(*texts))
         return 0
     path = Path(args.log)
     samples = [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.is_file() else []

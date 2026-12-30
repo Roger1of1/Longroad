@@ -16,8 +16,8 @@ not see the flicker Roger saw on his phone): a screenshot in which a widget show
 than BLANK_SHARE of the run's median, is blank, and one blank screenshot fails the check.
 
 The check (review B-24): it passes when every widget expected (`--expect TAG`, by default every `--rect`) was found, MOVES
-and has no blank screenshot, and every one that only has to be there (`--present TAG`: the drawn widget before its first
-night, where he sits and waits) was found and has none. The verdict is the last line printed and report.json's "check".
+and has no blank screenshot. (From 26 to 29 December 2026 one only had to be there: the drawn widget before its first night, where he
+sat and waited.) The verdict is the last line printed and report.json's "check".
 
 When the shots folder holds times.json (film.py: the clock before and after each screenshot, taken one after another), the
 screenshots' own times replace `--interval` (the envelope, the times of the changes, the span).
@@ -26,7 +26,7 @@ Writes DIR/report.json, DIR/report.txt (also printed) and DIR/sheet-<tag>.png (e
 point, ten to a row) and DIR/sheet-region-<n>.png for the regions found. Exit 0 when the check passed (or with --report-only,
 whatever it found), 3 when it failed, 1 when the screenshots could not be read, 2 on a usage error.
 
-    analyze.py SHOTS --screen-width-pt W [--rect TAG X Y W H ...] [--expect TAG ...] [--present TAG ...] [--status-bar-pt 60]
+    analyze.py SHOTS --screen-width-pt W [--rect TAG X Y W H ...] [--expect TAG ...] [--status-bar-pt 60]
                [--interval S] [--report-only] --out DIR
 """
 from __future__ import annotations
@@ -280,23 +280,22 @@ def shot_times(shots_dir: Path, files: list[Path]) -> list[float] | None:
     return [round(taken[f.name] - first, 4) for f in files]
 
 
-def check(report: dict, expected: list[str], present: list[str] = ()) -> dict:
-    """The verdict (review B-24): every expected widget found, MOVES, and no blank screenshot (B-9); one that is only `present` found, and
-    no blank screenshot."""
+def check(report: dict, expected: list[str]) -> dict:
+    """The verdict (review B-24): every expected widget found, MOVES, and no blank screenshot (B-9)."""
     problems = []
     if not expected:
         problems.append("no widget to judge (no rectangle from the UI test)")
-    for tag in [*expected, *present]:
+    for tag in expected:
         result = report["widgets"].get(tag)
         if result is None:
             problems.append(f"{tag}: not found by the UI test")
             continue
         act = result["actions"]
-        if tag in expected and result["verdict"] != "moves":
+        if result["verdict"] != "moves":
             problems.append(f"{tag}: {result['verdict']} ({result['distinct']} distinct picture(s))")
         if act["blank"]["count"]:
             problems.append(f"{tag}: {act['blank']['count']} blank screenshot(s), at {act['blank']['shots'][:12]}")
-    return {"passed": not problems, "expected": expected, "present": list(present), "problems": problems}
+    return {"passed": not problems, "expected": expected, "problems": problems}
 
 
 def changed_regions(shots: list[Shot], scale: float, status_bar_pt: float) -> list[tuple[int, int, int, int]]:
@@ -369,7 +368,7 @@ def sheet(path: Path, shots: list[Shot], box: tuple[int, int, int, int], scale: 
 
 
 def analyze(shots_dir: Path, screen_width_pt: float, rects: list[tuple[str, list[float]]], status_bar_pt: float, out: Path,
-            interval: float = 0.1, expected: list[str] | None = None, present: list[str] = ()) -> dict:
+            interval: float = 0.1, expected: list[str] | None = None) -> dict:
     files = sorted(Path(shots_dir).glob("*.bmp"))
     if len(files) < 2:
         raise ValueError(f"{shots_dir}: {len(files)} BMP screenshot(s); at least 2 are needed")
@@ -401,7 +400,7 @@ def analyze(shots_dir: Path, screen_width_pt: float, rects: list[tuple[str, list
         result["sheet"] = f"sheet-region-{index + 1}.png"
         sheet(out / result["sheet"], shots, box, scale)
         report["regions"].append(result)
-    report["check"] = check(report, [tag for tag, _ in rects] if expected is None else expected, present)
+    report["check"] = check(report, [tag for tag, _ in rects] if expected is None else expected)
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n")
     text = summary(report)
     (out / "report.txt").write_text(text + "\n")
@@ -438,8 +437,7 @@ def summary(report: dict) -> str:
     verdict = report.get("check")
     if verdict:
         if verdict["passed"]:
-            there = f"; {', '.join(verdict['present'])}: there, the figure in every screenshot" if verdict["present"] else ""
-            lines.append(f"CHECK PASSED: {', '.join(verdict['expected'])}: each moves and shows the figure in every screenshot{there}")
+            lines.append(f"CHECK PASSED: {', '.join(verdict['expected'])}: each moves and shows the figure in every screenshot")
         else:
             lines.append("CHECK FAILED: " + "; ".join(verdict["problems"]))
     return "\n".join(lines)
@@ -452,8 +450,6 @@ def main() -> int:
     parser.add_argument("--rect", nargs=5, action="append", default=[], metavar=("TAG", "X", "Y", "W", "H"))
     parser.add_argument("--expect", action="append", default=None, metavar="TAG",
                         help="a widget the check needs (repeatable; default: every --rect)")
-    parser.add_argument("--present", action="append", default=[], metavar="TAG",
-                        help="a widget that has to be there and may stand still (repeatable)")
     parser.add_argument("--status-bar-pt", type=float, default=60)
     parser.add_argument("--interval", type=float, default=0.1,
                         help="seconds between screenshots, when the folder has no times.json (for the action envelope)")
@@ -463,7 +459,7 @@ def main() -> int:
     rects = [(r[0], [float(v) for v in r[1:]]) for r in args.rect]
     try:
         report = analyze(Path(args.shots), args.screen_width_pt, rects, args.status_bar_pt, Path(args.out), args.interval,
-                         args.expect, args.present)
+                         args.expect)
     except (OSError, ValueError, KeyError, struct.error) as error:
         print(f"analyze: {error}", file=sys.stderr)
         return 1
