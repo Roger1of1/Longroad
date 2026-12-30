@@ -48,7 +48,9 @@ struct OnboardingContent: View {
         }
         .animation(reduceMotion ? nil : Self.pageTurn, value: pageOrdinal)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityID.Onboarding.screen)
+        // The sample's page is a container of its own, and a container that holds nothing but another is one with it: the name out here is the
+        // one that is found (the Mac's round of 29 December 2026 looked for the sample's in vain). So it is the sample's while that page stands.
+        .accessibilityIdentifier(standsOnSample ? AccessibilityID.Sample.screen : AccessibilityID.Onboarding.screen)
         // VoiceOver's escape goes back one page. It hangs on this container, after `.accessibilityElement(children: .contain)`,
         // as on `IndexPage` and `MethodsPage`. On the page's plain VStack it reached every element outside the page body,
         // hidden decoration included (Mac close-out of 22 October 2026: unlabeled elements, static texts audited as controls).
@@ -76,6 +78,11 @@ struct OnboardingContent: View {
     }
 
     // MARK: - 每一页
+
+    /// The page is the scene Home on the sample day (`FirstScreen`).
+    private var standsOnSample: Bool {
+        model.startsOnSample && model.step == .tour
+    }
 
     @ViewBuilder
     private var page: some View {
@@ -150,7 +157,7 @@ struct OnboardingContent: View {
         let removal: AnyTransition
         if turningBack {
             removal = AnyTransition.move(edge: .trailing).combined(with: Self.leaving(fades: false))
-        } else if model.startsOnSample, model.step == .tour {
+        } else if standsOnSample {
             let covered: Animation = Animation.linear(duration: 0.01).delay(Self.pageTurnDuration)
             removal = AnyTransition.opacity.animation(covered).combined(with: Self.leaving(fades: false))
         } else {

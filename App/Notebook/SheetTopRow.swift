@@ -70,9 +70,9 @@ struct SheetTopRow: View {
                 .frame(width: side, height: side)
         }
         .buttonStyle(SceneIconButtonStyle(ink: ink))
-        .modifier(SheetTopVeil(words: words))
         .accessibilityLabel(close.spokenLabel ?? Text("common.close"))
         .accessibilityIdentifier(close.identifier)
+        .modifier(SheetTopVeil(words: words))
     }
 }
 

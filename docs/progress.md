@@ -18,7 +18,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (29 December 2026, evening, Seattle)
+## Current state (30 December 2026, about 11:00, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
@@ -35,12 +35,12 @@
   - **Roger's yes:** on 25 December to the formula, the timer, the coast, the pages and a public TestFlight link for at most 200 people
     ([release/public-test.md](release/public-test.md)); on 28 December, about 18:50, to all the new actions ("你先全都放进去吧").
   - **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
-- **What comes first: the widget has to move on Roger's phone.** The Beta 1.0.0 (2905.2) was uploaded at 17:48 on 29 December. The first line of
-  Roger's report, about 18:20: "主要的问题就是那个 widget 完全就是静止不动的，视觉效果倒还可以" (the widget stands completely still; its look is
-  all right); about 23:49: "你要确保新包出来的 widget 它是能动的" (make sure the next package's widget moves). The mend is in this branch and the next
-  Beta is asked for (the newest entry). Roger stopped the full round for it at 23:48 ("停了，先出新包"): the line that starts `tools/mac-beta.sh` makes
-  the package, and the Organizer opens for Roger's click. Then the full round, on what is new (the stopped one had passed 6,105 package tests, the
-  slow ones among them; its UI tests are not read yet); no merge, into the work branch or into `main`, before that is green and Roger says yes.
+- **What comes first: the widget has to move on Roger's phone.** Roger on 29 December, with the Beta 1.0.0 (2905.2): "主要的问题就是那个 widget
+  完全就是静止不动的，视觉效果倒还可以" (the widget stands completely still; its look is all right), and "你要确保新包出来的 widget 它是能动的" (make sure
+  the next package's widget moves). **The mended package is made: Beta 1.0.0 (2932.2) from `23f07fa1a`, 30 December, 10:40**, after the simulator check had
+  seen the real widget walk for a whole minute. It waits in the Organizer for Roger's click (TestFlight Internal Only) and Return in the terminal. No phone
+  has shown it yet. After his Return the Mac runs the full round (package tests with the slow ones, the four builds, the UI tests) on what is on the branch
+  then; no merge, into the work branch or into `main`, before that is green and Roger says yes.
 - **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
   `main`: product v3, the UI plan, the Notebook's fit, the drawn figure on the scene Home and the widget, the slopes, Three Ages v4
   ([handoffs/v4-integration.md](handoffs/v4-integration.md)), the pricing papers. The way in for a reviewer:
@@ -63,13 +63,11 @@
   FocusSession 3.3.0, Experiment 1.3.0 (`rhythm-2x2-v2`), ActionEngine 1.2.0. What each step changed: [CHANGELOG.md](../CHANGELOG.md). The work
   branch is at AgeEngine 3.7.0, SceneEngine 3.14.0, SceneRendering 3.38.0, FocusSession 3.2.0 and Experiment 1.2.0.
 - **Checks:**
-  - **The Mac on this branch, tonight** (the newest entry): two stops at the compile step (19:37 and 19:42), then its first whole round on
-    `a8bd78e6` (result `e7cbbf26`, 20:45): the app and the widget build in Debug, Release, Internal and Beta without a warning, the release
-    harness is clean. **The package's tests are green, for the first time on this branch: 6,098 in 924 suites**, on `ef5217f4` (result `032a6fcd`,
-    01:12 on 29 December), and every suite of the Python tools with them. **The widget's simulator check is green too** (report
-    `b2ca4ad2`, 01:27), after five red ones (21:26 to 00:39): he answers a touch after 2.1 and 2.5 s, two taps at once are both taken, a touch beside him
-    opens the app, 39.2 MB at the highest. **The shipping builds are green, all four, without a warning, and the release harness is clean** (02:24, on
-    `c02c6fc1d`, result `1499c667f`; the Internal one had failed once at 01:49 without a word of why). Still to come: the full round, after the upload.
+  - **The Mac on this branch.** 30 December: the widget's simulator check passed on `9b0fce02` (10:36, report `da205a83`), and the Beta's archive on
+    `23f07fa1a` with a clean release harness (10:40, report `8f9f6ba8`). 29 December: the full round on `8cfc43b2`, which Roger stopped at 23:48 for the new
+    package, had passed 6,105 package tests, the slow ones among them, and 123 UI tests; 14 were red (the newest entry). The four builds, without a
+    warning, and the harness were green on `c02c6fc1d` (02:24, result `1499c667f`), before the widget's mend. **Still to come:** all of it at once on the head,
+    the App Store build of D-UI-34 in it.
   - **The last full green round** was the work branch's, at `9d93520a` (results `c49c4b0d`, 17 December, 09:42 to 12:22): 5,552 package tests
     with the slow suite, 0 warnings in the four builds, the release harness clean, 119 UI tests. Two shorter rounds on 18 December
     (`c806f1c8`, `cb9597f3`) and the widget's simulator check (54.9 MB of its 58 MB) covered the gallery changes after it.
@@ -79,8 +77,8 @@
     [tools/linux-check/app-tests/](../tools/linux-check/app-tests/README.md)).
   - **On GitHub** every push to the work branch and `main` runs "Repository check"; figure and tool changes run "Figure (Linux)" and "Tools and
     logic (Linux)". They do not run on `claude/clear-first-minute`: there the checks are the sessions' own.
-- **TestFlight:** the latest upload is Beta 1.0.0 (2905.2) from `1499c667f` (29 December, 17:48), the first of this branch. Every upload:
-  [release/builds.md](release/builds.md).
+- **TestFlight:** the latest upload is Beta 1.0.0 (2905.2) from `1499c667f` (29 December, 17:48), the first of this branch; 2932.2 is made and waits for
+  Roger's click. Every upload: [release/builds.md](release/builds.md).
 - **Toolchain:** the Mac builds with Xcode 26.3 (iOS 26.2 SDK), so every upload warns; from April 2027 App Store Connect takes only iOS 27 SDK
   builds (to-do 7). The rounds' build cache is on the T7 (CLAUDE.md's command; working-with-roger.md).
 - **The outside review** of 19 November 2026: 179 items against `0fd5c496`, none that crashes the beta or lets health data leave the phone. Six
@@ -282,6 +280,27 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The stopped round's fourteen red UI tests, and a fault they showed (30 December 2026, 10:24 to about 11:00, Seattle; branch `claude/widget-alive`)
+
+- **The Mac this morning** (macOS 15.7.7, Xcode 26.3): what the round stopped on 29 December had found among its UI tests (report `23f07fa1`: 123 passed, 14
+  failed); the widget's simulator check, **passed**: the real widget changed 47 times in 48 pictures over a minute, 36.2 MB at the highest (budget 58), its
+  three timelines drawn to their end; the archive, **made**: Beta 1.0.0 (2932.2).
+- **One fault of the app** (one of the fourteen). In "How it works" (Settings) a touch on the person should draw the next day and did nothing: the map of what a finger can touch had
+  no person in it there, because no page opens from him on that screen. It has him now (`SceneHomeOverlay.hearsThePerson`).
+- **Right on the screen, wrong for whoever finds things by name** (VoiceOver and the tests; nine of the fourteen):
+  1. The line on the grass, "Tap the road, the sky or the person", had no words to read and measured 10 pt more on every side, so it seemed to lie over the
+     grabber and the person; a page's close button measured 64 pt and seemed to stand past the screen's edge. Both were named after the soft wash
+     behind them had been laid, and so together with it. Named first now; `SceneVeilGuardTests` reads the sources for it.
+  2. The first screen was not found by its name: the first run's container held nothing but the sample's, two such containers are one element, and
+     the outer name won. The outer one has the sample's name while that page stands (`OnboardingContent`).
+- **The tests' own** (two). The audit of "See the numbers" tried to bring back a paragraph that had scrolled off the top by a drag that began above the sheet, and
+  measured nothing (`ScrollIntoView`: a drag down now runs about the middle of the page). The quick note's audit asked its clipping question on a slip lower than the screen,
+  where it reports words whatever they do: asked on a whole page now, as the session's end has been since October (`-DVQuickNoteLarge`, DEBUG alone).
+- **Not the code** (two): the simulator took more than its time to start the app. So did two lines of the pass on the widest iPhone: the window was closed just then.
+- **Checked on Linux:** the app in its four builds and the UI tests compile without an error or a warning, the shipping builds hold none of the DEBUG words, and
+  the source guards pass (338, two of them new). Nothing under `Sources/` has changed, so the whole suite of the night stands (4,048). **Not run yet:** the UI tests
+  themselves; they need the Mac, and come with the full round after the upload.
 
 ## The widget stands still on Roger's phone, and the mend (29 December 2026, from 18:20, Seattle; branch `claude/widget-alive`)
 

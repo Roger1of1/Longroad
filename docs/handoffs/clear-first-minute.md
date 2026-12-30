@@ -9,8 +9,8 @@
 > what Roger asked for when he had looked at both: Home is only the picture, the sky is painted again, and the widget is a picture without a word in which somebody lives.
 > On 28 December, back from his trip, he had the person's face put straight on a hill, saw the film of the forty-three new actions, and said yes to all of them.
 > Checked on Linux as one: the whole suite (4,022 tests), every target type-checked against the stub SDKs, words, art, ink and the coast's checks.
-> **State (29 December, 04:20): the Beta is made, 1.0.0 (2905.2) from `1499c667f`, and waits in the Organizer for Roger's click** (28 December, about 18:50: "你先全都放进去吧，然后给我推送一下，我自己去体验一下", put it all in, push it to me, I
-> will try it myself). The round before an archive and the widget's check are green on his Mac since that night ([progress](../progress.md), "The Beta first"). Nothing has been on a phone yet: he writes a full report when he has used it.
+> **State (30 December, about 11:00):** the first Beta of this branch, 1.0.0 (2905.2), was on Roger's phone on 29 December (28 December, about 18:50: "你先全都放进去吧，然后给我推送一下，我自己去体验一下", put it all in, push it to me, I
+> will try it myself). Its look was all right and its widget stood still. The mended one, 1.0.0 (2932.2) from `23f07fa1a`, is made and waits in the Organizer for Roger's click ([progress](../progress.md), the two newest entries). The rest of the report comes when Roger has used it.
 > After his click comes the full round (below, "What the Mac round has to show"), on the newest commit, the App Store build of D-UI-34 in it. One line runs all of it, waits where something needs mending on this branch, and goes on by itself:
 > `tools/mac-beta.sh` ([tools/README.md](../../tools/README.md), "One line from the checks to the upload window").
 >
@@ -251,6 +251,13 @@ None of these stops a build. Each is told in its lane's note.
 
 ## Found on the way
 
+- **A name belongs to the words, and comes before their veil** (the Mac, 29 December). `sceneVeil` lays a soft wash behind words, 10 pt larger on every side. An `accessibilityLabel` or
+  `accessibilityIdentifier` given after it names the two together: the element is as large as the wash, and a line of text loses its words. The screen looks right all the same; only VoiceOver and the UI tests see it. `SceneVeilGuardTests` holds the order.
+- **Two containers with nothing beside the inner one are one element, and the outer name wins** (the same round). `.accessibilityElement(children: .contain)` "creates a new accessibility element, or modifies the AccessibilityChildBehavior of the existing accessibility element"
+  (<https://developer.apple.com/documentation/swiftui/view/accessibilityelement(children:)>). A page that is named inside a page's frame needs something beside it, or the frame takes its name.
+- **The accessibility audit's "Text clipped" is a question for a whole page.** On a sheet lower than the screen it reports nearly every text, whatever the text does. Give the sheet a DEBUG argument that opens it large, ask there, and ask everything else at its own height
+  (`forcesLargeEndSheet`, `forcesLargeQuickNote`); a new argument goes into `tools/check-release-harness.sh` too, which looks for it in every shipping build (`BuildVariantGuardTests` fails until it does).
+- **A drag in a UI test begins where the page lies.** One that starts on a sheet's header, or above the sheet, scrolls nothing and says nothing (`ScrollIntoView`).
 - **Type-checking is not enough for Swift 6.** `typecheck.sh` passed the app while a closure could not leave the main actor (`sending value of non-Sendable type`, mended in `2b121a3c`): the Mac would have stopped
   at the first build. Only the SIL pass sees that. After a change that hands a closure to another module or actor, run `tools/linux-check/app-typecheck/silcheck.sh app both`; after a change of the Mac-only
   tests, `silcheck.sh tests <names>` (new on 25 December; clean on every target).

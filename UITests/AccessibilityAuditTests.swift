@@ -35,6 +35,7 @@ import XCTest
 ///   实机第 46 项（AX5 全程）核对。
 /// - **文字截断**：UIKit 画的系统字（导航栏标题、菜单式选择器的值——详细说明里写着 `UILabel`），按系统设计截断，全文由读屏与
 ///   大字查看器给出。中号高度的结束弹层不查这一项、改在整页上查（`testSessionEnd` / `testSessionEndMedium`）。
+///   The quick note likewise (`testQuickNote`): it is as high as its words.
 /// 其余问题一律修。
 final class AccessibilityAuditTests: XCTestCase {
 
@@ -112,8 +113,17 @@ final class AccessibilityAuditTests: XCTestCase {
     /// sentence, Settings and the focus timer.
     @MainActor
     func testQuickNote() throws {
+        // As the session's end (`testSessionEnd`, `testSessionEndMedium`): on a sheet lower than the screen the clipping check reports the words
+        // whatever they do (six findings in the Mac's round of 29 December 2026, on words that wrap and a slip that grows with them), so it is
+        // asked on a whole page, and everything else at the note's own height, day and night.
+        var page: LaunchScenario = LaunchScenario(.homeCalibrated, screen: "checkIn").sceneHome()
+        page.extraArguments += ["-DVQuickNoteLarge", "YES"]
+        try audit(page, anchor: AccessibilityID.CheckIn.quickNote)
         for appearance in [nil, .dark] as [LaunchScenario.Appearance?] {
-            try audit(LaunchScenario(.homeCalibrated, appearance: appearance, screen: "checkIn").sceneHome(), anchor: AccessibilityID.CheckIn.quickNote)
+            try audit(
+                LaunchScenario(.homeCalibrated, appearance: appearance, screen: "checkIn").sceneHome(),
+                anchor: AccessibilityID.CheckIn.quickNote, checksClipping: false
+            )
         }
     }
 
@@ -754,7 +764,8 @@ final class AccessibilityAuditTests: XCTestCase {
         var evidenceIndex: Int = min(failures.compactMap(\.element).count, Self.maximumElementShots)
         for finding in scrolled.sorted(by: { $0.frame.minY < $1.frame.minY }) {
             guard let element = finding.element else { continue }
-            ScrollIntoView.reveal(element, in: app, area: measurable)
+            // What has scrolled off the top is brought below a sheet's header, and not to the window's edge, where no page lies.
+            ScrollIntoView.reveal(element, in: app, area: Self.visibleArea(of: window))
             guard let line = recheckContrast(finding, element: element, app: app, window: window, pass: pass) else { continue }
             failures.append((line, element))
             evidenceIndex += 1

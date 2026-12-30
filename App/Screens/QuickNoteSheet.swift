@@ -57,7 +57,7 @@ struct QuickNoteSheet: View {
                 #endif
         }
         .presentationCornerRadius(NotebookMetrics.sheetCornerRadius)
-        .presentationDetents([.height(writtenHeight ?? usualHeight)])
+        .presentationDetents([DebugLaunchScreen.forcesLargeQuickNote ? .large : .height(writtenHeight ?? usualHeight)])
         .presentationDragIndicator(.hidden)
         .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.CheckIn.quickNote))
         .savedFeedback(keptAt)

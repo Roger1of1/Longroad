@@ -94,8 +94,8 @@ struct SceneNotebookHandleView: View {
 ///   there always was (14 pt). Over a card it stands alone: on the first screen it is the one thing to do besides the two buttons, and two
 ///   of three first-time readers nearly missed it at that size, so there it has a lead's (16.5 pt).
 /// - One line that follows the text size. In the ground zone's first ink: its second falls under 4.5:1 there once the ground has turned to
-///   chalk at nightfall (`tools/watercolor-art/check_scene_ink.py`; `tools/coast/ink.py` for the coast's grass). On the zone's veil, which
-///   follows Increase Contrast and Reduce Transparency as the headline's does.
+///   chalk at nightfall (`tools/watercolor-art/check_scene_ink.py`; `tools/coast/ink.py` for the coast's grass). The page lays the zone's
+///   veil behind it (`sceneVeil`), which follows Increase Contrast and Reduce Transparency as the headline's does.
 struct SceneTouchCaption: View {
     /// In the app's language.
     let words: String
@@ -108,6 +108,5 @@ struct SceneTouchCaption: View {
             .notebookText(standsAlone ? .lead : .secondary, ink: ink.primary)
             .lineLimit(1)
             .fixedSize()
-            .sceneVeil(ink)
     }
 }

@@ -9,9 +9,10 @@ import XCTest
 enum ScrollIntoView {
     /// Drags until `element` lies within `area` (window coordinates; one taller than the area gets its top to the area's top),
     /// at most `maximumDrags` times; stops early when the element is there, gone, or no longer moves (a pinned footer's
-    /// button, a screen that does not scroll). Each drag starts near the
+    /// button, a screen that does not scroll). Each drag runs near the
     /// window's right edge, in the trailing gutter where no control sits, and ends with a short hold so the page does not
-    /// coast on.
+    /// coast on. One up starts at the area's foot; one down runs about the area's middle, where the page lies: begun at the area's top it
+    /// was over a sheet's header, or above the sheet, and moved nothing (the Mac's round of 29 December 2026).
     static func reveal(_ element: XCUIElement, in app: XCUIApplication, area: CGRect) {
         let window: CGRect = app.frame
         let longest: CGFloat = max(area.height - 2 * margin, margin)
@@ -32,7 +33,7 @@ enum ScrollIntoView {
             }
             let distance: CGFloat = max(-longest, min(longest, wanted))
             let x: CGFloat = window.maxX - gutterInset
-            let startY: CGFloat = distance > 0 ? area.maxY - margin / 2 : area.minY + margin / 2
+            let startY: CGFloat = distance > 0 ? area.maxY - margin / 2 : area.midY + distance / 2
             let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
             let start: XCUICoordinate = origin.withOffset(CGVector(dx: x, dy: startY))
             let end: XCUICoordinate = origin.withOffset(CGVector(dx: x, dy: startY - distance))
@@ -44,7 +45,7 @@ enum ScrollIntoView {
 
     /// The most drags for one element.
     private static let maximumDrags = 8
-    /// How far inside the area the element is brought (points), and how far from the area's edge a drag starts.
+    /// How far inside the area the element is brought (points), and how far from the area's edge a drag starts at the least.
     private static let margin: CGFloat = 16
     /// How far from the window's right edge the drags run (points): inside the trailing gutter.
     private static let gutterInset: CGFloat = 8

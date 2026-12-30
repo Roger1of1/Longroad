@@ -84,6 +84,12 @@ struct SceneHomeOverlay: View {
         !parts.isEmpty || sample?.choices != nil
     }
 
+    /// A touch on the person is the person's: where it opens a page, and while a sample's days to try are up, where it draws the next one
+    /// (`pictureTouched`) and no part has a page. Until 30 December 2026 the map there had no person, and the touch fell on the road.
+    private var hearsThePerson: Bool {
+        parts.contains(.you) || sample?.choices != nil
+    }
+
     /// The words on the page before the paint (`SceneHomeSketch.Plan.onPaper`): the notebook's own inks, in the appearance's
     /// colours (never the time of day's), with no veil (there is no wash under them).
     private static var paperWords: SceneInk.Words {
@@ -146,7 +152,7 @@ struct SceneHomeOverlay: View {
         let placed: SceneNotebookHandle.Placed? = marksPlacement(geometry, plan, hasCaption: caption != nil)
         let map = SceneTouchMap(
             geometry: geometry, grabber: placed?.grabber?.target ?? .zero, note: placed?.note ?? .zero, footTop: groundEnd,
-            hasPerson: parts.contains(.you)
+            hasPerson: hearsThePerson
         )
         ZStack(alignment: .topLeading) {
             // What a drag up pulls the Notebook from (`NotebookPull`): the picture and the words on it.
@@ -548,6 +554,7 @@ struct SceneHomeOverlay: View {
     private func captionView(_ caption: SceneTouchCaption, at line: CGRect) -> some View {
         caption
             .accessibilityIdentifier(AccessibilityID.Scene.touchCaption)
+            .sceneVeil(caption.ink)
             .position(x: line.midX, y: line.midY)
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .allowsHitTesting(false)
@@ -609,7 +616,7 @@ struct SceneHomeOverlay: View {
             if let sky = map.sky, parts.contains(.sky) {
                 mark(on: sky, label: "sky", identifier: AccessibilityID.Scene.skyPiece)
             }
-            if parts.contains(.you) || sample?.choices != nil {
+            if hearsThePerson {
                 mark(on: geometry.figureRect, label: "figure", identifier: AccessibilityID.Scene.figure)
             }
             if parts.contains(.hill) {

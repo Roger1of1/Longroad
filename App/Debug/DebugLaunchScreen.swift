@@ -21,6 +21,7 @@ import SwiftUI
 /// 方法页的记分卡与实验两节（`methodsScorecard`、`experiment`）与「我的感觉」
 ///（`checkIn`：场景屏启动后直接弹出，审计与巡览用）。另有 `-DVStep`（引导从某一步开始）、`-DVWhoopConnect oneTap`（预览将来的一键登录
 /// 画法，R-P6-7）、`-DVColorScheme light|dark`（UI 测试与截图巡览的深浅）、`-DVEndSheetLarge`（见 `forcesLargeEndSheet`）、
+/// `-DVQuickNoteLarge`（见 `forcesLargeQuickNote`）、
 /// `-DVEndSheetSample reading|exercise`（结束弹层画样例会话，见 `endSheetSample`）、`-DVLanding acute`（落点卡片换成负荷提醒，
 /// 见 `sampleLanding`）。
 /// `-DVUITest` 见 `UITestScenario`。`auditLab` routes to a diagnostic screen of its own (`AuditLabScreen`, see the case).
@@ -107,6 +108,17 @@ enum DebugLaunchScreen: String {
     static var forcesLargeEndSheet: Bool {
         #if DEBUG
         UserDefaults.standard.bool(forKey: "DVEndSheetLarge")
+        #else
+        false
+        #endif
+    }
+
+    /// `-DVQuickNoteLarge YES`: the quick note opens as a whole page, for the accessibility audit, whose "Text clipped" check reports the words
+    /// of a sheet lower than the screen whatever they do, as it did on the end sheet (`forcesLargeEndSheet`): it is asked on the page, and
+    /// everything else at the note's own height (`AccessibilityAuditTests.testQuickNote`). Always false in Release.
+    static var forcesLargeQuickNote: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "DVQuickNoteLarge")
         #else
         false
         #endif

@@ -95,6 +95,10 @@ extension View {
     /// The soft wash behind a zone's words: a rounded shape of the veil's tone, blurred into the painting, so the words keep their
     /// contrast while the wash under them is neither light enough for the ink nor dark enough for chalk. Nothing when it has no
     /// strength; never a box (the blur is wider than the corner). Under Reduce Transparency a solid wash, unblurred, always there.
+    ///
+    /// What the words are called comes before it (`accessibilityLabel`, `accessibilityIdentifier`): called after it, the words and the wash
+    /// are one element, as large as the wash, and the line on the grass had no words to read (the Mac's round of 29 December 2026;
+    /// `SceneVeilGuardTests`).
     func sceneVeil(_ words: SceneInk.Words) -> some View {
         background {
             if words.solid {
