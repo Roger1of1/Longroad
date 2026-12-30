@@ -289,7 +289,8 @@ preference.
   - papers may be pushed at any time. For another run without a change (no room on the disk until he has cleared some, a
     simulator that hung), push an empty commit with the line `Mac: run again`.
   - once the archive's report is there, later fixes may be pushed: the archive stays the package, and the full round takes them. When
-    he should have another package, the commit that asks for it has the line `Mac: new package`.
+    he should have another package, the commit that asks for it has the line `Mac: new package`. With the line `Mac: tests later`
+    too it comes before the tests, in about half an hour (30 December 2026, "先出新包"): for a fault only his phone can judge.
 - **The Mac's steps report their own outcome (since 19 December 2026).** `tools/mac-report.sh` writes a step's outcome
   and the Mac's state into the message of one empty commit on the work branch. The Mac's checkout is not touched.
   - Who calls it: the widget's simulator check and `tools/testflight-upload.sh` on every way out, and a round when it

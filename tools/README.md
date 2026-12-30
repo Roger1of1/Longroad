@@ -110,10 +110,18 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
   since, and once it is uploaded the full round is next: so fixes for the full round may be pushed while the archive waits for
   Roger. The next package is asked for by a commit whose message has the line `Mac: new package`; the line pasted after that
   begins with the checks again.
+- **A package that comes before the tests** (since 30 December 2026): where the message that asks for it also has the line
+  `Mac: tests later`, the widget's check comes first and the archive right after it, about half an hour in all and not an hour
+  and a half. The tests, the four builds and the harness come with the full round after the upload. It is for a fault that only
+  Roger's phone can judge. The archive's own script still builds the Beta and runs the harness on it. Never ask for a package
+  that way that other people will get.
+- **What a stopped round had found** (since 30 December 2026): after the widget's check it reads the newest log of UI tests on the
+  T7. Where no result on the branch speaks of that round, it reports the red ones by name, and beside the report what each said
+  and which tests took the longest (`docs/ui-screenshots/stopped-<round>/`). Once.
 - **Red UI tests** run again alone first, about 20 minutes (the result commit names them on its line `Red UI tests:`, and
   `LONGROAD_UI_ONLY` takes them), and the whole suite, an hour and a half, only once they pass. More than 40 run with all.
-- **What holds the Beta:** a red test, a build that fails, a finding of the release harness, a failed widget check. A warning
-  does not; it holds the full round.
+- **What holds the Beta:** a red test, a build that fails, a finding of the release harness, a failed widget check (a package that
+  comes before the tests: the last two). A warning does not; it holds the full round.
 - It never uploads and never merges.
 
 ## What a Mac step leaves on the branch by itself

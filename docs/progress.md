@@ -320,8 +320,11 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **Where the next one stands still too:** the shared report parts the causes. "To its end: no": still too heavy. "Figure" not "moves": the switch, a
   setting of the phone, or a font that is not there. Drawn to its end, and he moves, and nothing is seen to move: the phone does not run the timers.
 - **`tools/mac-beta.sh`:** a window that is still open takes up a new package (`Mac: new package`) by itself, after the step it is in; until now that
-  needed the line pasted again. Five more tests with stand-ins (44 in all).
-- **Checked on Linux:** the whole suite (4,046 tests, none failed), the report's tests, the check's own tests (71) and the Mac script's (44); every type and
+  needed the line pasted again. **This package comes before the tests:** with the line `Mac: tests later` beside the ask, the widget's check is first and
+  the archive right after it (about half an hour, not an hour and a half), and the tests come with the full round after the upload. It also tells what the
+  round stopped at 23:48 had found red among its UI tests, and which of them take so long (that round had run for six hours). Eleven more tests with
+  stand-ins (50 in all).
+- **Checked on Linux:** the whole suite (4,048 tests, none failed), the report's tests, the check's own tests (71) and the Mac script's (50); every type and
   SIL check and the release needles in the four builds, without an error or a warning. **Not seen yet:** the widget moving on a phone. That is what the
   next Beta is for.
 - **For the papers of `main`'s side:** `CLAUDE.md`, "Read first", 7 to 9, still speak of the Internal and Beta builds alone (D-UI-34 has made it every

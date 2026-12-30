@@ -36,6 +36,12 @@
 # open takes the ask up by itself, once the step it is in has ended (the same evening: the widget stood still on Roger's phone
 # while the full round ran, and the next package was not to wait for another paste).
 #
+# A package that Roger waits for, and that only a phone can judge, need not wait for step 1 (30 December 2026: "先出新包"): where
+# the message that asks for it also has the line `Mac: tests later`, the widget's check comes first, the archive right after
+# it (half an hour in all, not an hour and a half), and the tests, the four builds and the harness come with the full round
+# after the upload, which builds and tests everything anyway. The check builds the Internal app itself, and the archive's own
+# script the Beta, with the harness on it. For the phone of the person who asked; nothing goes to other people that way.
+#
 # Usage: tools/mac-beta.sh [--full]
 #   --full   only step 4, the full round (the Beta is uploaded, or none is wanted)
 # Environment: LONGROAD_BETA_POLL (seconds between two looks at the branch, default 30), LONGROAD_BETA_MAX_POLLS (looks before
@@ -110,6 +116,8 @@ WHY=""
 PACKAGE=wanted
 # The commit that asked for a package last, as `learn_from_the_branch` found it; empty: none did.
 ASKED=unread
+# Not empty: that one is asked for before the tests (`Mac: tests later`).
+TESTS_LATER=""
 # The UI tests that were red in the last result that ran any, as LONGROAD_UI_ONLY takes them. More than so many are run with all.
 UI_RED_ONES=""
 UI_RED_AT_MOST=40
@@ -270,6 +278,8 @@ learn_from_the_branch() {
   local commit subject at asked last=""
   asked=" $(git log -100 --format=%H --grep='^Mac: new package$' | tr '\n' ' ')"
   ASKED=$(the_newest_ask HEAD)
+  TESTS_LATER=""
+  if [ -n "${ASKED}" ] && git log -1 --format=%B "${ASKED}" | grep -q '^Mac: tests later$'; then TESTS_LATER=yes; fi
   while IFS=' ' read -r commit subject; do
     case "${asked}" in *" ${commit} "*) last=${commit}; PACKAGE=wanted; printf -v GREEN_archive '%s' "" ;; esac
     at=${subject##* at }
@@ -449,6 +459,7 @@ run_the_check() {
   bash tools/widget-sim-check.sh
   status=$?
   stopped_by_hand "${status}"
+  tell_what_a_stopped_round_found
   if [ "${status}" = 0 ]; then
     passed check "${at}"
     say "小组件检查过了。"
@@ -456,6 +467,49 @@ run_the_check() {
     failed check "${at}"
     say "小组件检查没过（原因在上面）。"
   fi
+}
+
+# What a round that was stopped by hand had already found red among its UI tests: it ended before its result, so its log on the
+# T7 alone knows (30 December 2026: a round of six hours, stopped for a package that had to come first). Told once, for the newest
+# log of UI tests there is, where no result on the branch speaks of that round: the red ones' names in the report, and in files with
+# it what each said and which tests took the longest.
+STOPPED_ROUND_TOLD=""
+tell_what_a_stopped_round_found() {
+  local log folder at told work red one
+  [ -z "${STOPPED_ROUND_TOLD}" ] || return 0
+  log=$(ls -1t "${LONGROAD_LOG_ROOT:-${LONGROAD_BUILD_VOLUME:-/Volumes/Longroad Build}/close-out-logs}"/20*/ui-tests.log 2>/dev/null | head -1)
+  [ -n "${log}" ] || return 0
+  STOPPED_ROUND_TOLD=yes
+  folder=$(basename "$(dirname "${log}")")
+  at=${folder##*-}
+  told=$(git log -100 --format=%B)
+  case "${told}" in
+    *"Mac validation results (${BRANCH} at ${at})"* | *"The UI tests of the stopped round ${folder}: "*) return 0 ;;
+  esac
+  red=$( (grep -ahoE "Test Case '-\[LongroadUITests\.[A-Za-z0-9_]+ [A-Za-z0-9_]+\]' failed" "${log}" "${log%.log}-wide.log" 2>/dev/null || true) \
+    | sed -E "s/^.*LongroadUITests\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)\].*$/\1\/\2/" | sort -u)
+  work=$(mktemp -d "${TMPDIR:-/tmp}/longroad-stopped.XXXXXX") || return 0
+  mkdir -p "${work}/stopped-${folder}/evidence"
+  {
+    echo "The UI tests of the stopped round ${folder}: $(grep -ac "^Test Case '.*' passed (" "${log}") passed, $(grep -ac "^Test Case '.*' failed (" "${log}") failed, on the first simulator."
+    if [ -n "${red}" ]; then
+      echo "Red, on either simulator (what each said: red-ui-tests.txt beside this):"
+      tr '\n' ' ' <<<"${red}" | fold -s -w 400
+      echo
+    fi
+  } >"${work}/stopped-${folder}/report-notes.txt"
+  if [ -n "${red}" ]; then
+    (grep -ahE ': error: |^Test Case .* failed \(' "${log}" "${log%.log}-wide.log" 2>/dev/null || true) | sed 's#^.*/UITests/#UITests/#' \
+      | awk '!seen[$0]++ && kept++ < 400' | cut -c1-600 >"${work}/stopped-${folder}/evidence/red-ui-tests.txt"
+  fi
+  for one in "${log}" "${log%.log}-wide.log"; do
+    [ -f "${one}" ] || continue
+    echo "$(basename "${one}"), in seconds, the longest first:"
+    sed -nE "s/^Test Case '-\[LongroadUITests\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)\]' (passed|failed|skipped) \(([0-9.]+) seconds\).*$/\4 \1\/\2 \3/p" \
+      "${one}" | sort -rn | awk '{ sum += $1 } NR <= 60 { print } END { printf "%d tests, %.0f minutes in all\n\n", NR, sum / 60 }'
+  done >"${work}/stopped-${folder}/evidence/slowest-ui-tests.txt"
+  bash tools/mac-report.sh stopped-round 0 "what its UI tests had found before it was stopped" "${work}/stopped-${folder}" || true
+  rm -rf "${work}"
 }
 
 run_the_archive() {
@@ -477,6 +531,17 @@ run_the_archive() {
 until_the_checks_are_green() {
   while :; do
     bring_up_to_date
+    # The package that comes before the tests: the check alone holds it.
+    if [ -n "${TESTS_LATER}" ]; then
+      if stands check; then return; fi
+      if due check; then
+        say "这个包先出，别的测试等你传完再跑。先看小组件在模拟器里会不会动（大约 20 分钟，会弹出一个模拟器，不用管它）"
+        run_the_check
+      else
+        wait_for_a_fix check
+      fi
+      continue
+    fi
     # With the builds green, the widget's check comes before a second run of the tests: of the two it is the one nothing on
     # Linux can foretell, so its fix and theirs come in one push. And a check that was red comes first of all when its fix is
     # there (28 December 2026): it builds the Internal app itself, in 12 minutes, where the round takes the better part of an
@@ -508,7 +573,7 @@ until_there_is_an_archive() {
   while :; do
     until_the_checks_are_green
     if stands archive; then break; fi
-    say "检查全绿。第 3 步：出 Beta 包（大约 10 分钟）"
+    if [ -n "${TESTS_LATER}" ]; then say "接着出 Beta 包（大约 10 分钟）"; else say "检查全绿。第 3 步：出 Beta 包（大约 10 分钟）"; fi
     run_the_archive
     if stands archive; then break; fi
     wait_for_a_fix archive
@@ -533,7 +598,7 @@ until_it_is_uploaded() {
   echo "     1. Distribute App"
   echo "     2. TestFlight Internal Only，然后 Distribute"
   echo "     3. 等它说上传成功，回到这个窗口按一下回车。"
-  echo "   按了回车，这台 Mac 会接着跑整轮检查（大约两个半小时），结果自动报到分支上。现在不想跑，直接关掉这个窗口就行。"
+  echo "   按了回车，这台 Mac 会接着跑整轮检查（大约六个小时，适合夜里跑），结果自动报到分支上。现在不想跑，直接关掉这个窗口就行。"
   if [ ! -t 0 ]; then
     say "这里没有键盘可以按回车：传好以后，整轮检查用 tools/mac-beta.sh --full"
     exit 0
@@ -551,7 +616,7 @@ until_the_full_round_is_green() {
       say "先只重跑上次没过的界面测试（大约 20 分钟）：${UI_RED_ONES}"
       run_the_red_ones
     elif due slow || due ui; then
-      say "整轮检查：慢测试、界面测试、截图（大约两个半小时）"
+      say "整轮检查：慢测试、界面测试、截图（大约六个小时）"
       run_the_round slow ui
     elif stands slow && stands ui; then
       return
@@ -586,7 +651,7 @@ the_check_once_more() {
 if [ -z "${LONGROAD_BETA_REEXEC:-}" ]; then
   bash tools/mac-stay-awake.sh mac-beta "$$" || true
   if [ "${FULL_ONLY}" = 1 ]; then
-    say "这个窗口会把整轮检查跑到全绿（一轮大约两个半小时）。"
+    say "这个窗口会把整轮检查跑到全绿（一轮大约六个小时）。"
   else
     say "这个窗口会一步步跑到弹出上传窗口：编译和测试，小组件检查，出 Beta 包。"
   fi

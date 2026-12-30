@@ -428,6 +428,82 @@ class Beta(Fixture):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.steps()[5:], [self.ALL_UI, self.ANEW, self.CHECKED, self.ARCHIVED])
 
+    # ---- a package that comes before the tests (30 December 2026: "先出新包") ----
+
+    AT_ONCE = "fix: he walks from the first moment\n\nWhat it was.\n\nMac: new package\nMac: tests later\n"
+
+    def test_a_package_that_comes_before_the_tests(self):
+        self.cloud("App/a.swift", self.AT_ONCE)
+        status, said = self.terminal(presses=[self.RETURN])
+        self.assertEqual(status, 0, said)
+        # The full round after its upload has the tests, the builds and the harness.
+        self.assertEqual(self.steps(), [self.CHECKED, self.ARCHIVED, self.WHOLE, self.LONG])
+        self.assertIn("这个包先出", said)
+
+    def test_a_red_check_holds_it_and_nothing_else_runs_meanwhile(self):
+        self.cloud("App/a.swift", self.AT_ONCE)
+        self.plan(checks=["judged"], looks=["nothing", "Tests/a.swift", "Widget/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.CHECKED, self.CHECKED, self.ARCHIVED])
+        self.assertEqual(self.looks(), 3)
+
+    def test_an_archive_of_it_that_fails_waits_for_its_fix(self):
+        self.cloud("App/a.swift", self.AT_ONCE)
+        self.plan(archives=["red"], looks=["App/a.swift"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.CHECKED, self.ARCHIVED, self.CHECKED, self.ARCHIVED])
+
+    def test_the_next_package_has_its_tests_first_again(self):
+        self.cloud("App/a.swift", self.AT_ONCE)
+        self.assertEqual(self.beta().returncode, 0)
+        self.cloud("App/a.swift", "fix: a fault on the first screen\n\nMac: new package\n")
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps()[2:], [self.FIRST, self.CHECKED, self.ARCHIVED])
+
+    # ---- what a round that was stopped had found ----
+
+    STOPPED = "20261229-174815-8cfc43b20"
+
+    def a_stopped_round(self, *lines, wide=()):
+        folder = self.tmp / "rounds" / self.STOPPED
+        folder.mkdir(parents=True)
+        (folder / "ui-tests.log").write_text("".join(f"{line}\n" for line in lines))
+        (folder / "ui-tests-wide.log").write_text("".join(f"{line}\n" for line in wide))
+        self.env["LONGROAD_LOG_ROOT"] = str(self.tmp / "rounds")
+
+    def told(self):
+        return self.git("log", "--format=%B", self.remote_head(), cwd=self.origin)
+
+    def test_what_a_stopped_round_had_found_red_is_told_once(self):
+        self.a_stopped_round(
+            "Test Case '-[LongroadUITests.HomeTests testTheHill]' started.",
+            "/Users/someone/Longroad/UITests/HomeTests.swift:12: error: -[LongroadUITests.HomeTests testTheHill] : XCTAssertTrue failed - no hill",
+            "Test Case '-[LongroadUITests.HomeTests testTheHill]' failed (8.1 seconds).",
+            "Test Case '-[LongroadUITests.HomeTests testTheRoad]' passed (3.0 seconds).",
+            wide=["Test Case '-[LongroadUITests.WideTests testTheSky]' failed (2.0 seconds)."])
+        self.assertEqual(self.beta().returncode, 0)
+        self.assertIn(f"The UI tests of the stopped round {self.STOPPED}: 1 passed, 1 failed", self.told())
+        self.assertIn("HomeTests/testTheHill WideTests/testTheSky", self.told())
+        said = self.git("show", f"{self.remote_head()}:docs/ui-screenshots/stopped-{self.STOPPED}/red-ui-tests.txt", cwd=self.origin)
+        self.assertIn("UITests/HomeTests.swift:12: error: -[LongroadUITests.HomeTests testTheHill] : XCTAssertTrue failed - no hill", said)
+        self.assertNotIn("someone", said)
+        slow = self.git("show", f"{self.remote_head()}:docs/ui-screenshots/stopped-{self.STOPPED}/slowest-ui-tests.txt", cwd=self.origin)
+        self.assertIn("8.1 HomeTests/testTheHill failed\n3.0 HomeTests/testTheRoad passed\n2 tests, 0 minutes in all", slow)
+        # The next start knows it from the branch.
+        self.cloud("App/a.swift", self.AT_ONCE)
+        self.assertEqual(self.beta().returncode, 0)
+        self.assertEqual(self.told().count("The UI tests of the stopped round"), 1)
+
+    def test_a_round_whose_result_is_on_the_branch_has_said_it_itself(self):
+        self.a_stopped_round("Test Case '-[LongroadUITests.HomeTests testTheHill]' failed (8.1 seconds).")
+        self.git("commit", "-q", "--allow-empty", "-m", f"docs(progress): Mac validation results ({BRANCH} at 8cfc43b20)")
+        self.git("push", "-q", "origin", BRANCH)
+        self.assertEqual(self.beta().returncode, 0)
+        self.assertNotIn("stopped round", self.told())
+
     def test_the_full_round_alone_makes_no_package(self):
         self.plan(rounds=["ui"], looks=["package"])
         done = self.beta("--full")
