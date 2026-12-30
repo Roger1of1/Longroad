@@ -1,0 +1,67 @@
+ui-tests.log, in seconds, the longest first:
+2046.323 ScreenshotTourTests/testTour passed
+1063.718 NotebookFitTests/testMetricPagesFit failed
+680.334 NotebookFitTests/testYouTodayPageFits failed
+565.012 NotebookFitTests/testBodyAgePagesFit passed
+193.649 AccessibilityAuditTests/testQuickNote failed
+170.348 SampleDayTests/testTheSampleFitsTheSmallestPhone failed
+84.675 HomeTests/testSceneWordsNeverCoverTheFigure failed
+81.099 SampleDayTests/testHowItWorksFitsTheSmallestPhone passed
+69.351 SmokeTests/testHomeScenariosLaunchScene passed
+66.495 AuditLabTests/testTextClippedLab passed
+60.133 OnboardingFlowTests/testAppleWatchPathReachesScene failed
+60.109 NotebookFitTests/testNotebookTabsFit failed
+56.948 FocusSessionTests/testAFirstSessionOnTheSceneHome passed
+52.712 SampleDayTests/testTheSampleSaysWhereMyOwnDayIs passed
+51.001 AccessibilityAuditTests/testSampleFirstScreen passed
+47.715 SampleDayTests/testHowItWorksOpensFromSettings failed
+46.983 AccessibilityAuditTests/testHomeMoreDark passed
+46.724 AccessibilityAuditTests/testHomeMore passed
+42.138 HomeTests/testNotebookHandleOpensTheNotebook passed
+40.164 HomeTests/testDetailsHoldsWhatLeftTheSceneHome passed
+39.314 AccessibilityAuditTests/testDetailsFromTheSceneHome passed
+39.282 OnboardingFlowTests/testFinaleFollowsTheFirstPicture passed
+39.113 HomeTests/testEntriesOpenTheirDetailPage passed
+38.181 AccessibilityAuditTests/testHomeDetailNumbers failed
+38.083 SampleDayTests/testLookingAroundAsksTheSystemForNothing failed
+37.982 SampleDayTests/testASheetWithoutAnAnswerComesBackByTheButton failed
+37.277 SampleDayTests/testWhileWaitingThePagesAreTheSamplesAndTheRestOnesOwn passed
+36.280 SampleDayTests/testUsingMyDataAsksForHealthOnce failed
+35.873 AccessibilityAuditTests/testHomeDetailFigureAge passed
+34.339 SampleDayTests/testAFreshInstallOpensOnASampleDay failed
+32.237 FigureActionsTests/testActionsOnHome passed
+31.418 HomeTouchTests/testATouchOnThePictureOpensItsPage passed
+31.345 AccessibilityAuditTests/testOnboardingProfile passed
+30.707 FreeBuildTests/testSettingsHaveNoPurchaseSection passed
+29.852 AccessibilityAuditTests/testMethodsScorecard passed
+28.685 SampleDayTests/testUsingMyDataAfterLookingAround passed
+28.622 AccessibilityAuditTests/testCheckIn passed
+28.569 AccessibilityAuditTests/testNotebookWidgetCard passed
+27.208 DeleteAllDataTests/testDeleteAllReturnsToOnboarding passed
+26.766 OnboardingFlowTests/testFreshInstallReachesSceneWithTrial passed
+25.388 DeleteAllDataTests/testLockedUserCanReachDataRights passed
+24.702 AccessibilityAuditTests/testHomeDetailWeather passed
+24.496 AccessibilityAuditTests/testWalkRhythm passed
+24.386 PublicBuildTests/testOnboardingOffersOnlyAppleWatch passed
+24.016 CheckInTests/testTheQuickNoteIsOneTouch passed
+23.862 FreeBuildTests/testOnboardingHasNoTrialPage passed
+23.678 AccessibilityAuditTests/testMethods passed
+22.491 AccessibilityAuditTests/testOnboarding passed
+22.461 AccessibilityAuditTests/testOnboardingNightData passed
+22.406 CheckInTests/testRecordFeelThenMarkUnwellAndBetter passed
+21.999 ExampleTests/testExampleFromHomeFirstRun passed
+21.877 AccessibilityAuditTests/testLocked passed
+21.792 AccessibilityAuditTests/testNotebook passed
+21.742 AccessibilityAuditTests/testLanding passed
+21.588 AccessibilityAuditTests/testUseMyData passed
+21.428 AccessibilityAuditTests/testNotebookWeek passed
+21.328 AccessibilityAuditTests/testSessionEnd passed
+21.181 AccessibilityAuditTests/testOnboardingFinale passed
+21.165 HomeTests/testBodyAgeIsOpenAtOnce passed
+21.117 AccessibilityAuditTests/testHomeDetail passed
+159 tests, 129 minutes in all
+
+ui-tests-wide.log, in seconds, the longest first:
+177.782 NotebookFitTests/testBodyAgePagesFit passed
+1 tests, 3 minutes in all
+
