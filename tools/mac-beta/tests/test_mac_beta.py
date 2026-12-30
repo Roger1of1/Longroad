@@ -143,6 +143,7 @@ what=$(next looks)
 cd "$FAKE_CLOUD" && git pull -q --rebase origin "$FAKE_BRANCH" || exit 1
 case "$what" in
   again) git commit -q --allow-empty -m "docs: nothing to mend" -m "Mac: run again" ;;
+  package) echo "# mended" >>App/a.swift; git add -A; git commit -q -m "fix: a fault on the phone" -m "Mac: new package" ;;
   *) mkdir -p "$(dirname "$what")"; echo "# mended" >>"$what"; git add -A; git commit -q -m "fix: $what" ;;
 esac
 git push -q origin "$FAKE_BRANCH"
@@ -380,6 +381,58 @@ class Beta(Fixture):
         # And the ask is answered: from here on that archive waits.
         self.assertEqual(self.beta().returncode, 0)
         self.assertEqual(self.steps()[7:], [self.OPENED])
+
+    def while_it_runs(self, name, body, after, only="true"):
+        """The cloud's next line of the plan "looks" comes while the stand-in `name` runs: after its line `after`, where the shell's `only` holds."""
+        (self.repo / "tools" / name).write_text(body.replace(f"{after}\n", f'{after}\nif {only}; then (sleep "$LONGROAD_BETA_POLL"); fi\n', 1))
+        self.git("commit", "-qam", f"fixture: the cloud pushes while {name} runs")
+        self.git("push", "-q", "origin", BRANCH)
+
+    BEGUN = "sha=$(git rev-parse --short HEAD)"
+    ANEW = "round --skip-replay --with-app --skip-tests"
+    RETURN = "回到这个窗口按一下回车"
+
+    def test_a_package_asked_for_while_the_full_round_runs_comes_right_after_it(self):
+        # 29 December 2026: the widget stood still on Roger's phone while the full round ran.
+        self.while_it_runs("mac-close-out.sh", ROUND, self.BEGUN, only='grep -q -- "--slow" <<<"$*"')
+        self.plan(looks=["package"])
+        status, said = self.terminal(presses=[self.RETURN, "先做它", self.RETURN])
+        self.assertEqual(status, 0, said)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED, self.WHOLE, self.ANEW, self.CHECKED, self.ARCHIVED,
+                                        self.ALL_UI, self.LONG])
+        # The same line once more: everything it asks has been done.
+        self.assertEqual(self.beta().returncode, 0)
+        self.assertEqual(len(self.steps()), 9)
+
+    def test_a_package_asked_for_during_the_last_steps_is_made_too(self):
+        self.while_it_runs("mac-close-out.sh", ROUND, self.BEGUN, only='grep -q -- "--long-runs" <<<"$*"')
+        self.plan(looks=["package"])
+        status, said = self.terminal(presses=[self.RETURN, "先做它", self.RETURN])
+        self.assertEqual(status, 0, said)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED, self.WHOLE, self.LONG, self.ANEW, self.CHECKED, self.ARCHIVED,
+                                        self.ALL_UI])
+
+    def test_a_package_asked_for_while_the_archive_waits_comes_after_its_upload(self):
+        self.while_it_runs("testflight-upload.sh", ARCHIVE, 'bash tools/mac-report.sh testflight-upload "$status" "a stand-in"')
+        self.plan(looks=["package"])
+        status, said = self.terminal(presses=[self.RETURN, "先做它", self.RETURN])
+        self.assertEqual(status, 0, said)
+        self.assertEqual(self.steps(), [self.FIRST, self.CHECKED, self.ARCHIVED, self.ANEW, self.CHECKED, self.ARCHIVED, self.WHOLE, self.LONG])
+
+    def test_a_package_asked_for_while_a_red_full_round_waits(self):
+        status, said = self.terminal(presses=[self.RETURN])
+        self.assertEqual(status, 0, said)
+        self.cloud("App/a.swift")
+        self.plan(rounds=["ui"], looks=["nothing", "package"])
+        done = self.beta()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps()[5:], [self.ALL_UI, self.ANEW, self.CHECKED, self.ARCHIVED])
+
+    def test_the_full_round_alone_makes_no_package(self):
+        self.plan(rounds=["ui"], looks=["package"])
+        done = self.beta("--full")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.WHOLE, self.ALL_UI, self.LONG])
 
     def test_after_the_upload_the_full_round_is_next_whatever_came_since(self):
         status, said = self.terminal(presses=["回到这个窗口按一下回车"])

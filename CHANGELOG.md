@@ -164,7 +164,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     - The backfill's record of a resource carries how many nights counted (`BackfillResourceProgress.scored`, no version of its own; optional, not
       encoded when nil), so that an empty first reading is asked again and a full one is not.
     - `widget.tap` in the App Group (no version of its own): the last touch on the moving widget, by its kind and size, with its time and its count in a row; and
-      `drawn-figure-life.<kind>.<size>.json` in the App Group's Caches: which clip the widget gave the system when, and how old he looks. Internal and Beta only,
+      `drawn-figure-life.<kind>.<size>.json` in the App Group's Caches: which clip the widget gave the system when, and how old he looks; and, since 29 December 2026,
+      `drawn-figure-life.<kind>.<size>.receipt.json` beside it: how many entries its last timeline had, and which of them the system has had drawn. In every build,
       not in a backup, removed by "Delete all data".
     - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 and 3.40.0 are the lines above): the ground's line, wash and shadow in every picture with a ground; the sky's piece nearer the middle on Recover's
       hill on the medium widget and the tour's example. No pose, place or size of the figure moves, but for the flat Lock Screen

@@ -65,7 +65,7 @@ public struct MovingWidgetReportRow: Sendable, Equatable {
     /// Its kind and size.
     public var widget: String
     public var build: String
-    /// `yyyy-MM-dd`.
+    /// The local day it was made on (`yyyy-MM-dd`).
     public var day: String
     /// Whether it was given the whole day or a lighter one.
     public var weight: String
@@ -79,11 +79,12 @@ public struct MovingWidgetReportRow: Sendable, Equatable {
     public var still: String?
 
     public init(
-        widget: String, build: String, day: String, weight: String, entries: Int, drawn: Int, isDrawnWhole: Bool, texts: Int, still: String?
+        widget: String, build: String, made: Date, calendar: Calendar, weight: String, entries: Int, drawn: Int, isDrawnWhole: Bool, texts: Int,
+        still: String?
     ) {
         self.widget = widget
         self.build = build
-        self.day = day
+        self.day = WhoopRequestBudget.dayKey(for: made, calendar: calendar)
         self.weight = weight
         self.entries = entries
         self.drawn = drawn

@@ -26,7 +26,7 @@ extension AppEnvironment {
         inputs.includesWhoop = whoopAvailable
         inputs.movingWidgets = DrawnFigureRecordFiles.receipts().map { widget, receipt in
             MovingWidgetReportRow(
-                widget: widget, build: receipt.build, day: WhoopRequestBudget.dayKey(for: receipt.made, calendar: calendar),
+                widget: widget, build: receipt.build, made: receipt.made, calendar: calendar,
                 weight: receipt.weight.rawValue + (receipt.isFirm ? " (firm)" : ""), entries: receipt.entries, drawn: receipt.drawn.count,
                 isDrawnWhole: receipt.isDrawnWhole, texts: receipt.texts, still: receipt.still
             )

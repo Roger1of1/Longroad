@@ -322,7 +322,10 @@ struct DiagnosticsReportTests {
     }
 
     @Test("The moving widgets: what became of each one's last timeline, by the day it was made on; none says None")
-    func movingWidgets() {
+    func movingWidgets() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        let made: Date = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 23, minute: 41)))
         var inputs = DiagnosticsInputs(
             environment: DiagnosticsEnvironment(appVersion: "1.0.0", buildNumber: "3000", deviceModel: "iPhone18,1", osVersion: "iOS 27.2"),
             generatedOn: "2026-12-30", versions: [:], schemaVersion: "8.0.0"
@@ -330,8 +333,8 @@ struct DiagnosticsReportTests {
         #expect(DiagnosticsReportBuilder.markdown(inputs).contains("## Moving widgets (the last timeline of each)\n\n- None\n"))
         func row(_ size: String, weight: String, drawn: Int, still: String?) -> MovingWidgetReportRow {
             MovingWidgetReportRow(
-                widget: "com.longroad.app.widget.drawn-prototype." + size, build: "3000.1", day: "2026-12-30", weight: weight, entries: 13,
-                drawn: drawn, isDrawnWhole: drawn == 13, texts: 1_064, still: still
+                widget: "com.longroad.app.widget.drawn-prototype." + size, build: "3000.1", made: made, calendar: calendar, weight: weight,
+                entries: 13, drawn: drawn, isDrawnWhole: drawn == 13, texts: 1_064, still: still
             )
         }
         inputs.movingWidgets = [row("medium", weight: "light", drawn: 4, still: "2 fonts missing"), row("small", weight: "whole", drawn: 13, still: nil)]
@@ -339,6 +342,7 @@ struct DiagnosticsReportTests {
         let kind = "com.longroad.app.widget.drawn-prototype"
         #expect(text.contains("| \(kind).medium | 3000.1 | 2026-12-30 | light | 13 | 4 | no | 1064 | 2 fonts missing |"))
         #expect(text.contains("| \(kind).small | 3000.1 | 2026-12-30 | whole | 13 | 13 | yes | 1064 | moves |"))
+        #expect(!text.contains("23:41"), "the day it was made on, never the time")
         #expect(text.hasSuffix("Redactions applied: 0\n"))
     }
 

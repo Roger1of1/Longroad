@@ -28,12 +28,12 @@ struct DrawnFigureLifeTests {
 
     private func life(
         _ entries: [SceneWidgetEntry], now: Date, bedtime: Date? = nil, settledAt: Date? = nil, record: DrawnFigureRecord? = nil,
-        touch: WidgetTouch? = nil, choice: DrawnFigureLife.Choice = DrawnFigureLife.Choice(), weight: DrawnFigureWeight = .whole
+        touch: WidgetTouch? = nil, choice: DrawnFigureLife.Choice = DrawnFigureLife.Choice(), weight: DrawnFigureWeight = .whole, since: Date? = nil
     ) throws -> DrawnFigureLife {
         let timeline = SceneWidgetTimeline(entries: entries, policy: .atEnd, bedtime: bedtime, settledAt: settledAt)
         return try #require(DrawnFigureLife(
             timeline, clips: Self.clips, calendar: Fixture.calendar, language: .en, now: now, build: "1", record: record, touch: touch, choice: choice,
-            weight: weight
+            weight: weight, since: since
         ) { $0.parameters.figureAge })
     }
 
@@ -269,10 +269,55 @@ struct DrawnFigureLifeTests {
     func withoutADay() throws {
         for tenth in 0..<240 {
             let now: Date = Fixture.at(hour: Double(tenth) / 10 + 0.013)
-            let one = try life([.placeholder(.noScene, at: now)], now: now)
+            let one = try life([.placeholder(.noScene, at: now)], now: now, weight: tenth.isMultiple(of: 2) ? .whole : .light)
             let isUp: Bool = (60..<220).contains(tenth)
             let films: [Int] = try [5, 21, 38].map { try filmed(one, from: now.addingTimeInterval($0)) }
             #expect((films.min() ?? 0) >= (isUp ? 10 : 3), "\(Double(tenth) / 10) h: \(films) pictures in 48 screenshots")
+        }
+    }
+
+    @Test("a widget that has just come: for an hour he is up and out walking, at every hour and whatever the day is; then he does what the day has for him, and goes there by himself")
+    func hisFirstHour() throws {
+        let days: [(name: String, posture: Posture, then: DrawnFigurePosture)] = [("fine", .reading, .walk), ("resting", .resting, .seat), ("waiting", .standing, .walk)]
+        for (number, hour) in stride(from: 0.4, to: 24, by: 1.7).enumerated() {
+            let age: FigureAgeLevel = FigureAgeLevel.allCases[number % 3]
+            let day = days[(number / 3) % 3]
+            let since: Date = Fixture.at(hour: hour)
+            let over: Date = since.addingTimeInterval(DrawnFigureLife.newFor)
+            let what = "\(age), \(day.name), at \(hour) h"
+            var now: Date = since
+            var record: DrawnFigureRecord?
+            var parts: [DrawnFigureProgramme.Part] = []
+            while now < over.addingTimeInterval(1_200) {
+                let shown: SceneWidgetEntry = day.name == "waiting" ? .placeholder(.noScene, at: now) : picture(day.posture, age: age, at: now)
+                let life = try life([shown], now: now, record: record, weight: record == nil ? .light : .whole, since: since)
+                if record == nil {
+                    #expect(texts(life) <= 1_000, "\(what): the first one is light, \(texts(life)) texts")
+                    #expect(try filmed(life, from: now.addingTimeInterval(5)) >= 10, "\(what): seen to move at once")
+                }
+                let next: Date = life.reload.addingTimeInterval(0.4)
+                parts += life.entries.filter { $0.date < next && $0.holds == nil }.map {
+                    DrawnFigureProgramme.Part(at: DrawnFigureMinute.tenths(at: $0.date), minute: $0.minute)
+                }
+                record = life.record
+                now = next
+            }
+            func posture(after seconds: TimeInterval) -> DrawnFigurePosture? {
+                let at: Int = DrawnFigureMinute.tenths(at: since.addingTimeInterval(seconds))
+                return parts.last { $0.at <= at }?.minute.posture(at: at)
+            }
+            let walks: Int = stride(from: 5, to: DrawnFigureLife.newFor - 5, by: 5).count { posture(after: $0) == .walk }
+            #expect(walks >= 400, "\(what): he walks at \(walks) of 718 looks, the stops of his scenes apart")
+            let then: Double = hour + 1.2
+            let expected: DrawnFigurePosture = then.truncatingRemainder(dividingBy: 24) >= 23 || then.truncatingRemainder(dividingBy: 24) < 6 ? .sleep
+                : then >= 22 ? .seat : day.then
+            let held: Int = stride(from: 600.0, to: 1_100, by: 10).count { posture(after: DrawnFigureLife.newFor + $0) == expected }
+            #expect(held >= 25, "\(what): \(expected) at \(held) of 50 looks after his first hour")
+            for (one, two) in zip(parts, parts.dropFirst()) {
+                let before = one.minute.due(at: two.at - 1), after = two.minute.due(at: two.at)
+                let joins: Bool = one.minute.posture(at: two.at - 1) == two.minute.posture(at: two.at) || before.pack.action == after.pack.action
+                #expect(joins, "\(what): at one stroke from \(before.pack.action.rawValue) to \(after.pack.action.rawValue)")
+            }
         }
     }
 

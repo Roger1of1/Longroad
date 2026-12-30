@@ -16,8 +16,8 @@ public enum DrawnFigurePosture: String, Sendable, Codable, CaseIterable, Hashabl
     case knees
     /// Seated and asleep, the eyes closed.
     case sleep
-    /// He walks on and looks at us: the walk's own legs, by the same clock, under a head that is turned. Only a finger brings it, and the two
-    /// below (`DrawnFigureLooks`): no scene, nothing of the day and nothing on Home.
+    /// He walks on and looks at us: the walk's own legs, by the same clock, under a head that is turned. Only a finger brings it
+    /// (`DrawnFigureLooks`): no scene, nothing of the day and nothing on Home. In the two below, his scenes too look at us.
     case faceWalk
     /// The standing rest, his head turned to us.
     case faceStand
@@ -294,7 +294,7 @@ public struct DrawnFigureClips: Sendable, Equatable {
         return look
     }
 
-    /// Whether he looks at us in `posture`: where only a finger brings him.
+    /// Whether he looks at us in `posture`: where a finger brings him, and at rest a scene of his own.
     public func isLook(_ posture: DrawnFigurePosture) -> Bool { looks.values.contains(posture) }
 
     /// The box every tile of `age` lies in, ground point on ground point (pixels): one for all he does, so that his place on the picture is
@@ -522,8 +522,8 @@ public struct DrawnFigureRest: Sendable, Equatable, Decodable {
     }
 }
 
-/// The hours of his day, local: he sits by the road from `evening`, sleeps from `night` (from the usual bedtime where that is known) and is
-/// up again at `morning`.
+/// The hours of his day, local: he sits by the road from `evening` (from an hour before the usual bedtime where that is known), sleeps from
+/// `night` (from that bedtime) and is up again at `morning`.
 public struct DrawnFigureDay: Sendable, Equatable, Decodable {
     public let evening: Int
     public let night: Int

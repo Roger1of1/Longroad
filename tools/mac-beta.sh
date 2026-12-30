@@ -32,7 +32,9 @@
 # A package that is made goes to its upload whatever has come to the branch since, and after the upload the full round is next:
 # later fixes are for the next package. That one is asked for by a commit whose message has the line `Mac: new package`; the
 # line pasted again then begins with the checks (29 December 2026: fixes for the full round wait on the branch while the archive
-# waits for Roger, and the same line would have spent an hour on another one before it opened this one).
+# waits for Roger, and the same line would have spent an hour on another one before it opened this one). A window that is still
+# open takes the ask up by itself, once the step it is in has ended (the same evening: the widget stood still on Roger's phone
+# while the full round ran, and the next package was not to wait for another paste).
 #
 # Usage: tools/mac-beta.sh [--full]
 #   --full   only step 4, the full round (the Beta is uploaded, or none is wanted)
@@ -106,6 +108,8 @@ done
 WHY=""
 # Where the package is: wanted (none is made yet, or a newer one is asked for), made (it waits for its upload), uploaded.
 PACKAGE=wanted
+# The commit that asked for a package last, as `learn_from_the_branch` found it; empty: none did.
+ASKED=unread
 # The UI tests that were red in the last result that ran any, as LONGROAD_UI_ONLY takes them. More than so many are run with all.
 UI_RED_ONES=""
 UI_RED_AT_MOST=40
@@ -263,10 +267,11 @@ learn_from_a_round() {
 # round and the reports of the three steps count; a step that could not start (another build running, no room) is not a failure
 # of what it would have built, so it is simply due again.
 learn_from_the_branch() {
-  local commit subject at asked
+  local commit subject at asked last=""
   asked=" $(git log -100 --format=%H --grep='^Mac: new package$' | tr '\n' ' ')"
+  ASKED=$(the_newest_ask HEAD)
   while IFS=' ' read -r commit subject; do
-    case "${asked}" in *" ${commit} "*) PACKAGE=wanted; printf -v GREEN_archive '%s' "" ;; esac
+    case "${asked}" in *" ${commit} "*) last=${commit}; PACKAGE=wanted; printf -v GREEN_archive '%s' "" ;; esac
     at=${subject##* at }
     at=${at%)}
     case "${at}" in '' | *[!0-9a-f]*) continue ;; esac
@@ -275,14 +280,42 @@ learn_from_the_branch() {
       "docs(progress): Mac validation results (${BRANCH} at "*) learn_from_a_round "${commit}" "${at}" ;;
       "docs(progress): Mac step report: widget-sim-check, exit status 0 (${BRANCH} at "*) passed check "${at}" ;;
       "docs(progress): Mac step report: widget-sim-check, exit status 3 (${BRANCH} at "*) failed check "${at}" ;;
-      "docs(progress): Mac step report: testflight-upload, exit status 0 (${BRANCH} at "*) passed archive "${at}"; PACKAGE=made ;;
-      "docs(progress): Mac step report: upload, exit status 0 (${BRANCH} at "*) PACKAGE=uploaded ;;
+      # An archive from before the last ask, and its upload, do not answer that one.
+      "docs(progress): Mac step report: testflight-upload, exit status 0 (${BRANCH} at "*)
+        if has "${at}" "${last}"; then passed archive "${at}"; PACKAGE=made; fi
+        ;;
+      "docs(progress): Mac step report: upload, exit status 0 (${BRANCH} at "*)
+        if has "${at}" "${last}"; then PACKAGE=uploaded; fi
+        ;;
     esac
   done < <(git log --reverse -100 --format='%H %s')
   WHY=""
 }
 
+# Whether the commit $1 has the commit $2 in it; with no $2 it has.
+has() {
+  [ -z "$2" ] || git merge-base --is-ancestor "$2" "$1" 2>/dev/null
+}
+
 # ---- The branch ---------------------------------------------------------------------------------------------------------
+# The newest commit of $1 that asks for a package.
+the_newest_ask() {
+  git log -1 --format=%H --grep='^Mac: new package$' "$1" 2>/dev/null
+}
+
+# Whether a package has been asked for since this copy read the branch. With --full none is made.
+asked_anew() {
+  [ "${FULL_ONLY}" = 0 ] && [ "${ASKED}" != unread ] && [ "$(the_newest_ask "origin/${BRANCH}")" != "${ASKED}" ]
+}
+
+# Between two steps: a package asked for meanwhile comes first. The new copy pulls, and reads the branch again.
+take_up_an_ask() {
+  git fetch -q origin "${BRANCH}" 2>/dev/null || true
+  asked_anew || return 0
+  say "云端要再出一个新包，先做它"
+  LONGROAD_BETA_REEXEC=1 exec bash tools/mac-beta.sh
+}
+
 # Pulls the branch, sends up a result that stayed here, and goes on as the branch's copy of this script when that changed.
 bring_up_to_date() {
   if ! git pull -q --rebase origin "${BRANCH}"; then
@@ -302,6 +335,7 @@ bring_up_to_date() {
     fi
     LONGROAD_BETA_REEXEC=1 exec bash tools/mac-beta.sh
   fi
+  take_up_an_ask
 }
 
 # One interval between two looks at the branch. Succeeds when Return was pressed in the terminal.
@@ -333,6 +367,7 @@ wait_for_a_fix() {
       fi
     done
     [ "$(git rev-parse -q --verify "origin/${BRANCH}:tools/mac-beta.sh" 2>/dev/null)" = "${SELF}" ] || return
+    if asked_anew; then return; fi
     looks=$((looks + 1))
     if [ "${looks}" -ge "${MAX_POLLS}" ]; then
       bash tools/mac-report.sh mac-beta 4 "it waited ${looks} times ${POLL} s for a fix of: $*" || true
@@ -568,7 +603,9 @@ fi
 until_the_full_round_is_green
 say "整轮检查全绿，结果在分支上。"
 the_long_runs
+take_up_an_ask
 the_check_once_more
+take_up_an_ask
 if [ -n "$(known RED check)" ]; then
   say "都跑完了，这个窗口可以关了。小组件检查没过的地方，云端会接着修。"
 else

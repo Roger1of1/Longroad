@@ -11,9 +11,9 @@ import Foundation
 /// it. The Lock Screen's painted widget keeps its own policy (`SceneWidgetPlanner`).
 public enum DrawnFigureTimeline {
     /// The longest a timeline lasts before the next one is asked for (plan 4.3). Most end sooner, when the parts of his day in them are over:
-    /// without a touch about 21 a day for the grown-up and the older man and 15 for the child (simulated, 26 December 2026), and those of
-    /// the touches and of the app come on top, in WidgetKit's budget of about 40 to 70. Where that is spent the system is late, and his day
-    /// goes on without it (`DrawnFigureNews`). Three hours until 26 December 2026, when an entry did not change every quarter of an hour.
+    /// without a touch 24 to 38 a day (simulated, 29 December 2026, `DrawnFigureLife.Room`), and those of the touches and of the app come on
+    /// top, in WidgetKit's budget of about 40 to 70. Where that is spent the system is late, and his day goes on without it
+    /// (`DrawnFigureNews`).
     public static let renewal: TimeInterval = 2 * 3_600
     /// How soon a placeholder (no snapshot yet, the store not readable yet, the snapshot expired) asks again: the app may have written a
     /// snapshot meanwhile without the reload reaching this widget (the reload budget, a restart before the first unlock).

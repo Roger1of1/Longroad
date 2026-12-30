@@ -9,7 +9,7 @@ import VitalsCore
 ///
 /// **It never waits for the app.** It ends within `DrawnFigureTimeline.renewal`, asks for the next one then, and goes on by itself where the
 /// system is late: its last minute can follow itself, and for a day on the light, the app's pictures and the hours of his day come on
-/// time, each with a minute without a scene (`DrawnFigureNews`): he sits in the evening, sleeps at night, waits for a new day and is up in
+/// time, each with a minute of its own that can follow itself (`DrawnFigureNews`): he sits before he sleeps, waits for a new day and is up in
 /// the morning, whoever asks. An entry stands at every start of a UTC day after it (`DrawnFigureTimeline.anchorDates`).
 ///
 /// **It goes on where the last one was.** The widget keeps what it gave the system (`DrawnFigureRecord`), so a timeline asked for in the middle of
@@ -104,6 +104,9 @@ public struct DrawnFigureLife: Sendable, Equatable {
     }()
     /// A touch older than this (seconds) is not answered any more: he would wave at nobody.
     static let forgotten: TimeInterval = 30
+    /// How long a widget that has just come, or come with a new build, is new (seconds): somebody is looking at it now, at whatever hour, so he
+    /// is up and out walking (29 December 2026; Roger looked at the new Beta in the evening and saw nobody move).
+    static let newFor: TimeInterval = 3_600
 
     public let entries: [Entry]
     /// When the widget asks for its next timeline.
@@ -117,11 +120,12 @@ public struct DrawnFigureLife: Sendable, Equatable {
     /// - `record`: what the widget gave the system last, if it was this build.
     /// - `touch`: the last touch on the widget of this size.
     /// - `weight`: how much of his day the system is given at once; less than all of it where the last timeline was too much for the phone.
+    /// - `since`: when the widget came to the Home Screen, or this build of it; nil: long ago.
     /// nil: he cannot be drawn at all.
     public init?(
         _ timeline: SceneWidgetTimeline, clips table: DrawnFigureClips, calendar: Calendar, language: CopyLanguage, now: Date, build: String,
         record: DrawnFigureRecord? = nil, touch: WidgetTouch? = nil, choice: Choice = Choice(), weight: DrawnFigureWeight = .whole,
-        age: (SceneWidgetEntry) -> FigureAgeLevel?
+        since: Date? = nil, age: (SceneWidgetEntry) -> FigureAgeLevel?
     ) {
         guard let first = timeline.entries.first else { return nil }
         let clips: DrawnFigureClips = table.playing(choice)
@@ -129,7 +133,9 @@ public struct DrawnFigureLife: Sendable, Equatable {
             clips: clips, calendar: calendar, spell: choice.scene == nil ? DrawnFigureProgramme.spell : Self.testersSpell
         )
         let room: Room = .of(weight)
-        let day = DrawnFigureDayClock(timeline: timeline, day: clips.day, calendar: calendar)
+        let day = DrawnFigureDayClock(
+            timeline: timeline, day: clips.day, calendar: calendar, newUntil: since?.addingTimeInterval(Self.newFor)
+        )
         func picture(at date: Date) -> SceneWidgetEntry { timeline.picture(at: date) ?? first }
         /// While he waits for the day he stays who he was. With no picture at all (a new install, everything deleted) nothing is known of him,
         /// and where the trial has ended and nothing is bought nothing of the last day may show, his age neither (D-UI-34, 28 December 2026):
@@ -148,7 +154,8 @@ public struct DrawnFigureLife: Sendable, Equatable {
         }
         func mood(at date: Date) -> DrawnFigureMood {
             choice.mood ?? DrawnFigureMood(
-                picture(at: date), age: level(at: date), isEvening: day.isEvening(date), isAsleep: day.isAsleep(date), clips: clips
+                picture(at: date), age: level(at: date), isEvening: day.isEvening(date), isAsleep: day.isAsleep(date), isNew: day.isNew(date),
+                clips: clips
             )
         }
 
@@ -287,7 +294,9 @@ extension DrawnFigureMood {
     /// tired day had him stand and a day without data had him sit, and what moved was his eyelids. That he is tired his yawns say, and the sits
     /// he takes. Home keeps `SceneParameters.walkingByDay(focusActive:)`, by which a tired body stays where it is. Where the trial has ended he
     /// does not walk on: he sits there and waits (D-UI-34).
-    init(_ picture: SceneWidgetEntry, age: FigureAgeLevel, isEvening: Bool, isAsleep: Bool, clips: DrawnFigureClips) {
+    ///
+    /// `isNew`: the widget has just come, and he is up and out walking whatever the hour, on a day for resting too (`DrawnFigureLife.newFor`).
+    init(_ picture: SceneWidgetEntry, age: FigureAgeLevel, isEvening: Bool, isAsleep: Bool, isNew: Bool = false, clips: DrawnFigureClips) {
         func drawn(_ posture: DrawnFigurePosture, else other: DrawnFigurePosture) -> DrawnFigurePosture {
             clips.held(age, posture) == nil ? other : posture
         }
@@ -296,16 +305,16 @@ extension DrawnFigureMood {
         let posture: DrawnFigurePosture
         if picture.focusActive {
             posture = Self.posture(parameters.posture)
-        } else if isAsleep {
+        } else if isAsleep, !isNew {
             posture = .sleep
-        } else if isEvening || picture.placeholder == .locked {
+        } else if (isEvening && !isNew) || picture.placeholder == .locked {
             posture = .seat
         } else if picture.placeholder != nil {
             posture = .walk
         } else if parameters.recovering {
             posture = .knees
         } else {
-            posture = Self.byDay(parameters.posture)
+            posture = isNew && parameters.posture == .resting ? .walk : Self.byDay(parameters.posture)
         }
         switch posture {
         case .sleep: self.init(age: age, posture: drawn(.sleep, else: .seat), isTired: false)
@@ -353,13 +362,18 @@ struct DrawnFigureDayClock {
     private let day: DrawnFigureDay
     private let bedtime: Date?
     private let settled: Date?
+    private let newUntil: Date?
 
-    init(timeline: SceneWidgetTimeline, day: DrawnFigureDay, calendar: Calendar) {
+    init(timeline: SceneWidgetTimeline, day: DrawnFigureDay, calendar: Calendar, newUntil: Date? = nil) {
         self.calendar = calendar
+        self.newUntil = newUntil
         self.day = day
         self.bedtime = timeline.bedtime
         self.settled = timeline.settledAt
     }
+
+    /// Whether the widget has only just come (`DrawnFigureLife.newFor`).
+    func isNew(_ date: Date) -> Bool { newUntil.map { date < $0 } ?? false }
 
     /// From an hour before the usual bedtime where the picture knows it, else from `evening` on, until it is morning.
     func isEvening(_ date: Date) -> Bool {
@@ -395,7 +409,7 @@ struct DrawnFigureDayClock {
 
     /// The moments between the two dates at which one of these may change.
     func changes(from start: Date, until end: Date) -> [Date] {
-        var found: [Date] = []
+        var found: [Date] = [newUntil].compactMap { $0 }
         for moment in bedtime.map({ [$0.addingTimeInterval(-Self.beforeBed), $0] }) ?? [] {
             let days: Double = (start.timeIntervalSince(moment) / Self.day).rounded(.up)
             found.append(moment.addingTimeInterval(days * Self.day))

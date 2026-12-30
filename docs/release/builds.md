@@ -36,6 +36,7 @@ uploaded the archive from Xcode's Organizer as "TestFlight Internal Only", becau
 | 2258.2 | Beta (`Longroad Beta`) | `49332d05` | by 2 December 2026 | Uploaded (Organizer) |
 | 2316.2 | Beta (`Longroad Beta`) | `9d384bfa` | by 28 December 2026 | Uploaded (Organizer), SDK warning |
 | 2343.2 | Beta (`Longroad Beta`) | `cb9597f3` | by 28 December 2026 | Uploaded (Organizer), SDK warning |
+| 2905.2 | Beta (`Longroad Beta`) | `1499c667f` (`claude/clear-first-minute`) | 29 December 2026 | Uploaded from the Organizer (TestFlight Internal Only) |
 
 Every commit since 1594.2 is on the work branch `claude/sleepy-meitner-fcf9up`; 1567.2's `7f087506` is `main` at
 Roger1of1/Longroad#5; 872's `bd95f0c` is on `claude/gifted-ride-wodtmy`. "SDK warning": App Store Connect's "Upload completed

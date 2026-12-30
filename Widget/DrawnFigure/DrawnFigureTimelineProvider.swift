@@ -82,12 +82,12 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
         let choice: DrawnFigureLife.Choice = self.choice
         Task {
             let timeline: SceneWidgetTimeline = await day()
-            let next = DrawnFigureReceipts.next(of: widget)
-            let answer: Answer = Self.answer(widget, day: timeline, choice: choice, weight: next.weight, now: Date())
+            let next: DrawnFigureReceipt.Next = DrawnFigureReceipts.next(of: widget, now: Date())
+            let answer: Answer = Self.answer(widget, day: timeline, choice: choice, weight: next.weight, since: next.since, now: Date())
             var entries: [DrawnFigureEntry] = answer.entries
             if let record = answer.record {
                 DrawnFigureRecords.keep(record, of: widget)
-                let made: Date = DrawnFigureReceipts.begin(entries, of: widget, weight: next.weight, isFirm: next.isFirm)
+                let made: Date = DrawnFigureReceipts.begin(entries, of: widget, next: next)
                 for index in entries.indices { entries[index].place = DrawnFigureEntry.Place(made: made, index: index) }
             }
             DrawnFigureRequestLog.timeline(widget, entries: entries, weight: next.weight, started: started)
@@ -114,7 +114,8 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
     }
 
     private static func answer(
-        _ widget: DrawnFigureWidgetName, day: SceneWidgetTimeline, choice: DrawnFigureLife.Choice, weight: DrawnFigureWeight = .whole, now: Date
+        _ widget: DrawnFigureWidgetName, day: SceneWidgetTimeline, choice: DrawnFigureLife.Choice, weight: DrawnFigureWeight = .whole,
+        since: Date? = nil, now: Date
     ) -> Answer {
         let calendar: Calendar = .autoupdatingCurrent
         let alone: SceneWidgetTimeline = day.alone(calendar: calendar)
@@ -125,7 +126,7 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
         let life: DrawnFigureLife? = DrawnFigureTable.clips.flatMap { clips in
             DrawnFigureLife(
                 alone, clips: clips, calendar: calendar, language: WidgetLanguage.current, now: now, build: DrawnFigureWidgetName.build,
-                record: DrawnFigureRecords.last(of: widget), touch: touch, choice: picked?.choice(in: clips) ?? choice, weight: weight
+                record: DrawnFigureRecords.last(of: widget), touch: touch, choice: picked?.choice(in: clips) ?? choice, weight: weight, since: since
             ) { picture in
                 WidgetStoreAccess.figureAge(for: picture.parameters, at: picture.date)
             }
@@ -199,8 +200,9 @@ enum DrawnFigureRecords {
 }
 
 /// What became of each drawn widget's last timeline (`DrawnFigureReceipt`, 29 December 2026), beside its record: how many entries it has, and
-/// which of them WidgetKit has drawn. One that a phone did not draw to its end is followed by a lighter one; and the app's diagnostics report
-/// lists them, so that a widget that stands still says why (App/Home/DrawnFigure.swift, `DrawnFigureRecordFiles`, the same names).
+/// which of them WidgetKit has drawn. A new widget begins with a light one, and stays with them where a phone does not draw a whole one to its end;
+/// and the app's diagnostics report lists them, so that a widget that stands still says why (App/Home/DrawnFigure.swift,
+/// `DrawnFigureRecordFiles`, the same names).
 enum DrawnFigureReceipts {
     static let suffix = ".receipt.json"
     /// This process, by a name of its own.
@@ -208,20 +210,20 @@ enum DrawnFigureReceipts {
     /// The receipts of the timelines this process made, by the widget's name.
     private static let kept = Mutex<[String: DrawnFigureReceipt]>([:])
 
-    static func next(of widget: DrawnFigureWidgetName) -> (weight: DrawnFigureWeight, isFirm: Bool) {
+    static func next(of widget: DrawnFigureWidgetName, now: Date) -> DrawnFigureReceipt.Next {
         let last: DrawnFigureReceipt? = DrawnFigureRecords.read(
             DrawnFigureReceipt.self, from: DrawnFigureRecords.fileURL(of: widget, suffix: suffix)
         )
-        return DrawnFigureReceipt.next(after: last, build: DrawnFigureWidgetName.build, process: process)
+        return DrawnFigureReceipt.next(after: last, build: DrawnFigureWidgetName.build, process: process, now: now)
     }
 
     /// The timeline of `entries` is given to the system now: when, by which its entries are known.
-    static func begin(_ entries: [DrawnFigureEntry], of widget: DrawnFigureWidgetName, weight: DrawnFigureWeight, isFirm: Bool) -> Date {
+    static func begin(_ entries: [DrawnFigureEntry], of widget: DrawnFigureWidgetName, next: DrawnFigureReceipt.Next) -> Date {
         let now = Date()
         var texts = 0
         for entry in entries where entry.holds == nil { texts += entry.minute?.texts ?? 0 }
         let receipt = DrawnFigureReceipt(
-            build: DrawnFigureWidgetName.build, made: now, process: process, weight: weight, isFirm: isFirm, entries: entries.count, texts: texts
+            build: DrawnFigureWidgetName.build, made: now, process: process, next: next, entries: entries.count, texts: texts
         )
         kept.withLock { $0[widget.full] = receipt }
         DrawnFigureRecords.write(receipt, to: DrawnFigureRecords.fileURL(of: widget, suffix: suffix))

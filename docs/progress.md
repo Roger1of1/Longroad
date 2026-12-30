@@ -18,7 +18,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (29 December 2026, after midnight, Seattle)
+## Current state (29 December 2026, evening, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
@@ -35,11 +35,11 @@
   - **Roger's yes:** on 25 December to the formula, the timer, the coast, the pages and a public TestFlight link for at most 200 people
     ([release/public-test.md](release/public-test.md)); on 28 December, about 18:50, to all the new actions ("你先全都放进去吧").
   - **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
-- **What comes first (Roger, 28 December, about 19:05): this branch's Beta on his phone.** The order: the round before an archive and the
-  widget's check, the Beta, his click in the upload window, the full round. No merge, into the work branch or into `main`, before that round
-  is green and he says yes. **All that comes before his click is done** (02:27 on 29 December): the Beta is made and lies open in the Organizer.
-  The Mac works through the rest by itself with `tools/mac-beta.sh` ([tools/README.md](../tools/README.md), "One line from the checks to the
-  upload window"): after his Return the full round. How far it is, is the newest entry below.
+- **What comes first: the widget has to move on Roger's phone.** The Beta 1.0.0 (2905.2) was uploaded at 17:48 on 29 December. The first line of
+  Roger's report, about 18:20: "主要的问题就是那个 widget 完全就是静止不动的，视觉效果倒还可以" (the widget stands completely still; its look is
+  all right). The mend is in this branch and the next Beta is asked for (the newest entry): the Mac's open window makes it once the full round it
+  is in has ended, and the Organizer opens for Roger's click. Then the full round again, on what is new; no merge, into the work branch or into
+  `main`, before that is green and Roger says yes.
 - **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
   `main`: product v3, the UI plan, the Notebook's fit, the drawn figure on the scene Home and the widget, the slopes, Three Ages v4
   ([handoffs/v4-integration.md](handoffs/v4-integration.md)), the pricing papers. The way in for a reviewer:
@@ -78,9 +78,8 @@
     [tools/linux-check/app-tests/](../tools/linux-check/app-tests/README.md)).
   - **On GitHub** every push to the work branch and `main` runs "Repository check"; figure and tool changes run "Figure (Linux)" and "Tools and
     logic (Linux)". They do not run on `claude/clear-first-minute`: there the checks are the sessions' own.
-- **TestFlight:** the latest upload on record is Beta 1.0.0 (2343.2) from `cb9597f3`, archived on 18 December: the Mac's archive carries App Store
-  Connect's answer. **Beta 1.0.0 (2905.2) from `1499c667f`, archived at 02:27 on 29 December, waits in the Organizer for Roger's click.** Every
-  upload: [release/builds.md](release/builds.md).
+- **TestFlight:** the latest upload is Beta 1.0.0 (2905.2) from `1499c667f` (29 December, 17:48), the first of this branch. Every upload:
+  [release/builds.md](release/builds.md).
 - **Toolchain:** the Mac builds with Xcode 26.3 (iOS 26.2 SDK), so every upload warns; from April 2027 App Store Connect takes only iOS 27 SDK
   builds (to-do 7). The rounds' build cache is on the T7 (CLAUDE.md's command; working-with-roger.md).
 - **The outside review** of 19 November 2026: 179 items against `0fd5c496`, none that crashes the beta or lets health data leave the phone. Six
@@ -235,7 +234,7 @@ pages cite them; a settled one says so in a line.
 
 ## Next steps (28 December 2026)
 
-1. **The Beta** (the newest entry): made, 1.0.0 (2905.2). Roger's click in the Organizer (TestFlight Internal Only) and his Return in the terminal; then its row in
+1. **The next Beta** (the newest entry), with the widget that moves: the Mac makes it by itself, Roger clicks in the Organizer (TestFlight Internal Only) and presses Return; then its row in
    [release/builds.md](release/builds.md), and the public test's build from a later commit (2905.2 lacks the first screen's line).
 2. **The full round on the same branch** (slow tests, UI tests, screenshots), which `tools/mac-beta.sh` starts after his Return. After it, once each
    ([handoffs/clear-first-minute.md](handoffs/clear-first-minute.md), "What the Mac round has to show"); the same line runs the first two by itself:
@@ -282,6 +281,40 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The widget stands still on Roger's phone, and the mend (29 December 2026, from 18:20, Seattle; branch `claude/widget-alive`)
+
+- **Roger, about 18:20, with Beta 1.0.0 (2905.2) on the phone:** "主要的问题就是那个 widget 完全就是静止不动的，视觉效果倒还可以". Moving is the
+  widget's whole point (D-UI-31), so this comes before the rest of the report.
+- **What is certain.** He was made to keep still far too often: on a tired day he stood or sat, before his first day's data he sat and waited, and
+  from 20:00 he sat. In nearly half of those minutes he only blinked, and in the others he moved for a few seconds. The simulator check had said so
+  of the drawn widget itself ("2 distinct picture(s), 2 change(s): CHANGED ONCE OR TWICE", 28 and 29 December), under a green verdict: it asked
+  only the touch test, whose old man always walks, to move.
+- **What is likely, and a phone alone can say:** that the system never put the moving pictures up. A day out walking was 2,400 to 3,000 texts
+  a timeline, some 10 to 15 MB drawn; the simulator had never been given more than 1,600, and the build that did move on this phone (2343.2) had
+  about 1,000. A timeline that is not drawn to its end leaves what was there before, for good.
+- **Mended:**
+  1. *He is seen to move in every minute, whatever the day is.* He walks on a tired day too, before his first data, and until an hour before the usual
+     bedtime (22:00 where that is not known). Seated he looks up at us, laughs, nods off, gets up or takes a stroll; asleep he stirs. Only clips Roger has
+     seen (28 December), no new drawing; Home and SceneEngine are as they were. (`DrawnFigureMood`, `DrawnFigureProgramme`, `life.json`;
+     `DrawnFigureLifeTests.neverStill` holds it, for every age, day and hour.)
+  2. *A timeline is less than half as heavy:* 1,031 to 1,116 texts on the average, 1,698 at the most; 24 to 38 timelines a day (`DrawnFigureLife.Room`).
+  3. *A new widget and a new build begin with about half of that,* and give the whole once the system has drawn the first to its end; where it does not
+     draw a whole one to its end, the widget stays with the half (`DrawnFigureReceipt`).
+  4. *In the first hour he is up and out walking, whatever the hour* (`DrawnFigureLife.newFor`): that is when somebody looks at a widget that has just come.
+  5. *The report a person can share* (Settings, "Share diagnostics") has a table of the moving widgets: how many entries the last timeline had, how
+     many were drawn, and whether he moves, or why not. No health value, no time of day.
+  6. *The simulator check fails when the drawn widget itself stands still,* says how many timelines were drawn to their end and how large they are
+     kept, and leaves its report on the branch when it passes too.
+- **Where the next one stands still too:** the shared report parts the causes. "To its end: no": still too heavy. "Figure" not "moves": the switch, a
+  setting of the phone, or a font that is not there. Drawn to its end, and he moves, and nothing is seen to move: the phone does not run the timers.
+- **`tools/mac-beta.sh`:** a window that is still open takes up a new package (`Mac: new package`) by itself, after the step it is in; until now that
+  needed the line pasted again. Five more tests with stand-ins (44 in all).
+- **Checked on Linux:** the widget's and the guards' tests, the report's tests, the check's own tests (71) and the Mac script's (44); the app and
+  the widget type-checked in the four configurations without a warning. The whole suite runs while this is pushed. **Not seen yet:** the widget moving on a
+  phone. That is what the next Beta is for.
+- **For the papers of `main`'s side:** `CLAUDE.md`, "Read first", 7 to 9, still speak of the Internal and Beta builds alone (D-UI-34 has made it every
+  build); that file is not this branch's to change.
 
 ## The App Store build is the Beta plus the purchase: built (28 December 2026, 22:11 to about 23:30, Seattle; branch `claude/release-is-beta`)
 

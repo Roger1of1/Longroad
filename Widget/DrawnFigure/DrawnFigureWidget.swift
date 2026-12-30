@@ -13,9 +13,10 @@ import WidgetKit
 /// on phones).
 ///
 /// He walks along the scene Home's coast on the day's hill, under the day's sky (`SceneDrawnLightView`, `DrawnFigureCoast`), as large as the
-/// picture lets him be (`SceneComposition.living`). Every quarter of an hour he does something else, in the evening he sits by the road, at
-/// night he sleeps, after a workout he gets his breath back; a finger on him is answered (`DrawnFigureTouch`), one beside him opens the app.
-/// Not one of it is a claim the day does not make (`DrawnFigureMood`). With no data for the day he sits by a level road and waits.
+/// picture lets him be (`SceneComposition.living`). **He is seen to move in every minute, whatever the day is** (29 December 2026; Roger, Beta
+/// 2905.2: the widget stood still): he is out walking, on a tired day and before his first day's data too, does something else every half
+/// hour, sits by the road in the hour before he sleeps, stirs in his sleep, and gets his breath back after a workout. A finger on him is
+/// answered (`DrawnFigureTouch`), one beside him opens the app. Not one of it is a claim the day does not make (`DrawnFigureMood`).
 ///
 /// What moves are texts: timers in fonts whose glyphs are pictures of him (`DrawnFigureMinuteView`). The timeline goes on where the one before
 /// it was and never waits for the app (`DrawnFigureTimelineProvider`). Where he may not move he stands in the same picture
