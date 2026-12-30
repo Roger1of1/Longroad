@@ -1,0 +1,12 @@
+48 screenshots of 1206 x 2622 px (3.0 px a point), 1.31 s apart over 61.57 s
+widget touch-test at (211, 89) 164 x 164 pt: 15 distinct picture(s), 47 change(s): MOVES; 0 change(s) of action: ONE ACTION (figure 157-158 pt wide, 90-113 pt high; changes at [] s); 0 blank screenshot(s) (ink under 1316.5 of a median 2633 sq pt)  [sheet-touch-test.png]
+widget prototype at (26, 89) 164 x 164 pt: 12 distinct picture(s), 47 change(s): MOVES; 0 change(s) of action: ONE ACTION (figure 36-47 pt wide, 75-78 pt high; changes at [] s); 0 blank screenshot(s) (ink under 638 of a median 1276 sq pt)  [sheet-prototype.png]
+region 1 that changed, at (232, 132) 48 x 104 pt: 15 distinct picture(s), 47 change(s)  [sheet-region-1.png]
+region 2 that changed, at (40, 148) 56 x 88 pt: 12 distinct picture(s), 47 change(s)  [sheet-region-2.png]
+CHECK PASSED: touch-test, prototype: each moves and shows the figure in every screenshot
+FIRST FRAMES CLEAN: every widget's first settled picture came within the film and stayed
+MEMORY OK: the widget extension's peak 36.2 MB, steady 33.1 MB (budget 58 MB; renders [33.1, 33.1, 33.1, 33.1, 33.1, 33.1, 33.1, 33.1])
+TIMELINES NOT DRAWN TO THEIR END: drawn-prototype.small 3 of 3 (at most 1017 texts and 1433 ms, he moves, 2.84 MB kept); words-test.medium 0 of 10; words-test.small 9 of 17 (at most 921 texts and 2127 ms, he moves, 3.50 MB kept)
+TOUCHES OK: he answers after 2257 ms, he answers after 2061 ms; two taps at once: he answers touch 4 (through the toggle, toggle, toggle, toggle, toggle, toggle, toggle, toggle, toggle)
+memory after-the-touches: pid 12681: 37.9 MB (peak 47.0) (after the touches: not judged)
+THE LOOK TAKEN APART (for information): answered: as-he-is, look-still (shown at once), waiting, waiting-still, waiting-plain; opened the app: ; nothing: ; not tried: 

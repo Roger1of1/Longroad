@@ -1,0 +1,9 @@
+[widget-sim] launched the app
+[widget-sim] step 01: home
+[widget-sim] TOUCHTEST 211 89 164 164 Slept 5h 50m, so you look old. Slept 5h 50m, usually 7h 36m. Medium energy. 7-night recovery: low. ▶ moving old.walk · 60 texts · full color
+[widget-sim] step 02: before-the-touches
+[widget-sim] TOUCHED him ok: he answers after 2257 ms
+[widget-sim] TOUCHED again ok: he answers after 2061 ms
+[widget-sim] step 03: touched-beside
+[widget-sim] TOUCHED beside ok: the app opened
+[widget-sim] TWICE he answers touch 4
