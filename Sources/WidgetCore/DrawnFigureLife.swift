@@ -64,7 +64,7 @@ public struct DrawnFigureLife: Sendable, Equatable {
         public static func walking(_ age: FigureAgeLevel) -> Choice { Choice(mood: DrawnFigureMood(age: age, posture: .walk)) }
     }
 
-    /// How much a timeline holds at the most.
+    /// How much a timeline holds at the most. (What one of its entries may hold: `DrawnFigureMinute.textsAtMost`, `isLight`.)
     struct Room: Sendable, Equatable {
         /// The texts of all its entries. The system keeps every one of them drawn, in one file, at 3 to 5 KB a text (`timeline-archives.txt` of the
         /// simulator check), and the widget's process has some 30 MB to make it in; how much a phone takes nobody says. A day out walking was
@@ -129,8 +129,10 @@ public struct DrawnFigureLife: Sendable, Equatable {
     ) {
         guard let first = timeline.entries.first else { return nil }
         let clips: DrawnFigureClips = table.playing(choice)
+        // (What a tester has picked is played as heavy as it is.)
         let programme = DrawnFigureProgramme(
-            clips: clips, calendar: calendar, spell: choice.scene == nil ? DrawnFigureProgramme.spell : Self.testersSpell
+            clips: clips, calendar: calendar, spell: choice.scene == nil ? DrawnFigureProgramme.spell : Self.testersSpell,
+            isLight: weight == .light && choice.scene == nil
         )
         let room: Room = .of(weight)
         let day = DrawnFigureDayClock(

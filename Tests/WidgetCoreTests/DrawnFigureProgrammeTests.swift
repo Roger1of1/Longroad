@@ -28,8 +28,8 @@ struct DrawnFigureProgrammeTests {
     private typealias Moment = DrawnFigureProgramme.Moment
     private typealias Part = DrawnFigureProgramme.Part
 
-    private static func programme(_ clips: DrawnFigureClips = table) -> DrawnFigureProgramme {
-        DrawnFigureProgramme(clips: clips, calendar: seattle)
+    private static func programme(_ clips: DrawnFigureClips = table, isLight: Bool = false) -> DrawnFigureProgramme {
+        DrawnFigureProgramme(clips: clips, calendar: seattle, isLight: isLight)
     }
 
     /// Everything he can be like with what is drawn (what he only does while a finger is on him is no state of his).
@@ -54,20 +54,22 @@ struct DrawnFigureProgrammeTests {
         return found
     }
 
-    @Test("every age and state, days through the year with the clocks' changes among them: each part within what the phone draws, each change unseen")
-    func wholeDays() {
+    @Test("every age and state, days through the year with the clocks' changes among them: each part within what the phone draws, each change unseen",
+          arguments: [false, true])
+    func wholeDays(isLight: Bool) {
         #expect(!Self.moods.isEmpty)
         var laid: [DrawnFigureMinute] = []
         // Days 7 weeks apart, and the two on which Seattle's clocks change in 2027.
         let days: [Int] = stride(from: 0, to: 365, by: 49).map { $0 } + [78, 316]
         for (index, mood) in Self.moods.enumerated() {
-            let programme = Self.programme()
+            let programme = Self.programme(isLight: isLight)
             for day in [days[index % days.count], days[(index + 4) % days.count]] {
                 let start: Int = Self.midnight + day * 864_000
                 var now: Int = start
                 while now < start + 864_000 {
                     let course = programme.course(from: now, until: now + 72_000, moments: [Moment(at: now, mood: mood)], atMost: 8)
                     #expect(faults(course.parts, "\(mood), day \(day)") == [])
+                    #expect(!isLight || course.parts.allSatisfy(\.minute.isLight), "\(mood), day \(day): \(course.parts.map(\.minute.texts)) texts")
                     #expect(course.parts.count <= 8 && course.parts.last?.minute.isRound == true && course.ends > now)
                     laid += course.parts.map(\.minute)
                     guard course.ends > now else { Issue.record("nothing laid: \(mood) \(day) \(now - start) ends \(course.ends - now) parts \(course.parts.count) \(course.parts.first?.minute.stretches ?? []) \(programme.course(from: now - 9_000, until: now + 72_000, moments: [Moment(at: 0, mood: mood)], atMost: 40).parts.map { $0.at - now })"); return }
@@ -155,7 +157,7 @@ struct DrawnFigureProgrammeTests {
 
     /// The longest he keeps still in `posture` on a day he is in `mood`, in tenths of a second: nothing changes on the screen but his eyelids, which
     /// nobody sees there.
-    static func stillAtMost(_ mood: DrawnFigurePosture, in posture: DrawnFigurePosture) -> Int {
+    static func stillAtMost(_ mood: DrawnFigurePosture, in posture: DrawnFigurePosture, isLight: Bool = false) -> Int {
         switch posture {
         case .seat: 245
         case .sleep: 320
@@ -202,25 +204,26 @@ struct DrawnFigureProgrammeTests {
         return longest
     }
 
-    @Test("he is never still: whatever his age, his state and the hour, no more seconds go by than `stillAtMost` says in which nothing but his eyelids moves")
-    func neverStill() {
+    @Test("he is never still: whatever his age, his state and the hour, no more seconds go by than `stillAtMost` says in which nothing but his eyelids moves",
+          arguments: [false, true])
+    func neverStill(isLight: Bool) {
         for mood in Self.moods {
-            let programme = Self.programme()
+            let programme = Self.programme(isLight: isLight)
             let start: Int = Self.midnight + 5 * 864_000 - 10
             let course = programme.course(from: start, until: start + 864_000, moments: [Moment(at: start, mood: mood)], atMost: 400)
             #expect(course.ends >= start + 864_000)
             for (posture, found) in Self.still(course.parts) {
                 let clock: Double = Double(found.at - Self.midnight) / 36_000
-                let atMost: Int = Self.stillAtMost(mood.posture, in: posture)
+                let atMost: Int = Self.stillAtMost(mood.posture, in: posture, isLight: isLight)
                 #expect(found.tenths <= atMost, "\(mood), \(posture): \(Double(found.tenths) / 10) s from \(clock) h on")
             }
         }
     }
 
-    @Test("wherever he keeps still there are two scenes in every minute, whatever the hour")
-    func twoScenes() {
+    @Test("wherever he keeps still there are two scenes in every minute, whatever the hour", arguments: [false, true])
+    func twoScenes(isLight: Bool) {
         for mood in Self.moods where Self.table.held(mood.age, mood.posture)?.kind == .rest {
-            let programme = Self.programme()
+            let programme = Self.programme(isLight: isLight)
             for spell in 0..<48 {
                 let choice = programme.choice(spell: Self.midnight / 18_000 + spell, mood: mood)
                 #expect(choice.first != nil && choice.second != nil, "\(mood), spell \(spell): \(choice.first?.name ?? "") \(choice.second?.name ?? "")")

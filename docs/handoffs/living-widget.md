@@ -50,13 +50,16 @@ Roger, about 18:20, with Beta 1.0.0 (2905.2) on the phone: "主要的问题就�
   29 December ("2 distinct picture(s), 2 change(s): CHANGED ONCE OR TWICE") under a green verdict, because it asked only the touch test, whose old man always walks, to move.
 - **Likely, and only a phone can say: the system never put the moving pictures up.** It draws a whole timeline ahead and keeps it in one file. A day out walking was 2,400 to 3,000 texts, some 10 to 15 MB of it (3 to 5 KB a text on the simulator); the simulator had never been given more than 1,600, and the build
   that did move on this phone (2343.2) had about 1,000. A widget's process has some 30 MB. A timeline that is not drawn to its end leaves what was there before: the placeholder, or the first second, in which he stands still.
+- **Possible: a single one of its pictures is slow to put up.** What the timers draw every second was 60 to 138 texts and 5 to 14 MB of layers in the build that did move; in 2905.2 it was more than 220 texts and 35 MB in half of all entries, up to 297 and 56 MB. On 27 November the
+  phone did move two widgets of up to 300 texts side by side (2171.2), but only after a long wait ("要等半天").
 
 What has changed:
 
 1. **He is seen to move in every minute, whatever the day is** ("The day"). `DrawnFigureLifeTests.neverStill` looks at every hour of fine, tired, resting and waiting days at every age: never a minute without a movement of his.
-2. **A timeline has room for 1,200 texts** (`DrawnFigureLife.Room`; 1,698 at the most, where the evening's change falls into it and the system is late), so it is shorter and the next one is asked for sooner: 24 to 38 a day.
-3. **The widget keeps a receipt** (`DrawnFigureReceipt`, in the App Group's Caches beside its record): what it gave, and which entries the system has had it draw. **A new widget and a new build begin with a light timeline** (600 texts), whatever the phone bears; once one has been drawn to its end the whole day follows. Where
-   another process of the widget finds that a whole one was not drawn to its end, that was too much for this phone, and it gives light ones for good (`isFirm`), until the next build: 45 to 70 timelines a day, and to the eye the same by day.
+2. **A timeline has room for 1,200 texts** (`DrawnFigureLife.Room`; 1,698 at the most, where the evening's change falls into it and the system is late), so it is shorter and the next one is asked for sooner: 20 to 38 a day.
+3. **The widget keeps a receipt** (`DrawnFigureReceipt`, in the App Group's Caches beside its record): what it gave, and which entries the system has had it draw. **A new widget and a new build begin with a light timeline**, whatever the phone bears; once one has been drawn to its end the whole day follows. Where
+   another process of the widget finds that a whole one was not drawn to its end, that was too much for this phone, and it gives light ones for good (`isFirm`), until the next build: 21 to 45 timelines a day. **Light is each of its minutes too** (`DrawnFigureMinute.isLight`): out walking he does not stop, and turns his head to us once a
+   minute, 120 texts and 18 to 22 MB; seated he looks up at us twice a minute; nothing comes once in half an hour. The first timeline of a new widget is about 500 texts (750 at the most, on a day on which he sits down after his first hour), a fifth of what 2905.2 began with. His answers and his ways from one posture to another are the same in both.
 4. **In its first hour he is up and out walking, whatever the hour and the day** (`DrawnFigureLife.newFor`): whoever has just added the widget, or a new build, looks at it then. After that he sits down or goes to sleep by himself, where the day has him do so.
 5. **"Share diagnostics" in Settings has the receipts** as "Moving widgets", in every build. How to read it when a widget stands still:
 
@@ -68,6 +71,10 @@ What has changed:
    | drawn to its end, and "moves" | the phone has the pictures and does not run the timers |
 
 6. **The simulator check asks the drawn widget itself to move**, at every hour, and writes how many timelines were drawn to their end, with their texts, milliseconds and size.
+
+**If a phone wants the whole day lighter too** (an idea, not tried). A minute with a stop in it is heavy because every clip has fonts, and so lanes, of its own: the walk, the stop, the stretch and the setting off are 60 texts each. A font can name one picture under many values, and a
+timer's text has its minutes as well as its seconds: 3,600 values in place of 60. One set of twenty lanes for an age, whose fonts read both, could play anything he does, a different minute each time, for up to an hour in one entry, at 60 texts. It asks for one tile round all of an age's
+drawings, for clips that begin at a tenth that suits their lanes, and for a proof on a phone that such a rule is read as surely as today's; no new drawing. The day would be a script of an hour in place of a minute that repeats for half of one.
 
 ## The table of his life
 
@@ -162,7 +169,7 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
 - **Where the system is late** his day goes on for 24 hours after the last part, in minutes without a scene where he walks and with the lightest one where he keeps still: one at each later change, that is at the app's own pictures, at the hours of his day and at the end of the dawn. Only what is new to the eye
   counts, and at most six of them. Where there are more, a change of the picture alone (rain) goes first and comes with the next one, then the lights that are missed for the shortest time; never what he does, and before any other light seven in the
   evening stays, when the picture turns to the night's. He goes from one posture to the next by himself there too, once, within the hour after the next timeline is due, in an entry of its own; later the picture changes. An entry stands at every start of a UTC day.
-- **How much that is** (whole days simulated at every age, 29 December): 1,031 to 1,116 texts a timeline on the average, 1,698 at the most; a light one 543 to 726, and 1,416 at the most.
+- **How much that is** (whole days simulated at every age, 29 December): 977 to 1,120 texts a timeline on the average, 1,698 at the most; a light one 546 to 613, and 954 at the most.
 - **A scene that comes once is played late too.** A timeline often ends where such a scene begins, and the system asks for the next one a moment after that. The record says how far the last timeline laid his day: a scene of the running half hour that
   nobody has laid comes as soon as he is at rest, or at the turn of the minute after that, if it is over before the next change. The app's reload in the middle of it does not begin it again.
 - **It goes on where the last one was.** The widget keeps every entry it gave the system (`DrawnFigureRecords`: a small file in the App Group's Caches, removed by Delete All Data), so a timeline asked for in the middle of a scene, or not until the

@@ -292,15 +292,18 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   only the touch test, whose old man always walks, to move.
 - **What is likely, and a phone alone can say:** that the system never put the moving pictures up. A day out walking was 2,400 to 3,000 texts
   a timeline, some 10 to 15 MB drawn; the simulator had never been given more than 1,600, and the build that did move on this phone (2343.2) had
-  about 1,000. A timeline that is not drawn to its end leaves what was there before, for good.
+  about 1,000. A timeline that is not drawn to its end leaves what was there before, for good. And each single picture of it was three to five times
+  as heavy as that build's (up to 297 texts and 56 MB against 138 and 14), which may be slow to put up.
 - **Mended:**
   1. *He is seen to move in every minute, whatever the day is.* He walks on a tired day too, before his first data, and until an hour before the usual
      bedtime (22:00 where that is not known). Seated he looks up at us, laughs, nods off, gets up or takes a stroll; asleep he stirs. Only clips Roger has
      seen (28 December), no new drawing; Home and SceneEngine are as they were. (`DrawnFigureMood`, `DrawnFigureProgramme`, `life.json`;
      `DrawnFigureLifeTests.neverStill` holds it, for every age, day and hour.)
-  2. *A timeline is less than half as heavy:* 1,031 to 1,116 texts on the average, 1,698 at the most; 24 to 38 timelines a day (`DrawnFigureLife.Room`).
-  3. *A new widget and a new build begin with about half of that,* and give the whole once the system has drawn the first to its end; where it does not
-     draw a whole one to its end, the widget stays with the half (`DrawnFigureReceipt`).
+  2. *A timeline is less than half as heavy:* 977 to 1,120 texts on the average, 1,698 at the most; 20 to 38 timelines a day (`DrawnFigureLife.Room`).
+  3. *A new widget and a new build begin with half of that again,* and give the whole once the system has drawn the first to its end; where it does not
+     draw a whole one to its end, the widget stays with the light one (`DrawnFigureReceipt`). Since 22:20 its single pictures are light too: about 500
+     texts in the first timeline, 120 in each of its minutes; he walks and turns his head to us once a minute, without the stops in which he
+     stretches, looks far or scratches his head. Those come with the whole one, as a rule within an hour and a half (`DrawnFigureMinute.isLight`).
   4. *In the first hour he is up and out walking, whatever the hour* (`DrawnFigureLife.newFor`): that is when somebody looks at a widget that has just come.
   5. *The report a person can share* (Settings, "Share diagnostics") has a table of the moving widgets: how many entries the last timeline had, how
      many were drawn, and whether he moves, or why not. No health value, no time of day.
@@ -310,9 +313,9 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   setting of the phone, or a font that is not there. Drawn to its end, and he moves, and nothing is seen to move: the phone does not run the timers.
 - **`tools/mac-beta.sh`:** a window that is still open takes up a new package (`Mac: new package`) by itself, after the step it is in; until now that
   needed the line pasted again. Five more tests with stand-ins (44 in all).
-- **Checked on Linux:** the widget's and the guards' tests, the report's tests, the check's own tests (71) and the Mac script's (44); the app and
-  the widget type-checked in the four configurations without a warning. The whole suite runs while this is pushed. **Not seen yet:** the widget moving on a
-  phone. That is what the next Beta is for.
+- **Checked on Linux:** the whole suite (4,042 tests, none failed), the report's tests, the check's own tests (71) and the Mac script's (44); every type and
+  SIL check and the release needles in the four builds, without an error or a warning. **Not seen yet:** the widget moving on a phone. That is what the
+  next Beta is for.
 - **For the papers of `main`'s side:** `CLAUDE.md`, "Read first", 7 to 9, still speak of the Internal and Beta builds alone (D-UI-34 has made it every
   build); that file is not this branch's to change.
 

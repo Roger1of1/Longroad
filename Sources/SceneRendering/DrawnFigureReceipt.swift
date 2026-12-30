@@ -3,7 +3,7 @@ import Foundation
 /// How much of his day a drawn widget gives the system at once (WidgetCore's `DrawnFigureLife.Room`).
 public enum DrawnFigureWeight: String, Codable, Sendable, CaseIterable {
     case whole
-    /// About half as much: for a phone that did not draw the whole of it.
+    /// About half as much, in minutes that each ask little of the phone: to begin with, and for a phone that did not draw the whole of it.
     case light
 }
 
@@ -13,7 +13,7 @@ public enum DrawnFigureWeight: String, Codable, Sendable, CaseIterable {
 /// WidgetKit draws a whole timeline at once, in the widget's process, into one file, and shows none of it before that is done. A phone that ends
 /// the process on the way (it may hold some 30 MB) goes on showing what was there before: after an install the system's own placeholder, him standing
 /// still, for good. Nothing tells the widget so, and nobody says how much a phone takes. So the widget notes how many entries its last timeline has
-/// and which of them have been drawn, begins with about half of what it would give, and gives the whole once that has been drawn to its end.
+/// and which of them have been drawn, begins with a light one, and gives the whole once that has been drawn to its end.
 ///
 /// Here and not in WidgetCore because the app links this package alone: it lists the receipts in the diagnostics report a person may choose to
 /// share, so that a widget that stands still says why. Counts, the build and when: nothing of the person's day.

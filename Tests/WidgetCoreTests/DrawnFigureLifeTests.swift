@@ -292,7 +292,9 @@ struct DrawnFigureLifeTests {
                 let shown: SceneWidgetEntry = day.name == "waiting" ? .placeholder(.noScene, at: now) : picture(day.posture, age: age, at: now)
                 let life = try life([shown], now: now, record: record, weight: record == nil ? .light : .whole, since: since)
                 if record == nil {
-                    #expect(texts(life) <= 1_000, "\(what): the first one is light, \(texts(life)) texts")
+                    #expect(texts(life) <= 750, "\(what): the first one is light, \(texts(life)) texts")
+                    let walks: [Int] = life.entries.map(\.minute).filter { $0.isRound && $0.posture(at: $0.begins) == .walk }.map(\.texts)
+                    #expect(walks.count >= 2 && walks.allSatisfy { $0 <= 120 }, "\(what): and so is each minute of his walk, \(walks)")
                     #expect(try filmed(life, from: now.addingTimeInterval(5)) >= 10, "\(what): seen to move at once")
                 }
                 let next: Date = life.reload.addingTimeInterval(0.4)
@@ -402,7 +404,9 @@ struct DrawnFigureLifeTests {
                     let life = try life([shown] + (now < Fixture.at(hour: 28) ? [.placeholder(.stale, at: Fixture.at(hour: 28))] : []), now: now, record: record, weight: weight)
                     let what = "\(age), \(day.name), \(late) s late, at \(now.timeIntervalSince(Fixture.day0) / 3_600) h"
                     // (More than it may hold where he first has to come out of what is on the screen, or sits down.)
-                    #expect(texts(life) <= (weight == .whole ? 1_700 : 1_450), "\(what): \(texts(life)) texts")
+                    #expect(texts(life) <= (weight == .whole ? 1_700 : 1_000), "\(what): \(texts(life)) texts")
+                    // (The ways from one posture to another are not round: they take what they take.)
+                    #expect(weight == .whole || life.entries.allSatisfy { !$0.minute.isRound || $0.minute.isLight }, "\(what): a heavy minute")
                     drawn += texts(life)
                     let next: Date = life.reload.addingTimeInterval(late)
                     parts += life.entries.filter { $0.date < next && $0.holds == nil }.map {
@@ -412,8 +416,8 @@ struct DrawnFigureLifeTests {
                     now = next
                     asked += 1
                 }
-                #expect(asked <= (weight == .whole ? 40 : 80), "\(age), \(day.name): asked for \(asked) timelines a day")
-                #expect(drawn / asked <= (weight == .whole ? 1_200 : 750), "\(age), \(day.name): \(drawn / asked) texts in one of them")
+                #expect(asked <= (weight == .whole ? 40 : 50), "\(age), \(day.name): asked for \(asked) timelines a day")
+                #expect(drawn / asked <= (weight == .whole ? 1_200 : 650), "\(age), \(day.name): \(drawn / asked) texts in one of them")
                 for (posture, found) in DrawnFigureProgrammeTests.still(parts) {
                     let hour: Double = DrawnFigureMinute.date(tenths: found.at).timeIntervalSince(Fixture.day0) / 3_600
                     #expect(found.tenths < 600, "\(age), \(day.name), \(late) s late, \(posture): \(Double(found.tenths) / 10) s from \(hour) h on")

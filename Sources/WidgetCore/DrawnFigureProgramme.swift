@@ -37,6 +37,11 @@ public struct DrawnFigureMood: Sendable, Equatable, Hashable {
 ///
 /// **Always the same day:** which scenes come is drawn from the date's half hour, his age and his state, so every process and every
 /// timeline finds the same ones. Pure arithmetic on the table of his life; every time is a number of tenths of a second since 1970.
+///
+/// **A light one** (`isLight`, 29 December 2026) has only minutes that ask little of the phone (`DrawnFigureMinute.isLight`), and no scene that
+/// comes once in half an hour, which takes parts of its own. Out walking he turns his head to us once a minute and does not stop; where he keeps
+/// still and no two scenes are light enough together, the one comes in both halves of the minute, which takes few lanes more. How he goes from one
+/// posture to another, and his answers, are the same.
 public struct DrawnFigureProgramme {
     /// From `at` on the widget plays `minute`.
     public struct Part: Sendable, Equatable {
@@ -105,14 +110,16 @@ public struct DrawnFigureProgramme {
 
     public let clips: DrawnFigureClips
     public let calendar: Calendar
+    public let isLight: Bool
     private let spell: Int
     private let memory = Memory()
 
     /// `spell`: tenths of a second one choice of scenes lasts, a whole number of minutes that goes into the day (a tester's shorter one).
-    public init(clips: DrawnFigureClips, calendar: Calendar, spell: Int = DrawnFigureProgramme.spell) {
+    public init(clips: DrawnFigureClips, calendar: Calendar, spell: Int = DrawnFigureProgramme.spell, isLight: Bool = false) {
         self.clips = clips
         self.calendar = calendar
         self.spell = spell
+        self.isLight = isLight
     }
 
     /// What has been worked out already, for one programme's life.
@@ -367,7 +374,8 @@ public struct DrawnFigureProgramme {
         // (With all its blinks: a part that had to leave one out would not agree with the one before it.)
         let alive: [DrawnFigureStep] = blinking(steps, from: mood.posture, at: begins, age: mood.age, since: 0)
         let minute = try? DrawnFigureMinute(clips: clips, age: mood.age, posture: mood.posture, begins: begins, steps: alive)
-        return minute?.isWithinBudget == true ? minute : nil
+        guard let minute, isLight ? minute.isLight : minute.isWithinBudget else { return nil }
+        return minute
     }
 
     /// `place` or the next beginning of a round, where he keeps to a loop.
@@ -530,7 +538,8 @@ public struct DrawnFigureProgramme {
         let day: DrawnFigureScene.Day = mood.isTired ? .tired : .fine
         let may: [DrawnFigureScene] = clips.scenes.filter { scene in
             guard scene.on == mood.posture, scene.ages.contains(mood.age), scene.days.contains(day), scene.weight > 0,
-                  scene.hours.count == 2, scene.hours[0] <= hour, hour < scene.hours[1], clips.plays(scene.steps, mood.age)
+                  scene.hours.count == 2, scene.hours[0] <= hour, hour < scene.hours[1], clips.plays(scene.steps, mood.age),
+                  !(isLight && scene.comesOnce)
             else { return false }
             guard let last = used[scene.name] else { return true }
             return (spell - last) * self.spell / DrawnFigureMinute.frames > scene.cooldown
@@ -554,22 +563,31 @@ public struct DrawnFigureProgramme {
         var choice = Choice()
         var one: DrawnFigureScene? = drawn(other(may, than: before))
         let everyMinute: [DrawnFigureScene] = may.filter { !$0.comesOnce && fits(mood, $0, nil) }
+        let keepsStill: Bool = clips.held(mood.age, mood.posture)?.kind == .rest
+        /// What may come half a minute after `scene`.
+        func after(_ scene: DrawnFigureScene) -> [DrawnFigureScene] {
+            let others: [DrawnFigureScene] = everyMinute.filter { $0.name != scene.name && fits(mood, scene, $0) }
+            return others.isEmpty && isLight && keepsStill && fits(mood, scene, scene) ? [scene] : others
+        }
         if let own = one, own.comesOnce {
             choice.own = settled(own.steps, from: own.on, at: 0, age: mood.age, pick: { dice.pick($0) }).map { Laid(name: own.name, steps: $0) }
             one = drawn(other(everyMinute, than: before))
         } else if let scene = one, !fits(mood, scene, nil) {
             one = drawn(other(everyMinute, than: before))
         }
+        if isLight, keepsStill, let scene = one, after(scene).isEmpty {
+            one = drawn(other(everyMinute.filter { !after($0).isEmpty }, than: before)) ?? one
+        }
         guard let one else { return choice }
-        let two: DrawnFigureScene? = drawn(everyMinute.filter { $0.name != one.name && fits(mood, one, $0) })
-        let pair: (first: Laid?, second: Laid?) = lay(one, two, mood) { dice.pick($0) }
-        choice.first = pair.first
-        choice.second = pair.second
+        let two: DrawnFigureScene? = drawn(after(one))
+        func laid(_ pick: (ClosedRange<Int>) -> Int) -> (first: Laid?, second: Laid?) {
+            let pair: (first: Laid?, second: Laid?) = lay(one, two, mood, pick: pick)
+            return two?.name == one.name ? (pair.first, pair.first) : pair
+        }
+        (choice.first, choice.second) = laid { dice.pick($0) }
         if minute(mood, choice) == nil {
             // (Two turns of his head that fall on the same lanes with their longest stays and not with these.)
-            let known: (first: Laid?, second: Laid?) = lay(one, two, mood, pick: \.upperBound)
-            choice.first = known.first
-            choice.second = known.second
+            (choice.first, choice.second) = laid(\.upperBound)
         }
         return choice
     }

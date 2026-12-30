@@ -26,10 +26,15 @@ public struct DrawnFigureMinute: Sendable, Equatable {
     public static let frames = 600
     /// The windows a lane can open in a minute, two seconds apart.
     public static let windowsALane = 30
-    /// The most texts an entry may hold: what the phone has drawn well (sequence A, November 2026).
+    /// The most texts an entry may hold: what the phone has drawn (sequence A, November 2026: it moved, but only after a long wait).
     public static let textsAtMost = 300
-    /// The most bytes the layers of an entry may take, four a pixel (sequence A took 38 MB; he is larger now).
+    /// The most bytes the layers of an entry may take, four a pixel. Sequence A took 38 MB, and a second widget moved beside it; he is larger now,
+    /// and no phone has been seen to move 60 MB of one entry.
     public static let bytesAtMost = 60_000_000
+    /// The same for the minutes a widget begins with (`isLight`). Out walking, as he is in his first hour, that is 120 texts and 18 to 22 MB; the
+    /// widget of 18 December 2026, which did move on the phone, had at most 138 and 14 MB. Seated and standing it is up to what is here.
+    public static let lightTextsAtMost = 200
+    public static let lightBytesAtMost = 33_000_000
 
     /// What he does from a tenth of the minute on.
     public struct Stretch: Sendable, Equatable {
@@ -194,6 +199,9 @@ public struct DrawnFigureMinute: Sendable, Equatable {
 
     /// Whether the phone can be asked to draw it.
     public var isWithinBudget: Bool { texts <= Self.textsAtMost && bytes <= Self.bytesAtMost }
+
+    /// Whether it asks little enough of the phone to begin with.
+    public var isLight: Bool { texts <= Self.lightTextsAtMost && bytes <= Self.lightBytesAtMost }
 
     /// What he is in the middle of at `date`, for the tester's line: a clip, or the posture he stays in.
     public func doing(at date: Date) -> DrawnFigureAction? {
