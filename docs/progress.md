@@ -298,6 +298,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   measured nothing (`ScrollIntoView`: a drag down now runs about the middle of the page). The quick note's audit asked its clipping question on a slip lower than the screen,
   where it reports words whatever they do: asked on a whole page now, as the session's end has been since October (`-DVQuickNoteLarge`, DEBUG alone).
 - **Not the code** (two): the simulator took more than its time to start the app. So did two lines of the pass on the widest iPhone: the window was closed just then.
+- **Found beside them:** the tests of the Mac steps' own report still named a test of the simulator check that has had another name since the evening of 29 December,
+  and expected its old verdict, so the round's Python part would have been red as well. Mended; every tool's tests pass here.
 - **Checked on Linux:** the app in its four builds and the UI tests compile without an error or a warning, the shipping builds hold none of the DEBUG words, and
   the source guards pass (338, two of them new). Nothing under `Sources/` has changed, so the whole suite of the night stands (4,048). **Not run yet:** the UI tests
   themselves; they need the Mac, and come with the full round after the upload.
