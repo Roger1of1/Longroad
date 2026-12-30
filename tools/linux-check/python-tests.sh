@@ -26,6 +26,8 @@
 #   - the round's screenshots kept when unchanged (tools/screenshot-diff/tests, 6 December 2026: its PNG reader against
 #     textbook-filtered pictures, its verdict, `keep` in a git checkout, and where tools/mac-close-out.sh calls it); standard
 #     library only;
+#   - the UI tests whose app the simulator did not start (tools/ui-again/tests, 30 December 2026: which they are, what their second
+#     run settles, and what it does not); standard library only;
 #   - the repository's hygiene (tools/repo-check/tests, 6 December 2026: each check on a small checkout, and this checkout
 #     clean: no conflict marker, broken link, secret, file over 5 MiB or Python the Mac's 3.9 cannot run); standard library
 #     only;
@@ -93,6 +95,8 @@ suite "the drawn figure's moves table (tools/drawn-moves/tests)" drawn-moves \
 suite "the table of the living widget's life (tools/widget-bake/tests)" widget-life "${PYTHON}" -I -B "${ROOT}/tools/widget-bake/tests/test_life.py"
 suite "the round's screenshots kept when unchanged (tools/screenshot-diff/tests)" screenshot-diff \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/screenshot-diff/tests" -p 'test_*.py'
+suite "the UI tests whose app the simulator did not start (tools/ui-again/tests)" ui-again \
+  "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/ui-again/tests" -p 'test_*.py'
 suite "the repository's hygiene (tools/repo-check/tests)" repo-check \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/repo-check/tests" -p 'test_*.py'
 suite "the Mac-only tests run on Linux (tools/linux-check/app-tests/tests)" app-tests \

@@ -41,7 +41,9 @@
 #                  once more on an iPhone 17 Pro Max at its own width, with its pictures (`fit_*`; 30 November 2026). Each
 #                  simulator's status bar is pinned at 9:41 for its pass, and a new picture that shows the same as the committed
 #                  one (within rendering noise) gets the committed bytes back (tools/screenshot-diff, 6 December 2026), so a
-#                  round adds to the history only the pictures that changed; those are listed in the commit message
+#                  round adds to the history only the pictures that changed; those are listed in the commit message. A test
+#                  that is red for nothing but the simulator not having started the app in time runs once more, alone, after its
+#                  pass (tools/ui-again, 30 December 2026); what comes out then counts, and the summary names it
 #   --full-audit   Roger's full check ("全员检查"; implies --ui-tests): the UI tests also run the 18 accessibility audits added
 #                  on 8 November 2026 (UITests/AccessibilityAuditTests.swift, "The screens the tour reached without an audit",
 #                  about 10 more minutes), by exporting TEST_RUNNER_DV_FULL_AUDIT=1. Without it they are skipped, each with its
@@ -287,7 +289,7 @@ while IFS= read -r round; do
   if [ "${KEPT}" -gt 5 ]; then
     rm -rf "${round}"
   elif [ "${KEPT}" -gt 1 ]; then
-    rm -rf "${round}/ui-tests.xcresult"
+    rm -rf "${round}"/ui-tests*.xcresult
   fi
 done <<<"${OLD_ROUNDS}"
 # The old fixed path, for habit: a link to this round's folder, unless a real folder is there (an older round's; left alone).
@@ -653,15 +655,40 @@ print(matches[-1][1] if matches else "")
   else
     unset TEST_RUNNER_DV_FULL_AUDIT
   fi
+  # A test for which the simulator did not start the app within XCTest's minute has seen nothing of the app: after its pass it runs
+  # once more, alone (tools/ui-again). $1 the pass's log without its .log, $2 its destination, the rest: variables of that pass
+  # (NAME=value). Leaves $1-again.log and .xcresult, and $1-settled.log, the pass's log as it stands after that; nothing when no test
+  # ended so.
+  again_when_not_started() {
+    local stem=$1 destination=$2 tests count one only=""
+    shift 2
+    tests=$(python3 -I tools/ui-again/ui_again.py names "${stem}.log")
+    [ -n "${tests}" ] || return 0
+    count=0
+    for one in ${tests}; do
+      only="${only} -only-testing:LongroadUITests/${one}"
+      count=$((count + 1))
+    done
+    echo "== 有 ${count} 项界面测试是模拟器没来得及打开 app，单独再跑一次（日志 ${stem}-again.log）"
+    rm -rf "${stem}-again.xcresult"
+    # shellcheck disable=SC2086 # a list of separate arguments
+    env ${1+"$@"} xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "${destination}" \
+      -derivedDataPath "${DERIVED_DATA_DIR}" ${only} -resultBundlePath "${stem}-again.xcresult" >"${stem}-again.log" 2>&1
+    python3 -I tools/ui-again/ui_again.py settle "${stem}.log" "${stem}-again.log" >"${stem}-settled.log" || rm -f "${stem}-settled.log"
+  }
   # shellcheck disable=SC2086 # UI_ONLY_ARGS is a list of separate arguments.
   xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "${SIM_DESTINATION}" \
     -derivedDataPath "${DERIVED_DATA_DIR}" ${UI_ONLY_ARGS} -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
+  again_when_not_started "${LOG_DIR}/ui-tests" "${SIM_DESTINATION}"
+  UI_LOG="${LOG_DIR}/ui-tests.log"
+  [ ! -s "${LOG_DIR}/ui-tests-settled.log" ] || UI_LOG="${LOG_DIR}/ui-tests-settled.log"
   # The widest iPhone (30 November 2026; Roger: the Pro Max, and the normal, smaller and larger text sizes, must fit too):
   # UITests/NotebookFitTests again on an iPhone 17 Pro Max, at its own 440-pt width only (DV_FIT_WIDTHS=native; the main pass
   # above checks 320 pt and 402 pt), with each page's top as a picture (DV_FIT_SHOTS=1, `fit_*`). Not in a LONGROAD_UI_ONLY
   # run that does not name NotebookFitTests; said in the summary when the Mac has no such simulator.
   WIDE_SIM="iPhone 17 Pro Max"
   WIDE_BUNDLE="${LOG_DIR}/ui-tests-wide.xcresult"
+  WIDE_LOG="${LOG_DIR}/ui-tests-wide.log"
   WIDE_SUMMARY=""
   rm -rf "${WIDE_BUNDLE}"
   if [ -z "${LONGROAD_UI_ONLY:-}" ] || [[ " ${LONGROAD_UI_ONLY} " == *" NotebookFitTests"* ]]; then
@@ -678,7 +705,10 @@ print(matches[-1][1] if matches else "")
       TEST_RUNNER_DV_FIT_WIDTHS=native TEST_RUNNER_DV_FIT_SHOTS=1 xcodebuild test -project Longroad.xcodeproj -scheme Longroad \
         -destination "${WIDE_DESTINATION}" -derivedDataPath "${DERIVED_DATA_DIR}" \
         -only-testing:LongroadUITests/NotebookFitTests -resultBundlePath "${WIDE_BUNDLE}" >"${LOG_DIR}/ui-tests-wide.log" 2>&1
-      WIDE_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests-wide.log" | tail -2 | tr '\n' ' ' || true)
+      again_when_not_started "${LOG_DIR}/ui-tests-wide" "${WIDE_DESTINATION}" \
+        TEST_RUNNER_DV_FIT_WIDTHS=native TEST_RUNNER_DV_FIT_SHOTS=1
+      [ ! -s "${LOG_DIR}/ui-tests-wide-settled.log" ] || WIDE_LOG="${LOG_DIR}/ui-tests-wide-settled.log"
+      WIDE_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${WIDE_LOG}" | tail -2 | tr '\n' ' ' || true)
       WIDE_SUMMARY="; on the ${WIDE_SIM}, NotebookFitTests: ${WIDE_SUMMARY:-no TEST result line}"
     else
       WIDE_SUMMARY="; no ${WIDE_SIM} simulator on this Mac, so the widest phone was not checked"
@@ -688,7 +718,7 @@ print(matches[-1][1] if matches else "")
     xcrun simctl status_bar "${pinned}" clear >/dev/null 2>&1 || true
   done
   set -e
-  UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
+  UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${UI_LOG}" | tail -2 | tr '\n' ' ' || true)
   [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="no TEST result line (the UI test build may have failed)"
   [ -z "${LONGROAD_UI_ONLY:-}" ] || UI_SUMMARY="only ${LONGROAD_UI_ONLY}: ${UI_SUMMARY}"
   UI_SUMMARY="${UI_SUMMARY}${WIDE_SUMMARY}; ${PIN_SUMMARY}"
@@ -698,19 +728,19 @@ print(matches[-1][1] if matches else "")
     UI_SUMMARY="${UI_SUMMARY} (the 18 full-check audits skipped; --full-audit runs them)"
   fi
   # The accessibility audit's issues are failing lines too (phase 6 Task 13; each names its element), possibly many: 200 lines.
-  UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" "${LOG_DIR}/ui-tests-wide.log" 2>/dev/null || true) \
-    | sed 's#^[^:]*/ui-tests-wide\.log:#[Pro Max] #; s#^[^:]*/ui-tests\.log:##' | sort -u | awk 'NR <= 200')
+  UI_FAILURES=$( (grep -E 'error:|failed \(' "${UI_LOG}" "${WIDE_LOG}" 2>/dev/null || true) \
+    | sed -E 's#^[^:]*/ui-tests-wide(-settled)?\.log:#[Pro Max] #; s#^[^:]*/ui-tests(-settled)?\.log:##' | sort -u | awk 'NR <= 200')
   # The red ones by name on one line, as LONGROAD_UI_ONLY takes them: tools/mac-beta.sh runs these again before the whole suite.
-  UI_RED_TESTS=$( (grep -hoE "Test Case '-\[LongroadUITests\.[A-Za-z0-9_]+ [A-Za-z0-9_]+\]' failed" "${LOG_DIR}/ui-tests.log" \
-    "${LOG_DIR}/ui-tests-wide.log" 2>/dev/null || true) | sed -E "s/^.*LongroadUITests\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)\].*$/\1\/\2/" | sort -u \
+  UI_RED_TESTS=$( (grep -hoE "Test Case '-\[LongroadUITests\.[A-Za-z0-9_]+ [A-Za-z0-9_]+\]' failed" "${UI_LOG}" \
+    "${WIDE_LOG}" 2>/dev/null || true) | sed -E "s/^.*LongroadUITests\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)\].*$/\1\/\2/" | sort -u \
     | tr '\n' ' ' | sed 's/ $//')
   # Audit lab report (UITests/AuditLabTests prints lines starting with "[audit-lab]"): anything before the tag is cut off, repeats
   # are dropped in order, at most 120 lines (awk reads everything, so nothing upstream is cut short under pipefail).
-  AUDIT_LAB=$( (grep -F '[audit-lab]' "${LOG_DIR}/ui-tests.log" || true) | sed 's/^.*\[audit-lab\]/[audit-lab]/' \
+  AUDIT_LAB=$( (grep -hF '[audit-lab]' "${LOG_DIR}/ui-tests.log" "${LOG_DIR}/ui-tests-again.log" 2>/dev/null || true) | sed 's/^.*\[audit-lab\]/[audit-lab]/' \
     | awk '!seen[$0]++ && kept++ < 120' || true)
   # Large-size measurements of the texts the audit reported as clipped (UITests/AccessibilityAuditTests prints lines starting
   # with "[clip-check]"): same handling, at most 120 lines.
-  CLIP_CHECKS=$( (grep -F '[clip-check]' "${LOG_DIR}/ui-tests.log" || true) | sed 's/^.*\[clip-check\]/[clip-check]/' \
+  CLIP_CHECKS=$( (grep -hF '[clip-check]' "${LOG_DIR}/ui-tests.log" "${LOG_DIR}/ui-tests-again.log" 2>/dev/null || true) | sed 's/^.*\[clip-check\]/[clip-check]/' \
     | awk '!seen[$0]++ && kept++ < 120' || true)
   # The screenshot tour's and the audit's attachments, exported as files and renamed after the attachment
   # (`<screen>_<language>_<appearance>_<size>`, `audit_<test>_<pass>`). An export that fails does not stop the other steps.
@@ -719,16 +749,18 @@ print(matches[-1][1] if matches else "")
     mkdir -p "${SCREENSHOT_DIR}"
     xcrun xcresulttool export attachments --path "${RESULT_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
     python3 tools/name-screenshots.py "${SCREENSHOT_DIR}" || true
-    # The Pro Max pass's pictures and failure shots join them, exported and named in a folder of their own first: exported into
-    # the same folder after the first set (30 November 2026), all 60 came back under their export names (`<UUID>.png`).
-    if [ -d "${WIDE_BUNDLE}" ]; then
-      WIDE_SHOTS="${LOG_DIR}/screenshots-wide"
-      rm -rf "${WIDE_SHOTS}"
-      mkdir -p "${WIDE_SHOTS}"
-      xcrun xcresulttool export attachments --path "${WIDE_BUNDLE}" --output-path "${WIDE_SHOTS}" >/dev/null 2>&1 || true
-      python3 tools/name-screenshots.py "${WIDE_SHOTS}" || true
-      find "${WIDE_SHOTS}" -maxdepth 1 -type f ! -name manifest.json -exec mv -n {} "${SCREENSHOT_DIR}/" \; 2>/dev/null || true
-    fi
+    # The Pro Max pass's pictures and failure shots join them, and those of the tests that ran again alone, exported and named in
+    # a folder of their own first: exported into the same folder after the first set (30 November 2026), all 60 came back under
+    # their export names (`<UUID>.png`).
+    for more in wide again wide-again; do
+      [ -d "${LOG_DIR}/ui-tests-${more}.xcresult" ] || continue
+      MORE_SHOTS="${LOG_DIR}/screenshots-${more}"
+      rm -rf "${MORE_SHOTS}"
+      mkdir -p "${MORE_SHOTS}"
+      xcrun xcresulttool export attachments --path "${LOG_DIR}/ui-tests-${more}.xcresult" --output-path "${MORE_SHOTS}" >/dev/null 2>&1 || true
+      python3 tools/name-screenshots.py "${MORE_SHOTS}" || true
+      find "${MORE_SHOTS}" -maxdepth 1 -type f ! -name manifest.json -exec mv -n {} "${SCREENSHOT_DIR}/" \; 2>/dev/null || true
+    done
     # When the log did not echo the test's stdout, the audit lab report comes from its attachment (`audit_lab`) instead.
     if [ -z "${CLIP_CHECKS}" ]; then
       CLIP_CHECKS=$( (find "${SCREENSHOT_DIR}" -maxdepth 1 -type f -name 'audit_*_clipcheck*' ! -name '*.png' -exec cat {} + 2>/dev/null || true) \

@@ -86,10 +86,17 @@ case "$1" in
     echo "** BUILD SUCCEEDED **"
     ;;
   test)
-    only=""
-    for a in "$@"; do case "$a" in -only-testing:*) only="$only ${a#*:}" ;; esac; done
-    echo "xcodebuild test$only" >> "$FAKE_CALLS"
-    cat "$FAKE_UI_LOG"
+    only="" prev="" pass=""
+    for a in "$@"; do
+      case "$a" in -only-testing:*) only="$only ${a#*:}" ;; esac
+      [ "$prev" != -resultBundlePath ] || pass=$(basename "$a" .xcresult)
+      prev=$a
+    done
+    echo "xcodebuild test$only${TEST_RUNNER_DV_FIT_WIDTHS:+ widths=$TEST_RUNNER_DV_FIT_WIDTHS}" >> "$FAKE_CALLS"
+    # A pass of its own (`ui-tests-again`, `ui-tests-wide`, `ui-tests-wide-again`) may have its own log beside the first one's.
+    log="$(dirname "$FAKE_UI_LOG")/$pass.log"
+    [ -f "$log" ] || log=$FAKE_UI_LOG
+    cat "$log"
     ;;
   -project) printf "    MARKETING_VERSION = 1.0.0\n    CURRENT_PROJECT_VERSION = 2343.2\n" ;;
   archive)
@@ -125,6 +132,8 @@ class Callers(Fixture):
             path = self.repo / "tools" / name
             path.write_text(body, encoding="utf-8")
             path.chmod(0o755)
+        (self.repo / "tools" / "ui-again").mkdir()
+        shutil.copy(ROOT / "tools" / "ui-again" / "ui_again.py", self.repo / "tools" / "ui-again")
 
     def setUp(self):
         super().setUp()
@@ -221,10 +230,15 @@ class Callers(Fixture):
         self.assertEqual(self.git("rev-parse", "HEAD"), self.remote_head())
         self.assertIn("Shipping builds: Release, Internal and Beta NOT built", self.remote_message())
 
-    def ui_round(self, log, **variables):
-        """A round with the UI tests, whose log on the simulator is `log`; the message of its result."""
-        self.stand_in("xcrun", '#!/bin/sh\necho "== Devices =="\necho "    iPhone 17 Pro (1234) (Shutdown)"\n')
+    def ui_round(self, log, passes=(), **variables):
+        """A round with the UI tests, whose log on the simulator is `log`; the message of its result. `passes`: the logs of its other
+        passes by their names; with one on the widest iPhone, the Mac has that one too."""
+        passes = dict(passes)
+        widest = 'echo "    iPhone 17 Pro Max (5678) (Shutdown)"\n' if any("wide" in name for name in passes) else ""
+        self.stand_in("xcrun", '#!/bin/sh\necho "== Devices =="\necho "    iPhone 17 Pro (1234) (Shutdown)"\n' + widest)
         (self.tmp / "ui.log").write_text(log, encoding="utf-8")
+        for name, body in passes.items():
+            (self.tmp / f"{name}.log").write_text(body, encoding="utf-8")
         done = self.run_tool("mac-close-out.sh", "--skip-tests", "--skip-replay", "--ui-tests", FAKE_UI_LOG=str(self.tmp / "ui.log"),
                              **variables)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -245,6 +259,63 @@ class Callers(Fixture):
         self.assertIn("xcodebuild test LongroadUITests", self.calls())
         self.assertEqual([line for line in self.calls() if line.startswith("xcodebuild build")],
                          [f"xcodebuild build {name}" for name in ("Debug", "Release", "Internal", "Beta")])
+
+    SLOW_START = ("/x/UITests/Support/AppLaunch.swift:14: error: -[LongroadUITests.{0} {1}] : Failed to launch <XCUIApplicationImpl: 0x6 "
+                  "com.longroad.app at /V/Longroad.app> via Xcode: Timed out while launching application via Xcode.\n"
+                  "Test Case '-[LongroadUITests.{0} {1}]' failed (60.109 seconds).\n")
+    PASSED = "Test Case '-[LongroadUITests.{0} {1}]' passed (31.0 seconds).\n"
+
+    @staticmethod
+    def the_end(tests, failures):
+        return (f"\t Executed {tests} tests, with {failures} failures (0 unexpected) in 9.0 (9.1) seconds\n"
+                f"** TEST {'FAILED' if failures else 'SUCCEEDED'} **\n")
+
+    def ui_calls(self):
+        return [line for line in self.calls() if line.startswith("xcodebuild test")]
+
+    def test_a_test_whose_app_the_simulator_did_not_start_runs_once_more_alone(self):
+        # 29 December 2026: two of 137 ended so. They alone would have made a round of six hours red.
+        slow = self.SLOW_START.format("NotebookFitTests", "testTabs") + self.SLOW_START.format("HomeTests", "testOpens")
+        message = self.ui_round(self.PASSED.format("FocusTests", "testB") + slow + self.the_end(137, 2),
+                                {"ui-tests-again": self.PASSED.format("HomeTests", "testOpens") + self.PASSED.format("NotebookFitTests", "testTabs")
+                                 + self.the_end(2, 0)})
+        self.assertEqual(self.ui_calls(), ["xcodebuild test LongroadUITests",
+                                           "xcodebuild test LongroadUITests/HomeTests/testOpens LongroadUITests/NotebookFitTests/testTabs"])
+        self.assertRegex(message, r"\nUI tests: \s*Executed 137 tests, with 2 failures .* seconds \*\* TEST SUCCEEDED \*\* \(for 2 of them the "
+                                  r"simulator had not started the app in time; run again alone, passed: HomeTests/testOpens "
+                                  r"NotebookFitTests/testTabs\) ; no iPhone 17 Pro Max")
+        for words in ("TEST FAILED", "Red UI tests:", "UI test failing lines", "Timed out while launching"):
+            self.assertNotIn(words, message)
+
+    def test_beside_a_real_fault_it_is_not_among_the_red_ones(self):
+        message = self.ui_round(self.RED_UI.split("\t Executed")[0] + self.SLOW_START.format("HomeTests", "testCloses") + self.the_end(119, 4),
+                                {"ui-tests-again": self.PASSED.format("HomeTests", "testCloses") + self.the_end(1, 0)})
+        self.assertEqual(self.ui_calls()[1:], ["xcodebuild test LongroadUITests/HomeTests/testCloses"])
+        self.assertIn("\nRed UI tests: AccessibilityAuditTests/testNotebookDark FocusTests/testB\n", message)
+        self.assertRegex(message, r"\nUI tests: .*\*\* TEST FAILED \*\* \(for 1 of them .* passed: HomeTests/testCloses\)")
+        self.assertIn("\n/x/UITests/FocusTests.swift:9: error: -[LongroadUITests.FocusTests testB] : failed - no 'it' failed (at all)\n", message)
+        self.assertNotIn("Timed out while launching", message)
+
+    def test_red_again_it_is_red_and_there_is_no_third_run(self):
+        slow = self.SLOW_START.format("HomeTests", "testOpens")
+        message = self.ui_round(slow + self.the_end(119, 1), {"ui-tests-again": slow + self.the_end(1, 1)})
+        self.assertEqual(len(self.ui_calls()), 2)
+        self.assertIn("\nRed UI tests: HomeTests/testOpens\n", message)
+        self.assertRegex(message, r"\nUI tests: .*\*\* TEST FAILED \*\* \(for 1 of them .* red again: HomeTests/testOpens\)")
+        self.assertIn("Timed out while launching", message)
+
+    def test_on_the_widest_iphone_it_runs_again_as_that_pass_does(self):
+        slow = self.SLOW_START.format("NotebookFitTests", "testTabs")
+        message = self.ui_round(self.PASSED.format("HomeTests", "testOpens") + self.the_end(119, 0),
+                                {"ui-tests-wide": slow + self.the_end(8, 1),
+                                 "ui-tests-wide-again": self.PASSED.format("NotebookFitTests", "testTabs") + self.the_end(1, 0)})
+        self.assertEqual(self.ui_calls(), ["xcodebuild test LongroadUITests", "xcodebuild test LongroadUITests/NotebookFitTests widths=native",
+                                           "xcodebuild test LongroadUITests/NotebookFitTests/testTabs widths=native"])
+        self.assertRegex(message, r"\nUI tests: \s*Executed 119 tests, with 0 failures .* \*\* TEST SUCCEEDED \*\* ; on the iPhone 17 Pro Max, "
+                                  r"NotebookFitTests: \s*Executed 8 tests, .* \*\* TEST SUCCEEDED \*\* \(for 1 of them .* passed: "
+                                  r"NotebookFitTests/testTabs\)")
+        self.assertNotIn("TEST FAILED", message)
+        self.assertNotIn("Red UI tests:", message)
 
     def test_a_few_ui_tests_alone_build_debug_alone(self):
         green = "\t Executed 2 tests, with 0 failures (0 unexpected) in 9.0 (9.1) seconds\n** TEST SUCCEEDED **\n"

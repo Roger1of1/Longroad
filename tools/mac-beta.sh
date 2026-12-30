@@ -175,7 +175,7 @@ mended() {
   case "$1" in
     tests | builds | slow | ui)
       differs "${red}" "$2" . "${PAPERS[@]}" && return 0
-      differs "${red}" "$2" tools/mac-close-out.sh tools/check-release-harness.sh tools/generate-project.sh && return 0
+      differs "${red}" "$2" tools/mac-close-out.sh tools/ui-again tools/check-release-harness.sh tools/generate-project.sh && return 0
       ;;
     check)
       app_differs "${red}" "$2" && return 0

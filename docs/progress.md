@@ -18,7 +18,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (30 December 2026, about 11:00, Seattle)
+## Current state (30 December 2026, about 15:00, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
@@ -281,13 +281,25 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## A UI test whose app the simulator did not start runs once more by itself (30 December 2026, 14:36 to about 15:00, Seattle; tools and papers alone)
+
+- **Why.** Two of the fourteen red UI tests of 29 December (the next entry) had seen nothing of the app: XCTest gives a launch one minute, and the simulator
+  took longer. The four full rounds of December before that one had no such test, but one is enough to make a round of six hours red, and the only answer to it
+  was another round.
+- **Now** such a test runs once more, alone, on the same simulator, right after its pass (`tools/ui-again/ui_again.py`, called by `tools/mac-close-out.sh`). What comes
+  out then counts, and the result's line on the UI tests names it either way. A test that has said anything else stays red; there is no third run; and when they
+  are more than twelve none runs again, since the simulator is out of order then.
+- **From the next round on:** a round takes the script from the branch when it begins, so the one after Roger's Return has it. **Checked** with a stand-in for
+  the simulator, from the first pass to the result's words and to how `tools/mac-beta.sh` reads them (17 new tests); no Mac has run it yet.
+
 ## The stopped round's fourteen red UI tests, and a fault they showed (30 December 2026, 10:24 to about 11:00, Seattle; branch `claude/widget-alive`)
 
 - **The Mac this morning** (macOS 15.7.7, Xcode 26.3): what the round stopped on 29 December had found among its UI tests (report `23f07fa1`: 123 passed, 14
   failed); the widget's simulator check, **passed**: the real widget changed 47 times in 48 pictures over a minute, 36.2 MB at the highest (budget 58), its
   three timelines drawn to their end; the archive, **made**: Beta 1.0.0 (2932.2).
 - **One fault of the app** (one of the fourteen). In "How it works" (Settings) a touch on the person should draw the next day and did nothing: the map of what a finger can touch had
-  no person in it there, because no page opens from him on that screen. It has him now (`SceneHomeOverlay.hearsThePerson`).
+  no person in it there, because no page opens from him on that screen. It has him now (`SceneHomeOverlay.hearsThePerson`). Beta 2932.2 was made before this
+  and still has the fault; the next package has it mended.
 - **Right on the screen, wrong for whoever finds things by name** (VoiceOver and the tests; nine of the fourteen):
   1. The line on the grass, "Tap the road, the sky or the person", had no words to read and measured 10 pt more on every side, so it seemed to lie over the
      grabber and the person; a page's close button measured 64 pt and seemed to stand past the screen's edge. Both were named after the soft wash

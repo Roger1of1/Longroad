@@ -95,6 +95,7 @@ done
     if [ "$ui" = 1 ]; then
       only="${LONGROAD_UI_ONLY:+only $LONGROAD_UI_ONLY: }"
       case "$outcome" in
+        *slow-start*) echo "UI tests: ${only}Executed 119 tests, with 20 tests skipped and 2 failures (0 unexpected) in 9 (9) seconds ** TEST SUCCEEDED ** (for 2 of them the simulator had not started the app in time; run again alone, passed: HomeTests/testA HomeTests/testB) ; the status bar pinned at 9:41" ;;
         *ui*) echo "UI tests: ${only}Executed 119 tests, with 20 tests skipped and 2 failures (0 unexpected) in 9 (9) seconds ** TEST FAILED ** ; the status bar pinned at 9:41" ;;
         *) echo "UI tests: ${only}Executed 119 tests, with 20 tests skipped and 0 failures (0 unexpected) in 9 (9) seconds ** TEST SUCCEEDED ** ; the status bar pinned at 9:41" ;;
       esac
@@ -619,6 +620,14 @@ class Beta(Fixture):
                                         self.FEW + "NotebookFitTests/testB", self.ALL_UI, self.LONG])
         self.assertEqual(self.looks(), 4)
         self.assertIn("这次都过了", done.stdout)
+        self.assertIn("整轮检查全绿", done.stdout)
+
+    def test_tests_the_simulator_had_not_started_in_time_do_not_hold_the_round(self):
+        # Their second run is the round's own (tools/ui-again): its words for it are green ones here.
+        self.plan(rounds=["slow-start"])
+        done = self.beta("--full")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.steps(), [self.WHOLE, self.LONG])
         self.assertIn("整轮检查全绿", done.stdout)
 
     def test_a_few_green_ui_tests_never_stand_for_the_whole_suite(self):
