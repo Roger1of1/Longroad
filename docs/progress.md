@@ -310,15 +310,18 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
      leaves out for now:** in the middle of the walk he does not stop to stretch, look far, scratch his head or yawn (the older man: his back, his chin). He
      does so where he stands or sits, and it comes back into the walk when a phone has shown the whole day moving.
   6. *In the first hour he is up and out walking, whatever the hour* (`DrawnFigureLife.newFor`): that is when somebody looks at a widget that has just come.
-  7. *The report a person can share* (Settings, "Share diagnostics") has a table of the moving widgets: how many entries the last timeline had, how
+  7. *He walks where the phone cannot read his day* (`DrawnFigureReading`): where two processes in a row were ended before they had an answer, the next one
+     gives him without the day, out walking, and tries the day again five minutes later. (His arithmetic was tried on 2,000 days put together at random:
+     nothing stopped it.)
+  8. *The report a person can share* (Settings, "Share diagnostics") has a table of the moving widgets: how many entries the last timeline had, how
      many were drawn, how heavy it was and what this phone has not drawn to its end, and whether he moves, or why not. No health value, no time of day.
-  8. *The simulator check fails when the drawn widget itself stands still,* says how many timelines were drawn to their end and how large they are
+  9. *The simulator check fails when the drawn widget itself stands still,* says how many timelines were drawn to their end and how large they are
      kept, and leaves its report on the branch when it passes too.
 - **Where the next one stands still too:** the shared report parts the causes. "To its end: no": still too heavy. "Figure" not "moves": the switch, a
   setting of the phone, or a font that is not there. Drawn to its end, and he moves, and nothing is seen to move: the phone does not run the timers.
 - **`tools/mac-beta.sh`:** a window that is still open takes up a new package (`Mac: new package`) by itself, after the step it is in; until now that
   needed the line pasted again. Five more tests with stand-ins (44 in all).
-- **Checked on Linux:** the whole suite (4,042 tests, none failed), the report's tests, the check's own tests (71) and the Mac script's (44); every type and
+- **Checked on Linux:** the whole suite (4,046 tests, none failed), the report's tests, the check's own tests (71) and the Mac script's (44); every type and
   SIL check and the release needles in the four builds, without an error or a warning. **Not seen yet:** the widget moving on a phone. That is what the
   next Beta is for.
 - **For the papers of `main`'s side:** `CLAUDE.md`, "Read first", 7 to 9, still speak of the Internal and Beta builds alone (D-UI-34 has made it every

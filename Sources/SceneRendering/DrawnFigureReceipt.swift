@@ -129,3 +129,30 @@ public struct DrawnFigureReceipt: Codable, Sendable, Equatable {
         )
     }
 }
+
+/// That a drawn widget is being worked out (30 December 2026): a mark its provider leaves before it reads the person's day from the app's store,
+/// and takes away with the answer.
+///
+/// Between the two a phone may end the widget's process, or the reading may never come back. WidgetKit is given no timeline then, says nothing of
+/// it, and goes on showing the placeholder, him standing still, as often as it asks. No simulator check would find it, for none has a day to read.
+/// So where two processes in a row did not come back the third gives him without his day: out walking, as he waits for one.
+public struct DrawnFigureReading: Codable, Sendable, Equatable {
+    public let build: String
+    public let process: String
+    /// How many processes in a row had set out before this one and not come back.
+    public let lost: Int
+
+    /// The mark `process` of `build` leaves where it finds `last`.
+    public init(after last: DrawnFigureReading?, build: String, process: String) {
+        self.build = build
+        self.process = process
+        guard let last, last.build == build else {
+            lost = 0
+            return
+        }
+        lost = last.process == process ? last.lost : last.lost + 1
+    }
+
+    /// He is given without his day this time.
+    public var isWithoutDay: Bool { lost >= 2 }
+}

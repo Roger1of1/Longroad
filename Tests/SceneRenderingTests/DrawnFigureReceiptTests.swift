@@ -120,4 +120,19 @@ struct DrawnFigureReceiptTests {
         _ = receipt.drew(3, still: "fonts missing")
         #expect(try JSONDecoder().decode(DrawnFigureReceipt.self, from: JSONEncoder().encode(receipt)) == receipt)
     }
+
+    @Test("he is given without his day where two processes in a row did not come back with it, and the day is read again after that")
+    func aDayThatCannotBeRead() {
+        let first = DrawnFigureReading(after: nil, build: "7", process: "a")
+        #expect(first.lost == 0 && !first.isWithoutDay)
+        // Asked twice at once: the same process has not died.
+        #expect(DrawnFigureReading(after: first, build: "7", process: "a") == first)
+        let second = DrawnFigureReading(after: first, build: "7", process: "b")
+        #expect(second.lost == 1 && !second.isWithoutDay, "one may have been ended for any reason")
+        let third = DrawnFigureReading(after: second, build: "7", process: "c")
+        #expect(third.lost == 2 && third.isWithoutDay)
+        // (The mark goes with every answer, this one's too: the next one reads the day.)
+        #expect(!DrawnFigureReading(after: nil, build: "7", process: "c").isWithoutDay)
+        #expect(!DrawnFigureReading(after: third, build: "8", process: "d").isWithoutDay, "another build may be able to")
+    }
 }

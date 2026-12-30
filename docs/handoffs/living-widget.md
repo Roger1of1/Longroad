@@ -76,7 +76,10 @@ What has changed:
    another, a scene that comes once) 50 MB (`bytesAtMost`, 60 until then; 52 were on one screen in November, in two widgets). **What this leaves out for now:** in the middle of the walk he no longer stops to stretch, to look far, to scratch his head or to yawn (the older man: to stretch his back, to stroke his chin), 41 to
    49 MB a minute each; he does all of it where he stands or sits. Seated, the child's and the grown-up's jump at a third touch gives way to the laugh. They come back when a phone has shown the whole day moving: raise `roundBytesAtMost`, or play such a scene in two entries, or the idea below.
 5. **In its first hour he is up and out walking, whatever the hour and the day** (`DrawnFigureLife.newFor`): whoever has just added the widget, or a new build, looks at it then. After that he sits down or goes to sleep by himself, where the day has him do so.
-6. **"Share diagnostics" in Settings has the receipts** as "Moving widgets", in every build. "Given" is the weight of the last timeline, with what this phone has not drawn to its end ("light, missed whole", "bare, missed light, at most bare"). How to read it when a widget stands still:
+6. **He walks where his day cannot be read** (30 December, `DrawnFigureReading`). Before the provider reads the person's day it leaves a mark in the App Group's Caches, and takes it away with the answer. A process that is ended in between, or a reading that never comes back, gives WidgetKit no timeline at all, and he
+   would stand in the placeholder for good; no simulator check has a day to read, so none would show it. Where two processes in a row did not come back, the next one gives him as he waits for a day, out walking, and the day is read again five minutes later. His arithmetic itself was tried on 2,000 days put together at
+   random, 10,000 timelines (`DrawnFigureLifeTests.anyDayAtAll`; 60 days in the quick suite): none stopped it, and he moves in every one.
+7. **"Share diagnostics" in Settings has the receipts** as "Moving widgets", in every build. "Given" is the weight of the last timeline, with what this phone has not drawn to its end ("light, missed whole", "bare, missed light, at most bare"). How to read it when a widget stands still:
 
    | the table says | it is |
    | --- | --- |
@@ -87,7 +90,7 @@ What has changed:
 
    **And without the report:** a screenshot late in the evening. By 23:00 he sits or sleeps (once his first hour is over). If he stands there in the middle of a step, the phone has never put up what came after.
 
-7. **The simulator check asks the drawn widget itself to move**, at every hour, and writes how many timelines were drawn to their end, with their texts, milliseconds and size.
+8. **The simulator check asks the drawn widget itself to move**, at every hour, and writes how many timelines were drawn to their end, with their texts, milliseconds and size.
 
 **If a phone wants the whole day lighter too** (an idea, not tried). A minute with a stop in it is heavy because every clip has fonts, and so lanes, of its own: the walk, the stop, the stretch and the setting off are 60 texts each. A font can name one picture under many values, and a
 timer's text has its minutes as well as its seconds: 3,600 values in place of 60. One set of twenty lanes for an age, whose fonts read both, could play anything he does, a different minute each time, for up to an hour in one entry, at 60 texts. It asks for one tile round all of an age's

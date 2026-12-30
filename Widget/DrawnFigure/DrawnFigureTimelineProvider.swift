@@ -38,8 +38,8 @@ struct DrawnFigureWidgetName: Sendable, Equatable {
 /// widget without words shows it, what the widget gave the system last, and the last touch on him.
 ///
 /// It never waits for the app: it asks for the next timeline within two hours, and the last minute of one can follow itself until the system
-/// comes. A timeline that has not moved lately begins with him standing still for a second in the picture he then goes on from; the
-/// placeholder and the gallery show the sample's, no one's data, drawn unredacted (`SceneEntry.isSample`).
+/// comes. He moves in every entry, the first one too; the placeholder and the gallery show the sample's picture, no one's data, drawn unredacted
+/// (`SceneEntry.isSample`), in which he stands. And he moves where his day cannot be read (`DrawnFigureReading`).
 struct DrawnFigureTimelineProvider: TimelineProvider {
     let kind: String
     /// Where the day comes from: the app's snapshot. The Internal build's touch test gives a made-up one (`TouchTestDay`).
@@ -66,8 +66,9 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
         let day = self.day
         let choice: DrawnFigureLife.Choice = self.choice
         Task {
-            let timeline: SceneWidgetTimeline = await day()
+            let timeline: SceneWidgetTimeline = await Self.read(day, for: widget)
             let shown: [DrawnFigureEntry] = Self.answer(widget, day: timeline, choice: choice, now: Date()).entries
+            DrawnFigureReceipts.hasRead(widget)
             var entry: DrawnFigureEntry = shown.first ?? Self.sample(at: Date())
             entry.holds = DrawnFigureMinute.tenth(at: entry.date)
             DrawnFigureRequestLog.snapshot(widget, preview: false, started: started)
@@ -81,9 +82,10 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
         let day = self.day
         let choice: DrawnFigureLife.Choice = self.choice
         Task {
-            let timeline: SceneWidgetTimeline = await day()
+            let timeline: SceneWidgetTimeline = await Self.read(day, for: widget)
             let next: DrawnFigureReceipt.Next = DrawnFigureReceipts.next(of: widget, now: Date())
             let answer: Answer = Self.answer(widget, day: timeline, choice: choice, weight: next.weight, since: next.since, now: Date())
+            DrawnFigureReceipts.hasRead(widget)
             var entries: [DrawnFigureEntry] = answer.entries
             if let record = answer.record {
                 DrawnFigureRecords.keep(record, of: widget)
@@ -95,6 +97,14 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
             let reload: Date = next.soon(after: Date()).map { min($0, answer.reload) } ?? answer.reload
             completion(Timeline(entries: entries, policy: .after(reload)))
         }
+    }
+
+    /// The day, or where two processes in a row have not come back with it the picture that waits for one: he walks in it, and in five minutes the
+    /// day is read again.
+    private static func read(_ day: @Sendable () async -> SceneWidgetTimeline, for widget: DrawnFigureWidgetName) async -> SceneWidgetTimeline {
+        guard DrawnFigureReceipts.reads(widget).isWithoutDay else { return await day() }
+        let now = Date()
+        return .placeholder(.unavailable, at: now, policy: .after(now.addingTimeInterval(300)))
     }
 
     // MARK: - The entries
@@ -205,6 +215,7 @@ enum DrawnFigureRecords {
 /// `DrawnFigureRecordFiles`, the same names).
 enum DrawnFigureReceipts {
     static let suffix = ".receipt.json"
+    private static let readingSuffix = ".reading.json"
     /// This process, by a name of its own.
     private static let process: String = UUID().uuidString
     /// The receipts of the timelines this process made, by the widget's name.
@@ -215,6 +226,21 @@ enum DrawnFigureReceipts {
             DrawnFigureReceipt.self, from: DrawnFigureRecords.fileURL(of: widget, suffix: suffix)
         )
         return DrawnFigureReceipt.next(after: last, build: DrawnFigureWidgetName.build, process: process, now: now)
+    }
+
+    /// The day is being read for `widget` (`DrawnFigureReading`): the mark this process leaves.
+    static func reads(_ widget: DrawnFigureWidgetName) -> DrawnFigureReading {
+        let url: URL? = DrawnFigureRecords.fileURL(of: widget, suffix: readingSuffix)
+        let last: DrawnFigureReading? = DrawnFigureRecords.read(DrawnFigureReading.self, from: url)
+        let mark = DrawnFigureReading(after: last, build: DrawnFigureWidgetName.build, process: process)
+        DrawnFigureRecords.write(mark, to: url)
+        return mark
+    }
+
+    /// It has been read, and what he does is worked out: the mark goes.
+    static func hasRead(_ widget: DrawnFigureWidgetName) {
+        guard let url = DrawnFigureRecords.fileURL(of: widget, suffix: readingSuffix) else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 
     /// The timeline of `entries` is given to the system now: when, by which its entries are known.

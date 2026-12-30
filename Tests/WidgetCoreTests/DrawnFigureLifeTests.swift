@@ -1,3 +1,4 @@
+import FocusSession
 import Foundation
 import SceneEngine
 import SceneRendering
@@ -791,5 +792,80 @@ struct DrawnFigureLifeTests {
         #expect(bedtime(rests: 14) == nil, "no one's night begins in the afternoon")
         #expect(bedtime(advice: .bedtime(minuteOfDay: 22 * 60 + 30)) == Fixture.at(hour: 22.5))
         #expect(bedtime(advice: .bedtime(minuteOfDay: 30), at: 24.2) == Fixture.at(hour: 24.5) && bedtime(advice: .bedtime(minuteOfDay: 30)) == Fixture.at(hour: 24.5))
+    }
+}
+
+/// Days nobody has written down (30 December 2026): what the widget of a phone is given may be anything the app's snapshot can say. No simulator check
+/// has a day in it, and a day that stopped the provider would leave him standing in the placeholder for good.
+extension DrawnFigureLifeTests {
+    /// A snapshot put together at random, seen at `now` through the planner, as the provider gets it; one in eight times a picture that waits.
+    private func anyDay(_ dice: inout SplitMix, made: Date, now: Date, calendar: Calendar) -> SceneWidgetTimeline {
+        if dice.next(8) == 0 {
+            let reasons = SceneWidgetPlaceholder.allCases
+            return .placeholder(reasons[dice.next(reasons.count)], at: now, focusActive: dice.next(4) == 0)
+        }
+        func isSo(_ times: Int, in all: Int) -> Bool { dice.next(all) < times }
+        func one<Kind>(_ all: [Kind]) -> Kind { all[dice.next(all.count)] }
+        func around(_ hours: Int) -> Date { made.addingTimeInterval(Double(dice.next((hours + 6) * 3_600)) - 6 * 3_600) }
+        func spells() -> [PostureInterval] {
+            let starts: [Date] = (0..<dice.next(5)).map { _ in around(30) }.sorted()
+            return starts.map { start in
+                PostureInterval(start: start, end: start.addingTimeInterval(Double(1 + dice.next(20_000))), posture: one(Posture.allCases), positionDelta: 0)
+            }
+        }
+        let advice: [DayAdvice?] = [nil, .walk(minutes: 25), .easyDay, .bedtime(minuteOfDay: dice.next(1_500))]
+        let base = SceneParameters(
+            slopeTier: one(SlopeTier.allCases), position: Double(dice.next(100)) / 100, projectedPosition: nil, weather: one(Weather.allCases), body: .level,
+            spirit: one([SpiritBand.high, .steady, .low, .drained]).spirit, posture: one(Posture.allCases), keyframePhase: Double(dice.next(100)) / 100, sketch: [],
+            figureOpacity: 1, subtitle: "Take a 25-min walk", ageLine: "", sceneVersion: SceneEngine.version,
+            figureAge: one([nil, .child, .middle, .old]), recovering: isSo(1, in: 6), advice: one(advice)
+        )
+        let snapshot = SceneSnapshot(
+            base: base, generatedAt: made,
+            weatherTimeline: (0..<dice.next(7)).map { _ in around(30) }.sorted().map { WeatherTransition(at: $0, weather: one(Weather.allCases)) },
+            postureTimeline: spells(), eveningEntryAt: isSo(1, in: 2) ? around(24) : nil, ageLineUntil: isSo(1, in: 4) ? around(2) : nil,
+            eveningSubtitle: isSo(1, in: 2) ? "In bed by 11 PM" : nil, basePostureTimeline: isSo(2, in: 3) ? spells() : nil,
+            recoveringUntil: isSo(1, in: 4) ? around(12) : nil, eveningAdvice: one(advice), figureAgeSetAt: isSo(3, in: 4) ? around(1) : nil,
+            lastNightUntil: isSo(1, in: 3) ? around(6) : nil
+        )
+        let focus: SceneWidgetFocus? = isSo(1, in: 5) ? SceneWidgetFocus(kind: one(FocusKind.allCases), start: around(20)) : nil
+        return SceneWidgetPlanner.timeline(snapshot: snapshot, focus: focus, ageLineFlagUntil: nil, now: now, calendar: calendar).alone(calendar: calendar)
+    }
+
+    @Test("no day stops him: days put together at random, on phones round the world, asked again after a second, some minutes or when the system should come, with touches and lost records")
+    func anyDayAtAll() throws {
+        let places: [String] = [
+            "America/Los_Angeles", "Asia/Shanghai", "Europe/London", "Asia/Kolkata", "Pacific/Chatham", "America/St_Johns", "UTC", "Pacific/Kiritimati",
+        ]
+        let days: Int = ProcessInfo.processInfo.environment["DV_SLOW_TESTS"] == "1" ? 2_000 : 60
+        var dice = SplitMix(seed: 20_261_230)
+        for number in 0..<days {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = try #require(TimeZone(identifier: places[dice.next(places.count)]))
+            let made = Date(timeIntervalSince1970: 1_798_000_000 + Double(dice.next(400 * 86_400)) + Double(dice.next(1_000)) / 1_000)
+            var now: Date = made.addingTimeInterval(Double(dice.next(30 * 3_600)) + Double(dice.next(1_000)) / 1_000)
+            let since: Date? = dice.next(2) == 0 ? nil : now.addingTimeInterval(-Double(dice.next(5_000)))
+            var record: DrawnFigureRecord?
+            for asked in 0..<5 {
+                let day: SceneWidgetTimeline = anyDay(&dice, made: dice.next(4) == 0 ? now : made, now: now, calendar: calendar)
+                let touch: WidgetTouch? = dice.next(3) > 0
+                    ? nil : WidgetTouch(at: now.addingTimeInterval(-Double(dice.next(40_000)) / 1_000), row: 1 + dice.next(9), earlier: dice.next(30))
+                let weight: DrawnFigureWeight = DrawnFigureWeight.allCases[dice.next(3)]
+                let what = "day \(number), asked \(asked), \(weight)"
+                let life = try #require(DrawnFigureLife(
+                    day, clips: Self.clips, calendar: calendar, language: .en, now: now, build: "1", record: record, touch: touch, weight: weight,
+                    since: since
+                ) { $0.parameters.figureAge }, "\(what)")
+                let dates: [Date] = life.entries.map(\.date)
+                // (An entry begins at a tenth of a second, and one ten thousandth before a tenth counts as that tenth.)
+                #expect((dates.first ?? .distantFuture) < now.addingTimeInterval(0.001), "\(what): \(dates)")
+                #expect(zip(dates, dates.dropFirst()).allSatisfy { $0 < $1 }, "\(what): \(dates)")
+                #expect(life.reload > now, "\(what)")
+                #expect(life.entries.allSatisfy { $0.minute.isWithinBudget } && texts(life) <= 2_000, "\(what): \(texts(life)) texts")
+                #expect(try filmed(life, from: now) >= 2, "\(what): he stands still")
+                record = dice.next(5) == 0 ? nil : life.record
+                now = [now.addingTimeInterval(1.2), now.addingTimeInterval(300), life.reload, life.reload.addingTimeInterval(4_000)][dice.next(4)]
+            }
+        }
     }
 }
