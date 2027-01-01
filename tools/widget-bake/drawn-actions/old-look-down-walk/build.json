@@ -1,0 +1,19 @@
+{
+ "action": "old-look-down-walk",
+ "age": "old",
+ "from": "W",
+ "to": "W",
+ "what": "walks on and looks down at the road",
+ "source": "drawn-ages/old-walk-v4b: his own pictures there, the head turned in its plane behind the collar",
+ "made": "tools/widget-film/small_acts.py",
+ "headUpDeg": [0.0, -1.6, -3.8, -5.8, -7.2, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -7.2, -5.4, -3.4, -1.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "lids": "............-=-................",
+ "footTravelPxPerFrame": [21.55, 23.76, 24.82, 17.57, 20.88, 23.38, 22.75, 24.96, 25.44, 25.92, 25.2, 20.35, 22.32, 22.8, 15.7, 21.55, 23.76, 24.82, 17.57, 20.88, 23.38, 22.75, 24.96, 25.44, 25.92, 25.2, 20.35, 22.32, 22.8, 15.7],
+ "frames": 31,
+ "fps": 10,
+ "seconds": 3.0,
+ "pxPerUnit": 0.48,
+ "canvas": [359, 704],
+ "originPx": [168.0, 696.0],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}
