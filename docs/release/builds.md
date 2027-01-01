@@ -37,6 +37,7 @@ uploaded the archive from Xcode's Organizer as "TestFlight Internal Only", becau
 | 2316.2 | Beta (`Longroad Beta`) | `9d384bfa` | by 28 December 2026 | Uploaded (Organizer), SDK warning |
 | 2343.2 | Beta (`Longroad Beta`) | `cb9597f3` | by 28 December 2026 | Uploaded (Organizer), SDK warning |
 | 2905.2 | Beta (`Longroad Beta`) | `1499c667f` (`claude/clear-first-minute`) | 29 December 2026 | Uploaded from the Organizer (TestFlight Internal Only) |
+| 2932.2 | Beta (`Longroad Beta`) | `23f07fa1a` (`claude/clear-first-minute`) | by 1 January 2027 | Uploaded from the Organizer (TestFlight Internal Only) |
 
 Every commit since 1594.2 is on the work branch `claude/sleepy-meitner-fcf9up`; 1567.2's `7f087506` is `main` at
 Roger1of1/Longroad#5; 872's `bd95f0c` is on `claude/gifted-ride-wodtmy`. "SDK warning": App Store Connect's "Upload completed
@@ -88,6 +89,9 @@ SDK ([xcode27-upgrade-and-energy.md](xcode27-upgrade-and-energy.md)).
   them ("Uploaded with warnings", the SDK's), so both were uploaded; on which day is not recorded. 2316.2 (`9d384bfa`) was archived at 07:25 on 7 December: the head of the night of 6 December, before
   the widget's fix of that morning, Three Ages v4 and the two changes to the widgets' gallery. 2343.2 (`cb9597f3`) was archived on 18 December, with all of those. Until that night this list and progress
   said that neither had an upload on record.
+- **2932.2:** archived at 10:40 on 30 December 2026 for the widget that stood still on Roger's phone in 2905.2, after the simulator check had seen the real
+  widget walk for a whole minute (`9b0fce02`). Roger said on the afternoon of 1 January 2027 that it is uploaded. Made before the mends of 30 December: in
+  "How it works" a touch on the person still does nothing.
 - **Archived, not uploaded:** 2290.2 (`0db3657b`, 3 December 2026; Roger skipped it on 6 December). No build 2332.2 exists: progress spoke of one, archived on 17 December, for two days, and no archive was
   made that day or the next (progress, the night of 18 December).
 - **Not listed: `1.0.0 (1025.2)`,** which progress records as being archived from `a6fe3d91` on 3 November 2026. 1025 is what a

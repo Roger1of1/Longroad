@@ -18,7 +18,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (30 December 2026, about 15:00, Seattle)
+## Current state (1 January 2027, about 14:45, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
@@ -38,9 +38,9 @@
 - **What comes first: the widget has to move on Roger's phone.** Roger on 29 December, with the Beta 1.0.0 (2905.2): "主要的问题就是那个 widget
   完全就是静止不动的，视觉效果倒还可以" (the widget stands completely still; its look is all right), and "你要确保新包出来的 widget 它是能动的" (make sure
   the next package's widget moves). **The mended package is made: Beta 1.0.0 (2932.2) from `23f07fa1a`, 30 December, 10:40**, after the simulator check had
-  seen the real widget walk for a whole minute. It waits in the Organizer for Roger's click (TestFlight Internal Only) and Return in the terminal. No phone
-  has shown it yet. After his Return the Mac runs the full round (package tests with the slow ones, the four builds, the UI tests) on what is on the branch
-  then; no merge, into the work branch or into `main`, before that is green and Roger says yes.
+  seen the real widget walk for a whole minute. Roger said on 1 January, about 14:43, that it is uploaded; no phone has shown it yet. With Return in the
+  terminal the Mac begins the full round (package tests with the slow ones, the four builds, the UI tests) on what is on the branch then; it has not
+  reported one so far. No merge, into the work branch or into `main`, before that is green and Roger says yes.
 - **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
   `main`: product v3, the UI plan, the Notebook's fit, the drawn figure on the scene Home and the widget, the slopes, Three Ages v4
   ([handoffs/v4-integration.md](handoffs/v4-integration.md)), the pricing papers. The way in for a reviewer:
@@ -77,8 +77,8 @@
     [tools/linux-check/app-tests/](../tools/linux-check/app-tests/README.md)).
   - **On GitHub** every push to the work branch and `main` runs "Repository check"; figure and tool changes run "Figure (Linux)" and "Tools and
     logic (Linux)". They do not run on `claude/clear-first-minute`: there the checks are the sessions' own.
-- **TestFlight:** the latest upload is Beta 1.0.0 (2905.2) from `1499c667f` (29 December, 17:48), the first of this branch; 2932.2 is made and waits for
-  Roger's click. Every upload: [release/builds.md](release/builds.md).
+- **TestFlight:** the latest upload is Beta 1.0.0 (2932.2) from `23f07fa1a` (by 1 January 2027), the second of this branch, after 2905.2. Every upload:
+  [release/builds.md](release/builds.md).
 - **Toolchain:** the Mac builds with Xcode 26.3 (iOS 26.2 SDK), so every upload warns; from April 2027 App Store Connect takes only iOS 27 SDK
   builds (to-do 7). The rounds' build cache is on the T7 (CLAUDE.md's command; working-with-roger.md).
 - **The outside review** of 19 November 2026: 179 items against `0fd5c496`, none that crashes the beta or lets health data leave the phone. Six
@@ -233,8 +233,8 @@ pages cite them; a settled one says so in a line.
 
 ## Next steps (28 December 2026)
 
-1. **The next Beta** (the newest entry), with the widget that moves: the Mac makes it by itself, Roger clicks in the Organizer (TestFlight Internal Only) and presses Return; then its row in
-   [release/builds.md](release/builds.md), and the public test's build from a later commit (2905.2 lacks the first screen's line).
+1. **The look at the phone:** whether the widget of Beta 2932.2 (uploaded by 1 January 2027) moves. If it stands still: the app's report (Settings, Data, Share
+   diagnostics, the table "Moving widgets") parts the causes. The public test's build comes from a later commit, with the mends of 30 December.
 2. **The full round on the same branch** (slow tests, UI tests, screenshots), which `tools/mac-beta.sh` starts after his Return. After it, once each
    ([handoffs/clear-first-minute.md](handoffs/clear-first-minute.md), "What the Mac round has to show"); the same line runs the first two by itself:
    - `DV_SLOW_TESTS=1 DV_EXPERIMENT_MC_FULL=1 swift test --filter AttritionNullSimulationTests` (about 20 minutes): the comparison stops if its
