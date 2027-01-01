@@ -31,7 +31,10 @@ fonts and lanes of its own, so that two joins a scene switch up to 300 texts. Al
 
 Today a font turns the last two digits of a timer into a picture, so a clip can be a minute long at the most and every clip has fonts of its own (245 files).
 `Text(date, style: .timer)` writes `H:MM:SS`. **The new font reads all of it: the hour says which lane and which channel, minutes and seconds where in the film he is.** One
-font for each age holds every picture of that age once and all the films.
+font holds every picture of its channels once and all their films.
+
+**A font belongs to a channel, not to an age** (settled 1 January, evening). One age's pictures come to some 12 MB, and the largest font a phone has shown so far is 0.58 MB. So the bake is free to cut an age into
+several fonts (out walking, resting, answers) and to change the cut later without any Swift: each channel names its own font, and several channels may name the same one. The hours stay different over all channels of an age, so that the ground's lanes have the same dates as his.
 
 Ligatures alone do it, the one rule that the phone has already shown to work, in four steps:
 
@@ -126,10 +129,11 @@ Rules that `score.py` keeps and checks:
   "once": {"font": "LRFilmOnce-Regular", "file": "LRFilmOnce-Regular.ttf", "second": 360000},
   "ages": {
     "child": {
-      "font": "LRFilmChild-Regular", "file": "LRFilmChild-Regular.ttf", "tall": 1030,
-      "stills": {"walk": "A", "stand": "B", "seat": "C", "sleep": "D", "run": "E", "breath": "F"},
+      "tall": 1030,
       "channels": {
         "walk": {
+          "font": "LRFilmChildWalk-Regular", "file": "LRFilmChildWalk-Regular.ttf",
+          "stills": {"walk": "A", "stand": "B"},
           "hour": 100, "hours": 6, "minutes": 20,
           "widthPx": 170, "heightPx": 290, "originPx": [80, 286], "tops": {"from": -80, "column": 6, "heights": [0]},
           "moves": true,
@@ -141,6 +145,11 @@ Rules that `score.py` keeps and checks:
             {"at": 195, "for": 28, "is": "act", "name": "lookFar"},
             {"at": 260, "for": 32, "is": "way", "name": "start"}
           ]
+        },
+        "frames": {
+          "font": "LRFilmChildWalk-Regular", "file": "LRFilmChildWalk-Regular.ttf",
+          "hour": 260, "hours": 1, "minutes": 60,
+          "widthPx": 170, "heightPx": 290, "originPx": [80, 286], "tops": {"from": -80, "column": 6, "heights": [0]}
         }
       },
       "answers": [
@@ -159,7 +168,9 @@ Rules that `score.py` keeps and checks:
 }
 ```
 
+- **A channel's font.** Each channel has its own `font`, `file` and `stills`: the characters of that very font that show one picture standing still, in that channel's tile. Several channels may name the same font. The hours are different over all channels of an age.
 - **A lane's hours.** Channel c, lane j = p + 10b: from hour `hour + hours · j`, `hours` of them. Its timer's value at the film's tenth n: 3,600 · (that hour) + ⌊(n − p) / 10⌋. The film repeats after `minutes`; an entry may live until its first lane leaves its hours.
+- **`frames`** is a channel like the others, with one hour, 60 minutes and no `parts`: the single pictures of the walks out and in (3.5).
 - **Parts** follow each other without a gap from 0 to the channel's end. `walk`: whole rounds from the round's first picture. `act` with `walks`: in the walk, its rounds in step with it. `way`: from one posture to another. `rest`: one picture all the time; a blink is an act. Where he walks, the ground's place at the part's tenth i is
   `place + ⌊(2 · road · i + for) / (2 · for)⌋`, modulo `strip`. At every rest it is 0.
 - **Answers.** `lead`: from where he walks (or rests) steadily; `act`: where the answer begins; `calm`: the rest where the day takes over. `order` is the place in a row of touches, as in `life.json` today.
@@ -175,7 +186,7 @@ A word that is missing here is asked for, not guessed: the lanes write to the le
 | texts in an entry | 120; while somebody goes or comes 260 |
 | layers (texts × tile × 4 bytes) | small 30 MB, medium 35; while somebody goes or comes 40 |
 | texts in a timeline | 800 |
-| fonts | 34 MB in all, 20 files |
+| fonts | 40 MB in all, 25 files, and none above 6 MB |
 | the widget's process | 30 MB (the simulator's check reads it) |
 
 ## 7. Who does what
