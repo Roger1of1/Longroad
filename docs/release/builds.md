@@ -90,7 +90,8 @@ SDK ([xcode27-upgrade-and-energy.md](xcode27-upgrade-and-energy.md)).
   the widget's fix of that morning, Three Ages v4 and the two changes to the widgets' gallery. 2343.2 (`cb9597f3`) was archived on 18 December, with all of those. Until that night this list and progress
   said that neither had an upload on record.
 - **2932.2:** archived at 10:40 on 30 December 2026 for the widget that stood still on Roger's phone in 2905.2, after the simulator check had seen the real
-  widget walk for a whole minute (`9b0fce02`). Roger said on the afternoon of 1 January 2027 that it is uploaded. Made before the mends of 30 December: in
+  widget walk for a whole minute (`9b0fce02`). Roger said on the afternoon of 1 January 2027 that it is uploaded, and minutes later that the
+  widget moves on the phone ("现在组件能动了"), with faults in how it moves (progress, 1 January 2027). Made before the mends of 30 December: in
   "How it works" a touch on the person still does nothing.
 - **Archived, not uploaded:** 2290.2 (`0db3657b`, 3 December 2026; Roger skipped it on 6 December). No build 2332.2 exists: progress spoke of one, archived on 17 December, for two days, and no archive was
   made that day or the next (progress, the night of 18 December).

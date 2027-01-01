@@ -1,0 +1,200 @@
+# One film for the person on the Home Screen
+
+1 January 2027, Seattle. Branch `claude/widget-film`, cut from `claude/clear-first-minute` at `2842884e`. Nothing of this goes into the branch in
+front before Roger has seen the film and said yes (the rule of 10 December 2026: new motion is shown first).
+
+## 1. What Roger saw
+
+Beta 1.0.0 (2932.2) on the phone, 1 January 2027, about 14:50:
+
+> 现在组件能动了，但是诡异的是它走着走着会卡顿2下，然后体验不是那么丝滑，而且走的时候就是它那个路没在动，就是像人在原地踏步，然后它的这个交互也不够频繁，而且它转头，像我看到的是老人转头笑，它就非常诡异，就笑得很不自然。但是点击然后交互这个方式还是挺好的 … 就是怎么把这个场景和人的走路做得更就是动态更加自然一点，然后这个动作包切换的快一点，而且切换要无缝，不是说卡一下然后瞬间切，然后以及人物形象的切换，不要人卡一下就突然从老人变成小孩了，这样的话像 bug 一样
+
+| What was seen | What this plan does | Section |
+| --- | --- | --- |
+| It walks, and stalls twice while walking; a switch stalls and then cuts | One film for each age on the same twenty lanes; a change of entry only where nothing moves | 3.1 to 3.3 |
+| The road stands still: he marches on the spot | The ground goes back with his steps and stops when he stops | 3.4 |
+| Too little happens | Something every 5 to 12 seconds | 4 |
+| The older man turns his head and smiles: uncanny | The older man never turns to us by himself, and no fixed smile waits for an answer | 3.6 |
+| The older man is suddenly a child | The change is played: one comes up from behind, the other stays behind or goes ahead | 3.5 |
+| The touch and its answer are good | They stay, and the answer comes sooner | 3.3 |
+
+## 2. Why it stalls, as far as we can tell
+
+A judgement, until a recording of the phone says more. The system draws a whole timeline ahead and swaps entries; at every swap (a new entry, a new timeline, the
+other state of a control) it holds the picture for some tenths of a second, and then shows what the new one has by then. In the simulator his legs do not move by a pixel
+from 0.6 to 1.0 s after a tap. 2932.2 swaps in the middle of his walk: two new timelines in the first ten minutes, a new entry every half hour, and inside a minute every clip has
+fonts and lanes of its own, so that two joins a scene switch up to 300 texts. All of that goes.
+
+## 3. The design
+
+### 3.1 A font that reads hours, minutes and seconds
+
+Today a font turns the last two digits of a timer into a picture, so a clip can be a minute long at the most and every clip has fonts of its own (245 files).
+`Text(date, style: .timer)` writes `H:MM:SS`. **The new font reads all of it: the hour says which lane and which channel, minutes and seconds where in the film he is.** One
+font for each age holds every picture of that age once and all the films.
+
+Ligatures alone do it, the one rule that the phone has already shown to work, in four steps:
+
+1. two digits → a pair (`PAIR`);
+2. the hour's pair, its last digit and the colon → the lane of a channel (`HOUR`). Hours run from 100 to 999 and nothing below, so that a minute is never taken for an hour;
+3. the lane, the minute's pair and the colon → the lane at that minute of its film (`MINUTE`), the film repeating after 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 or 60 minutes;
+4. that and the second's pair → the picture (`PICTURE`).
+
+Tried on 1 January with HarfBuzz: ten channels, 95 minutes of film, 650 pictures: 941 KB of tables, 83,680 texts shaped, none wrong. (Tables are built directly with
+fontTools' objects, subtables under 64 KB behind extension lookups: 2 seconds. Written as feature text the same font takes more than five minutes.) Three digits of hours are what developers report the style
+to write (`584:00:00`, `173:12:45`); our own simulator check has to see it, and a font with hours from 1 to 99 is the way out: fewer hours a lane.
+
+### 3.2 The lanes: always the same twenty
+
+Ten pictures a second. The film of a channel is S[0], S[1], …, one picture a tenth. Lane (p, b), p = 0…9 and b = 0, 1:
+
+- its timer's value, counted from the start of its hours, is v = ⌊(n − p) / 10⌋ at the film's tenth n;
+- it is open from n = 10v + p − 1 to n = 10v + p + 1 for every v with v mod 2 = b;
+- so its font shows S[10v + p] where v mod 2 = b, and S[10(v + 1) + p − 1] where it is not;
+- two shutters, as today: a text that is full in even seconds and empty in odd ones. The first is full from the opening on, the second until the closing.
+
+At each moment two lanes show the same picture, and every timer may be 100 ms late on its own, as today. **An entry is sixty texts of him, whatever he does in it**, and an entry is nothing but a place in the film:
+`reference(lane) = date − (n − p) / 10 s − (the lane's first hour)`. No lane is laid out at run time, nothing joins, nothing is opened or closed.
+
+### 3.3 Entries change where nothing moves
+
+- **A day's change** (another light, another posture, a new timeline that was due) waits for the next rest in the film, at least 1.5 s in which one picture stands, with 0.7 s before and after it. Both entries show that picture and the same ground.
+- **A new timeline that nobody can place** (the app asks for it) goes on with the same film at the same place. Only the system's own hold is left.
+- **A touch**: the answer begins 1.8 to 2.8 s after the finger. Walking, the new entry begins in the lead-in of an answer, in the same step of the walk. In the middle of an act the old film goes on to the act's end and a second entry brings the answer.
+  There is no waiting look with a fixed smile any more.
+- **Fewer timelines**: a film of twenty minutes repeats by itself for hours, so a timeline holds one entry for each change of the day and the next one is asked for after an hour or more, no longer twice in the first ten minutes.
+
+### 3.4 The ground
+
+The proof of 26 December ([coast-widget.md](../handoffs/coast-widget.md), "The ground that moves") is the basis: one strip, the path with its grass, twenty lanes of its own, whole pixels, his sway. What is new:
+
+- **Its film is his film.** The ground's font has the same channels and hours, so its lanes have the same dates as his. At every tenth it knows the strip's place from his own travel: it gathers speed with the setting-off, runs at one pace, slows with the stop.
+- **Every rest lies at the strip's place 0.** Under the lanes lies the same strip as one still text, and at a rest the lanes show nothing. So at a rest no timer draws the ground, every rest of every channel has the same ground, and if the lanes should fail on a phone the ground is what
+  it is today. This asks for whole numbers of rounds between a setting-off and the next stop: 2 more than a multiple of 6 rounds of the child's and the grown-up's walk (8, 14, 20, 26 s), 2 more than a multiple of 4 of the older man's (6, 18, 30 s). What is left over (10, −50, −8 px) is spread over the steps.
+- **A place of its own for each entry.** When a touch jumps to another place of the film, the step is the same but the ground would be up to five rounds off. The whole ground of that entry, lanes and still strip, is moved on by that (a plain offset), so nothing jumps.
+- **Softer while it runs.** At 7 points a picture a sharp stone flickers. The moving strip is blurred along the road by about half a step and drawn with 2 pixels a point; the still one is sharp with 3. To be judged in the film against a sharp one.
+- **Small: 60 texts, 7.8 MB of layers. Medium: 16.8 MB.** (At 3 pixels a point 17.6 and 37.7.)
+
+### 3.5 The change of the person
+
+Energy makes the person younger or older in the course of a day. Nobody is ever swapped on the spot. Two short scenes, both with the drawings there are:
+
+- **Somebody younger comes up from behind** (more energy than before). The one who is there stops. The next one walks in from the left over the still ground, comes level, and from that moment the picture goes with the next one: the ground begins to go back, and the one who stands on it stays behind and is
+  out of the picture at the left edge in one or two seconds. The next one never breaks step.
+- **The younger one goes ahead** (less energy). The child sets off and walks out at the right edge; the ground stands still, because we stay. For about a second nobody is there (the entry changes then). The older one walks in from the left at their own pace, and from their place on the ground goes with them.
+
+Each tenth of such a walk is a lane of its own, opened once, with a plain offset along the road: 30 texts a second, small tiles. Seated or asleep, the person first gets up as the day's ways already have it. Budget: 260 texts and 40 MB for an entry that lasts less than 20 seconds.
+
+### 3.6 The older man
+
+- **Out of the day:** the head that turns to us in the walk (`glance`), standing (`turnToUs` with `standLaugh`) and seated (`seatTurnToUs` and its company). The turned head is a flat front face on a body in profile, it comes within a tenth of a second and its smile does not move.
+- **Stay as answers to a finger:** the wave, the bow, the raised finger, the start. There his hand gives the turn a reason, and Roger likes the touch.
+- **Come in its place:** he looks up at the sky, looks down at the road, nods; all in profile, his own head turned a little in its plane, with the scarf over the seam. And what he has in profile already: looks far, strokes his chin, straightens his back, nods off, yawns on a tired day.
+- The child and the grown-up keep their glance: it was looked at picture by picture on 1 January and is natural, the arm swings with it. At most once in 45 seconds.
+
+## 4. The film: what the person does
+
+Rules that `score.py` keeps and checks:
+
+1. From the start of one act to the start of the next 5 to 12 s, walking or seated. Asleep 8 to 25 s.
+2. Out walking, a stop after every 14 to 26 s (the older man 18 to 30), and never more than 9 s on the spot. A stop has one act, sometimes two; 0.8 to 1.5 s of rest before an act and after it. Every second or third stop has a rest of at least 3 s for a change of entry.
+3. No act twice within 60 s, no small act of the walk twice within 25 s, and never the same order of three acts twice in the film.
+4. What is true stays true (the action matrix of 23 November): a fine day has no yawn and no nodding off; a tired one has no stretch and no run. No props, no weather.
+5. Each act begins and ends in the very picture its neighbours show. No cut, no cross-fade.
+6. The film closes: its last tenth goes over into its first, the ground too.
+
+| channel | minutes | what is in it |
+| --- | --- | --- |
+| `walk` | 20 | out walking on a fine day. In the walk: looks up, looks down, nods along, blinks, glances at us (not the older man), perhaps the child runs a few steps. At the stops: looks far, stretches, scratches the head, strokes the chin, straightens the back, looks up |
+| `walkTired` | 10 | the same on a tired day, with yawns and more looking down |
+| `seat` | 10 | seated: blinks, looks up, down, nods, turns to us and laughs (not the older man); every two to three minutes gets up, does something, sits down again. Through these the person comes to the seat and leaves it |
+| `seatTired` | 10 | with nodding off and yawns |
+| `sleep` | 10 | asleep: the head sinks a little and comes back; opens the eyes, looks, falls asleep again. Through these the person comes to sleep and leaves it |
+| `run` | 1 | a workout (the child and the grown-up; the older man walks) |
+| `breath` | 1 | the child gets its breath back after one |
+| `walkAnswers`, `seatAnswers`, `sleepAnswers` | 6, 4, 2 | every answer to a finger, each with a lead-in of at least two rounds of steady walk (or a second of rest) and ordinary life behind it up to a rest of 3 s, where the day takes over |
+| `frames` | - | the single pictures of the walks out and in (3.5) |
+
+## 5. The table between the bake and the widget
+
+`Widget/DrawnFigure/drawn-film.json`, written by the bake and read by WidgetCore. Lengths of time are tenths of a second, lengths of road pixels of a widget 170 pt high at 3 a point.
+
+```json
+{
+  "format": "longroad-drawn-film", "version": 1, "fps": 10, "pxPerUnit": 0.21, "scale": 3,
+  "shutter": {"font": "LRFilmShutter-Regular", "file": "LRFilmShutter-Regular.ttf"},
+  "once": {"font": "LRFilmOnce-Regular", "file": "LRFilmOnce-Regular.ttf", "second": 360000},
+  "ages": {
+    "child": {
+      "font": "LRFilmChild-Regular", "file": "LRFilmChild-Regular.ttf", "tall": 1030,
+      "stills": {"walk": "A", "stand": "B", "seat": "C", "sleep": "D", "run": "E", "breath": "F"},
+      "channels": {
+        "walk": {
+          "hour": 100, "hours": 6, "minutes": 20,
+          "widthPx": 170, "heightPx": 290, "originPx": [80, 286], "tops": {"from": -80, "column": 6, "heights": [0]},
+          "moves": true,
+          "parts": [
+            {"at": 0, "for": 60, "is": "walk", "round": 10, "place": 460, "road": 1380},
+            {"at": 60, "for": 20, "is": "act", "name": "glance", "walks": true, "round": 10, "place": 460, "road": 460},
+            {"at": 160, "for": 23, "is": "way", "name": "stop"},
+            {"at": 183, "for": 12, "is": "rest", "name": "stand"},
+            {"at": 195, "for": 28, "is": "act", "name": "lookFar"},
+            {"at": 260, "for": 32, "is": "way", "name": "start"}
+          ]
+        }
+      },
+      "answers": [
+        {"name": "waveWalk", "order": 1, "from": "walk", "channel": "walkAnswers", "lead": 0, "act": 40, "calm": 310}
+      ],
+      "ground": {
+        "strip": 1380, "widthPx": 1092, "heightPx": 144, "originPx": [0, 40], "still": "A",
+        "fonts": {"clear": "LRGroundChildClear-Regular", "cloudy": "…", "rain": "…", "night": "…"}
+      },
+      "passage": {
+        "walkOut": {"first": 0, "x": [0, 3, 9], "for": 32}, "walkOn": {"first": 64, "x": [0, 23], "for": 10},
+        "walkIn": {"first": 90, "x": [-344, -321], "for": 23}
+      }
+    }
+  }
+}
+```
+
+- **A lane's hours.** Channel c, lane j = p + 10b: from hour `hour + hours · j`, `hours` of them. Its timer's value at the film's tenth n: 3,600 · (that hour) + ⌊(n − p) / 10⌋. The film repeats after `minutes`; an entry may live until its first lane leaves its hours.
+- **Parts** follow each other without a gap from 0 to the channel's end. `walk`: whole rounds from the round's first picture. `act` with `walks`: in the walk, its rounds in step with it. `way`: from one posture to another. `rest`: one picture all the time; a blink is an act. Where he walks, the ground's place at the part's tenth i is
+  `place + ⌊(2 · road · i + for) / (2 · for)⌋`, modulo `strip`. At every rest it is 0.
+- **Answers.** `lead`: from where he walks (or rests) steadily; `act`: where the answer begins; `calm`: the rest where the day takes over. `order` is the place in a row of touches, as in `life.json` today.
+- **The ground** has the channels of his font with the same hours, for those that move (`moves`). `still`: the character that is the sharp strip, lying from place 0 on.
+- **Passage**: `first` is the value (seconds of the channel `frames`) at which a lane shows frame 0 of the walk moved back by its own step, and one second later frame 0 in its place; frame i is at `first + 2i`. `x`: where each frame stands, from his place on the road. `once` is a shutter that is full in the one second given and in no other.
+
+A word that is missing here is asked for, not guessed: the lanes write to the lead, and the table in this section is changed first.
+
+## 6. Budgets
+
+| | at the most |
+| --- | --- |
+| texts in an entry | 120; while somebody goes or comes 260 |
+| layers (texts × tile × 4 bytes) | small 30 MB, medium 35; while somebody goes or comes 40 |
+| texts in a timeline | 800 |
+| fonts | 34 MB in all, 20 files |
+| the widget's process | 30 MB (the simulator's check reads it) |
+
+## 7. Who does what
+
+| lane | branch | what it owns |
+| --- | --- | --- |
+| film | `claude/widget-film` | `tools/widget-film/` (score, ground, preview film, fonts, table, checks); the strips |
+| acts | `claude/widget-film-acts` | new packs in `tools/widget-bake/drawn-actions/`: looks up, looks down, nods, walking blinks, the sleeping head; the older man's set |
+| swift | `claude/widget-film-swift` | `Sources/WidgetCore/DrawnFilm*.swift`, `Widget/DrawnFigure/DrawnFilm*.swift`, their tests, the simulator check |
+
+The engine of 2932.2 stays where it is until the new one has walked on a Mac; then the old one goes, with its 245 fonts.
+
+## 8. Checks
+
+**Here:** HarfBuzz over every lane, minute and second of every font, against the score; the pictures read back from the fonts; the lanes played at 1 ms, on time and up to 100 ms late; the planted shoe against the ground on all four roads (at most 0.5 pt a step); every seam of the film picture by picture; the rules of section 4; days simulated at every age and
+state (never an entry that changes while something moves, never more than the budgets); types and SIL as always.
+
+**On the Mac:** the simulator check films the widget (`simctl io recordVideo`) for a minute and over one tap. It fails where the picture stands for more than 0.3 s while he walks, where the ground does not go back, and where an entry's change shows.
+
+## 9. The film for Roger
+
+About 80 seconds, a phone's shape, as the widget will look, in chapters: the road goes with the steps and stops with them; something every ten seconds; the older man on a hill; a touch; the two changes of the person. What is in the film is what goes in; if something is left out or changed afterwards, Roger is told in one plain sentence.

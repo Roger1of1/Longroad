@@ -96,6 +96,13 @@ What has changed:
 timer's text has its minutes as well as its seconds: 3,600 values in place of 60. One set of twenty lanes for an age, whose fonts read both, could play anything he does, a different minute each time, for up to an hour in one entry, at 60 texts. It asks for one tile round all of an age's
 drawings, for clips that begin at a tenth that suits their lanes, and for a proof on a phone that such a rule is read as surely as today's; no new drawing. The day would be a script of an hour in place of a minute that repeats for half of one.
 
+## What the phone said (1 January 2027)
+
+Roger, about 14:50, with Beta 1.0.0 (2932.2): "现在组件能动了" (the widget can move now). So the first entry that moves and the lightest timeline first were right, and the phone went on to at least the second weight: Roger saw the older man turn his head. The same message names what is wrong with how it moves:
+it stalls twice while it walks and its switches stall and then cut; the road stands still under the walk; it does too little; the older man's turned head and smile are uncanny; an older man is a child from one moment to the next. The touch and the answer are good.
+
+**What follows from it:** the engine described on this page is replaced by one long film for each age, the idea of the paragraph above with the ground added to it: [2027-01-01-widget-film.md](../plans/2027-01-01-widget-film.md), branch `claude/widget-film`. This page describes 2932.2 until then.
+
 ## The table of his life
 
 `tools/widget-bake/drawn-minutes/life.json` is the one place that says what he does: every clip with the postures it goes from and to, its length, the road under it and its drawn frames; the

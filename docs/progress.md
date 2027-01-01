@@ -18,7 +18,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (1 January 2027, about 14:45, Seattle)
+## Current state (1 January 2027, about 15:40, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
@@ -35,11 +35,13 @@
   - **Roger's yes:** on 25 December to the formula, the timer, the coast, the pages and a public TestFlight link for at most 200 people
     ([release/public-test.md](release/public-test.md)); on 28 December, about 18:50, to all the new actions ("你先全都放进去吧").
   - **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
-- **What comes first: the widget has to move on Roger's phone.** Roger on 29 December, with the Beta 1.0.0 (2905.2): "主要的问题就是那个 widget
-  完全就是静止不动的，视觉效果倒还可以" (the widget stands completely still; its look is all right), and "你要确保新包出来的 widget 它是能动的" (make sure
-  the next package's widget moves). **The mended package is made: Beta 1.0.0 (2932.2) from `23f07fa1a`, 30 December, 10:40**, after the simulator check had
-  seen the real widget walk for a whole minute. Roger said on 1 January, about 14:43, that it is uploaded; no phone has shown it yet. With Return in the
-  terminal the Mac begins the full round (package tests with the slow ones, the four builds, the UI tests) on what is on the branch then; it has not
+- **What comes first: the widget moves on Roger's phone since 1 January, and now it has to move well.** Roger, about 14:50, with Beta 1.0.0 (2932.2): "现在组件能动了"
+  (the widget can move now). What is wrong, in Roger's order: it stalls twice while it walks, and a switch stalls and then cuts; the road stands still, so he marches on the
+  spot; too little happens; the older man's turned head and smile are uncanny; the older man is suddenly a child. The touch and its answer are good, and so is the new app on the
+  whole. **The answer is one continuous film for each age, over a road that goes with the steps:**
+  [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md), branch `claude/widget-film`. Roger sees it as a video first; nothing goes into the branch in front
+  before the yes. Asked of Roger the same afternoon: a recording of the phone's screen, and whether to buy about 24 new actions for at most 20 dollars; no answer yet.
+  With Return in the terminal the Mac begins the full round (package tests with the slow ones, the four builds, the UI tests) on what is on the branch then; it has not
   reported one so far. No merge, into the work branch or into `main`, before that is green and Roger says yes.
 - **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
   `main`: product v3, the UI plan, the Notebook's fit, the drawn figure on the scene Home and the widget, the slopes, Three Ages v4
@@ -233,8 +235,8 @@ pages cite them; a settled one says so in a line.
 
 ## Next steps (28 December 2026)
 
-1. **The look at the phone:** whether the widget of Beta 2932.2 (uploaded by 1 January 2027) moves. If it stands still: the app's report (Settings, Data, Share
-   diagnostics, the table "Moving widgets") parts the causes. The public test's build comes from a later commit, with the mends of 30 December.
+1. **The widget's film** ([plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md)): the video for Roger, promised for 2 January; with Roger's yes the new
+   engine, its check on the Mac, and a new Beta. The public test's build comes from that commit or a later one, with the mends of 30 December.
 2. **The full round on the same branch** (slow tests, UI tests, screenshots), which `tools/mac-beta.sh` starts after his Return. After it, once each
    ([handoffs/clear-first-minute.md](handoffs/clear-first-minute.md), "What the Mac round has to show"); the same line runs the first two by itself:
    - `DV_SLOW_TESTS=1 DV_EXPERIMENT_MC_FULL=1 swift test --filter AttritionNullSimulationTests` (about 20 minutes): the comparison stops if its
@@ -280,6 +282,18 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The widget moves on the phone, and what is wrong with how it moves (1 January 2027, 14:43 to about 15:40, Seattle; branch `claude/widget-film`)
+
+- **14:43:** Beta 1.0.0 (2932.2) is uploaded (Roger). **About 14:50, on the phone:** "现在组件能动了，但是诡异的是它走着走着会卡顿2下，然后体验不是那么丝滑，而且走的时候就是它那个路没在动，就是像人在原地踏步，然后它的这个交互也不够频繁，而且它转头，像我看到的是老人转头笑，它就非常诡异，就笑得很不自然。但是点击然后交互这个方式还是挺好的 … 怎么把这个场景和人的走路做得 … 动态更加自然一点，然后这个动作包切换的快一点，而且切换要无缝，不是说卡一下然后瞬间切，然后以及人物形象的切换，不要人卡一下就突然从老人变成小孩了，这样的话像 bug 一样"
+  (it moves now, but it stalls twice while walking; the road does not move, as if marching on the spot; it does too little; the older man's turned head and smile are
+  uncanny; the touch and its answer are good; scene and walk are to move more naturally, the actions to change sooner and without a seam, and the person must not stall and
+  be a child instead of an older man).
+- **So the mend of 29 December held:** the first entry moves, the lightest timeline comes first, and the phone went on to at least the second weight, in which he turns his head.
+- **The plan** is [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md): a font that reads hours, minutes and seconds, so that twenty lanes play one long film for each age; a
+  change of entry only at a rest; the ground on lanes of its own; something every 5 to 12 seconds; the older man without the turned smile; a played change of the person. Three lanes:
+  the film and its fonts, the small new acts made from the drawings there are, the Swift.
+- **Tried first:** the font's tables with ligatures alone, ten channels and 95 minutes of film: 941 KB, 83,680 texts through HarfBuzz, none wrong. No phone and no simulator has read such a font yet.
 
 ## A UI test whose app the simulator did not start runs once more by itself (30 December 2026, 14:36 to about 15:00, Seattle; tools and papers alone)
 
