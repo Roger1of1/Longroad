@@ -72,11 +72,22 @@ At each moment two lanes show the same picture, and every timer may be 100 ms la
 The proof of 26 December ([coast-widget.md](../handoffs/coast-widget.md), "The ground that moves") is the basis: one strip, the path with its grass, twenty lanes of its own, whole pixels, his sway. What is new:
 
 - **Its film is his film.** The ground's font has the same channels and hours, so its lanes have the same dates as his. At every tenth it knows the strip's place from his own travel: it gathers speed with the setting-off, runs at one pace, slows with the stop.
-- **Every rest lies at the strip's place 0.** Under the lanes lies the same strip as one still text, and at a rest the lanes show nothing. So at a rest no timer draws the ground, every rest of every channel has the same ground, and if the lanes should fail on a phone the ground is what
-  it is today. This asks for whole numbers of rounds between a setting-off and the next stop: 2 more than a multiple of 6 rounds of the child's and the grown-up's walk (8, 14, 20, 26 s), 2 more than a multiple of 4 of the older man's (6, 18, 30 s). What is left over (10, −50, −8 px) is spread over the steps.
-- **A place of its own for each entry.** When a touch jumps to another place of the film, the step is the same but the ground would be up to five rounds off. The whole ground of that entry, lanes and still strip, is moved on by that (a plain offset), so nothing jumps.
-- **Softer while it runs.** At 7 points a picture a sharp stone flickers. The moving strip is blurred along the road by about half a step and drawn with 2 pixels a point; the still one is sharp with 3. To be judged in the film against a sharp one.
-- **Small: 60 texts, 7.8 MB of layers. Medium: 16.8 MB.** (At 3 pixels a point 17.6 and 37.7.)
+- **Every rest lies at the strip's place 0**, in every channel, always. So every rest has the same ground, and an entry that changes there changes nothing on it. This asks for whole numbers of rounds between a setting-off and the next stop: 2 more than a multiple
+  of 6 rounds of the child's and the grown-up's walk (8, 14, 20, 26 s), 2 more than a multiple of 4 of the older man's (6, 18, 30 s). What is left over (10, −50, −8 px) is spread over the steps.
+- **One ground for all ages.** In one light the strips of the three ages show the same first 1,160 px from place 0 (the widest widget), so the ground at a rest is one picture for everybody, and a change of the person moves no blade of grass.
+- **A still strip lies under the lanes**, one text that is no timer, so that there is a ground if the lanes should fail on a phone. It lies there while he walks too, and its bank and blades would stand still behind the moving ones: so it is cut above the row from which
+  the moving strip is solid everywhere (row 38 of 144), and at a rest the lanes show the strip whole, with its bank and blades. A picture without lanes (Reduce Motion, the gallery, the placeholder, him alone over a still ground) shows it whole. To be checked: at every
+  place the moving strip covers every pixel of the cut one.
+- **After a touch the ground does not jump.** He walks on in the same step, but in another place of the film the ground lies up to five rounds off. To move the whole ground of that entry does not work out: the tile would have to be twice as wide, and at the next change of
+  the person another strip would show. So an answer stands in the film several times, with the ground at another place in its lead-in, one for each round of the strip (the child's and the grown-up's 6, the older man's 8 of a second and a half); they differ in how many
+  rounds he walks afterwards until the stop at 0. The widget takes the one whose ground lies, at that step, where it lies now. Where there is none, it takes another, and the ground changes its place inside the hold the system makes at a touch anyway: so one of each is
+  enough to begin with. Inside an answer he may rest with the ground at another place; no entry of the day changes there, and touched there he answers with the ground at that place or, where there is no such answer, as soon as he walks again.
+- **He stands at one place of the picture**, at 0.36 of the small widget's width and 0.32 of the medium one's, with room behind him for the seated child and the older man's cane. The road moves, so the picture follows him, as a film follows somebody who walks. Where he stands
+  no longer says how many steps were taken; Home still does. The widget puts the constant in the position's place where it hands its snapshot over, so Home and its pictures do not change.
+- **Softer while it runs.** At 7 points a picture a sharp stone flickers. The moving strip is blurred along the road by about half a step and drawn with 2 pixels a point; the still one is sharp with 3. To be judged in the film against a sharp one. A coarser picture in the font
+  alone would save nothing, because a text's layer is as large as it stands on the screen: the widget lays these lanes out at two thirds of their size and draws them three halves as large, in the one transform that leans them on a hill.
+- **In every light the coast has:** clear, cloudy, rain, night, pale, pale-night (`SceneCoastLight`'s strips), a font each. A new widget without data is pale and walks: it is the first thing a new person sees. Where a light has no font the ground stands still as today.
+- **Small: 60 texts, 7.8 MB of layers. Medium: 16.8 MB.** (At 3 pixels a point 17.6 and 37.7.) Its shutters are as wide as a widget and as high as the strip.
 
 ### 3.5 The change of the person
 
@@ -87,6 +98,12 @@ Energy makes the person younger or older in the course of a day. Nobody is ever 
 - **The younger one goes ahead** (less energy). The child sets off and walks out at the right edge; the ground stands still, because we stay. For about a second nobody is there (the entry changes then). The older one walks in from the left at their own pace, and from their place on the ground goes with them.
 
 Each tenth of such a walk is a lane of its own, opened once, with a plain offset along the road: 30 texts a second, small tiles. Seated or asleep, the person first gets up as the day's ways already have it. Budget: 260 texts and 40 MB for an entry that lasts less than 20 seconds.
+
+- **From the left edge to his place** it is 146 pt on the medium widget: 20 tenths for the child, 44 for the older man, 132 texts. With the next one's own lanes, the ground's and the still strip that is 253.
+- **The next one never breaks step.** The twenty lanes of the next one's film and of the ground are there from the first moment of the entry, and show nobody and nothing until the next one is level: the film has a stretch for it (`arrive`). Level with the place he is in the
+  middle of a step, because the ground lies at 0 then and a round of the walk never begins there (the child's rounds begin at 115 and every 230 px on, so he comes level in the round's picture 5).
+- **Who comes to sit** (in the evening) walks in, stops at the place (`walkIn`) and stands; there the day's film takes over, and sits down.
+- **Who stays behind** is the picture of the stand, moved back by the steps of the one who goes on.
 
 ### 3.6 The older man
 
@@ -113,9 +130,8 @@ Rules that `score.py` keeps and checks:
 | `seat` | 10 | seated: blinks, looks up, down, nods, turns to us and laughs (not the older man); every two to three minutes gets up, does something, sits down again. Through these the person comes to the seat and leaves it |
 | `seatTired` | 10 | with nodding off and yawns |
 | `sleep` | 10 | asleep: the head sinks a little and comes back; opens the eyes, looks, falls asleep again. Through these the person comes to sleep and leaves it |
-| `run` | 1 | a workout (the child and the grown-up; the older man walks) |
-| `breath` | 1 | the child gets its breath back after one |
-| `walkAnswers`, `seatAnswers`, `sleepAnswers` | 6, 4, 2 | every answer to a finger, each with a lead-in of at least two rounds of steady walk (or a second of rest) and ordinary life behind it up to a rest of 3 s, where the day takes over |
+| `run` | 1 | a workout (the child and the grown-up; the older man walks): a stand of 3 s, sets off, a round of the walk, the run, and back the same way. Afterwards everybody sits. (The child's hands on the knees are gone: there is no drawing between standing and them, so they could only come with a cut) |
+| `walkAnswers`, `seatAnswers`, `sleepAnswers` | 6, 4, 2, or as many as they need | every answer to a finger, each with a lead-in of at least three rounds of steady walk (or 2 s of rest) and ordinary life behind it up to a rest of 3 s, where the day takes over; the answers out of the walk once for each place of the ground (3.4); the coming of the next one (`arrive`, 3.5) |
 | `frames` | - | the single pictures of the walks out and in (3.5) |
 
 ## 5. The table between the bake and the widget
@@ -127,6 +143,8 @@ Rules that `score.py` keeps and checks:
   "format": "longroad-drawn-film", "version": 1, "fps": 10, "pxPerUnit": 0.21, "scale": 3,
   "shutter": {"font": "LRFilmShutter-Regular", "file": "LRFilmShutter-Regular.ttf"},
   "once": {"font": "LRFilmOnce-Regular", "file": "LRFilmOnce-Regular.ttf", "second": 360000},
+  "day": {"evening": 22, "night": 23, "morning": 6},
+  "touch": {"soonest": 6, "margin": 15, "wait": 40, "peace": 600, "orders": [[1, 2, 3, 4], [2, 1, 3, 4], [1, 3, 2, 4], [3, 1, 2, 4]]},
   "ages": {
     "child": {
       "tall": 1030,
@@ -134,59 +152,119 @@ Rules that `score.py` keeps and checks:
         "walk": {
           "font": "LRFilmChildWalk-Regular", "file": "LRFilmChildWalk-Regular.ttf",
           "stills": {"walk": "A", "stand": "B"},
-          "hour": 100, "hours": 6, "minutes": 20,
-          "widthPx": 170, "heightPx": 290, "originPx": [80, 286], "tops": {"from": -80, "column": 6, "heights": [0]},
+          "hour": 100, "hours": 6, "minutes": 1,
+          "widthPx": 170, "heightPx": 290, "originPx": [80, 286], "tops": {"from": -80, "column": 6, "heights": [0, 120, 270, 120, 0]},
           "moves": true,
           "parts": [
-            {"at": 0, "for": 60, "is": "walk", "round": 10, "place": 460, "road": 1380},
-            {"at": 60, "for": 20, "is": "act", "name": "glance", "walks": true, "round": 10, "place": 460, "road": 460},
-            {"at": 160, "for": 23, "is": "way", "name": "stop"},
-            {"at": 183, "for": 12, "is": "rest", "name": "stand"},
-            {"at": 195, "for": 28, "is": "act", "name": "lookFar"},
-            {"at": 260, "for": 32, "is": "way", "name": "start"}
+            {"at": 0, "for": 32, "is": "way", "name": "start"},
+            {"at": 32, "for": 60, "is": "walk", "round": 10, "place": 575, "road": 1380},
+            {"at": 92, "for": 20, "is": "act", "name": "lookUp", "walks": true, "round": 10, "place": 575, "road": 460},
+            {"at": 112, "for": 23, "is": "way", "name": "stop"},
+            {"at": 135, "for": 12, "is": "rest", "name": "stand"},
+            {"at": 147, "for": 28, "is": "act", "name": "lookFar"},
+            {"at": 175, "for": 425, "is": "rest", "name": "stand"}
+          ]
+        },
+        "walkAnswers": {
+          "font": "LRFilmChildAnswers-Regular", "file": "LRFilmChildAnswers-Regular.ttf",
+          "stills": {"walk": "A", "stand": "B"},
+          "hour": 740, "hours": 1, "minutes": 1,
+          "widthPx": 180, "heightPx": 300, "originPx": [84, 296], "tops": {"from": -84, "column": 6, "heights": [0, 120, 280, 120, 0]},
+          "moves": true,
+          "parts": [
+            {"at": 0, "for": 30, "is": "walk", "round": 10, "place": 575, "road": 690},
+            {"at": 30, "for": 30, "is": "act", "name": "waveWalk", "walks": true, "round": 10, "place": 1265, "road": 690},
+            {"at": 60, "for": 20, "is": "walk", "round": 10, "place": 575, "road": 460},
+            {"at": 80, "for": 23, "is": "way", "name": "stop"},
+            {"at": 103, "for": 30, "is": "rest", "name": "stand"},
+
+            {"at": 133, "for": 30, "is": "walk", "round": 10, "place": 805, "road": 690},
+            {"at": 163, "for": 23, "is": "way", "name": "stop"},
+            {"at": 186, "for": 8, "is": "rest", "name": "stand", "place": 460},
+            {"at": 194, "for": 34, "is": "act", "name": "laugh"},
+            {"at": 228, "for": 32, "is": "way", "name": "start"},
+            {"at": 260, "for": 23, "is": "way", "name": "stop"},
+            {"at": 283, "for": 30, "is": "rest", "name": "stand"},
+
+            {"at": 313, "for": 100, "is": "nobody"},
+            {"at": 413, "for": 5, "is": "walk", "round": 10, "first": 5, "place": 0, "road": 115},
+            {"at": 418, "for": 100, "is": "walk", "round": 10, "place": 115, "road": 2300},
+            {"at": 518, "for": 23, "is": "way", "name": "stop"},
+            {"at": 541, "for": 59, "is": "rest", "name": "stand"}
           ]
         },
         "frames": {
           "font": "LRFilmChildWalk-Regular", "file": "LRFilmChildWalk-Regular.ttf",
-          "hour": 260, "hours": 1, "minutes": 60,
-          "widthPx": 170, "heightPx": 290, "originPx": [80, 286], "tops": {"from": -80, "column": 6, "heights": [0]}
+          "hour": 800, "hours": 1, "minutes": 60,
+          "widthPx": 170, "heightPx": 290, "originPx": [80, 286], "tops": {"from": -80, "column": 6, "heights": [0, 120, 270, 120, 0]}
         }
       },
       "answers": [
-        {"name": "waveWalk", "order": 1, "from": "walk", "channel": "walkAnswers", "lead": 0, "act": 40, "calm": 310}
+        {"name": "waveWalk", "order": 1, "from": "walk", "channel": "walkAnswers", "lead": 0, "act": 30, "calm": 103},
+        {"name": "laugh", "order": 2, "from": "walk", "channel": "walkAnswers", "lead": 133, "act": 163, "calm": 283}
       ],
       "ground": {
-        "strip": 1380, "widthPx": 1092, "heightPx": 144, "originPx": [0, 40], "still": "A",
-        "fonts": {"clear": "LRGroundChildClear-Regular", "cloudy": "…", "rain": "…", "night": "…"}
+        "strip": 1380, "widthPx": 1160, "heightPx": 144, "originPx": [0, 40], "scale": 2, "stills": {"cut": "A", "full": "B"},
+        "shutters": [
+          {"font": "LRFilmShutterSmall-Regular", "file": "LRFilmShutterSmall-Regular.ttf", "widthPx": 516},
+          {"font": "LRFilmShutterWide-Regular", "file": "LRFilmShutterWide-Regular.ttf", "widthPx": 1160}
+        ],
+        "fonts": {
+          "clear": "LRGroundChildClear-Regular", "cloudy": "LRGroundChildCloudy-Regular", "rain": "LRGroundChildRain-Regular",
+          "night": "LRGroundChildNight-Regular", "pale": "LRGroundChildPale-Regular", "pale-night": "LRGroundChildPaleNight-Regular"
+        },
+        "below": {
+          "clear": [[136, "#c9b183"], [150, "#b8a06f"]], "cloudy": [[136, "#b9a884"], [150, "#a89770"]], "rain": [[136, "#a29a86"], [150, "#918972"]],
+          "night": [[136, "#4b4a52"], [150, "#403f48"]], "pale": [[136, "#d8d0bd"], [150, "#ccc3ad"]], "pale-night": [[136, "#56555a"], [150, "#4a494f"]]
+        }
       },
       "passage": {
-        "walkOut": {"first": 0, "x": [0, 3, 9], "for": 32}, "walkOn": {"first": 64, "x": [0, 23], "for": 10},
-        "walkIn": {"first": 90, "x": [-344, -321], "for": 23}
+        "walkOut": {"first": 0, "for": 32, "x": [0, 1, 4, 9, 18, 29, 44, 59, 76, 93, 111, 129, 147, 165, 183, 202, 221, 241, 261, 282, 302, 323, 344, 364, 384, 404, 425, 458, 484, 507, 528, 550]},
+        "walkOn": {"first": 64, "for": 10, "x": [0, 23, 46, 69, 92, 115, 138, 161, 184, 207]},
+        "walkIn": {"first": 84, "for": 23, "x": [-345, -325, -305, -284, -264, -243, -223, -204, -184, -165, -147, -128, -110, -93, -76, -60, -45, -31, -19, -11, -5, -1, 0]},
+        "behind": {},
+        "arrive": {"channel": "walkAnswers", "from": 313, "level": 413, "calm": 541}
       }
     }
   }
 }
 ```
 
+The example is a whole table that adds up, with films of one minute and one age; the real films are as long as section 4 says. The widget's tests read it out of this page, so it is what the reader takes.
+
 - **A channel's font.** Each channel has its own `font`, `file` and `stills`: the characters of that very font that show one picture standing still, in that channel's tile. Several channels may name the same font. The hours are different over all channels of an age.
 - **A lane's hours.** Channel c, lane j = p + 10b: from hour `hour + hours · j`, `hours` of them. Its timer's value at the film's tenth n: 3,600 · (that hour) + ⌊(n − p) / 10⌋. The film repeats after `minutes`; an entry may live until its first lane leaves its hours.
+- **The channels** are those of section 4, by these names, an age without one that it does not need: `walk`, `walkTired`, `seat`, `seatTired`, `sleep`, `run`, `walkAnswers`, `seatAnswers`, `sleepAnswers`, `frames`.
 - **`frames`** is a channel like the others, with one hour, 60 minutes and no `parts`: the single pictures of the walks out and in (3.5).
-- **Parts** follow each other without a gap from 0 to the channel's end. `walk`: whole rounds from the round's first picture. `act` with `walks`: in the walk, its rounds in step with it. `way`: from one posture to another. `rest`: one picture all the time; a blink is an act. Where he walks, the ground's place at the part's tenth i is
-  `place + ⌊(2 · road · i + for) / (2 · for)⌋`, modulo `strip`. At every rest it is 0.
-- **Answers.** `lead`: from where he walks (or rests) steadily; `act`: where the answer begins; `calm`: the rest where the day takes over. `order` is the place in a row of touches, as in `life.json` today.
-- **The ground** has the channels of his font with the same hours, for those that move (`moves`). `still`: the character that is the sharp strip, lying from place 0 on.
-- **Passage**: `first` is the value (seconds of the channel `frames`) at which a lane shows frame 0 of the walk moved back by its own step, and one second later frame 0 in its place; frame i is at `first + 2i`. `x`: where each frame stands, from his place on the road. `once` is a shutter that is full in the one second given and in no other.
+- **Parts** follow each other without a gap from 0 to the channel's end.
+  - `walk`: whole rounds from the round's first picture, steady, so that another film can go on in the same step. Only where the next one comes level does it begin elsewhere: `first` is the round's picture it begins with (0 when it is missing). The run is a `walk` with `"name": "run"`.
+  - `act` with `walks`: in the walk, its rounds in step with it. `act` without: on the spot.
+  - `way`: from one posture to another.
+  - `rest`: one picture all the time, its `name` the posture (`stand`, `seat`, `sleep`); a blink is an act. An entry changes only in a rest of at least 15 with the ground at 0.
+  - `nobody`: nobody is in the picture, and the lanes of the ground show nothing.
+- **The ground's place.** Where he walks it is, at the part's tenth i, `place + ⌊(2 · road · i + for) / (2 · for)⌋`, modulo `strip`, and the next stretch of walk goes on where it ends. At every rest it is 0, but in a rest inside an answer, which then says its `place`.
+- **Answers.** `lead`: from where he walks (or rests) steadily; `act`: where the answer begins, at least three rounds (or 20 tenths of rest) after it, because it begins 1.8 s after the finger or up to a round of his walk later (2.8 s, the older man's 3.3); `calm`: the rest of at least 30 where the day takes over. `order` is the place in a row of touches, as in `life.json` today. Several answers with the
+  same `from` and `order` are the same answer with the ground at different places; the widget takes the one whose ground fits.
+- **`day` and `touch`** are `life.json`'s, copied. The widget takes `peace` and `orders` from `touch`; when an answer begins is its own affair (3.3).
+- **The ground** has the channels of his font with the same hours, for those that move (`moves`). Its fonts go by the names of `SceneCoastLight`'s strips, each file by its font's name. `stills`: the characters that are the sharp strip from place 0 on, `cut` the one that lies under the lanes, `full`
+  the one that is shown alone. `originPx`: the widget's left edge and the line he walks on. `scale`: the pixels a point the moving lanes are drawn with. `shutters`: full in even seconds and empty in odd ones, as high as the tile, for widgets up to `widthPx` wide. `below`: for each light the colours of the
+  still ground under the strip's end, from that row on.
+- **Passage.** Each walk has pictures 0 to `for` − 1, a tenth each. `x`: where each stands, from his place on the road; `walkOut` begins at 0 with the stand, `walkOn` is a round of the walk from 0, `walkIn` ends at 0. They are read from `frames`, two values (seconds) a picture: at `first + 2i` the picture
+  before it (the stand before `walkOut`'s first, the round's last before `walkOn`'s first), standing where it stood, seen from picture i's place; at `first + 2i + 1` picture i.
+  - `behind`, by the age of the next one, each younger than he is: `{"child": {"first": 140, "step": 23}}`: at `first` the stand, one `step` of the next one's ground further right; one value later the stand in its place.
+  - `arrive`: in `channel`, nobody from `from` on, for at least 80 tenths; at `level` the next one at his place, the ground at 0; then at least 8 s of plain walk, in which the one who stays behind goes out of the picture; `calm` as in an answer.
+- **`once`** is a shutter that is full in the one second given and in no other.
 
-A word that is missing here is asked for, not guessed: the lanes write to the lead, and the table in this section is changed first.
+A word that is missing here is asked for, not guessed: this section belongs to the swift lane, and it is changed first.
 
 ## 6. Budgets
 
 | | at the most |
 | --- | --- |
-| texts in an entry | 120; while somebody goes or comes 260 |
+| timers in an entry | 120, and the still strip, which is none; while somebody goes or comes 260 |
 | layers (texts × tile × 4 bytes) | small 30 MB, medium 35; while somebody goes or comes 40 |
-| texts in a timeline | 800 |
-| fonts | 40 MB in all, 25 files, and none above 6 MB |
+| timers in a timeline | 800 |
+| fonts | 45 MB in all, 45 files, and none above 6 MB |
 | the widget's process | 30 MB (the simulator's check reads it) |
 
 ## 7. Who does what
