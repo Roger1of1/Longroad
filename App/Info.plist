@@ -85,9 +85,9 @@
 	     app only: the italic and the pencil hand, which the widget never draws; 8 November 2026)，资源平铺在包根，所以只写文件名。
 	     The widget's Info.plist lists those of Shared/Fonts/ (Live Activity 用同一套字，D-UI-10 第 1 条）；取字只经
 	     Shared/Notebook/NotebookFont.swift 的 PostScript 名。Both lists against the two folders: NotebookFontTests.
-	     After them, in both lists: the drawn widget's fonts (`LRDrawn*`, Widget/DrawnFigure/), whose glyphs are pictures of him, so that the
-	     system finds them whichever process draws the widget's timers. tools/widget-bake/clip_bake.py writes their lines
-	     (BuildVariantGuardTests holds them to the folder); until 28 December 2026 only the Internal and Beta builds registered them. -->
+	     After them, in both lists: the drawn widget's fonts (`LRFilm*` and `LRGround*`, Widget/DrawnFigure/), whose glyphs are pictures of him
+	     and of the ground, so that the system finds them whichever process draws the widget's timers. tools/widget-film/fonts.py writes their
+	     lines (BuildVariantGuardTests holds them to the folder); until 28 December 2026 only the Internal and Beta builds registered them. -->
 	<key>UIAppFonts</key>
 	<array>
 		<string>AlegreyaSans-Regular.ttf</string>

@@ -6,8 +6,8 @@ import Testing
 /// The coast behind him in the Home Screen widget in which he lives (25 December 2026, D-UI-27; docs/handoffs/coast-widget.md): the
 /// repository's small table (`Widget/Coast/coast-widget.json`) on every size of widget, slope, sky and place on the road. How much of
 /// the sea and of the lighthouse is seen over the dunes is held against the art itself
-/// (`tools/watercolor-art/render_living_widget.py check`), his soles against the grass by the drawn frames
-/// (`tools/widget-bake/tests/test_clip_bake.py`). Foundation only, so it runs on Linux
+/// (`tools/watercolor-art/render_living_widget.py check`), his soles against the grass by the film's own pictures
+/// (`tools/widget-film/phone.py`). Foundation only, so it runs on Linux
 /// (tools/linux-check/Package.swift.linux).
 @Suite("The coast behind him in the widget in which he lives")
 struct SceneCoastWidgetTests {

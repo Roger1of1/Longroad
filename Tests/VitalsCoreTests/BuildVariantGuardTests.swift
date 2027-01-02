@@ -512,7 +512,6 @@ struct BuildVariantGuardTests {
             "DrawnFigureWidget.swift", "DrawnFilmDiagnostic.swift", "DrawnFilmEntryView.swift",
             "DrawnFilmPicture.swift", "DrawnFilmTimelineProvider.swift", "DrawnFilmView.swift", "PROVENANCE.md", "TouchTestWidget.swift",
             "WidgetAnimation-MIT.txt",
-            "drawn-clips.json",
         ])
         // The notice the timer-font technique asks for in every copy goes into the widget's bundle, as the letters' OFL texts do (a .txt is a
         // resource by xcodegen's rule), word for word as it came with the example.
@@ -578,17 +577,16 @@ struct BuildVariantGuardTests {
 
     /// The table of his film, which tools/widget-film bakes with its fonts.
     static let filmTable = "drawn-film.json"
-    /// How the file names of the drawn widget's fonts start: his pictures' and the shutters', the ground's, and those of the clips before 1
-    /// January 2027, which nothing plays any more and the film's replace. The app takes them in by these patterns.
-    static let drawnFontPrefixes = ["LRFilm", "LRGround", "LRDrawn"]
+    /// How the file names of the drawn widget's fonts start: his pictures' and the shutters', and the ground's. The app takes them in by these
+    /// patterns.
+    static let drawnFontPrefixes = ["LRFilm", "LRGround"]
 
     static func isDrawnFont(_ name: String) -> Bool { drawnFontPrefixes.contains { name.hasPrefix($0) } }
 
     /// The fonts a table names, by their files or, as the ground's, by their own names, which their files have too.
     static func fonts(namedIn table: URL) throws -> Set<String> {
-        guard FileManager.default.fileExists(atPath: table.path) else { return [] }
         let text = try String(contentsOf: table, encoding: .utf8)
-        let name = try Regex(#""(LR(?:Film|Ground|Drawn)[A-Za-z0-9]+-Regular)(?:\.ttf)?""#)
+        let name = try Regex(#""(LR(?:Film|Ground)[A-Za-z0-9]+-Regular)(?:\.ttf)?""#)
         return Set(text.matches(of: name).compactMap { $0.output[1].substring.map { String($0) + ".ttf" } })
     }
 
@@ -682,7 +680,7 @@ struct BuildVariantGuardTests {
     }
 
     /// What the drawn widget plays from (1 January 2027, D-UI-35; tools/widget-film; until then the clips of tools/widget-bake): the table of his
-    /// film, with each age's walk, and the fonts it names. In the folder: exactly the fonts of its tables; both targets bundle them, the app by
+    /// film, with each age's walk, and the fonts it names. In the folder: exactly these fonts; both targets bundle them, the app by
     /// pattern from `Widget/DrawnFigure/` (since the night of 18 November 2026, so that the system finds them whichever process draws the
     /// widget's timers), and each registers them in its own Info.plist's UIAppFonts, after the notebook's and in one order. One Info.plist a
     /// target, in every configuration, since 28 December 2026 (D-UI-34): until then Internal and Beta read a second one
@@ -693,21 +691,16 @@ struct BuildVariantGuardTests {
         let root: URL = RepositorySources.root
         let folder: URL = root.appendingPathComponent("Widget/DrawnFigure")
         let film: URL = folder.appendingPathComponent(Self.filmTable)
-        // Until the film is baked the widget draws the painted scene, and no build goes out: the release harness asks for the table.
-        try withKnownIssue("the film is not baked yet: tools/widget-film writes Widget/DrawnFigure/drawn-film.json and its fonts") {
-            let table = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: film)) as? [String: Any])
-            let ages = try #require(table["ages"] as? [String: [String: Any]], "drawn-film.json has no ages")
-            for age in ["child", "middle", "old"] {
-                let channels: [String: Any] = ages[age]?["channels"] as? [String: Any] ?? [:]
-                #expect(channels["walk"] != nil, "drawn-film.json has no walk of the \(age): every age is one he may look today")
-            }
-        } when: {
-            !FileManager.default.fileExists(atPath: film.path)
+        let table = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: film)) as? [String: Any])
+        let ages = try #require(table["ages"] as? [String: [String: Any]], "drawn-film.json has no ages")
+        for age in ["child", "middle", "old"] {
+            let channels: [String: Any] = ages[age]?["channels"] as? [String: Any] ?? [:]
+            #expect(channels["walk"] != nil, "drawn-film.json has no walk of the \(age): every age is one he may look today")
         }
-        let named: [String] = try Self.fonts(namedIn: film).union(Self.fonts(namedIn: folder.appendingPathComponent("drawn-clips.json"))).sorted()
+        let named: [String] = try Self.fonts(namedIn: film).sorted()
         #expect(!named.isEmpty)
         let inFolder: [String] = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter(Self.isDrawnFont).sorted()
-        #expect(inFolder == named, "the folder's fonts and its tables' differ")
+        #expect(inFolder == named, "the folder's fonts and its table's differ")
         // No other file of the widget, the app or Shared is named so, and the app's patterns take in exactly these.
         for other in ["Widget", "Shared", "App"] {
             let enumerator = FileManager.default.enumerator(atPath: root.appendingPathComponent(other).path)
@@ -731,10 +724,7 @@ struct BuildVariantGuardTests {
         #expect(app[fontSource + 1] == "includes:", "the app takes in the whole folder")
         let taken: [String] = app[(fontSource + 2)...].prefix { $0.hasPrefix("- \"") }.map { String($0) }
         let patterns: [String] = Self.drawnFontPrefixes.map { "- \"\($0)*.ttf\"" }
-        #expect(taken.allSatisfy(patterns.contains), "only the fonts: \(taken)")
-        for (prefix, pattern) in zip(Self.drawnFontPrefixes, patterns) where named.contains(where: { $0.hasPrefix(prefix) }) {
-            #expect(taken.contains(pattern), "the app does not bundle \(prefix)*.ttf")
-        }
+        #expect(taken == patterns, "the app takes in these fonts and no other file of the folder")
 
         // Each Info.plist registers exactly the table's fonts, in one order, after the notebook's (`NotebookFontTests`).
         func registered(_ path: String) throws -> [String] {

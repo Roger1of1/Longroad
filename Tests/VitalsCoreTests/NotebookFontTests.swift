@@ -25,7 +25,7 @@ import Testing
 /// Two folders since 8 November 2026 (UI review U12): `Shared/Fonts/` goes into both targets, `App/Fonts/` into the app alone (the
 /// italic and the pencil hand, `NotebookFont.Face.isAppOnly`, which no widget view draws: 418 KB the extension no longer carries).
 ///
-/// The fonts the drawn widget moves in (`LRDrawn*`, Widget/DrawnFigure/), whose glyphs are pictures and no letters, stand after these in both
+/// The fonts the drawn widget moves in (`LRFilm*` and `LRGround*`, Widget/DrawnFigure/), whose glyphs are pictures and no letters, stand after these in both
 /// Info.plists; `BuildVariantGuardTests` holds them to their folder.
 @Suite("资产：Field Notebook 随包字体（PostScript 名、注册、许可）")
 struct NotebookFontTests {
