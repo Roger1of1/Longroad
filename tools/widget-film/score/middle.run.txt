@@ -1,3 +1,3 @@
 # The grown-up, while a workout goes on, one minute: he runs for three quarters of it, stops, holds his knees until he has his breath back, and runs again.
 
-30, start, walk 4, runs, stopShort, 3, kneesRest
+37, start, walk 4, runs, stopShort, 3, kneesRest

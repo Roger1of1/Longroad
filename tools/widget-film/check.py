@@ -257,7 +257,7 @@ LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
     "child.sit": [("the head goes forward and down as the knees bend, through shut eyes", ("sit.03", "sit.04"))],
     "child.rise": [("the same back: he lifts his head, through shut eyes", ("sit.03", "sit.02"))],
     "child.yawn": [("the hand goes from the mouth and the mouth shuts", ("yawn.29",)), ("the hand comes down to his side", ("yawn.33", "yawn.34"))],
-    "child.kneesRestUp": [("he bends as soon as he stands", ("kneesRestUp.02",)), ("he bends down and comes up again, the head first, fastest in the middle", ("kneesRestUp.04", "kneesRestUp.05", "kneesRestUp.35", "kneesRestUp.36"))],
+    "child.kneesRestUp": [("he bends as soon as he stands", ("kneesRestUp.02",)), ("he bends down and comes up again, the head first, fastest in the middle", ("kneesRestUp.04", "kneesRestUp.05", "kneesRestUp.28", "kneesRestUp.29"))],
     "child.turnToUs": [(TURNS, ("turnToUs.02", "faceStand"))],
     "child.standLaugh": [("he laughs, and the eyes shut; the head turns back through shut eyes", ("standLaugh.01", "standLaugh.15"))],
     "child.enough": [(TURNS, ("enough.02", "enough.03"))],
@@ -274,7 +274,7 @@ LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
     "middle.sit": [("he bends forward, the head first, through shut eyes", ("sit.06", "sit.07")), ("the leg goes out before him", ("sit.21",)),
                    ("the hands come down on the knee", ("sit.24",))],
     "middle.rise": [("the leg comes nearer", ("sit.20",)), ("the hands let go of the shin and lie down on the knee, 6 points in a tenth", ("rise.02",))],
-    "middle.kneesRest": [("he bends down and comes up again, the hand on his knee, fastest in the middle", ("kneesRest.05", "kneesRest.06", "kneesRest.38", "kneesRest.39"))],
+    "middle.kneesRest": [("he bends down and comes up again, the hand on his knee, fastest in the middle", ("kneesRest.05", "kneesRest.06", "kneesRest.31", "kneesRest.32"))],
     "middle.enough": [(ARM + "; the head turns with it", ("enough.05", "enough.24"))],
     "middle.trick": [("he dances: he turns to us, the fists come up, and he turns back", ("trick.07", "trick.08", "trick.09", "trick.10", "trick.22"))],
     "middle.waveWalk": [(ARM, ("waveWalk.05", "waveWalk.06")), (TURNS, ("waveWalk.07", "waveWalk.21"))],
@@ -365,7 +365,8 @@ def braking(age: str, stop: score.Clip | None = None) -> list[str]:
 
 def hushed(made: score.Film) -> list[str]:
     """Where he stands between two things, or before he sets off, and for too long nothing moves, neither he nor the ground: the rest itself with the still pictures before it and
-    after it. (Not where the day may change: that rest has to be longer.)"""
+    after it. (Not where the day may change: that rest has to be longer.) One can move so slowly that no tenth shows it, and half a second does: the older man draws a breath,
+    and his head goes back by four points in a second. So what counts is for how long he looks as he did."""
     wrong, whole = [], len(made)
 
     def quiet(n: int) -> bool:
@@ -381,8 +382,13 @@ def hushed(made: score.Film) -> list[str]:
             first -= 1
         while quiet(last):
             last += 1
-        if last - first > HUSH:
-            wrong.append(f"{made.age}.{made.channel}: nothing moves for {(last - first) / 10:.1f} s at {score.at(first % whole)}")
+        for begins in range(first, last - HUSH):
+            looked, ends = made.shots[begins % whole], begins
+            while ends < last and sum(changed(made.age, looked, made.shots[(ends + 1) % whole])) < ALIKE:
+                ends += 1
+            if ends - begins > HUSH:
+                wrong.append(f"{made.age}.{made.channel}: nothing moves for {(ends - begins) / 10:.1f} s at {score.at(begins % whole)}")
+                break
     return wrong
 
 

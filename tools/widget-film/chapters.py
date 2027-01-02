@@ -102,8 +102,9 @@ WORDS = {
     "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),
     "child touched": ("child", "stand", "10, start, walk 8, stopShort, trick, start, walk 3, stop"),
     "older man touched": ("old", "stand", "10, start, walk 5, waveWalk, walk 8, stop"),
+    "older man draws a breath": ("old", "stand", "10, start, walk 6, stopShort, 3, deepBreath, 3, start, walk 6, stop"),
     "older man leans on his cane": ("old", "stand", "10, start, walk 6, stopShort, 3, caneRest, 3, start, walk 6, stop"),
-    "older man touched where he sits": ("old", "seat", "32, seatWave, 11, seatBlink, 9"),
+    "older man touched where he sits": ("old", "seat", "26, seatWave, 11, seatBlink, 6"),
     "grown-up uphill": ("middle", "stand", "5, start, walk 3, jogWalk, walk 4, stop"),
     "child downhill": ("child", "stand", "5, start, walk 3, dashWalk, walk 6, stop"),
 }
@@ -263,15 +264,16 @@ def sixth(studio: Studio) -> Chapter:
 
 
 def morning(studio: Studio) -> Chapter:
-    """What came after the film, for the morning of 2 January 2027: the child's smile that stays after the jump, the older man, who leans on his cane to get his breath back, the
-    grown-up, who straightens up with a hand at his waist, and the older man's wave from the seat."""
-    child = plain(studio.stage("child"), short("child touched"), 92, 200)
-    grey = studio.stage("old", weather="cloudy")
-    old = cut(grey, "older man leans on his cane", ("stopShort", 0, -10), ("start", 1, 26))
-    grown = cut(studio.stage("middle"), "grown-up jogs", ("jogWalk", 0, 8), ("walk", 1, 1))
-    return Chapter("morning", [("跳完还笑着，再接着走", touched(child, "child", 12)), ("老人走累一点：\n扶着拐杖歇一下，再走", old),
+    """What came after the film, for the morning of 2 January 2027: the child's smile that stays after the jump; the older man, who draws a breath of sea air on a good day and
+    gets his breath back over his cane on a low one; the grown-up, who straightens up with a hand at his waist; and the older man's wave from the seat. Each take is as short
+    as it can be: a second of what comes before, the thing itself, and the first step after it."""
+    child = plain(studio.stage("child"), short("child touched"), 98, 186)
+    sunny, grey = studio.stage("old"), studio.stage("old", weather="cloudy")
+    breath, low = (cut(stage, f"older man {does}", ("stopShort", 0, -4), ("start", 1, 17)) for stage, does in ((sunny, "draws a breath"), (grey, "leans on his cane")))
+    grown = cut(studio.stage("middle"), "grown-up jogs", ("jogWalk", 0, 18), ("start", 1, 13))
+    return Chapter("morning", [("跳完还笑着，再接着走", touched(child, "child", 6)), ("老人走着走着，\n停下来深吸一口气，再走", breath), ("没精神的日子，\n老人多歇一会儿，再走", low),
                                ("大人喘完气，\n直起身扶一下腰，再走", grown),
-                               ("碰一碰坐着的老人\n老人回头挥挥手", touched(plain(grey, short("older man touched where he sits")), "old", 12, seated=True))])
+                               ("碰一碰坐着的老人\n老人回头挥挥手", touched(plain(sunny, short("older man touched where he sits")), "old", 6, seated=True))])
 
 
 CHAPTERS = {1: first, 2: second, 3: third, 4: fourth, 5: fifth, 6: sixth}

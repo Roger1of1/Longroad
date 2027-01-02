@@ -79,12 +79,13 @@ SITS = {"middle": {"sit": [0, 0, 0, 0, -1, -1, -1, -2, -2, -3, -3, -4, -4, -5, -
 #: Pictures of a clip that are left out. One is no drawing but two of them laid over each other, a leg twice (the grown-up's first after the seat). The others
 #: stand still, or nearly: a second more in which he has done one thing and not begun the next looks like a film that hangs. The grown-up settles
 #: after getting up in every other picture, and a yawn is over when the hand is down. Who bends down to get his breath back does so at once, and so does the older man
-#: what he has stopped for: the first pictures, in which one sees no more than a lid, are left out. And so are they in what answers a finger: the system takes its two
+#: what he has stopped for: the first pictures, in which one sees no more than a lid, are left out; and with the last one of his breath he is on his way a moment sooner.
+#: So are they in what answers a finger: the system takes its two
 #: seconds, and after them four more tenths in which nothing stirs look like a widget that has not noticed (`check.late`).
 LEAVES_OUT = {"middle.rise": (1, 25, 27, 29, 31, 32, 34, 35, 36), "child.yawn": tuple(range(36, 42)), "middle.yawn": (26, 27, 28),
               "child.kneesRestUp": (1,), "middle.kneesRest": (1,), **{f"old.{word}": (1, 2) for word in ("caneRest", "sit", "yawn", "waveStand", "enough")},
               "middle.waveStand": (1, 2, 3), "middle.trick": (1,), "middle.seatWave": (1, 2), "old.trick": (1, 2, 3, 4),
-              "child.seatWave": (1, 2, 3, 4), "old.seatWave": (1, 2, 3, 4)}
+              "child.seatWave": (1, 2, 3, 4), "old.seatWave": (1, 2, 3, 4), "old.deepBreath": (1, 29)}
 #: And the pictures of the stop that `stopShort` leaves out. Somebody who stops for something does it as soon as he stands. The last pictures of the whole stop look like
 #: the one of the stand, and with them, and a rest behind, he stood for nearly a second: one reader of 1 January 2027 had forgotten the run by then, or thought
 #: nothing would come of the finger; another saw him "standing straight as a post first and only then folding. Nobody out of breath does that".

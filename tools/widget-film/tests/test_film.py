@@ -217,10 +217,14 @@ class Rules(unittest.TestCase):
     def test_a_picture_that_seems_to_have_stuck_is_found(self) -> None:
         """The rest between two things, with the still pictures beside it."""
         for age, words, long in (("middle", "5, sit, 100, rise, 3, stretch, 5, start, walk 12, stop", None), ("middle", "8, sit, 100, rise, 3, stretch, 5, start, walk 12, stop", "1.1"),
-                                 ("old", "3, caneRest, 3, start, walk 6, stopShort", None), ("old", "3, caneRest, 8, start, walk 6, stop", "1.1")):
+                                 ("old", "3, caneRest, 3, start, walk 6, stopShort", None), ("old", "3, caneRest, 8, start, walk 6, stop", "1.1"),
+                                 ("old", "3, deepBreath, 3, start, walk 6, stopShort", None), ("old", "3, deepBreath, 8, start, walk 6, stop", "0.9")):
             with self.subTest(words=words):
                 found = check.hushed(score.film(age, "walk", score.phrases(words)))
                 self.assertEqual([one.split(" for ")[1].split(" s at ")[0] for one in found], [long] if long else [], found)
+        breath = score.library("old").clip("deepBreath").shots
+        steps = [sum(check.changed("old", one, other)) for one, other in zip(breath, breath[1:])]
+        self.assertLess(max(steps[1:11]), check.SEEN, "he breathes in so slowly that no tenth of it shows")
 
     def test_nobody_stands_like_a_post_after_a_run(self) -> None:
         """The last pictures of the stop, the rest, and the first pictures of what he does, in which he looks as he does when he stands."""
@@ -251,7 +255,7 @@ class Rules(unittest.TestCase):
 
     def test_what_is_too_long_or_too_soon_is_found(self) -> None:
         for words, told in (("4, sit, 120, rise, 5, start, walk 32, stop", "32.0 s of plain walk"), ("4, sit, 130, rise, 5, start, walk 8, stop", "he sits for 13.0 s"),
-                            ("4, sit, 120, rise, 30, start, walk 8, stop", "he stands for 3.0 s"), ("4, sit, 120, rise, 5, start, walk 8, stop", "and sit after"),
+                            ("4, sit, 120, rise, 30, start, walk 8, stop", "he stands for 3.0 s"), ("4, sit, 120, rise, 5, start, walk 8, stop", "sit at 0:00.4, and again after"),
                             ("4, sit, 120, rise, 5, start, walk 2, stop", "2.0 s of plain walk"), ("4, sit, 120, rise, 5, start, walk 3, dashWalk, walk 9, dashWalk, walk 4, stop", "and dashWalk after"),
                             ("4, sit, 120, rise, 5, start, walk 3, dashWalk, walk 9, dashWalk, walk 4, stop", "as the last time he ran"),
                             ("4, sit, 120, rise, 5, start, walk 2, stop", "he is stopped for")):
@@ -275,10 +279,14 @@ class Rules(unittest.TestCase):
         self.assertFalse(rules.to_and_fro(["dashWalk kneesRest", "sit stretch", "dashWalk kneesRest", "sit stretch", "sit"] * 3))
 
     def test_no_scene_comes_twice_running(self) -> None:
-        """The older man has two things to do on his good day, so he goes to and fro between them, and only he may."""
         twice = "3, yawn, 3, start, walk 6, stop\n3, yawn, 3, start, walk 6, stop\n4, sit, 200, rise, 4, start, walk 6, stop"
         self.assertIn("and the same again at the next stop", self.found(twice, age="old"))
-        self.assertEqual([age for channel in ("walk", "walkTired") for age in score.AGES if rules.few(channel, age)], ["old"])
+
+    def test_the_same_act_too_soon_is_found_whatever_else_he_does_there(self) -> None:
+        """He gets up and draws a breath, and draws the next one nine seconds later; and with a longer walk between it is all right."""
+        rest = "3, sit, 100, rise, 3, deepBreath, 3, start, walk {}, stopShort\n3, deepBreath, 3, start, walk 6, stopShort\n3, sit, 110, rise, 3, start, walk 15, stopShort"
+        self.assertRegex(self.found(rest.format(6), age="old"), r"deepBreath at \S+, and again after 17\.")
+        self.assertNotIn("and again after", self.found(rest.format(15), age="old"))
 
     def test_looks_at_the_film_are_counted(self) -> None:
         """One look of ten seconds at a minute of plain walking with four seconds of something in it sees it in a fifth of all cases, and a little more."""
