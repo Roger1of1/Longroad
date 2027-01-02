@@ -637,6 +637,9 @@ def at_rest() -> list[Act]:
                 Act(age, name("lookUp"), on, there_and_back(UP[age], 10 + longer, frames), blinks(frames, 9 + longer // 2), f"looks up for a while{where}"),
                 Act(age, name("lookDown"), on, there_and_back(DOWN[age], 10 + longer, frames), blinks(frames, 9 + longer // 2), f"looks down for a while{where}"),
                 Act(age, name("nod"), on, nod, lids, f"nods twice, the second time less{where}")]
+    # The grown-up's own blinks at rest (life.json's blink and seatBlink) have a doubled line and specks: these are for their place.
+    acts += [Act("middle", "blinkStand", "stand", (0.0,) * 5, blinks(4, 2), "blinks"),
+             Act("middle", "blinkSeat", "seat", (0.0,) * 5, blinks(4, 2), "blinks where he sits")]
     # Breathing out his head sinks, 3 degrees in a second and a half; breathing in it comes up again. Each picture is so near the next that two
     # tenths of a second for each of them are smooth.
     breath = (0, 0, 0, 0, -0.6, -0.6, -1.2, -1.2, -1.2, -1.8, -1.8, -2.4, -2.4, -3, -3, -3, -3, -3, -3, -3, -3, -2.4, -2.4, -1.8, -1.8, -1.2, -1.2,
