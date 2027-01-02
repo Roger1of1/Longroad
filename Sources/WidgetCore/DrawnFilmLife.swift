@@ -15,6 +15,8 @@ import VitalsCore
 ///
 /// **A finger is answered in the same film's step** (`DrawnFilmTouch`), and when the answer is over the day goes on.
 ///
+/// **What the owner says in the app is answered at once** (`DrawnFilmCall`): the app is in front of the widget then, and nobody sees him change.
+///
 /// **It asks seldom.** Every new timeline costs a hold of the picture that nobody can place, so the next one is asked for after two hours, and it
 /// never waits for the app. Where the system is late he goes on by himself: the evening and the night are in the timeline, and at its very end he
 /// stands still rather than count past his lanes' hours.
@@ -104,8 +106,12 @@ public struct DrawnFilmLife: Sendable, Equatable {
         let isNew: Bool = pick != nil && last?.pick != pick?.rawValue
         let picked: DrawnFilmRecord.Shown? = isNew ? Self.before(pick, wish, at: start, in: film) : nil
         let due: DrawnFilmRecord.Shown? = picked == nil ? last?.due(after: start) : nil
-        guard let begun = Self.begun(wishes, at: start, film: film, last: picked ?? last?.shown(at: start), due: due, weight) else { return nil }
-        let met: DrawnFilmTouch.Met? = touch.flatMap { Self.answer(to: $0, by: begun, film: film, last: last, now: now) }
+        // (With what the last one has due just now, for that is taken along.)
+        let played: [DrawnFilmPlayed] = last?.played(by: start + Self.soon) ?? []
+        let calls: [DrawnFilmCall] = pick == nil ? [day?.said(at: now)].compactMap { $0 }.filter { !$0.isAnswered(in: played) } : []
+        let says: Begun? = calls.first.flatMap { Self.says($0, wish, by: last?.shown(at: start), at: start, in: film) }
+        guard let begun = says ?? Self.begun(wishes, at: start, film: film, last: picked ?? last?.shown(at: start), due: due, weight) else { return nil }
+        let met: DrawnFilmTouch.Met? = says == nil ? touch.flatMap { Self.answer(to: $0, by: begun, film: film, last: last, now: now) } : nil
         // (An answer that was to come just now was taken along, and is this timeline's too.)
         let isToCome: Bool = touch.flatMap { last?.answered(DrawnFilmLane.tenth($0.at)) }.map { $0 > start && $0 <= begun.from } ?? false
         let isTouched: Bool = met != nil || isToCome
@@ -126,7 +132,23 @@ public struct DrawnFilmLife: Sendable, Equatable {
         let answered: DrawnFilmRecord.Answered? = touch.flatMap { touch in
             met.map { DrawnFilmRecord.Answered(touched: DrawnFilmLane.tenth(touch.at), from: $0.at) }
         }
-        self.record = DrawnFilmRecord(build: build, at: start, entries: entries, answered: answered ?? last?.answered, pick: pick?.rawValue)
+        self.record = DrawnFilmRecord(
+            build: build, at: start, entries: entries, answered: answered ?? last?.answered, played: film.played(in: entries, for: calls, after: played),
+            pick: pick?.rawValue
+        )
+    }
+
+    /// He answers what the owner has just said, standing, whatever he was doing. Whoever is on the screen does; if the day wants somebody else, that one
+    /// comes when it is over. nil: his film has no such moment.
+    private static func says(
+        _ call: DrawnFilmCall, _ wish: DrawnFilmWish, by last: DrawnFilmRecord.Shown?, at start: Int, in film: DrawnFilm
+    ) -> Begun? {
+        let who: FigureAgeLevel = last.flatMap { wish.look.ends($0.scene) ? nil : $0.age } ?? wish.mood.age
+        guard let age = film.ages[who], let moment = age.moments.first(where: { $0.name == call.name && $0.from == .stand }),
+              let playing = age.channels[moment.channel]
+        else { return nil }
+        let place = DrawnFilmPlace(channel: moment.channel, of: playing, at: moment.begin + DrawnFilmWays.settled, now: start)
+        return Begun(entries: [DrawnFilmEntry(at: start, age: who, shows: .film(place), look: wish.look)], from: start)
     }
 
     /// What is on the screen where a tester has picked a change of the person: the one who is to leave, seated by the road and about to get up, whoever
@@ -276,8 +298,8 @@ public struct DrawnFilmLife: Sendable, Equatable {
 
 /// The entries a widget of one kind and size gave the system last, and the last touch it answered: kept in the App Group's Caches
 /// (`DrawnFigureRecords`, in the widget), so that the next timeline goes on from what is on the screen, whenever the system comes for it. Of the
-/// person's day it holds what can be seen on the widget, the road, the sky and how old he looks, and no word and no number; Delete All Data
-/// removes it.
+/// person's day it holds what can be seen on the widget, the road, the sky, how old he looks and what he has just played, and no word and no number;
+/// Delete All Data removes it.
 public struct DrawnFilmRecord: Codable, Sendable, Equatable {
     struct Shown: Codable, Sendable, Equatable {
         let at: Int
@@ -298,13 +320,16 @@ public struct DrawnFilmRecord: Codable, Sendable, Equatable {
     public let at: Int
     let shown: [Shown]
     let answered: Answered?
+    /// The moments of his day in it, and those that had begun before it; nil: the record is from before 2 January 2027.
+    let played: [DrawnFilmPlayed]?
     /// What a tester had picked for it, in the Internal build; nil in every other.
     let pick: String?
 
-    init(build: String, at: Int, entries: [DrawnFilmEntry], answered: Answered?, pick: String? = nil) {
+    init(build: String, at: Int, entries: [DrawnFilmEntry], answered: Answered?, played: [DrawnFilmPlayed] = [], pick: String? = nil) {
         self.build = build
         self.at = at
         self.answered = answered
+        self.played = played
         self.pick = pick
         self.shown = entries.map { Shown(at: $0.at, age: $0.age, shows: $0.shows, scene: $0.look.scene) }
     }
@@ -316,6 +341,11 @@ public struct DrawnFilmRecord: Codable, Sendable, Equatable {
 
     /// What comes after that, if it is due so soon that a timeline made now may not be there before it; nil: nothing does.
     func due(after now: Int) -> Shown? { shown.first { $0.at > now && $0.at <= now + DrawnFilmLife.soon } }
+
+    /// The moments of his day that have begun by `now`, in the last hours. (What comes later in this timeline is not played if another one takes its place.)
+    func played(by now: Int) -> [DrawnFilmPlayed] {
+        (played ?? []).filter { $0.at <= now && $0.at > now - DrawnFilmPlayed.remembered }
+    }
 
     /// From when on the answer to the finger of that moment is on the screen; nil: it is another one's, or there was none.
     func answered(_ touched: Int) -> Int? { answered.flatMap { $0.touched == touched ? $0.from : nil } }

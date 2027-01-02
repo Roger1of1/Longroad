@@ -102,7 +102,8 @@ public enum SceneWidgetPlanner {
     static func person(of snapshot: SceneSnapshot, calendar: Calendar) -> SceneWidgetPersonDay {
         SceneWidgetPersonDay(
             bedtime: bedtime(of: snapshot, calendar: calendar), settledAt: snapshot.figureAgeSetAt,
-            wokeAt: snapshot.lastNightUntil?.addingTimeInterval(-WidgetCoreConstants.lastNightLasts)
+            wokeAt: snapshot.lastNightUntil?.addingTimeInterval(-WidgetCoreConstants.lastNightLasts),
+            saidAt: snapshot.currentEnergyInputs?.reports.map(\.observedAt).max()
         )
     }
 

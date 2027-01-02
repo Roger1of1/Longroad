@@ -51,6 +51,22 @@ struct DrawnFilmDay {
         return wishes
     }
 
+    /// The owner has just said in the app how much energy they have, and he answers: gladly where it is much, with a yawn where it is little. To an answer
+    /// between the two he has nothing to say, and on a day of strain not to much either, as on Home (`SpiritReading.capped(at:)`, `FigurePacks.cues`).
+    /// nil: there is nothing to answer, or no longer.
+    func said(at now: Date) -> DrawnFilmCall? {
+        guard choice == nil, let picture = timeline.picture(at: now), picture.placeholder == nil, let reading = picture.parameters.spiritReading,
+              reading.source == .reported, let at = reading.observedAt.map(DrawnFilmLane.tenth)
+        else { return nil }
+        let name: DrawnFilm.Moment.Name? = switch reading.band {
+        case .high: .saidGood
+        case .low, .drained: .saidTired
+        case .steady, nil: nil
+        }
+        let isNew: Bool = (at..<at + DrawnFilmCall.said).contains(DrawnFilmLane.tenth(now))
+        return isNew ? name.map { DrawnFilmCall(name: $0, of: at, from: at, until: at + DrawnFilmCall.said) } : nil
+    }
+
     /// - `night`: the one it is then, or in an hour; nil: it is day.
     private func wish(at date: Date, _ night: DrawnFigureDayClock.Night?) -> DrawnFilmWish {
         let index: Int = timeline.entries.lastIndex { $0.date <= date } ?? 0

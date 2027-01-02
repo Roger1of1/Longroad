@@ -6,7 +6,7 @@ Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widg
 ## State
 
 **2 January 2027, after midnight. All eight steps are done: the widget plays from the film, plays the change of the person, gives less to a phone that does not draw it, the clips' engine is out of the repository, and the simulator's check watches the film in movies. The findings of a fresh review are worked in ("What the review found", below).
-Now the day's moments come in, a commit each, so that each can be taken out again alone ("The moments"): getting up is there. Everything has been played on the whole bake of 1 January too, which is not in the repository.**
+Now the day's moments come in, a commit each, so that each can be taken out again alone ("The moments"): getting up and the owner's answer are there. Everything has been played on the whole bake of 1 January too, which is not in the repository.**
 
 **There is no film in the repository yet.** `Widget/DrawnFigure/drawn-film.json` and its fonts (`LRFilm*.ttf`, `LRGround*.ttf`) come from the film lane. Until then a build of this branch shows the painted widget with its words, `tools/check-release-harness.sh` fails every shipping build, and `BuildVariantGuardTests.drawnFigureFonts` has a
 known issue, which ends by itself when the table is there.
@@ -48,7 +48,7 @@ Done:
 
 8. **The simulator's check** watches the film (`tools/widget-sim-check`): "What the simulator's check looks at" below. The widget logs every entry it gives the system, and shows what a day seldom has on demand. The recorder, the reader and the judge are tested on Linux, on made-up movies; no real one has been read yet, because there is no Mac here.
 
-9. **The day's moments** (D-UI-36), in the order in which they are built: **getting up** (the hours of his night, `DrawnFigureDayClock`; the two ways of waking, `DrawnFilmWays.waking`). Still to come: the owner's answer, the workout, the energy drop.
+9. **The day's moments** (D-UI-36), in the order in which they are built: **getting up** (the hours of his night, `DrawnFigureDayClock`; the two ways of waking, `DrawnFilmWays.waking`); **the owner's answer** (`DrawnFilmCall`, `DrawnFilmDay.said`, `DrawnFilmLife.says`). Still to come: the workout, the energy drop.
 
 **The tests play the baked film as soon as there is one:** the day, the touch and the change of the person run on the made-up film and on `Widget/DrawnFigure/drawn-film.json`, or on the table that `LONGROAD_DRAWN_FILM` names (`DrawnFilmBaked.swift`). On the whole bake of the same night (`4673c91b`, 23:34) all of it passes.
 
@@ -87,6 +87,7 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 | `DrawnFilmEntry` | an entry of the timeline: who, what plays, and the picture round him (`DrawnFilmLook`) |
 | `DrawnFilmDay` | what the day wants at every moment: the app's pictures, his hours, the light, the words for VoiceOver |
 | `DrawnFilmCourse` | his day from one moment on, entry after entry |
+| `DrawnFilmCall` | something has happened in the owner's day: the moment he answers it with, and in what time; and what he has played already |
 | `DrawnFilmChange` | one goes and another comes: who is where in which tenth of it, and what of the road a widget shows |
 | `DrawnFilmTouch` | his answer to a finger: which one, and where the film of it is entered |
 | `DrawnFilmLife` | the timeline and the record of it |
@@ -114,8 +115,8 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 - **How long a change waits for its door:** out walking three minutes at the most (a seat; six where the next one is too short for a late system), seated a few seconds, and for a stand, into a workout or for somebody else, four minutes more.
 - **His night** is the owner's (`DrawnFigureDayClock`, since 2 January 2027; until then he got up at six). In the hour before the usual bedtime he sits with a heavy head (`seatTired`, on a good day too), and from then on he sleeps **until the picture of the new day is there**. Where nobody knows a bedtime these are the table's 22:00 and 23:00.
   If no new day comes he gets up by himself, two hours later by the clock than the owner did last, at nine where the picture does not know when that was. A picture that is made before four in the morning is still of the last day and wakes nobody, and whoever gets up between two in the afternoon and four in the morning has told nothing of a morning.
-  (Who works at night goes to bed in the morning: there the picture of the day counts as soon as it comes, and the owner's last waking at whatever hour it was.)
-  What the picture knows of the owner's hours (`SceneWidgetPersonDay`: the usual bedtime, when the day was settled, when the owner got up) is read out of the snapshot the widget has, also of one that has expired, and goes with the widget's timeline in memory; nothing new is stored. Somebody who puts the widget on the Home Screen after four is up as well.
+  What the picture knows of the owner's hours (`SceneWidgetPersonDay`: the usual bedtime, when the day was settled, when the owner got up) is read out of the snapshot the widget has, also of one that has expired, and goes with the widget's timeline in memory; nothing new is stored. Whoever says in the app how they feel in the last four hours before he would get up by himself is up as well,
+  and so is who puts the widget on the Home Screen then.
 - **Into sleep and out of it** he goes through the moments `asleep` and `up` or `upShort`. Somebody else who is due in the morning comes in the stand before he sets off.
 - **What he does, by the picture:** a workout runs and a very low morning and a workout he has not got over sit; a tired day walks and sits slowly; a picture that waits walks, a locked one sits; the first hour of a new widget walks whatever the hour. After a workout he sits (the hands on the knees are gone).
 - **Somebody of another age** comes at a stand, and nobody is woken for it: "The change of the person" below.
@@ -180,13 +181,13 @@ What he does once when something happens in the owner's day (the plan, 3.7). The
 | --- | --- | --- |
 | `asleep` | at the usual bedtime: the way into sleep | yes |
 | `up`, `upShort` | as soon as the picture of the new day is there, or when he gets up by himself ("His night", above): the way out of sleep. With a yawn (`upShort`) to a page of little energy, `walkTired` or `seatTired`; with a stretch (`up`) to any other. Once, for whoever is up does not wake again | yes |
-| `saidGood`, `saidTired` | the owner has just said in the app how they feel | no |
+| `saidGood`, `saidTired` | the owner has just said in the app how much energy they have: much (4 and 5 of 5) or little (1 and 2). Nothing for a middling answer, and on a day of strain nothing for much either, as on Home (`FigurePacks.cues`, the capped reading). Within two minutes of the answer, **at once and standing, whatever he was doing**, for the app is in front of the widget then. Who is on the screen plays it; whom the day wants instead comes after it | yes |
 | `workoutOver` | a hard or long workout is over | no |
 | `energyDrops` | the energy the day is predicted to have goes down a band | no |
 
 - **One is an entry like an answer's.** It begins in a rest of the film on the screen that shows its first picture, 0.7 s before the change and 0.7 s after: asleep and seated almost at once, out walking at the next seat, three minutes at the most. It ends in a rest of 15 s, in whose first second the day's page takes over.
 - **It costs** 120 timers where he walks in it, 60 where he only gets up and sits down again or sinks his head, and the page after it its own.
-- **Once:** the record has to keep which one was played (its name and the time of what happened), and a timeline made in the middle of it goes on at the same place. Nothing changes inside it (`DrawnFilm.Age.stretches`); a finger is answered when it is over.
+- **Once:** the record keeps which ones he has begun in the last three hours, when, and for what (`DrawnFilmRecord.played`); a timeline made in the middle of one goes on at the same place. Nothing of the day changes inside it (`DrawnFilm.Age.stretches`); a finger is answered as soon as he rests or walks in it, and then it is over and does not begin again.
 - **Standing still** (Reduce Motion) it is the posture it ends in.
 - **How the others say something by themselves** is worked out from what the widget has: a workout is over at `recoveringUntil` less 62 minutes, and its scene is played for half an hour after that; energy drops where one predicted band goes over into a lower one.
 
@@ -195,7 +196,7 @@ What he does once when something happens in the owner's day (the plan, 3.7). The
 - **A phone that is locked for hours after a restart** (iPhones restart by themselves at night for an update) is asked for a timeline every ten minutes until somebody unlocks it, if the system runs the widget before that at all: some 25 in four hours, out of the 40 to 70 the system allows a widget in a day. Nothing can be kept in a file before
   the first unlock, so the widget cannot count how often it has asked. Whoever restarts a phone by hand sees somebody walk meanwhile.
 - **The light of a morning nobody asks in.** A timeline ends after 24 hours at the latest, and he stands still then in the light and the sky of its last entry. If the system brings no new one for longer than that (it has been seen to take hours, never a day), the morning may still be dark.
-- **Where nobody hears of a night he sleeps until nine.** That is so without a watch, also when the owner opens the app at seven: a picture that is made then knows of no night. And while the last night's record still waits for its score, a picture that is made meanwhile does not say when the owner got up last, so there it is nine too, until the
+- **Where nobody hears of a night he sleeps until nine.** That is so without a watch, also when the owner opens the app at seven: a picture that is made then knows of no night. (When they say there how they feel he is up.) And while the last night's record still waits for its score, a picture that is made meanwhile does not say when the owner got up last, so there it is nine too, until the
   score is there.
 - **Digits.** Before he is drawn the widget's own process looks whether each of the entry's fonts is registered, and shows a still picture or the painted scene instead. The system draws the timers in a process of its own. If that one lacked a font it would write the timer's digits in a stand-in, and nobody would notice but the person who looks.
   The simulator's check looks for it, with the largest font there is too, and tries the letters in a clear colour (below).

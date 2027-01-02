@@ -65,7 +65,7 @@ struct DrawnFilmLifeTests {
         }
     }
 
-    @Test("two days of anybody's, the system late or the app asking at any moment: no change can be seen, the day's wishes are on the screen, and no timeline is more than the widget bears", arguments: FilmUnderTest.all, 1...24)
+    @Test("two days of anybody's, the system late or the app asking at any moment: no change can be seen, the day's wishes are on the screen, its moments come in their time and once, and no timeline is more than the widget bears", arguments: FilmUnderTest.all, 1...24)
     func anyDay(played: FilmUnderTest, seed: Int) throws {
         let film: DrawnFilm = played.film
         var dice = DrawnFilmSeen.Dice(state: UInt64(seed) &* 7_919)
@@ -75,6 +75,8 @@ struct DrawnFilmLifeTests {
         var timeline: SceneWidgetTimeline = story.timeline(at: now)
         var life: DrawnFilmLife = try Self.life(timeline, now: now, film: film)
         var last: FigureAgeLevel?
+        let begins: Date = now
+        var played: Set<DrawnFilmPlayed> = []
         while now < end {
             #expect(FilmTrouble.of(life.entries, in: film) == [], "seed \(seed) at \(now): \(FilmTrouble.told(life.entries))")
             #expect(life.reload.timeIntervalSince(now) >= 3_600 && life.reload.timeIntervalSince(now) <= 7_200, "seed \(seed) at \(now)")
@@ -88,9 +90,17 @@ struct DrawnFilmLifeTests {
             timeline = story.timeline(at: next)
             let after: DrawnFilmLife = try Self.life(timeline, now: next, record: life.record, film: film)
             let what = "seed \(seed), \(DrawnFilmLane.tenth(next) - DrawnFilmLane.tenth(now)) tenths later"
-            #expect(FilmTrouble.between(life.entries, after.entries, in: film) == [], "\(what): \(FilmTrouble.told(life.entries)), then \(FilmTrouble.told(after.entries))")
+            // (He answers the owner at once: the app is in front of the widget then.)
+            let (old, new) = (life.record, after.record)
+            let begun: Set<DrawnFilmPlayed> = Set(new.played(by: new.at)).subtracting(old.played(by: new.at))
+            let says: Bool = begun.contains { $0.name == .saidGood || $0.name == .saidTired }
+            if !says {
+                #expect(FilmTrouble.between(life.entries, after.entries, in: film) == [], "\(what): \(FilmTrouble.told(life.entries)), then \(FilmTrouble.told(after.entries))")
+            }
+            played.formUnion(new.played(by: new.at))
             (now, life) = (next, after)
         }
+        #expect(story.untimely(played, from: begins, until: now) == [], "seed \(seed)")
     }
 
     @Test("asked for just before something was due, the next timeline brings that as it was, whatever the app has to say by then: whichever of the two is on the screen, it shows the same", arguments: FilmUnderTest.all, [DrawnFigureWeight.whole, .stillGround])

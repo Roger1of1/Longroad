@@ -55,8 +55,8 @@ public struct DrawnFigureTouchRule: Sendable, Equatable, Decodable {
 /// **He is up when the owner is** (2 January 2027, D-UI-36; docs/plans/2027-01-01-acts-by-reason.md, section 4). From the usual bedtime he sleeps until the
 /// picture of the new day is there, which the app makes out of the night's record, minutes after the phone is first unlocked. (Until then he had been
 /// out walking from six on, whatever the owner did.) If none comes, for want of a watch or with the phone locked, he gets up by himself: two hours later
-/// by the clock than the owner did last, at nine where the picture does not know when that was. And whoever puts the widget on the Home Screen in the
-/// morning is up as well.
+/// by the clock than the owner did last, at nine where the picture does not know when that was. And whoever says in the app how they feel in the last
+/// hours before that, or puts the widget on the Home Screen, is up as well.
 struct DrawnFigureDayClock {
     /// One of his nights. In the hour before it he sits and his head is heavy.
     struct Night: Sendable, Equatable {
@@ -76,10 +76,11 @@ struct DrawnFigureDayClock {
     /// How many minutes later than the owner did last he gets up by himself, and at which minute of the day where nobody knows that.
     private static let later = 120
     private static let byHimself = 9 * 60
-    /// The minutes of the day at which a night is over: another hour at which the owner got up says nothing of his. But who works at night goes to bed then,
-    /// and gets up whenever it is, ten hours later where nobody knows it.
+    /// How long before that somebody with the phone in hand is up. (Earlier than that they are awake in the middle of the night.)
+    private static let inHand: TimeInterval = 4 * 3_600
+    /// The minutes of the day at which a night is over. (Whoever works at night and sleeps by day has got up at another hour, and it says nothing of his;
+    /// the picture knows no bedtime then either, `SceneWidgetPlanner.bedtime(of:calendar:)`.)
     private static let mornings: Range<Int> = WidgetCoreConstants.horizonHour * 60..<14 * 60
-    private static let byDay = 10 * 60
 
     init(person: SceneWidgetPersonDay, day: DrawnFigureDay, calendar: Calendar, since: Date? = nil) {
         self.person = person
@@ -112,17 +113,17 @@ struct DrawnFigureDayClock {
     /// The night that begins on the day of `midnight`.
     private func night(on midnight: Date) -> Night? {
         let bedtime: Int? = person.bedtime.map(minute)
-        let isByDay: Bool = bedtime.map(Self.mornings.contains) ?? false
         guard let begins = time(bedtime ?? day.night * 60, on: midnight), let next = calendar.date(byAdding: .day, value: 1, to: midnight)
         else { return nil }
         /// The first moment after he has gone to sleep at which a clock shows that minute of a day.
-        func first(_ minute: Int) -> Date? { [midnight, next].compactMap { time(minute % 1_440, on: $0) }.first { $0 > begins } }
+        func first(_ minute: Int) -> Date? { [midnight, next].compactMap { time(minute, on: $0) }.first { $0 > begins } }
         let evening: Date? = bedtime == nil ? time(day.evening * 60, on: midnight) : begins.addingTimeInterval(-Self.beforeBed)
-        let last: Int? = person.wokeAt.map(minute).flatMap { isByDay || Self.mornings.contains($0) ? $0 : nil }
-        let unknown: Int = isByDay ? (bedtime ?? 0) + Self.byDay : Self.byHimself
-        guard let dawn = isByDay ? begins : first(Self.mornings.lowerBound), let byHimself = first(last.map { $0 + Self.later } ?? unknown) else { return nil }
+        let last: Int? = person.wokeAt.map(minute).flatMap { Self.mornings.contains($0) ? $0 : nil }
+        guard let dawn = first(Self.mornings.lowerBound), let byHimself = first(last.map { $0 + Self.later } ?? Self.byHimself) else { return nil }
         // The owner is up where a picture knows of this very night. (One that is made before four, when a picture's day ends, knows of the last one.)
-        let isUp: Date? = [person.settledAt, person.wokeAt, since].compactMap { $0 }.filter { $0 >= dawn && $0 < byHimself }.min()
+        let night: [Date] = [person.settledAt, person.wokeAt].compactMap { $0 }.filter { $0 >= dawn }
+        let hand: [Date] = [person.saidAt, since].compactMap { $0 }.filter { $0 >= max(dawn, byHimself.addingTimeInterval(-Self.inHand)) }
+        let isUp: Date? = (night + hand).filter { $0 < byHimself }.min()
         return Night(evening: min(evening ?? begins, begins), begins: begins, ends: isUp ?? byHimself)
     }
 

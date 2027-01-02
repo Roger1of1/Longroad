@@ -146,7 +146,7 @@ struct DrawnFilmWays: Sendable {
     /// long, for nobody stands about for nothing; it is taken as early as it can be.)
     static let restsOn = 30
     /// Another film comes into a rest so long after it has begun: past the last picture of what led to it, which one of the lanes still shows at first.
-    private static let settled = 2
+    static let settled = 2
     /// How long somebody rests whom nobody has seen yet, before he does something.
     private static let waits = 10
 
