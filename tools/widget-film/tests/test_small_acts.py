@@ -64,12 +64,12 @@ class SmallActs(unittest.TestCase):
 
     def test_an_act_begins_and_ends_on_its_neighbours_pictures(self):
         def check(act, folder, build):
-            where = sa.posture(act.age, act.on)
             shown = {k: act.shows(k) for k in range(act.frames + 1) if not act.up[k] and act.lid(k) == "open"}
-            neighbours = {k: sa.posture(act.age, name).own(i) for k, (name, i) in shown.items() if name != "run"}
-            neighbours |= {0: sa.posture(act.age, act.begins).own(0), act.frames: sa.posture(act.age, act.ends).own(act.frames)}
+            neighbours = {k: (name, i) for k, (name, i) in shown.items() if name != "run"}
+            neighbours |= {0: (act.begins, 0), act.frames: (act.ends, act.frames if act.on == "walk" else 0)}
             for i, k in {build["take"][k]: k for k in neighbours}.items():
-                own = neighbours[k]
+                where = sa.posture(act.age, neighbours[k][0])
+                own = where.own(neighbours[k][1])
                 shown = in_place(folder, i, build, where.origin, own.shape[:2])
                 self.assertTrue(np.array_equal(shown, own), f"picture {i} is not the neighbour's own")
         self.packs(check)
@@ -113,8 +113,9 @@ class SmallActs(unittest.TestCase):
         self.ready(sa.ANSWERS, check)
 
     def test_a_mend_changes_what_it_mends_and_nothing_else(self):
-        #: Where he nods off: his scarf and the coat's lines, his chin and his nape (x0, y0, x1, y1).
-        places = {"drawn-actions/child-nod-off-mended": (0, 198, 364, 296), "drawn-actions/old-nod-off-mended": (74, 90, 186, 224)}
+        #: Where he nods off: his scarf and the coat's lines, his chin and his nape; where he sits down: his eye (x0, y0, x1, y1).
+        places = {"drawn-actions/child-nod-off-mended": (0, 198, 364, 296), "drawn-actions/old-nod-off-mended": (74, 90, 186, 224),
+                  "drawn-ages/trans-middle-sit-mended": (274, 66, 297, 86)}
         for name, made in mends.MENDED.items():
             source = sa.BAKE / name.removesuffix("-mended")
             files = made()
@@ -128,7 +129,8 @@ class SmallActs(unittest.TestCase):
                     if int(Path(file).stem[6:]) not in build["mended"]:
                         self.assertEqual(data, (source / file).read_bytes(), file)
                         continue
-                    was, now = (np.asarray(Image.open(folder / file).convert("RGBA")).astype(int) for folder in (source, sa.BAKE / name))
+                    was, now = (np.asarray(Image.open(life.frame_file(folder, int(Path(file).stem[6:]))).convert("RGBA")).astype(int)
+                                for folder in (source, sa.BAKE / name))
                     if name in places:
                         left, top, right, bottom = places[name]
                     else:
@@ -237,7 +239,7 @@ class SmallActs(unittest.TestCase):
 
     def test_at_rest_nothing_but_the_head_moves(self):
         def check(act, folder, build):
-            if act.on == "walk":
+            if act.on == "walk" or act.steps:
                 return
             where = sa.posture(act.age, act.on)
             own, low = where.own(0), int(where.at["collar"][-1][1]) + sa.ROOM + 40
@@ -245,6 +247,28 @@ class SmallActs(unittest.TestCase):
                 shown = in_place(folder, i, build, where.origin, own.shape[:2])
                 self.assertTrue(np.array_equal(shown[low:], own[low:]), f"picture {i}")
         self.packs(check)
+
+    def test_bent_to_his_knee_he_stands_where_he_stood(self):
+        """His hand goes to his knee and back: his shoes stay where they are, he goes down and comes to rest with ease, straightens up by the same
+        way, and the picture that is held is held for two to three seconds, but for a blink."""
+        for age in ("child", "middle"):
+            with self.subTest(age):
+                folder = sa.PACKS / f"{age}-knees-rest"
+                build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
+                take, top, shoes = build["take"], [], []
+                for i in range(max(take) + 1):
+                    solid = np.asarray(Image.open(folder / f"frame-{i:03d}.webp").convert("RGBA"))[..., 3] > 128
+                    sole = np.flatnonzero(solid[round(build["originPx"][1]) - 26:].any(axis=0))
+                    top.append(int(np.flatnonzero(solid.any(axis=1))[0]))
+                    shoes.append((int(sole[0]), int(sole[-1])))
+                self.assertLessEqual(int(np.ptp(np.array(shoes), axis=0).max()), 3, "his shoes")
+                lowest = max(set(take), key=take.count)
+                self.assertTrue(20 <= sum(top[i] == top[lowest] for i in take) <= 30)
+                down = np.diff([top[i] for i in take[:take.index(lowest) + 1]])
+                self.assertEqual([top[i] for i in take], [top[i] for i in take[::-1]])
+                self.assertGreaterEqual(int(down[1:].min()), 1, "down all the way")
+                self.assertLessEqual(int(np.abs(np.diff([0, *down, 0])).max()), 10, "no jerk")
+                self.assertLessEqual(int(down[-1]), 4, "he settles")
 
     def test_the_head_turns_with_ease(self):
         for act in sa.ACTS:
