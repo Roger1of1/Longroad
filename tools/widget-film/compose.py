@@ -34,20 +34,20 @@ RESTS = {"r": (8, 15), "L": (30, 36), "S": (30, 42)}
 #: child is lively, the grown-up rests a moment and stretches, the older man needs to sit down and holds his back (Roger, 14 November 2026).
 ROTA = {
     "walk": {
-        "child": ({"far": 8, "stretch": 6, "up": 3, "breathe": 4, "breatheOn": 4}, {"dashWalk": 6, "lookUpWalk": 5, "glance": 6, "lookDownWalk": 2}),
-        "middle": ({"far": 7, "stretch": 7, "up": 3, "breathe": 5, "breatheOn": 4}, {"lookUpWalk": 6, "glance": 6, "lookDownWalk": 2}),
+        "child": ({"far": 8, "stretch": 6, "up": 3, "breathe": 4, "breatheOn": 4}, {"dashWalk": 7, "lookUpWalk": 7, "lookDownWalk": 2}),
+        "middle": ({"far": 7, "stretch": 7, "up": 3, "breathe": 5, "breatheOn": 4}, {"lookUpWalk": 7, "lookDownWalk": 2}),
         "old": ({"sit": 1.5, "sitAndBack": 1.5, "back": 5, "far": 6, "breathe": 4, "breatheOn": 4, "up": 1}, {"lookUpWalk": 7}),
     },
     "walkTired": {
-        "child": ({"yawn": 6, "far": 4, "breathe": 7, "breatheOn": 7}, {"lookDownWalk": 3, "lookUpWalk": 4, "glance": 3}),
-        "middle": ({"yawn": 6, "far": 4, "breathe": 8, "breatheOn": 7}, {"lookDownWalk": 3, "lookUpWalk": 4, "glance": 3}),
+        "child": ({"yawn": 6, "far": 4, "breathe": 7, "breatheOn": 7}, {"lookUpWalk": 5, "lookDownWalk": 3}),
+        "middle": ({"yawn": 6, "far": 4, "breathe": 8, "breatheOn": 7}, {"lookUpWalk": 5, "lookDownWalk": 3}),
         "old": ({"sit": 2, "sitAndBack": 3, "yawn": 4, "back": 3, "far": 2, "breathe": 4, "breatheOn": 3}, {"lookUpWalk": 5}),
     },
 }
 #: How a page begins, by hand: the minute the film for Roger shows (chapters.py). Each line with its kind of stop.
 OPENINGS = {
-    ("child", "walk"): (("far", "12, lookFar, 11, start, walk 2, dashWalk, walk 3, glance, walk 2, stop"),
-                        ("stretch", "32, stretch, 12, start, walk 4, lookUpWalk, walk 2, stop")),
+    ("child", "walk"): (("far", "12, lookFar, 11, start, walk 2, dashWalk, walk 3, lookUpWalk, walk 2, stop"),
+                        ("stretch", "32, stretch, 12, start, walk 4, blinkWalk, walk 3, stop")),
     ("old", "walk"): (("far", "12, lookFar, 9, start, walk 2, lookUpWalk, walk 2, stop"),
                       ("back", "34, backStretch, 10, start, walk 3, blinkWalk, walk 2, stop"),
                       ("sit", "12, sit, 40, seatBlink, 14, rise, 12, start, walk 2, blinkWalkOther, walk 3, stop")),

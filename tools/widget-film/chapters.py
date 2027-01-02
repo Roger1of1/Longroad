@@ -169,7 +169,7 @@ def fifth(studio: Studio) -> Chapter:
     """The two changes of the person."""
     stage = studio.stage("child")
     up, down = changes(stage)
-    return Chapter("5-change", [("精力回来了：小孩从后面走上来\n老人留在后面", played_out(stage, up)), ("精力少了：小孩先走一步\n老人慢慢跟上来", played_out(stage, down))])
+    return Chapter("5-change", [("昨晚睡得好：小孩从后面走上来\n老人留在后面", played_out(stage, up)), ("昨晚没睡好：小孩先走一步\n老人慢慢跟上来", played_out(stage, down))])
 
 
 CHAPTERS = {1: first, 2: second, 3: third, 5: fifth}

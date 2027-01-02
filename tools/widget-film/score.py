@@ -34,7 +34,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import footing  # noqa: E402
+import footing  # noqa: E402  (it puts tools/widget-bake on the path)
+
+import clip_bake  # noqa: E402
 import life  # noqa: E402
 
 ACTS = HERE / "acts.json"
@@ -47,6 +49,19 @@ MINUTES = {"walk": 20, "walkTired": 10, "seat": 10, "seatTired": 10, "sleep": 10
 DOOR = 15
 #: The words that take him from one posture to another: life.py's, and the slow ways into sleep and out of it.
 WAYS = (*life.WAYS, "fallAsleep", "wakeUp")
+#: The ground does not move while he sits down and gets up, so where the drawings slide on it, the picture goes the other way (px, for each picture of the
+#: way, beside where he stands; the last one stays). The child's drawings say themselves how far (`road` in life.json). The grown-up's shoes go back 3 points
+#: while he gets up and do not while he sits down, so he sits down that much further back, a pixel every other tenth. The older man's do so at the
+#: end of getting up: he comes forward by as much less while he takes up his cane.
+SITS = {"middle": {"sit": [0, 0, 0, 0, -1, -1, -1, -2, -2, -3, -3, -4, -4, -5, -5, -6, -6, -7, -7, -8, -8, -8, -9],
+                   "rise": [-9, -9, -9, -9, -9, -9, -9, -9, -9, -9, -9, -8, -8, -8, -7, -7, -6, -6, -6, -5, -5, -4, -4, -4, -3, -3, -3, -2, -2, -2, -1, -1, -1, -1, 0]},
+        "old": {"rise": [0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -2, -2, -2, -3, -3, -3, -4, -4, -4, -4, -5, -5, -5, -6, -6, -6, -6, -7, -7, -7, -8, -8, -8, -8, -8, -8, -8, -8,
+                         -8, -8, -8, -8, -8, -7, -6, -5, -3, -2, -1, 0]}}
+#: Pictures of a clip that are no drawings but two of them laid over each other (a leg twice). The clip is as much shorter.
+LEAVES_OUT = {"middle.rise": (1,)}
+#: Ways that go the pictures of another one back. In the child's own drawings of getting up the shoes slide 9 points over the ground and jump 6 at the end; while
+#: he sits down they stand still. Backwards he draws his legs in, pushes himself up with his hands and stands where he stood.
+BACKWARDS = {"child.rise": "sit"}
 
 
 @dataclass(frozen=True)
@@ -66,7 +81,7 @@ class Shot:
 @dataclass(frozen=True)
 class Clip:
     """One clip: the picture of each of its tenths and how far the ground goes back after each. `last`: the picture it ends in, the next
-    clip's first."""
+    clip's first. `first`: which picture of the round an act of the walk begins and ends on. `paced`: it has a pace of its own."""
     name: str
     kind: str
     start: str
@@ -74,6 +89,8 @@ class Clip:
     shots: tuple[Shot, ...]
     ground: tuple[int, ...]
     last: Shot
+    first: int = 0
+    paced: bool = False
 
     @property
     def walks(self) -> bool:
@@ -137,7 +154,18 @@ class Library:
         if posture == "sleep" and f"{name}Still" in self.clips:         # a cleaner drawing of the same
             name += "Still"
         picture = self.clips[name].pictures[0]
-        return Shot(posture, picture.pack, picture.frame, self.offsets["stand"])
+        seated = posture in ("seat", "faceSeat", "sleep")
+        return Shot(posture, picture.pack, picture.frame, self.offsets["stand"] + (self.slid("sit")[-1] if seated else 0))
+
+    @lru_cache(None)
+    def slid(self, word: str) -> list[int]:
+        """How far each picture of the way `sit` or `rise`, and the one it ends in, lies beside where he stands."""
+        row = self.clips[f"{self.age}.{word}"]
+        by_hand = SITS.get(self.age, {}).get(word)
+        if by_hand:
+            return [*by_hand, *[by_hand[-1]] * (row.frames + 1 - len(by_hand))]
+        gone = [round(sum(row.road[:k]) * clip_bake.PX_PER_UNIT) for k in range(row.frames + 1)]
+        return [one - (gone[-1] if word == "rise" else 0) for one in gone]
 
     @lru_cache(None)
     def clip(self, word: str) -> Clip:
@@ -152,17 +180,25 @@ class Library:
                 return Clip(word, "walk", "walk", "walk", tuple(shots), tuple(step.ground for step in take), shots[0])
             start, end = ("walk", "stand") if word == "stop" else ("stand", "walk")
             return Clip(word, "way", start, end, tuple(shots[:-1]), tuple(step.ground for step in take[:-1]), shots[-1])
+        if f"{self.age}.{word}" in BACKWARDS:
+            other = self.clip(BACKWARDS[f"{self.age}.{word}"])
+            return Clip(word, other.kind, other.end, other.start, (other.last, *reversed(other.shots[1:])), tuple(reversed(other.ground)), other.shots[0])
         row, own = self.clips[f"{self.age}.{word}"], self.rows.get(f"{self.age}.{word}", {})
         walk, walks = self.foot.takes["walk"], row.start == row.end == "walk"
         beside = own.get("beside") or [None] * row.frames
-        shots = [self.rest(row.start)]
-        for k, picture in enumerate(row.pictures[1:row.frames], 1):
+        if word in ("sit", "rise"):
+            beside = [self.offsets["stand"] + one for one in self.slid(word)]
+        first = own.get("first", 0)
+        begins, ends = (self.clip("walk").shots[first],) * 2 if walks else (self.rest(row.start), self.rest(row.end))
+        shots = [begins]
+        pictures = [k for k in range(row.frames) if k not in LEAVES_OUT.get(f"{self.age}.{word}", ())]
+        for k in pictures[1:]:
             offset = beside[k]
             if offset is None:
-                offset = walk[k % len(walk)].offset if walks else self.offsets["stand"]
-            shots.append(Shot(f"{word}.{k:02d}", picture.pack, picture.frame, offset))
-        ground = tuple(own.get("ground") or (walk[k % len(walk)].ground if walks else 0 for k in range(row.frames)))
-        return Clip(word, "way" if word in WAYS else "act", row.start, row.end, tuple(shots), ground, self.rest(row.end))
+                offset = walk[(first + k) % len(walk)].offset if walks else begins.offset
+            shots.append(Shot(f"{word}.{k:02d}", row.pictures[k].pack, row.pictures[k].frame, offset))
+        ground = tuple(own.get("ground") or (walk[(first + k) % len(walk)].ground if walks else 0 for k in pictures))
+        return Clip(word, "way" if word in WAYS else "act", row.start, row.end, tuple(shots), ground, ends, first, "ground" in own)
 
 
 @lru_cache(None)
@@ -245,17 +281,17 @@ def read(age: str, channel: str) -> Film:
 # ---------------------------------------------------------------------------------------------------------------------------
 # The rules (section 4, and Roger's words of 1 January 2027: every act has a reason one can see)
 
-#: What a person does without being touched, and why. Whatever is not here is an answer to a finger (a nod, a laugh, a wave).
+#: What a person does without being touched, and why. Whatever is not here is an answer to a finger: a nod, a laugh, a wave, and every look at us (Roger,
+#: 14 November 2026: the look-around that turns to us is unnecessary).
 REASONS = {
-    "lookFar": "the water: he stops to look out", "lookUp": "the sky", "lookUpWalk": "the sky", "seatLookUp": "the sky", "glance": "us",
+    "lookFar": "the water: he stops to look out", "lookUp": "the sky", "lookUpWalk": "the sky", "seatLookUp": "the sky",
     "lookDownWalk": "where he puts his feet; the child and the grown-up, seldom", "seatLookDown": "the ground beside him",
     "stretch": "after standing or sitting a while", "backStretch": "after standing or sitting a while",
     "scratchHead": "after getting up from a rest, before he walks on", "dashWalk": "the child is lively", "run": "a workout",
     "yawn": "he is tired", "nodOff": "he is tired", "sleepBreath": "asleep",
-    "seatTurnToUs": "us", "seatLaugh": "us",
 }
-#: Never by himself: the older man looks ahead (Roger, 27 November 2026) and does not turn to us (section 3.6).
-NOT_OLD = {"lookDownWalk", "lookDown", "seatLookDown", "glance", "turnToUs", "standLaugh", "seatTurnToUs", "seatLaugh", "faceWalk"}
+#: Never by himself: the older man looks ahead (Roger, 27 November 2026).
+NOT_OLD = {"lookDownWalk", "lookDown", "seatLookDown"}
 NOT_FINE, NOT_TIRED = {"yawn", "nodOff"}, {"stretch", "run", "trick", "dashWalk"}
 #: The same thing in two postures: nothing comes twice within a minute, and a look up is a look up.
 SAME = {"lookUpWalk": "lookUp", "seatLookUp": "lookUp", "lookDownWalk": "lookDown", "seatLookDown": "lookDown", "backStretch": "stretch"}
