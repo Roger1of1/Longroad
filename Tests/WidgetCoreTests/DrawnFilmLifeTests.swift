@@ -353,11 +353,11 @@ struct DrawnFilmLifeTests {
             let night: Date = Fixture.at(hour: 25)
             let asleep: [SceneWidgetEntry] = [Story.picture(age: one, at: night), Story.picture(age: next, at: night.addingTimeInterval(600))]
             let nightly = try Self.life(asleep, now: night)
-            #expect(Self.shown(nightly, at: Fixture.at(hour: 32.99))?.age == one && Self.doing(nightly, at: Fixture.at(hour: 32.99)) == "sleep")
+            #expect(Self.shown(nightly, at: Fixture.at(hour: 30.99))?.age == one && Self.doing(nightly, at: Fixture.at(hour: 30.99)) == "sleep")
             let wakes: DrawnFilmEntry = try #require(nightly.entries.first { $0.place?.channel == "moments" })
             let comes: DrawnFilmEntry = try #require(nightly.entries.first { $0.age == next })
-            #expect(wakes.age == one && comes.at - wakes.at > 50 && comes.at - wakes.at < 150 && wakes.date < Fixture.at(hour: 33).addingTimeInterval(90))
-            #expect(Self.shown(nightly, at: Fixture.at(hour: 33.2))?.age == next && Self.doing(nightly, at: Fixture.at(hour: 33.2)) == "walk")
+            #expect(wakes.age == one && comes.at - wakes.at > 50 && comes.at - wakes.at < 150 && wakes.date < Fixture.at(hour: 31).addingTimeInterval(90))
+            #expect(Self.shown(nightly, at: Fixture.at(hour: 31.2))?.age == next && Self.doing(nightly, at: Fixture.at(hour: 31.2)) == "walk")
         }
     }
 

@@ -58,18 +58,18 @@ struct DrawnFilmMomentsTests {
         return found
     }
 
-    @Test("he sits with a heavy head in the hour before the usual bedtime and sleeps from then on; where no new day comes he gets up by himself, two hours later by the clock than the owner did last, and at nine where nobody knows that")
+    @Test("he sits with a heavy head in the hour before the usual bedtime and sleeps from then on; where no new day comes he gets up by himself, half an hour later by the clock than the owner did last, and at seven where nobody knows that")
     func byHimself() {
         func at(_ day: Int, _ hour: Double) -> Date { Fixture.at(day: day, hour: hour) }
-        #expect(Self.hours(Person()) == ["12.0 walk", "22.0 seatTired", "23.0 sleep", "33.0 walk"])
+        #expect(Self.hours(Person()) == ["12.0 walk", "22.0 seatTired", "23.0 sleep", "31.0 walk"])
         // By the clock, whichever day the picture is of, and after midnight too.
-        #expect(Self.hours(Person(bedtime: at(0, 22.25), wokeAt: at(0, 6.5))) == ["12.0 walk", "21.25 seatTired", "22.25 sleep", "32.5 walk"])
-        #expect(Self.hours(Person(bedtime: at(-2, 25.5), wokeAt: at(-3, 8))) == ["12.0 walk", "24.5 seatTired", "25.5 sleep", "34.0 walk"])
-        #expect(Self.hours(Person(bedtime: at(0, 19), wokeAt: at(0, 4))) == ["12.0 walk", "18.0 seatTired", "19.0 sleep", "30.0 walk"])
-        #expect(Self.hours(Person(wokeAt: at(0, 8.75))) == ["12.0 walk", "22.0 seatTired", "23.0 sleep", "34.75 walk"])
+        #expect(Self.hours(Person(bedtime: at(0, 22.25), wokeAt: at(0, 6.75))) == ["12.0 walk", "21.25 seatTired", "22.25 sleep", "31.25 walk"])
+        #expect(Self.hours(Person(bedtime: at(-2, 25.5), wokeAt: at(-3, 8))) == ["12.0 walk", "24.5 seatTired", "25.5 sleep", "32.5 walk"])
+        #expect(Self.hours(Person(bedtime: at(0, 19), wokeAt: at(0, 4))) == ["12.0 walk", "18.0 seatTired", "19.0 sleep", "28.5 walk"])
+        #expect(Self.hours(Person(wokeAt: at(0, 8.75))) == ["12.0 walk", "22.0 seatTired", "23.0 sleep", "33.25 walk"])
         // Whoever gets up in the afternoon or in the middle of the night says nothing of a morning.
         for hour in [0.5, 3.9, 14, 18.5] {
-            #expect(Self.hours(Person(wokeAt: at(0, hour))) == ["12.0 walk", "22.0 seatTired", "23.0 sleep", "33.0 walk"], "\(hour)")
+            #expect(Self.hours(Person(wokeAt: at(0, hour))) == ["12.0 walk", "22.0 seatTired", "23.0 sleep", "31.0 walk"], "\(hour)")
         }
     }
 
@@ -80,16 +80,16 @@ struct DrawnFilmMomentsTests {
         #expect(up(Person(settledAt: at(1, 7.25), wokeAt: at(1, 6.75))) == "30.75 walk")
         #expect(up(Person(settledAt: at(1, 4), wokeAt: nil)) == "28.0 walk" && up(Person(settledAt: nil, wokeAt: at(1, 5.5))) == "29.5 walk")
         for late in [at(0, 20.25), at(0, 23.5), at(1, 0.75), at(1, 3.99)] {
-            #expect(up(Person(settledAt: late, wokeAt: at(0, 7))) == "33.0 walk", "\(late)")
+            #expect(up(Person(settledAt: late, wokeAt: at(0, 7.25))) == "31.75 walk", "\(late)")
         }
         // By ten he was up by himself, and nothing wakes him twice.
-        #expect(up(Person(settledAt: at(1, 10), wokeAt: at(0, 7))) == "33.0 walk" && up(Person(settledAt: at(1, 10), wokeAt: nil)) == "33.0 walk")
-        // Somebody puts the widget there: at seven that one is up, and he walks on when it is no longer new; at two in the morning nobody is.
-        #expect(Self.hours(Person(), since: at(1, 7.25), from: at(1, 7.25)) == ["31.25 walk", "46.0 seatTired", "47.0 sleep"])
-        #expect(Self.hours(Person(), since: at(1, 2), from: at(1, 2)) == ["26.0 walk", "27.0 sleep", "33.0 walk", "46.0 seatTired", "47.0 sleep"])
-        // So is whoever says in the app how they feel; but four hours before he gets up by himself they only lie awake.
-        #expect(up(Person(saidAt: at(1, 5.1))) == "29.1 walk" && up(Person(saidAt: at(1, 4.9))) == "33.0 walk")
-        #expect(up(Person(wokeAt: at(0, 9.5), saidAt: at(1, 7.4))) == "35.5 walk" && up(Person(wokeAt: at(0, 9.5), saidAt: at(1, 7.6))) == "31.6 walk")
+        #expect(up(Person(settledAt: at(1, 10), wokeAt: at(0, 7.25))) == "31.75 walk" && up(Person(settledAt: at(1, 10), wokeAt: nil)) == "31.0 walk")
+        // Somebody puts the widget there: at six that one is up, and he walks on when it is no longer new; at two in the morning nobody is.
+        #expect(Self.hours(Person(), since: at(1, 5.75), from: at(1, 5.75)) == ["29.75 walk", "46.0 seatTired", "47.0 sleep"])
+        #expect(Self.hours(Person(), since: at(1, 2), from: at(1, 2)) == ["26.0 walk", "27.0 sleep", "31.0 walk", "46.0 seatTired", "47.0 sleep"])
+        // So is whoever says in the app how they feel; but two hours before he gets up by himself they only lie awake.
+        #expect(up(Person(saidAt: at(1, 5.1))) == "29.1 walk" && up(Person(saidAt: at(1, 4.9))) == "31.0 walk")
+        #expect(up(Person(wokeAt: at(0, 9.5), saidAt: at(1, 7.9))) == "34.0 walk" && up(Person(wokeAt: at(0, 9.5), saidAt: at(1, 8.1))) == "32.1 walk")
         #expect(up(Person(settledAt: at(1, 7), wokeAt: at(1, 6.5), saidAt: at(1, 6.75))) == "30.5 walk")
     }
 
@@ -133,7 +133,7 @@ struct DrawnFilmMomentsTests {
         let before = Person(bedtime: Fixture.at(hour: 23), settledAt: Fixture.at(hour: 7.2), wokeAt: Fixture.at(hour: 6.8))
         let day: [SceneWidgetEntry] = [Story.picture(age: .old, spirit: .low, at: evening), .placeholder(.stale, at: Fixture.at(hour: 28))]
         let asleep = try Self.life(day, before, now: evening)
-        let settledAt: Date = Fixture.at(day: 1, hour: 7.4)
+        let settledAt: Date = Fixture.at(day: 1, hour: 7.2)
         let after = Person(settledAt: settledAt, wokeAt: settledAt.addingTimeInterval(-900))
         let life = try Self.life([Story.picture(age: .middle, at: settledAt)], after, now: settledAt.addingTimeInterval(1), record: asleep.record)
         #expect(FilmTrouble.between(asleep.entries, life.entries, in: Self.film) == [] && FilmTrouble.of(life.entries, in: Self.film) == [])
@@ -144,8 +144,52 @@ struct DrawnFilmMomentsTests {
         let nightly = try Self.life(waits, before, now: Fixture.at(hour: 29), record: asleep.record)
         for life in [asleep, nightly] {
             let wakes: Played = try #require(Self.moments(life).last)
-            #expect(wakes.name == .up && wakes.who == .old && abs(wakes.at.timeIntervalSince(Fixture.at(hour: 32.8))) < 60)
-            #expect(Self.doing(life, at: Fixture.at(hour: 32.9)) == "walk" && life.entries.last { $0.date < Fixture.at(hour: 33) }?.look.scene.placeholder == .stale)
+            #expect(wakes.name == .up && wakes.who == .old && abs(wakes.at.timeIntervalSince(Fixture.at(hour: 31.3))) < 60)
+            #expect(Self.doing(life, at: Fixture.at(hour: 31.4)) == "walk" && life.entries.last { $0.date < Fixture.at(hour: 31.5) }?.look.scene.placeholder == .stale)
+        }
+    }
+
+    @Test("a finger on him in the morning wakes him: he opens his eyes, and when that is over he gets up and sets off; the timelines after it find him up, and the one whom the day's picture makes of him comes once. In the middle of the night he only opens his eyes", arguments: FilmUnderTest.all, FigureAgeLevel.allCases)
+    func aFinger(played: FilmUnderTest, age: FigureAgeLevel) throws {
+        let film: DrawnFilm = played.film
+        // (Yesterday the owner got up at ten past seven: he would at twenty to eight, and from twenty to six on a finger is somebody's who is up.)
+        let person = Person(bedtime: Fixture.at(hour: 23), settledAt: Fixture.at(hour: 7.4), wokeAt: Fixture.at(hour: 7 + 1.0 / 6))
+        let evening: Date = Fixture.at(hour: 22.4)
+        let day: [SceneWidgetEntry] = [Story.picture(age: age, at: evening), .placeholder(.stale, at: Fixture.at(hour: 28))]
+        let asleep = try Self.life(day, person, now: evening, film: film)
+        for (hour, wakes) in [(25.3, false), (27, false), (29.6, false), (29.7, true), (30 + 2.0 / 3, true), (31.6, true)] {
+            let touch = WidgetTouch(at: Fixture.at(hour: hour), row: 1, earlier: 0)
+            let now: Date = touch.at.addingTimeInterval(0.4)
+            let life = try Self.life(day, person, now: now, record: asleep.record, touch: touch, film: film)
+            let seen: Range<Int> = DrawnFilmLane.tenth(now)..<DrawnFilmLane.tenth(touch.at) + DrawnFilmTouch.soonest
+            #expect(FilmTrouble.between(asleep.entries, life.entries, in: film, seen) == [] && FilmTrouble.of(life.entries, in: film, touched: true) == [], "\(hour)")
+            #expect(life.answers == 1 && life.entries.contains { $0.place?.channel == "sleepAnswers" }, "\(hour)")
+            let up: Played = try #require(Self.moments(life, in: film).first { $0.name == .up })
+            let wait: TimeInterval = up.at.timeIntervalSince(touch.at)
+            #expect(wakes ? wait > 2 && wait < 40 : abs(up.at.timeIntervalSince(Fixture.at(hour: 31 + 2.0 / 3))) < 60, "\(hour): \(wait) s")
+            #expect(Self.doing(life, at: touch.at.addingTimeInterval(150)) == (wakes ? "walk" : "sleep"), "\(hour)")
+            guard wakes else { continue }
+            // Another finger while the first one still wakes him: answered as anywhere, and he is up all the same.
+            for wait in [3.1, 8.7, 15.2, 29.4, 61] {
+                let second = WidgetTouch.after(touch, at: touch.at.addingTimeInterval(wait), peace: 240)
+                let again = try Self.life(day, person, now: second.at.addingTimeInterval(0.4), record: life.record, touch: second, film: film)
+                let seen: Range<Int> = DrawnFilmLane.tenth(second.at) + 4..<DrawnFilmLane.tenth(second.at) + DrawnFilmTouch.soonest
+                #expect(FilmTrouble.between(life.entries, again.entries, in: film, seen) == [] && FilmTrouble.of(again.entries, in: film, touched: true) == [], "\(hour), \(wait)")
+                #expect(again.answers == second.row && Self.doing(again, at: second.at.addingTimeInterval(150)) == "walk", "\(hour), \(wait): \(FilmTrouble.told(again.entries))")
+                #expect(Self.moments(again, in: film).filter { $0.name == .up }.count <= 1 && !Self.moments(again, in: film).contains { $0.name == .upShort }, "\(hour), \(wait)")
+            }
+            // Five minutes later, at half past seven and after that, until there is a picture of the day.
+            let (later, then, seenThen) = try Self.goes(life, now: now, [1.1, 11, 300, 3_000, 3_600], person, touch: touch, film: film) { _ in day }
+            #expect(Self.doing(later, at: then) == "walk" && seenThen.filter { $0.name == .up }.count == 1 && !seenThen.contains { $0.name == .asleep }, "\(hour)")
+            guard let next = FigureAgeLevel.allCases.first(where: { $0 != age }) else { continue }
+            let settledAt: Date = then.addingTimeInterval(200)
+            let news: [SceneWidgetEntry] = [Story.picture(age: next, at: settledAt)]
+            let after = Person(bedtime: Fixture.at(day: 1, hour: 23), settledAt: settledAt, wokeAt: touch.at)
+            let other = try Self.life(news, after, now: settledAt.addingTimeInterval(1.5), record: later.record, touch: touch, film: film)
+            let (last, end, moments) = try Self.goes(other, now: settledAt.addingTimeInterval(1.5), [9, 1_200, 7_200], after, touch: touch, film: film) { _ in news }
+            let changes: [DrawnFilmEntry] = other.entries.filter { if case .changes = $0.shows { true } else { false } }
+            #expect(changes.map(\.age) == [next] && FilmTrouble.of(other.entries, in: film) == [], "\(hour)")
+            #expect(last.entries.allSatisfy { $0.age == next && $0.place != nil || $0 == last.entries.last } && moments.isEmpty && Self.doing(last, at: end) == "walk", "\(hour)")
         }
     }
 
@@ -153,13 +197,14 @@ struct DrawnFilmMomentsTests {
 
     /// Timelines one after the other, each asked for so many seconds after the last; and every moment he has begun in them by then.
     private static func goes(
-        _ life: DrawnFilmLife, now: Date, _ waits: [Double], _ person: Person = Person(), film: DrawnFilm, _ entries: (Date) -> [SceneWidgetEntry]
+        _ life: DrawnFilmLife, now: Date, _ waits: [Double], _ person: Person = Person(), touch: WidgetTouch? = nil, film: DrawnFilm,
+        _ entries: (Date) -> [SceneWidgetEntry]
     ) throws -> (life: DrawnFilmLife, now: Date, played: Set<Played>) {
         var (life, now): (DrawnFilmLife, Date) = (life, now)
         var played: Set<Played> = []
         for wait in waits {
             let next: Date = now.addingTimeInterval(wait)
-            let again = try Self.life(entries(next), person, now: next, record: life.record, film: film)
+            let again = try Self.life(entries(next), person, now: next, record: life.record, touch: touch, film: film)
             #expect(FilmTrouble.between(life.entries, again.entries, in: film) == [] && FilmTrouble.of(again.entries, in: film) == [], "\(wait) after \(now)")
             played.formUnion(moments(life, in: film).filter { $0.at < next })
             (now, life) = (next, again)

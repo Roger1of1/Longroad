@@ -75,7 +75,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// - `timeline`: the pictures, as this widget shows them (`SceneWidgetTimeline.alone`).
     /// - `edges`: how far this widget shows a road of that slope round the place where he stands (`DrawnFilm.edges`): so far somebody walks who goes.
     /// - `record`: what the widget gave the system last, if it was this build.
-    /// - `touch`: the last touch on the widget of this size.
+    /// - `touch`: the last touch on the widget of this size, however long ago: in the morning it has woken him.
     /// - `isLocked`: the record is there and cannot be read: nobody has unlocked the phone since it started. Who was there nobody knows then, and a child
     ///   may stand where somebody else was (the review of 2 January 2027); so the next one is asked for after ten minutes.
     /// - `weight`: how much this phone draws (`DrawnFigureReceipt`).
@@ -97,8 +97,8 @@ public struct DrawnFilmLife: Sendable, Equatable {
         let last: DrawnFilmRecord? = record.flatMap { $0.build == build ? $0 : nil }
         // (Another build's film is not gone on with, but he is who he was.)
         let day = DrawnFilmDay(
-            timeline, hours: film.day, calendar: calendar, language: language, since: since, last: record?.shown(at: start)?.age,
-            choice: pick?.mood ?? choice, age: age
+            timeline, hours: film.day, calendar: calendar, language: language, since: since, touched: touch.flatMap { $0.at <= now ? $0.at : nil },
+            last: record?.shown(at: start)?.age, choice: pick?.mood ?? choice, age: age
         )
         let end: Date = now.addingTimeInterval(Self.ahead)
         let wishes: [DrawnFilmWish] = day?.wishes(from: now, until: end) ?? []

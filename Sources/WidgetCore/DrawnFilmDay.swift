@@ -17,17 +17,18 @@ struct DrawnFilmDay {
 
     /// - `hours`: when he sits down in the evening and sleeps, where the picture does not know the person's own hours (`DrawnFilm.day`).
     /// - `since`: when the widget came to the Home Screen, or this build of it; nil: long ago.
+    /// - `touched`: when a finger was on him last.
     /// - `last`: how old he looks on the screen now, for a picture that does not say it.
     /// - `age`: how old he looks in a picture, today or last (`SceneParameters.drawnFigureAge`); nil: nobody knows it.
     /// - `choice`: always this, whatever the day says.
     /// nil: there is not one picture.
     init?(
-        _ timeline: SceneWidgetTimeline, hours: DrawnFigureDay, calendar: Calendar, language: CopyLanguage, since: Date?, last: FigureAgeLevel?,
-        choice: DrawnFilmMood?, age: (SceneWidgetEntry) -> FigureAgeLevel?
+        _ timeline: SceneWidgetTimeline, hours: DrawnFigureDay, calendar: Calendar, language: CopyLanguage, since: Date?, touched: Date? = nil,
+        last: FigureAgeLevel?, choice: DrawnFilmMood?, age: (SceneWidgetEntry) -> FigureAgeLevel?
     ) {
         guard !timeline.entries.isEmpty else { return nil }
         self.timeline = timeline
-        self.clock = DrawnFigureDayClock(person: timeline.person, day: hours, calendar: calendar, since: since)
+        self.clock = DrawnFigureDayClock(person: timeline.person, day: hours, calendar: calendar, since: since, touched: touched)
         self.calendar = calendar
         self.language = language
         self.ages = timeline.entries.map { $0.placeholder == nil ? age($0) : nil }
