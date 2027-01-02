@@ -568,9 +568,12 @@ final class DrawnFigureClipPreviewSetting {
 
     /// What the simulator's check has the widgets show (tools/widget-sim-check.sh; UITests/WidgetSimCheckTests.swift): `-LongroadDrawnFigureClip
     /// old.child` among the app's launch arguments, or `day` to follow the day again. Picked as the row picks it, once the app is in front: the system
-    /// draws a widget again at once only for an app that is.
+    /// draws a widget again at once only for an app that is. (Out of the arguments themselves: the app's own defaults outlive a deletion, and nothing
+    /// here looks into them.)
     func followsTheLaunch() {
-        guard let asked = UserDefaults.standard.string(forKey: Self.key) else { return }
+        let arguments: [String] = ProcessInfo.processInfo.arguments
+        guard let option = arguments.firstIndex(of: "-" + Self.key), arguments.indices.contains(option + 1) else { return }
+        let asked: String = arguments[option + 1]
         Task {
             for await _ in NotificationCenter.default.notifications(named: UIApplication.didBecomeActiveNotification) {
                 choose(asked == "day" ? nil : asked)
