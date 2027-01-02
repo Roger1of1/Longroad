@@ -10,9 +10,14 @@ from PIL import Image
 
 import bridge as B
 import colour
+import face
 import feet
 import join
+import marks
 import stage as S
+
+#: How many drawings there are in a run's pack before it repeats itself.
+DRAWN = {"child": 60, "middle": 30}
 
 #: By age. `round`: the stretches of the pack's drawings a round is made of (in the child's pack the near arm stays behind for three steps running, 40 to 59: that stretch is left out), and the
 #: drawing that follows a stretch in the pack: the next one begins by running out of it, over three pictures.
@@ -29,18 +34,31 @@ RUNS = {
 }
 
 
+#: The walk's brown belt and its buckle, out of the yellow ones of the grown-up's run: what each channel is multiplied by.
+LEATHER, BUCKLE = np.array([0.61, 0.415, 0.525], np.float32), np.array([0.80, 0.62, 0.95], np.float32)
+
+
 @lru_cache(2)
 def painted(age: str) -> list:
-    """The pack's sixty drawings, in the walk's colours (kept beside the mattes)."""
+    """The pack's sixty drawings, in the walk's colours (kept beside the mattes). The grown-up's are thirty, twice."""
     kept = S.WORK / f"run-{age}.npz"
     if not kept.is_file():
-        row = colour.washed([S.drawing(age, B.RUN[age], k) for k in range(60)], age, ring=True)
+        drawn = [S.drawing(age, B.RUN[age], k) for k in range(DRAWN[age])]
+        row = colour.washed(drawn, age, ring=True)
+        by = colour.factors([*row, *row, *row], age, 4.0)["skin"][len(row):2 * len(row)]
+        row = [colour.toned(p, age, {"skin": f}) for p, f in zip(row, by)]
+        if age == "middle":
+            for which, gain in ((0, LEATHER), (1, BUCKLE)):
+                row = [np.dstack([p[..., :3] * (1 + (gain - 1) * m[..., None]), p[..., 3]]) for p, m in zip(row, marks.carried(drawn, marks.BELT, which))]
+        if age == "child":                                                       # a flat little line in the pack; he runs because he is glad
+            lie, _ = face.lies([*row[-4:], *row, *row[:4]])
+            row = [face.smiling(face.wiped(p, m), m) for p, m in zip(row, lie[4:-4])]
         np.savez_compressed(kept, p=np.stack([(p * 255 + 0.5).astype(np.uint8) for p in row]))
     return list(np.load(kept)["p"])
 
 
 def own(age: str, k: int) -> np.ndarray:
-    return painted(age)[k % 60].astype(np.float32) / 255
+    return painted(age)[k % DRAWN[age]].astype(np.float32) / 255
 
 
 def order(age: str) -> list[int]:

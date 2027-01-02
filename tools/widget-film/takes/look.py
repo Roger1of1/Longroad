@@ -72,6 +72,15 @@ def own(age: str, folder: str, frame) -> tuple[np.ndarray, tuple, float]:
     raise FileNotFoundError(folder)
 
 
+def still_of(age: str, posture: str) -> tuple[np.ndarray, tuple, float]:
+    """The still beside a clip: mend.py's, where it has been made, else the widget's own."""
+    folder = S.OUT / f"{age}.{posture}"
+    if (folder / "000.webp").is_file():
+        info = json.loads((folder / "build.json").read_text(encoding="utf-8"))
+        return np.asarray(Image.open(folder / "000.webp").convert("RGBA")), tuple(info["originPx"]), info["pxPerUnit"]
+    return own(age, *{"stand": S.STAND, "seat": S.SEAT}[posture][age])
+
+
 def row(name: str, rounds: int = 2, still: int = 24):
     """The pictures of one go: (straight picture, origin, px a unit), the road into each, and where the clip lies in it."""
     folder = S.OUT / name
@@ -91,8 +100,7 @@ def row(name: str, rounds: int = 2, still: int = 24):
         ks = [(info["first"] - rounds * n + j) % n for j in range(rounds * n)]
         before, lead = [own(age, S.WALK[age], k) for k in ks], [road[(k - 1) % n] for k in ks]
     else:
-        pack = {"stand": S.STAND, "seat": S.SEAT}[info["from"]][age]
-        before, lead = [own(age, *pack)] * still, [0] * still
+        before, lead = [still_of(age, info["from"])] * still, [0] * still
     if info["to"] == "run":
         ks = [(info["then"] + j) % size for j in range(size)]
         after, tail = [ran[k] for k in ks], [info["roadAfter"], *[run["road"][k] for k in ks[1:]]]
@@ -100,8 +108,7 @@ def row(name: str, rounds: int = 2, still: int = 24):
         ks = [(info["then"] + j) % n for j in range(rounds * n)]
         after, tail = [own(age, S.WALK[age], k) for k in ks], [info["roadAfter"], *[road[(k - 1) % n] for k in ks[1:]]]
     else:
-        pack = {"stand": S.STAND, "seat": S.SEAT}[info["to"]][age]
-        after, tail = [own(age, *pack)] * still, [info["roadAfter"], *[0] * (still - 1)]
+        after, tail = [still_of(age, info["to"])] * still, [info["roadAfter"], *[0] * (still - 1)]
     return age, [*before, *clip, *after], np.array([*lead, *info["roadInto"], *tail]), (len(before), len(before) + len(clip))
 
 

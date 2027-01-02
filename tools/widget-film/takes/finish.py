@@ -23,7 +23,18 @@ def road_of(made) -> tuple[list, float]:
     return [round(float(v), 2) for v in ways[:-1]], round(float(ways[-1]), 2)
 
 
+def whole_piece(p: np.ndarray, least: int = 700) -> np.ndarray:
+    """Without the crumbs the flow leaves beside him: bits that hang on nothing."""
+    count, lab, stats, _ = cv2.connectedComponentsWithStats((p[..., 3] > 0.12).astype(np.uint8), connectivity=8)
+    small = [j for j in range(1, count) if stats[j, 4] < least]
+    if count <= 2 or not small:
+        return p
+    gone = cv2.dilate(np.isin(lab, small).astype(np.uint8), np.ones((5, 5), np.uint8)) & (1 - np.isin(lab, [j for j in range(1, count) if stats[j, 4] >= least]).astype(np.uint8))
+    return p * (1 - gone[..., None]).astype(np.float32)
+
+
 def write(made, looks: bool = True) -> dict:
+    made.pictures = [whole_piece(p) for p in made.pictures]
     whole = S.OUT / f"{made.age}.{made.word}"
     folder = S.WORK / f"{made.age}.{made.word}.new"                       # written beside its place, and put there when it is whole
     shutil.rmtree(folder, ignore_errors=True)

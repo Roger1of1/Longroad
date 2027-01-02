@@ -56,22 +56,106 @@ def measured(take: str, age: str, last: int, lines: tuple[float, float]) -> tupl
     kept = S.WORK / f"way-{take}-{last}-{lines[0]:g}-{lines[1]:g}.json"
     if not kept.is_file():
         raw = [S.picture(take, k) for k in range(last + 1)]
-        kept.write_text(json.dumps([join.way(feet.road(raw, age)[0]).tolist(), join.level(raw, age, *lines).tolist()]))
+        ways = feet.road(raw, age)[0]
+        usual = np.nanmedian(ways)
+        ways[(ways < 0.55 * usual) | (ways > 1.5 * usual)] = np.nan                     # a shoe that rolls or is mistaken for the other says nothing
+        kept.write_text(json.dumps([join.way(ways).tolist(), join.level(raw, age, *lines).tolist()]))
     return tuple(np.array(q) for q in json.loads(kept.read_text()))
 
 
-def out_of_walk(age: str, word: str, take: str, length: int, last: int, gained: float, over: int, run_in: int, lines: tuple[float, float], whole: tuple = (),
+def fixed_at(times: np.ndarray, whole: dict, far: int = 11) -> np.ndarray:
+    """The times of a clip with some of its pictures (`whole`: picture, time) fixed; those round them make up for it over `far` pictures."""
+    if not whole:
+        return times
+    n = len(times)
+    fixed = {0: times[0], n - 1: times[-1]} | {i: float(t) for i, t in whole.items()}
+    for i in whole:
+        for k in (i - far, i + far):                                              # so far from them everything is as it was
+            if 0 < k < n - 1 and not any(abs(k - j) < far for j in whole):
+                fixed[k] = times[k]
+    ks = sorted(fixed)
+    return times + np.interp(np.arange(n), ks, [fixed[k] - times[k] for k in ks])
+
+
+#: How far up from the ground the legs are compared with the loop's (figure units), by age: what the grown-up's coat leaves of them.
+LEGS = {"child": 430, "middle": 290, "old": 430}
+
+
+def phases(take: str, age: str, last: int, rounds: int, first: int = 0) -> np.ndarray:
+    """For each picture of a walking take, from `first` to `last`, the loop's drawing in which the legs stand as they do there, going up round after round (a little less than one a
+    picture, or more: a take does not step as evenly as the loop). By the legs alone, over the cheapest way from the one end to the other."""
+    kept = S.WORK / f"phase-{take}-{first}-{last}-{rounds}.json"
+    if kept.is_file():
+        return np.array(json.loads(kept.read_text()))
+    n = S.ROUND[age]
+    y0, y1 = int(S.ORIGIN[1] - LEGS[age] * S.PX[age]), int(S.ORIGIN[1]) + 8
+
+    def legs(p):
+        part = np.dstack([S.on(p[y0:y1], (0.25, 0.45, 0.95)), 0.8 * p[y0:y1, :, 3]])
+        return cv2.resize(S.blurred(part, 4.0), None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)
+    ring = [legs(S.walk(age, k)) for k in range(n)]
+    cost = np.array([[float(np.sqrt(((a - b) ** 2).mean())) for b in ring] for a in (legs(S.picture(take, t)) for t in range(first, last + 1))])
+    cost = (cost - cost.min()) / (np.median(cost) - cost.min())
+    fine = 2                                                                     # half drawings
+    q = np.arange(rounds * n * fine + 1) / fine
+    at = lambda t: np.interp(q % n, np.arange(n + 1), np.append(cost[t], cost[t][0]))
+    size, steps = len(cost), [1, 2, 3, 4]                                         # half a drawing to two a picture
+    total, came = np.full((size, len(q)), np.inf), np.zeros((size, len(q)), int)
+    total[0, 0] = 0
+    even = rounds * n / (last - first)
+    for t in range(1, size):
+        here = at(t)
+        for j in steps:
+            way = np.full(len(q), np.inf)
+            way[j:] = total[t - 1, :-j] + 0.02 * (j / fine - even) ** 2
+            better = way < total[t]
+            total[t][better], came[t][better] = way[better], j
+        total[t] += here
+    path = [len(q) - 1]
+    for t in range(size - 1, 0, -1):
+        path.append(path[-1] - came[t, path[-1]])
+    found = np.array(path[::-1]) / fine
+    bent = found - np.linspace(0, rounds * n, size)
+    made = np.linspace(0, rounds * n, size) + join.gauss(bent, 1.6) * np.clip(np.minimum(np.arange(size), size - 1 - np.arange(size)) / 3, 0, 1)
+    print(take, "legs as the loop's: cost at the middle", round(float(np.median([cost[t][int(round(made[t])) % n] for t in range(size)])), 2), "steps", np.round(np.diff(made)[::4], 2).tolist(), flush=True)
+    kept.write_text(json.dumps(made.tolist()))
+    return made
+
+
+def in_step(age: str, word: str, take: str, last: int, rounds: int, lines: tuple[float, float], length: int, run_in: int = 5, run_out: int = 5, note: str = "", whole: dict | None = None) -> Made:
+    """A take that walks, its times chosen so that its legs stand in every picture as the loop's do in the drawing of the same number: then it runs out of the loop and into it
+    between equal poses, and steps as evenly as the loop. `length`: so many pictures, up to where the take and the loop still agree (a take hurries to its last picture).
+    `whole`: as in `out_of_walk`."""
+    n = S.ROUND[age]
+    legs = phases(take, age, last, rounds)
+    _, down = measured(take, age, last, lines)
+    times = np.interp(np.arange(length), legs, np.arange(last + 1))
+    times = fixed_at(times, whole or {})
+    times = np.where(np.abs(times - np.round(times)) < 0.06, np.round(times), times)
+    pictures, source = [], []
+    for i, t in enumerate(times):
+        p = S.shifted(S.at(take, t), 0, float(np.interp(t, np.arange(len(down)), down)))
+        name, left = f"{take} {t:.2f}", len(times) - i
+        if i < run_in or left < run_out:
+            w = float(join.smooth(i / run_in if i < run_in else left / run_out))
+            p = join.meld(S.walk(age, i % n), p, w)
+            name = f"walk {i % n} > {name} ({w:.2f})" if i < run_in else f"{name} > walk {i % n} ({1 - w:.2f})"
+        pictures.append(p)
+        source.append(name)
+    return Made(age, word, "walk", "walk", pictures, source, 0, length % n, note, S.walk(age, n - 1), S.walk(age, length % n), {"times": [round(float(t), 2) for t in times]})
+
+
+def out_of_walk(age: str, word: str, take: str, length: int, last: int, gained: float, over: int, run_in: int, lines: tuple[float, float], whole: dict | None = None,
                 note: str = "") -> Made:
     """A take that walks, from the walk's first drawing to where it is there again (its picture `last`), in `length` pictures: at the two ends, over `over` pictures, it gains
-    `gained` pictures more than in between, where it goes evenly. `whole`: pictures of the clip that are the take's own, unmoved (where one leg passes the other and the flow
-    tears them)."""
+    `gained` pictures more than in between, where it goes evenly. `whole`: pictures of the clip that are pictures of the take, unmoved (where one leg passes the other and
+    the flow tears them); those round them make up for it, slowly."""
     way_take, down = measured(take, age, last, lines)
     n = S.ROUND[age]
     way_loop = np.array(loop_way(age))
     times = join.eased(length, gained, over)
     times = times * last / times[-1]
-    for i in whole:
-        times[i] = np.round(times[i])
+    times = fixed_at(times, whole or {})
     pictures, source = [], []
     for i in range(length):
         t = times[i]
@@ -102,12 +186,13 @@ def stands(row: join.Row, word: str, begin: str = "stand", end: str = "stand", n
 
 
 def even(made: Made, legs: bool = False) -> Made:
-    """The colours: no brown patch on the coat (colour.even_coat), and in a take that walks the child's far leg like the walk's."""
+    """The colours: no brown patch on the coat (colour.even_coat), each thing in the walk's own colour (colour.like_walk), and in a take that walks the child's far leg like the
+    walk's."""
     if legs:
-        made.pictures = [colour.legs(p) for p in made.pictures]
+        made.pictures = [colour.even_shoes(colour.legs(p)) for p in made.pictures]
     row = [*[made.before] * 3, *made.pictures, *[made.after] * 3]
     made.more["uneven"] = made.pictures
-    made.pictures = colour.even_coat(row, made.age)[3:-3]
+    made.pictures = colour.like_walk(colour.even_coat(row, made.age)[3:-3], made.age, begin=colour.AS_IT_IS, end=colour.AS_IT_IS)
     return made
 
 
@@ -167,13 +252,45 @@ def child_jump() -> Made:
     return even(stands(row, "jump"))
 
 
+# ---- the grown-up
+
+#: How far the standing takes of the grown-up lie beside his still (px right, down), measured at head, trunk and shoes alike.
+STILL = {"middle": (-1.52, 0.2)}
+
+
+def paced(first: float, last: float, paces: list[tuple[float, float]], length: int) -> np.ndarray:
+    """`length` times of a take from `first` to `last`; `paces`: (time, how many of its pictures go by in one of the clip), smooth in between, and all of it made to fit."""
+    at, much = np.array(paces, float).T
+    fine = np.linspace(first, last, 4000)
+    i = np.clip(np.searchsorted(at, fine, side="right") - 1, 0, len(at) - 2)
+    u = np.clip((fine - at[i]) / (at[i + 1] - at[i]), 0, 1)
+    pace = much[i] + (much[i + 1] - much[i]) * join.smooth(u)
+    spent = np.concatenate([[0], np.cumsum(np.diff(fine) * 2 / (pace[1:] + pace[:-1]))])
+    t = np.interp(np.linspace(0, spent[-1], length), spent, fine)
+    print(f"{length} pictures for {spent[-1] + 1:.1f}", flush=True)
+    return np.where(np.abs(t - np.round(t)) < 0.02, np.round(t), t)
+
+
+def middle_stretch() -> Made:
+    """The arms go up and behind his head, his coat opens; they rise and come down slower than in the take, as one stretches. Where a hand leaves the coat or comes back before it
+    the take's own pictures stand: the flow tears the coat's edge there."""
+    row = join.Row("middle").still(S.stand("middle"), "stand")
+    slow = paced(6.8, 66.2, [(6, 0.75), (9, 0.62), (18, 0.62), (27, 1.0), (47, 1.0), (56, 0.68), (63, 0.68), (67, 0.85)], 77)
+    row.run("middle-stretch-1", [1, 2, 3, 4, 5, 6, *slow, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76], meld=2, shift=STILL["middle"])
+    row.into(S.stand("middle"), "stand", 4)
+    return even(stands(row, "stretch"))
+
+
 CLIPS = {
-    "child.waveWalk": lambda: even(out_of_walk("child", "waveWalk", "child-wave-walk-1", 78, 88, 1.5, 10, 5, (0.0, 9.5), whole=(10, 11, 66, 67)), legs=True),
+    "child.waveWalk": lambda: even(out_of_walk("child", "waveWalk", "child-wave-walk-1", 78, 88, 1.5, 10, 5, (0.0, 9.5), whole={9: 11, 10: 12, 11: 13, 12: 14, 65: 72, 66: 73, 67: 74}), legs=True),
     "child.jump": child_jump,
     "child.dash": lambda: runs.through("child", "dash"),
     "child.dashLong": lambda: runs.through("child", "dashLong", 1),
     "child.runIn": lambda: runs.through("child", "runIn", half="in"),
     "child.runOut": lambda: runs.through("child", "runOut", half="out"),
+    "middle.stretch": middle_stretch,
+    "middle.waveWalk": lambda: even(in_step("middle", "waveWalk", "middle-wave-walk-1", 88, 3, (1.6, 3.2), 75, run_out=4,
+                                            whole={19: 26, 20: 27, 21: 28, 22: 29, 50: 57, 51: 58, 52: 59, 65: 68, 66: 69, 67: 70, 68: 71})),
 }
 
 if __name__ == "__main__":

@@ -34,6 +34,8 @@ ROUND = {"child": 30, "middle": 30, "old": 45}
 WALK = {"child": "drawn-frames/walk", "middle": "drawn-ages/middle-walk-v4", "old": "drawn-ages/old-walk-v4b"}
 STAND = {"child": ("drawn-frames/stand", 0), "middle": ("drawn-ages/rest-middle-stand", "rest"), "old": ("drawn-ages/rest-old-stand", "rest")}
 SEAT = {"child": ("drawn-frames/seated", 0), "middle": ("drawn-ages/rest-middle-seat", "rest"), "old": ("drawn-ages/rest-old-seat", "rest")}
+#: A pack that is drawn larger than the walk is shown so large, for his head to be as large as there.
+LARGE = {"drawn-ages/middle-run-v4": 0.943}
 GX, GY = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
 
 
@@ -170,6 +172,7 @@ def laid(age: str, f: np.ndarray, info: dict) -> np.ndarray:
 def drawing(age: str, folder: str, frame: int | str) -> np.ndarray:
     """A drawing of the widget's (the mended one, where there is one), as large as the age's takes."""
     info = build(folder)
+    info = info | {"pxPerUnit": info["pxPerUnit"] / LARGE.get(folder, 1.0)}
     for place in (f"{folder}-mended", folder):
         for form in ([f"{frame}.png"] if isinstance(frame, str) else [f"frame-{frame:02d}.png", f"frame-{frame:03d}.png", f"frame-{frame:02d}.webp", f"frame-{frame:03d}.webp"]):
             path = BAKE / place / form
@@ -196,12 +199,28 @@ def walk(age: str, n: float) -> np.ndarray:
     return between(one, round_of_walk(age, (k + 1) % ROUND[age]), part)
 
 
+@lru_cache(8)
+def rest(age: str, posture: str) -> np.ndarray:
+    """A still as the film shows it: in the walk's colours and with the walk's smile (mend.py), where that has been made."""
+    folder = OUT / f"{age}.{posture}"
+    if not (folder / "000.webp").is_file():
+        return drawing(age, *{"stand": STAND, "seat": SEAT}[posture][age])
+    return clip(folder.name)[0][0]
+
+
 def stand(age: str) -> np.ndarray:
-    return drawing(age, *STAND[age])
+    return rest(age, "stand")
 
 
 def seat(age: str) -> np.ndarray:
-    return drawing(age, *SEAT[age])
+    return rest(age, "seat")
+
+
+def clip(name: str) -> tuple[list[np.ndarray], dict]:
+    """The pictures of a finished clip's folder, on the canvas, and what its build.json says."""
+    folder = Path(name) if "/" in str(name) else OUT / name
+    info = json.loads((folder / "build.json").read_text(encoding="utf-8"))
+    return [laid(folder.name.split(".")[0], np.asarray(Image.open(f).convert("RGBA"), np.float32) / 255, info) for f in sorted(folder.glob("[0-9]*.webp"))], info
 
 
 # ---- pictures

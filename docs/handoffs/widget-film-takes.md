@@ -7,9 +7,11 @@ laid on an old body. One picture of a take is one picture of the clip. The code 
 
 (Seattle time; the lane's branch is `claude/widget-film-takes`.)
 
-- **2 January 2027, 03:25.** Done for the child: the wave out of the walk (78 pictures), the jump (72), the dash (63 pictures, 2.1 s), the long dash (123, 4.1 s), and for a workout the way into
-  the run (45), the round (`child.run`, 60 drawings) and the way out (18); the thirty drawings of his walk without the brown patch on the coat (`child.walk`). Next: his smile where he stands,
-  and the colours of the seat; then the grown-up and the older man.
+- **2 January 2027, 04:15.** The child's set is whole: the wave out of the walk (78 pictures), the jump (72), the dash (63 pictures, 2.1 s), the long dash (123, 4.1 s), and for a workout the
+  way into the run (45), the round (`child.run`, 60 drawings) and the way out (18); the thirty drawings of his walk without the brown patch on the coat (`child.walk`), and his two stills
+  (`child.stand`, `child.seat`). The walk's smile goes through all of them, and through the film's own stop, start and sitting down (`mend.py` lays it there), without a break; only seated he
+  keeps the small flat line, and it turns into one while his head is bowed. Seated he has the walk's colours now. The grown-up's stretch (93) and wave (75) are there; of the wave the last three
+  pictures before the walk are still to be made better. Next: the grown-up's jog and dance, then the older man.
 - The child's run pack (`drawn-ages/child-run4-2s`) has a fault of its own: from drawing 40 to 59 the near arm stays behind for a step too long (six steps, the arm swings with four). `child.run`
   leaves that stretch out: drawings 0 to 39, then 20 to 39 once more, run into each other over three pictures.
 
@@ -22,6 +24,9 @@ laid on an old body. One picture of a take is one picture of the clip. The code 
 | `join.py` | Two drawings of one pose run into each other (`meld`), pictures between two near poses, a clip put together out of runs of takes (`Row`). |
 | `heads.py` | The whole turn of a head out of one take, laid under the collar of one still body of another take of the same age. |
 | `colour.py` | The brown patch on the coat evened out, and each of his things brought to the walk's own colours, slowly over time. |
+| `face.py` | The child's smile out of his walk, laid on every picture that shows him from the side: where his head lies there is found by fitting the walk's head on it. |
+| `mend.py` | Stills and finished clips of others brought to the walk's colours and smile, in place (`mend.py stills`, `mend.py child.stop`). |
+| `marks.py`, `jogger.py` | The grown-up's run: his belt and shoes, marked by hand; and the points by which he goes from the walk into the run and back. |
 | `bridge.py` | The pictures between a walk and a run: body, near arm and the scarf's tail are layers; some sixty points read by hand in one drawing are followed through its neighbours; both drawings are bent to a pose between them and only then run into each other. |
 | `runs.py` | The run's drawings in the walk's colours, a round of them, and the clips out of the walk into it and back. |
 | `clips.py` | The clips: which pictures of which takes, in which order. `clips.py child.jump` makes one. |

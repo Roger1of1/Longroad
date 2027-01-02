@@ -245,6 +245,27 @@ def even_walk(age: str = "child"):
     return [r for r in row[4:-4]], evened
 
 
+def even_shoes(p: np.ndarray, age: str = "child") -> np.ndarray:
+    """The takes put brown patches on his dark grey shoes, now here and now there: they get the grey of the rest of the shoe, as dark as they are."""
+    q, c = hsv(p)
+    share, a = height_share(p), p[..., 3]
+    made = c
+    found = shoes(p)
+    low = ((share > 0.945) & (a > 0.5) & (q[..., 2] < 0.62)).astype(np.float32)               # where one shoe is before the other, what stands on the ground
+    for m in [*found, low * (1 - np.maximum.reduce([np.zeros_like(a), *found]))]:
+        m = m * (share > 0.90) * (1 - soft(q[..., 2], 0.62, 0.75))
+        plain = (m > 0.5) & (q[..., 1] < 0.30) & (q[..., 2] > 0.16)
+        if plain.sum() < 150:
+            continue
+        tone = np.median(c[plain], 0)
+        light = c @ LUMA
+        spot = m * soft(q[..., 1], 0.28, 0.42) * ((q[..., 0] < 50) | (q[..., 0] > 330))
+        spot = np.minimum(S.blurred(cv2.dilate(spot.astype(np.float32), np.ones((3, 3), np.uint8)), 0.9), 1)[..., None] * (m > 0)[..., None]
+        ground = tone[None, None] * (0.45 * light + 0.55 * float(tone @ LUMA))[..., None] / float(tone @ LUMA)
+        made = made * (1 - spot) + ground * spot
+    return S.tidy(np.dstack([made * a[..., None], a]))
+
+
 # ---- his things in the walk's colours
 
 def soft(x, lo: float, hi: float):
@@ -255,18 +276,24 @@ def soft(x, lo: float, hi: float):
 #: part of his height it is looked for in (0 the top of his hair, 1 the ground).
 TONES = {
     "child": {"coat": ((38, 64, 3), (0.27, 1.01, 0.06), (0.42, 1.01, 0.08), (0.12, 0.98)), "scarf": ((338, 368, 4), (0.42, 1.01, 0.08), (0.28, 1.01, 0.08), (0.05, 0.75)),
-              "hair": ((2, 30, 3), (0.34, 1.01, 0.06), (0.12, 0.80, 0.06), (0.0, 0.33)), "trousers": ((0, 34, 4), (0.24, 0.85, 0.06), (0.10, 0.60, 0.05), (0.42, 0.97))},
+              "hair": ((2, 30, 3), (0.34, 1.01, 0.06), (0.12, 0.80, 0.06), (0.0, 0.33)), "trousers": ((0, 34, 4), (0.24, 0.85, 0.06), (0.10, 0.60, 0.05), (0.42, 0.97)),
+              "skin": ((16, 66, 4), (0.035, 0.27, 0.03), (0.88, 1.01, 0.03), (0.0, 0.80))},
     "middle": {"coat": ((30, 58, 3), (0.34, 1.01, 0.06), (0.45, 1.01, 0.08), (0.12, 0.94)), "scarf": ((338, 372, 4), (0.42, 1.01, 0.08), (0.28, 1.01, 0.08), (0.05, 0.60)),
-               "hair": ((2, 30, 3), (0.34, 1.01, 0.06), (0.12, 0.80, 0.06), (0.0, 0.22)), "trousers": ((0, 40, 4), (0.20, 0.85, 0.06), (0.10, 0.60, 0.05), (0.60, 0.97))},
+               "hair": ((2, 30, 3), (0.34, 1.01, 0.06), (0.12, 0.80, 0.06), (0.0, 0.22)), "trousers": ((0, 40, 4), (0.20, 0.85, 0.06), (0.10, 0.60, 0.05), (0.60, 0.97)),
+               "skin": ((12, 58, 4), (0.05, 0.32, 0.03), (0.86, 1.01, 0.03), (0.0, 0.70))},
     "old": {"coat": ((28, 52, 3), (0.50, 1.01, 0.06), (0.45, 1.01, 0.08), (0.12, 0.75)), "scarf": ((338, 370, 4), (0.42, 1.01, 0.08), (0.28, 1.01, 0.08), (0.05, 0.70)),
-            "trousers": ((0, 34, 4), (0.20, 0.85, 0.06), (0.10, 0.60, 0.05), (0.42, 0.97))},
+            "trousers": ((0, 34, 4), (0.20, 0.85, 0.06), (0.10, 0.60, 0.05), (0.42, 0.97)), "skin": ((12, 58, 4), (0.05, 0.34, 0.03), (0.84, 1.01, 0.03), (0.0, 0.70))},
 }
+
+
+#: The red of his cheeks and his nose lies in the skin and goes with it.
+BLUSH = ((-12, 34, 4), (0.10, 0.62, 0.05), (0.84, 1.01, 0.04), (0.0, 0.33))
 
 
 def belongs(q: np.ndarray, a: np.ndarray, share: np.ndarray, what: tuple) -> np.ndarray:
     """How much each pixel is of a thing (0 to 1)."""
     (h0, h1, he), (s0, s1, se), (v0, v1, ve), (r0, r1) = what
-    h = np.where(q[..., 0] + 360 <= h1 + he, q[..., 0] + 360, q[..., 0]) if h1 > 360 else q[..., 0]
+    h = np.where(q[..., 0] + 360 <= h1 + he, q[..., 0] + 360, q[..., 0]) if h1 > 360 else np.where(q[..., 0] - 360 >= h0 - he, q[..., 0] - 360, q[..., 0]) if h0 < 0 else q[..., 0]
     inside = lambda x, lo, hi, e: np.minimum(soft(x, lo - e, lo), 1 - soft(x, hi, hi + e))
     return inside(h, h0, h1, he) * inside(q[..., 1], s0, s1, se) * inside(q[..., 2], v0, v1, ve) * ((share >= r0) & (share <= r1)) * soft(a, 0.15, 0.5)
 
@@ -279,11 +306,14 @@ def height_share(p: np.ndarray) -> np.ndarray:
 def middles(p: np.ndarray, age: str) -> dict[str, np.ndarray]:
     """The middle hue, saturation and value of each of his things (nan where hardly any of it is seen)."""
     small = cv2.resize(p, (S.W // 2, S.H // 2), interpolation=cv2.INTER_AREA)
-    q, _ = hsv(small)
+    q, c = hsv(small)
     share = cv2.resize(height_share(p).astype(np.float32), (S.W // 2, S.H // 2), interpolation=cv2.INTER_AREA)
     made = {}
     for name, what in TONES[age].items():
         m = belongs(q, small[..., 3], share, what) > 0.9
+        if name == "skin":                                                       # so pale that its hue says little: its middle colour itself
+            made[name] = np.median(c[m], 0).astype(float) if m.sum() > 220 else np.full(3, np.nan)
+            continue
         made[name] = np.array([*(float(np.median(v)) for v in (((q[..., 0][m] + 180) % 360) - 180, q[..., 1][m], q[..., 2][m]))]) if m.sum() > 220 else np.full(3, np.nan)
     return made
 
@@ -302,12 +332,13 @@ def factors(pictures: list, age: str, sigma: float = 5.0, goal: dict | None = No
     made = {}
     for name, want in goal.items():
         r = np.array([m[name] for m in rows])
-        f = np.stack([want[0] - r[:, 0], want[1] / r[:, 1], want[2] / r[:, 2]], -1)
+        f = want / r if name == "skin" else np.stack([want[0] - r[:, 0], want[1] / r[:, 1], want[2] / r[:, 2]], -1)
         ok = ~np.isnan(f[:, 0])
         if not ok.any():
             continue
         f = np.stack([np.interp(np.arange(len(f)), np.nonzero(ok)[0], f[ok, c]) for c in range(3)], -1)
-        made[name] = gauss(np.clip(f, [-9, 0.6, 0.7], [9, 1.7, 1.5]), sigma)
+        f = np.clip(f, 0.85, 1.15) if name == "skin" else np.clip(f, [-9, 0.6, 0.7], [9, 1.7, 1.5])
+        made[name] = gauss(f, sigma) if sigma > 0 and len(f) > 2 else f
     return made
 
 
@@ -316,11 +347,24 @@ def toned(p: np.ndarray, age: str, by: dict[str, np.ndarray]) -> np.ndarray:
     q, c = hsv(p)
     share = height_share(p)
     a = p[..., 3]
+    if "skin" in by:
+        m = np.maximum(belongs(q, a, share, TONES[age]["skin"]), belongs(q, a, share, BLUSH)).astype(np.float32)
+        near = soft(S.blurred(m, 6), 0.35, 0.6)                                  # and what lies between the two, in hue
+        m = np.maximum(m, belongs(q, a, share, ((20, 56, 4), (0.18, 0.44, 0.05), (0.86, 1.01, 0.04), (0.0, 0.8))) * near).astype(np.float32)
+        m = cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3), np.uint8)), (0, 0), 1.5)[..., None]
+        c = np.clip(c * (1 + m * (np.asarray(by["skin"], np.float32) - 1)), 0, 1)
+        q = cv2.cvtColor(c.astype(np.float32), cv2.COLOR_RGB2HSV)
     dh, fs, fv = np.zeros_like(a), np.ones_like(a), np.ones_like(a)
+    goal = walks(age)
     for name, (h, s, v) in by.items():
+        if name == "skin":
+            continue
         m = belongs(q, a, share, TONES[age][name]).astype(np.float32)
         m = np.minimum(cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3), np.uint8)), (0, 0), 0.8), 1)
         dh += m * h
+        if s > 1:                                                                # the full colours among them gain less than the pale ones: none goes beyond itself
+            full, mid = q[..., 1], float(goal[name][1]) / s
+            s = np.where(full <= mid, s, (mid * s + (full - mid) * (1 - mid * s) / (1 - mid)) / np.maximum(full, 1e-3))
         fs *= 1 + m * (s - 1)
         fv *= 1 + m * (v - 1)
     # a value cannot rise over the paper's: what is light already rises less
@@ -331,24 +375,49 @@ def toned(p: np.ndarray, age: str, by: dict[str, np.ndarray]) -> np.ndarray:
     return S.tidy(np.dstack([np.where(touched[..., None], made, c) * a[..., None], a]))
 
 
-def like_walk(pictures: list, age: str, sigma: float = 5.0) -> list:
-    """Each of his things in the walk's own middle colour all along."""
-    by = factors(pictures, age, sigma)
+#: Nothing to be changed.
+AS_IT_IS: dict = {}
+
+
+def still_factors(age: str, posture: str) -> dict[str, np.ndarray]:
+    """What one of the widget's stills, as it lies in the repository, needs to have the walk's colours."""
+    folder, frame = {"stand": S.STAND, "seat": S.SEAT}[posture][age]
+    return {name: f[0] for name, f in factors([S.drawing(age, folder, frame)], age, 0).items()}
+
+
+def like_walk(pictures: list, age: str, sigma: float = 5.0, begin: dict | None = None, end: dict | None = None, over: int = 7) -> list:
+    """Each of his things in the walk's own middle colour all along. `begin`, `end`: the factors (`AS_IT_IS`, or `still_factors`) the drawing before the clip and the one after it
+    are shown with: every factor runs out of them and into them over the first and the last pictures, so that there is no step."""
+    from join import smooth
+    by, n = factors(pictures, age, sigma), len(pictures)
+    for name, f in by.items():
+        for side, k in ((begin, np.arange(n)), (end, n - 1 - np.arange(n))):
+            if side is not None:
+                want = side.get(name, np.ones(3) if name == "skin" else np.array([0.0, 1.0, 1.0]))
+                near = (1 - smooth((k + 1) / (over + 1)))[:, None]
+                f = f * (1 - near) + want * near
+        by[name] = f
     return [toned(p, age, {name: f[i] for name, f in by.items()}) for i, p in enumerate(pictures)]
 
 
 # ---- the run's drawings in the walk's colours
 
-#: For `washed`: how wide a stain of each thing is taken as one (px), and how much of its difference from the thing's own middle stays.
-WASH = {"coat": (9.0, 0.42), "trousers": (6.0, 0.38), "scarf": (8.0, 0.6), "hair": (9.0, 0.8)}
+#: For `washed`, by age: how wide a stain of each thing is taken as one (px), and how much of its difference from the thing's own middle stays.
+WASH = {"child": {"coat": (9.0, 0.42), "trousers": (6.0, 0.38), "scarf": (8.0, 0.28), "hair": (9.0, 0.8)},
+        "middle": {"coat": (9.0, 0.85), "trousers": (6.0, 0.38), "scarf": (8.0, 0.60), "hair": (9.0, 0.8)}}
+#: The child's neck in the walk (0 to 1): in the run's pack it is grey, and there is a blue-black gap behind it.
+NECK, GAP = np.array([0.845, 0.505, 0.455], np.float32), np.array([0.46, 0.12, 0.13], np.float32)
 #: The column at which the run's source changes its tone from one side to the other (canvas px), by age.
 SEAM = {"child": 387.5}
 
 
-def shoes(p: np.ndarray) -> list[np.ndarray]:
-    """His shoes, each a mask: the pieces that his light socks cut off from the legs (fewer than two, where a shoe is before the other leg)."""
+def shoes(p: np.ndarray, age: str = "child") -> list[np.ndarray]:
+    """The child's shoes, each a mask: the pieces that his light socks cut off from the legs (fewer than two, where a shoe is before the other leg). The others': what is dark
+    down on the ground."""
     q, _ = hsv(p)
     share, a = height_share(p), p[..., 3]
+    if age != "child":
+        return [((share > 0.955) & (q[..., 2] < 0.60) & (a > 0.5)).astype(np.float32)]
     sock = ((q[..., 2] > 0.78) & (q[..., 1] < 0.42) & (a > 0.6) & (share > 0.70)).astype(np.uint8)
     sock = cv2.morphologyEx(sock, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     rest = ((a > 0.5) & (share > 0.60) & (cv2.dilate(sock, np.ones((7, 7), np.uint8)) == 0)).astype(np.uint8)
@@ -370,8 +439,13 @@ def things(p: np.ndarray, age: str, feet: np.ndarray | None = None) -> dict[str,
     q, c = hsv(p)
     share, a = height_share(p), p[..., 3]
     made = {name: belongs(q, a, share, what).astype(np.float32) for name, what in TONES[age].items()}
+    if "hair" in made:                                                           # a dark red speck among the hair is no scarf, a brown one in the scarf no hair
+        hair, scarf = S.blurred(made["hair"], 5), S.blurred(made["scarf"], 5)
+        much = soft(scarf / np.maximum(hair + scarf, 1e-3), 0.35, 0.6)
+        either = np.maximum(made["hair"], made["scarf"])
+        made["hair"], made["scarf"] = (either * (1 - much)).astype(np.float32), (either * much).astype(np.float32)
     if feet is None:
-        feet = np.maximum.reduce([np.zeros_like(a), *shoes(p)])
+        feet = np.maximum.reduce([np.zeros_like(a), *shoes(p, age)])
     made["shoes"] = np.minimum(cv2.GaussianBlur(feet, (0, 0), 1.0) * 1.1, 1) * (1 - soft(q[..., 2], 0.70, 0.84))
     for name in TONES[age]:
         made[name] = made[name] * (1 - made["shoes"])
@@ -394,6 +468,9 @@ PASSING = {
 
 def shod(pictures: list, age: str) -> list[np.ndarray]:
     """Both shoes in every drawing of a run's pack, one mask each."""
+    if age == "middle":
+        import marks
+        return [(m * (p[..., 3] > 0.03) * (1 - soft(hsv(p)[0][..., 2], 0.60, 0.72))).astype(np.float32) for m, p in zip(marks.carried(pictures[:30], marks.SHOES) * (len(pictures) // 30), pictures)]
     made = []
     for k, p in enumerate(pictures):
         m = np.maximum.reduce([np.zeros((S.H, S.W), np.float32), *shoes(p)])
@@ -424,6 +501,18 @@ def washed(pictures: list, age: str, sigma: float = 4.0, ring: bool = False) -> 
     from join import gauss
     goal = walk_tones(age)
     where = [things(p, age, m) for p, m in zip(pictures, shod(pictures, age))]
+    for p, m in zip(pictures, where):                                            # the collar is washed out to a pale pink: it is scarf all the same
+        q, _ = hsv(p)
+        near = soft(S.blurred(m["scarf"], 7), 0.12, 0.35)
+        pale = belongs(q, p[..., 3], height_share(p), ((325, 380, 5), (0.11, 0.55, 0.03), (0.30, 0.93, 0.02), (0.05, 0.6)))
+        m["scarf"] = np.maximum(m["scarf"], (pale * near * (1 - m["hair"])).astype(np.float32))
+        if age == "middle":                                                      # below his hem all that is dark is trousers, olive or plum; the orange inside of the coat stays as it is
+            share = height_share(p)
+            m["scarf"] = m["scarf"] * (share < 0.45)
+            dark = (1 - soft(q[..., 2], 0.64, 0.72)) * (q[..., 1] > 0.2) * (share > 0.56) * (p[..., 3] > 0.3) * (1 - m["shoes"])
+            m["trousers"] = np.maximum(m["trousers"], dark.astype(np.float32))
+            inside = soft(q[..., 1], 0.78, 0.84) * (q[..., 0] < 42) * (share > 0.55)
+            m["coat"] = (m["coat"] * (1 - dark) * (1 - inside)).astype(np.float32)
     own_ = [tones(p, age, m) for p, m in zip(pictures, where)]
     mid = {}
     for name in goal:
@@ -438,7 +527,7 @@ def washed(pictures: list, age: str, sigma: float = 4.0, ring: bool = False) -> 
         light = c @ LUMA
         ink = cv2.morphologyEx(light, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)) - light
         add = np.zeros_like(c)
-        for name, (wide_, stays) in WASH.items():
+        for name, (wide_, stays) in WASH[age].items():
             if name not in where[i]:
                 continue
             m = where[i][name]
@@ -460,6 +549,17 @@ def washed(pictures: list, age: str, sigma: float = 4.0, ring: bool = False) -> 
         dusk = goal["trousers"] * (np.clip(light, 0.14, 0.30) / float(goal["trousers"] @ LUMA))[..., None]
         c = c * (1 - cold) + dusk * cold
         add = add * (1 - cold)
+        if age == "child":
+            q, _ = hsv(p)
+            near = soft(S.blurred(where[i]["scarf"], 9), 0.05, 0.16) * (share < 0.40)
+            neck = S.blurred((belongs(q, a[..., 0], share, ((12, 46, 4), (0.14, 0.46, 0.04), (0.55, 0.905, 0.03), (0.1, 0.40))) * near * (1 - where[i]["hair"])).astype(np.float32), 0.7)[..., None]
+            own_neck = np.median(c[neck[..., 0] > 0.9], 0) if (neck > 0.9).sum() > 60 else NECK
+            c = c * (1 + neck * (NECK / own_neck - 1))
+            gap = (c[..., 2] > 0.88 * c[..., 0]) & (light < 0.42) & (near > 0.5) & (a[..., 0] > 0.9) & (share > 0.12) & (cv2.erode((a[..., 0] > 0.9).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
+            gap = cv2.morphologyEx(gap.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+            gap = np.minimum(S.blurred(cv2.dilate(gap, np.ones((3, 3), np.uint8)).astype(np.float32), 0.8), 1)[..., None]
+            c = c * (1 - gap) + GAP * np.clip(light / 0.2, 0.7, 1.5)[..., None] * gap
+            add = add * (1 - np.maximum(gap, neck))
         shoe = where[i]["shoes"][..., None]
         gain = np.clip(goal["shoes"] / np.maximum(mid["shoes"][i], 0.05), 0.5, 1.5).astype(np.float32)
         c2 = np.clip((c + add) * (1 + (gain - 1) * shoe), 0, 1)
