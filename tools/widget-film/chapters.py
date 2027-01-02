@@ -24,6 +24,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import film  # noqa: E402
+import passage  # noqa: E402
 import score  # noqa: E402
 import sheets  # noqa: E402
 
@@ -55,6 +56,15 @@ def plain(stage: film.Stage, made: score.Film, first: int = 0, last: int | None 
         return stage.picture(made.places[at], made.speeds[at], [(made.age, made.shots[at], 0)])
 
     return Take(stage, last - first, picture)
+
+
+def played_out(stage: film.Stage, moments: list[passage.Moment]) -> Take:
+    """A change of the person."""
+    def picture(n: int) -> Image.Image:
+        now = moments[n]
+        return stage.picture(now.place, now.speed, list(now.people), now.strip_of)
+
+    return Take(stage, len(moments), picture)
 
 
 def short(age: str, words: str) -> score.Film:
@@ -148,7 +158,21 @@ def third(studio: Studio) -> Chapter:
     return Chapter("3-uphill", [("老人上坡，走得慢\n抬头看看天，站住歇歇，扶一扶腰", plain(studio.stage("old", "care"), score.read("old", "walk"), 39, 263))])
 
 
-CHAPTERS = {1: first, 2: second, 3: third}
+def changes(stage: film.Stage, gather: int | None = None) -> tuple[list[passage.Moment], list[passage.Moment]]:
+    """The two changes of the person: the child comes up from behind, and the child goes ahead."""
+    edges = passage.room(film.STANDS[stage.family], stage.size[0] / stage.k)
+    return (passage.before("old", 1) + passage.passes("old", "child", edges, 10, 3, gather),
+            passage.before("child", 1) + passage.follows("child", "old", edges, 10, 4, 2, gather))
+
+
+def fifth(studio: Studio) -> Chapter:
+    """The two changes of the person."""
+    stage = studio.stage("child")
+    up, down = changes(stage)
+    return Chapter("5-change", [("精力回来了：小孩从后面走上来\n老人留在后面", played_out(stage, up)), ("精力少了：小孩先走一步\n老人慢慢跟上来", played_out(stage, down))])
+
+
+CHAPTERS = {1: first, 2: second, 3: third, 5: fifth}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
