@@ -15,8 +15,7 @@ import WidgetKit
 /// **What moves keeps the finger out** (29 December 2026). With him looking at us in the other state, his timers counting, the app opened at
 /// every touch, at five simulator checks out of five and whatever lay under the control; with the strokes alone he answered, over the same
 /// moving picture. What is to blame is that it counts, on tenths of a second of its own; a still picture in there leaves the finger alone. So
-/// the widget hands in an empty `look` (`DrawnFigureEntryView`), and he turns his head with the new timeline, not with the finger. How it
-/// could be shown all the same, `TouchKind` asks.
+/// the widget hands in an empty `look` (`DrawnFilmEntryView`): until the new timeline is there the strokes alone say that he has felt it.
 ///
 /// Under the toggle lies a button with the same intent, for a touch the toggle does not take. The widget's log says which of the two a
 /// finger found (`TouchHimIntent.Control`).
@@ -32,7 +31,7 @@ struct DrawnFigureTouch<Look: View>: View {
     let hasStrokes: Bool
     /// Whose touch it is.
     let widget: DrawnFigureWidgetName
-    /// What stands under the strokes from the touch on, in a picture `size` large: nothing on the widget; the touch test's kinds try what may.
+    /// What stands under the strokes from the touch on, in a picture `size` large: nothing on the widget.
     @ViewBuilder let look: Look
 
     var body: some View {

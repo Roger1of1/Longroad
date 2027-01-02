@@ -8,7 +8,7 @@ import WidgetCore
 ///
 /// A plain `AppIntent`, run in the widget's own process like `ShowAgeLineIntent`: it keeps when he was touched and how often in a row
 /// (`WidgetTouch`, one App Group value), wakes no app and opens no store. WidgetKit asks for the timeline again after a control's intent,
-/// outside the reload budget, and in that one he answers (`DrawnFigureLife`).
+/// outside the reload budget, and in that one he answers (`DrawnFilmTouch`).
 struct TouchHimIntent: AppIntent {
     static let title: LocalizedStringResource = "Tap Him"
     static let isDiscoverable = false
@@ -25,7 +25,7 @@ struct TouchHimIntent: AppIntent {
     @Parameter(title: "Control")
     var control: String
 
-    /// `DrawnFigureTouch`'s: the toggle that shows him looking at us at once, and the button under it.
+    /// `DrawnFigureTouch`'s: the toggle that shows the strokes over him at once, and the button under it.
     enum Control: String {
         case toggle, button
     }
@@ -41,7 +41,7 @@ struct TouchHimIntent: AppIntent {
     func perform() async throws -> some IntentResult {
         let now = Date()
         let widget = DrawnFigureWidgetName(kind: kind, size: size)
-        let peace: TimeInterval = Double(DrawnFigureTable.clips?.touch.peace ?? 0) / 10
+        let peace: TimeInterval = Double(DrawnFilmTable.film?.touch.peace ?? 0) / 10
         if let defaults = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) {
             WidgetTouch.touch(widget: widget.full, at: now, peace: peace, in: defaults)
         }

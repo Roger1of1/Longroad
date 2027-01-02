@@ -179,8 +179,10 @@ def regions(udid: str, run=subprocess.run) -> str:
 
 
 CHRONO = "com.apple.chrono"
-# How a picture begins, and the names of his fonts, as they stand in a timeline's file where it is not compressed.
-MARKS = {"png": b"\x89PNG\r\n\x1a\n", "jpeg": b"\xff\xd8\xff\xe0", "heic": b"ftyphei", "webp": b"WEBPVP8", "font names": b"LRDrawn"}
+# How a picture begins, and the names of his fonts (the shutters' too) and of the ground's, as they stand in a timeline's file where it is not
+# compressed.
+MARKS = {"png": b"\x89PNG\r\n\x1a\n", "jpeg": b"\xff\xd8\xff\xe0", "heic": b"ftyphei", "webp": b"WEBPVP8", "font names": b"LRFilm",
+         "ground font names": b"LRGround"}
 ARCHIVES_SHOWN = 40
 
 

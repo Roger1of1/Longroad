@@ -9,26 +9,26 @@ import WidgetKit
 
 /// The Hillside Walker on the Home Screen, in every build since 28 December 2026 (D-UI-34; until then the Internal and Beta builds'
 /// alone; the Lock Screen's sizes are `SceneWidget`): **a picture without a word in which he lives** (26 December 2026, D-UI-31;
-/// docs/plans/2026-12-26-picture-alone-and-living-widget.md; docs/handoffs/living-widget.md, which says how it works and what was learned
-/// on phones).
+/// docs/plans/2026-12-26-picture-alone-and-living-widget.md).
 ///
 /// He walks along the scene Home's coast on the day's hill, under the day's sky (`SceneDrawnLightView`, `DrawnFigureCoast`), as large as the
-/// picture lets him be (`SceneComposition.living`). **He is seen to move in every minute, whatever the day is** (29 December 2026; Roger, Beta
-/// 2905.2: the widget stood still): he is out walking, on a tired day and before his first day's data too, does something else every half
-/// hour, sits by the road in the hour before he sleeps, stirs in his sleep, and gets his breath back after a workout. A finger on him is
-/// answered (`DrawnFigureTouch`), one beside him opens the app. Not one of it is a claim the day does not make (`DrawnFigureMood`).
+/// picture lets him be (`SceneComposition.living`), and the road goes back under his steps. **It is one long film** (1 January 2027, D-UI-35;
+/// docs/plans/2027-01-01-widget-film.md; docs/handoffs/widget-film-engine.md): always the same twenty lanes, in entries that change only where
+/// nothing moves (Roger, Beta 2932.2: it stalled and cut where entries and clips changed, and the road stood still). He is out walking at every
+/// hour he is up, on a tired day and before his first day's data too, sits by the road in the evening, and sleeps at night. A finger on him is
+/// answered (`DrawnFigureTouch`), one beside him opens the app. Not one of it is a claim the day does not make (`DrawnFilmMood`).
 ///
-/// What moves are texts: timers in fonts whose glyphs are pictures of him (`DrawnFigureMinuteView`). The timeline goes on where the one before
-/// it was and never waits for the app (`DrawnFigureTimelineProvider`). Where he may not move he stands in the same picture
-/// (`DrawnFigureMotion`); where he cannot be drawn the painted scene stands in.
+/// What moves are texts: timers in fonts whose glyphs are pictures (`DrawnFilmLanes`). The timeline goes on where the one before it was and never
+/// waits for the app (`DrawnFilmTimelineProvider`). Where he may not move he stands still in the same picture (`DrawnFigureMotion`); where he
+/// cannot be drawn the painted scene stands in.
 ///
 /// Its kind keeps the word "prototype", a stored name: a widget already on a Home Screen stays where it is.
 struct DrawnFigureWidget: Widget {
     static let kind = "com.longroad.app.widget.drawn-prototype"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: DrawnFigureTimelineProvider(kind: Self.kind)) { entry in
-            DrawnFigureEntryView(entry: entry)
+        StaticConfiguration(kind: Self.kind, provider: DrawnFilmTimelineProvider(kind: Self.kind)) { entry in
+            DrawnFilmEntryView(entry: entry)
                 .unredactedSample(entry.scene.isSample)
                 .sceneTint()
                 .widgetLanguageEnvironment()

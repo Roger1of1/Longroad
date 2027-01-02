@@ -78,6 +78,22 @@ struct DrawnFilmShownTests {
         #expect(others.allSatisfy { DrawnFilmPick(rawValue: $0) == nil })
     }
 
+    /// The app links no WidgetCore, so its row in the Internal build's Settings (`DrawnFigureClipPreviewSetting`, App/Home/DrawnFigure.swift) has the
+    /// names as text: read here.
+    @Test("the app's row offers every film and every layer the widget knows, in words of its own")
+    func thePicksOfTheApp() throws {
+        let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let app = try String(contentsOf: root.appendingPathComponent("App/Home/DrawnFigure.swift"), encoding: .utf8)
+        func list(_ names: [String]) -> String { "[" + names.map { "\"\($0)\"" }.joined(separator: ", ") + "]" }
+        let layers: [String] = DrawnFilmPick.Layer.allCases.map { DrawnFilmPick.without($0).rawValue }
+        #expect(app.contains("static let ages: [String] = " + list(FigureAgeLevel.allCases.map(\.rawValue))))
+        #expect(app.contains("static let doings: [String] = " + list(DrawnFilmDoing.allCases.map(\.rawValue))))
+        #expect(app.contains("static let layers: [String] = " + list(layers)))
+        for name in DrawnFilmDoing.allCases.map(\.rawValue) + layers + FigureAgeLevel.allCases.map(\.rawValue) {
+            #expect(app.contains("case \"\(name)\": String(localized: \"settings.widgetClip."), "no words for \(name)")
+        }
+    }
+
     @Test("seated and asleep the whole strip stands still under him, no sharper than it was while it went back")
     func seated() throws {
         for age in FigureAgeLevel.allCases {

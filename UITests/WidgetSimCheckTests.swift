@@ -10,9 +10,8 @@ import XCTest
 /// simulator has had no night, so its Hillside Walker is out walking and waits for his first day. tools/widget-sim-check.sh runs
 /// it on the Internal configuration (the `Longroad Widget Check` scheme: Internal alone registers the test, `LONGROAD_MOTION_TEST`) and
 /// then films the Home Screen with `xcrun simctl io screenshot` to count how many different pictures each widget shows; `testTouchHim`
-/// touches him afterwards, and `testTouchKinds` asks which controls the system touches at all. In that build the Home Screen gallery has one
-/// page named "Hillside Walker" per size, the drawn widget's: the painted scene's widget keeps only its Lock Screen sizes there
-/// (`SceneWidget.families`).
+/// touches him afterwards. In that build the Home Screen gallery has one page named "Hillside Walker" per size, the drawn widget's: the
+/// painted scene's widget keeps only its Lock Screen sizes there (`SceneWidget.families`).
 ///
 /// Skipped unless the script asks for it (`TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1`, which reaches the test as
 /// `LONGROAD_WIDGET_SIM_CHECK`): the close-out's UI tests run in Debug, which has neither widget, and must leave the simulator's
@@ -36,22 +35,19 @@ final class WidgetSimCheckTests: XCTestCase {
     /// How the touch test's picture begins for VoiceOver, which is how it is told from the other: `WidgetFacts`' line for `TouchTestDay`.
     /// WidgetFactsTests holds it to that.
     static let touchTestLabel = "Slept 5h 50m, so you look old"
-    /// How the touch test's medium size begins for VoiceOver: the ways he can be drawn there (`TouchKindsView`).
-    static let kindsLabel = "KINDS "
     /// What the tester's line in a picture's label says while its timeline answers a touch, before the number of the touch in a row
-    /// (`DrawnFigureDiagnostic`).
+    /// (`DrawnFilmDiagnostic`).
     static let answers = "answers touch "
     /// Where `testTouchHim` touches the touch test's picture, as shares of it: on him, and clear of him. SceneTouchPlaceTests holds the two
     /// to where he stands that morning.
-    static let him = CGPoint(x: 0.26, y: 0.6)
+    static let him = CGPoint(x: 0.36, y: 0.6)
     static let beside = CGPoint(x: 0.8, y: 0.6)
     static let springboardIdentifier = "com.apple.springboard"
     static let timeout: TimeInterval = 10
     /// How often a wait looks again.
     static let poll: TimeInterval = 0.25
     /// How long the first seconds after Add Widget are filmed, and the least time from one screenshot's start to the next
-    /// (`filmFirstSeconds`): longer than the second he stands still at a cold start (`DrawnFigureTimeline.warmUp`) and long enough to
-    /// see him moving after it.
+    /// (`filmFirstSeconds`): long enough to see him moving once the gallery has closed.
     static let firstSeconds: TimeInterval = 10
     static let firstInterval: TimeInterval = 0.25
     /// How long a picture stands before it is touched again: a touch while the system brings another one may go through to the app.
@@ -142,66 +138,6 @@ final class WidgetSimCheckTests: XCTestCase {
         if !failed.isEmpty {
             throw stop("touches that did not do what they should: \(failed.joined(separator: ", "))", springboard)
         }
-    }
-
-    /// What a touch may show at once (29 December 2026): the touch test's medium size, put on the Home Screen here, has a button for each way of
-    /// showing him looking at us that is still open (`TouchKind` in the widget). This touches a button, waits until
-    /// the small one is drawn so, touches him, and goes on to the next. A line `KIND <name> ...` each: `answered after <ms> ms`, `opened the app
-    /// after <ms> ms`, or `nothing`, and whether what the kind has for a touch was seen; where the app opened he is touched once more. The first
-    /// pictures after the touch, one a kind, are the sheet `widget_sim_90_kinds-sheet`. For information: it fails only where the kinds cannot be
-    /// had.
-    @MainActor
-    func testTouchKinds() throws {
-        try skipUnlessAsked()
-        continueAfterFailure = false
-        defer { attachTranscript() }
-
-        let app = XCUIApplication()
-        let springboard: XCUIApplication = try homeScreen(after: app)
-        try enterEditMode(springboard)
-        try openGallery(springboard)
-        // Its medium size is the page after its small one.
-        try addWidget(named: Self.widgets[0].name, tag: "touch-kinds", pagesOn: 1, isFilmed: false, in: springboard)
-        leaveEditMode(springboard)
-        guard waitUntil(Self.timeout * 2, { self.kinds(springboard) != nil && self.touchTest(springboard) != nil }),
-            let page = kinds(springboard), let small = touchTest(springboard)
-        else { throw stop("no picture on the Home Screen begins with \"\(Self.kindsLabel)\"", springboard) }
-        log("KINDS \(describe(page.picture)) \(page.columns) x \(page.rows), him in \(describe(small.picture))")
-        snap("kinds")
-        let him = CGPoint(
-            x: small.picture.minX + Self.him.x * small.picture.width, y: small.picture.minY + Self.him.y * small.picture.height
-        )
-        var drawn: [UIImage?] = []
-        for (index, name) in page.names.enumerated() {
-            let cell = CGSize(width: page.picture.width / CGFloat(page.columns), height: page.picture.height / CGFloat(page.rows))
-            let button = CGPoint(
-                x: page.picture.minX + (CGFloat(index % page.columns) + 0.5) * cell.width,
-                y: page.picture.minY + (CGFloat(index / page.columns) + 0.5) * cell.height
-            )
-            // The first is how he is drawn already, on a Home Screen that was erased.
-            if kind(of: springboard) != name { touch(button, in: springboard) }
-            let isDrawn: Bool = waitUntil(Self.timeout * 1.5) { self.kind(of: springboard) == name }
-            if app.state == .runningForeground {
-                log("KIND \(name) not tried: its button opened the app")
-                drawn.append(nil)
-                XCUIDevice.shared.press(.home)
-                waitUntil { self.kinds(springboard) != nil }
-                continue
-            }
-            guard isDrawn else {
-                log("KIND \(name) not tried: the small picture is \(kind(of: springboard) ?? "not there") after \(Int(Self.timeout * 1.5)) s")
-                drawn.append(nil)
-                continue
-            }
-            Thread.sleep(forTimeInterval: Self.rest)
-            let first = touchKind(name, at: him, in: small.picture, app: app, springboard: springboard)
-            drawn.append(first.drawn)
-            log("KIND \(name) \(first.said)")
-            guard first.said.hasPrefix("opened") else { continue }
-            log("KIND \(name) \(touchKind(name, at: him, in: small.picture, app: app, springboard: springboard).said) (again)")
-        }
-        snap("kinds-touched")
-        attachSheet(of: drawn, columns: page.columns)
     }
 
     // MARK: - Steps
@@ -352,12 +288,10 @@ final class WidgetSimCheckTests: XCTestCase {
         log(opened ? "opened Longroad's widgets" : "tapped Longroad's row; none of its widgets' names shows yet")
     }
 
-    /// Swipes through Longroad's widgets until `name` is the page on screen (its first page is its small size) and `pagesOn` pages further,
-    /// then Add Widget, and films the first seconds after it unless told not to.
+    /// Swipes through Longroad's widgets until `name` is the page on screen (its first page is its small size), then Add Widget, and films the
+    /// first seconds after it.
     @MainActor
-    private func addWidget(
-        named name: String, tag: String, pagesOn: Int = 0, isFilmed: Bool = true, in springboard: XCUIApplication
-    ) throws {
+    private func addWidget(named name: String, tag: String, in springboard: XCUIApplication) throws {
         let screen: CGRect = springboard.frame
         // The page of `name` is on screen when its title sits in the middle third (a swipe's page settles within the wait).
         let centred: @MainActor () -> Bool = {
@@ -376,18 +310,12 @@ final class WidgetSimCheckTests: XCTestCase {
         guard found else {
             throw stop("Longroad's widgets have no page named \"\(name)\" (is this the Internal build?)", springboard)
         }
-        for _ in 0..<pagesOn {
-            turnPage(springboard)
-            guard waitUntil(3, centred) else {
-                throw stop("\"\(name)\" has no further page", springboard)
-            }
-        }
         snap("widget-\(tag)")
         guard let add = find(springboard, labels: ["Add Widget", "Add widget"], types: [.button]) else {
             throw stop("the page of \"\(name)\" has no Add Widget button", springboard)
         }
         tap(add, in: springboard)
-        if isFilmed { filmFirstSeconds(tag: tag, in: springboard) }
+        filmFirstSeconds(tag: tag, in: springboard)
         // Added when the gallery has closed: the page's title is gone.
         if !waitUntil(Self.timeout, { self.find(springboard, labels: [name], types: [.staticText]) == nil }) {
             log("the page of \"\(name)\" still shows \(Int(Self.timeout)) s after Add Widget")
@@ -472,132 +400,6 @@ final class WidgetSimCheckTests: XCTestCase {
             return (picture(in: icon, of: elements), element.label)
         }
         return nil
-    }
-
-    /// The page of buttons on the Home Screen, read out of its label ("KINDS <columns> <rows> <names...> LAST <milliseconds> <name>"); nil while
-    /// it is not there.
-    private struct Kinds {
-        let picture: CGRect
-        let columns: Int
-        let rows: Int
-        let names: [String]
-        /// When he was touched last, in milliseconds.
-        let touched: Int
-    }
-
-    @MainActor
-    private func kinds(_ springboard: XCUIApplication) -> Kinds? {
-        guard let placed = widget(whoseLabelBegins: Self.kindsLabel, in: springboard) else { return nil }
-        let words: [String] = placed.label.split(separator: " ").map(String.init)
-        guard let end = words.lastIndex(of: "LAST"), end >= 3, words.count == end + 3,
-            let columns = Int(words[1]), let rows = Int(words[2]), let touched = Int(words[end + 1])
-        else { return nil }
-        let names: [String] = Array(words[3..<end])
-        guard columns > 0, names.count == columns * rows else { return nil }
-        return Kinds(picture: placed.picture, columns: columns, rows: rows, names: names, touched: touched)
-    }
-
-    /// How the small picture is drawn, as its label says ("... KIND <name>"); the widget itself says nothing. nil while it is not there.
-    @MainActor
-    private func kind(of springboard: XCUIApplication) -> String? {
-        guard let label = touchTest(springboard)?.label else { return nil }
-        guard let found = label.range(of: " KIND ") else { return "as-he-is" }
-        return String(label[found.upperBound...])
-    }
-
-    /// Touches him in the kind `name`: what came of it, and how he was drawn right after, with what the kind has for a touch where it was seen. The
-    /// Home Screen is in front again afterwards, at rest.
-    @MainActor
-    private func touchKind(
-        _ name: String, at point: CGPoint, in picture: CGRect, app: XCUIApplication, springboard: XCUIApplication
-    ) -> (said: String, drawn: UIImage?) {
-        let before: Int = kinds(springboard)?.touched ?? 0
-        let touched = Date()
-        touch(point, in: springboard)
-        func milliseconds() -> Int { Int((Date().timeIntervalSince(touched) * 1000).rounded()) }
-        // It is there until the next timeline, a second or two: looked for at once, and then for as long as he has not answered.
-        var shown: Int?
-        var drawn: UIImage?
-        func look(keeping: Bool) {
-            guard shown == nil else { return }
-            let screenshot: XCUIScreenshot = XCUIScreen.main.screenshot()
-            let taken: Int = milliseconds()
-            if isOtherState(at: point, in: screenshot, screen: springboard.frame) { shown = taken }
-            if shown != nil || keeping { drawn = cut(picture, outOf: screenshot, screen: springboard.frame) }
-        }
-        for _ in 0..<3 { look(keeping: true) }
-        var answered = false
-        var opened = false
-        waitUntil {
-            look(keeping: false)
-            opened = app.state == .runningForeground
-            answered = !opened && (self.kinds(springboard)?.touched ?? 0) > before
-            return opened || answered
-        }
-        let seen: String = shown.map { ", its other state seen after \($0) ms" } ?? ""
-        let said: String
-        if opened {
-            said = "opened the app after \(milliseconds()) ms" + seen
-            XCUIDevice.shared.press(.home)
-            waitUntil { app.state != .runningForeground && self.kinds(springboard) != nil }
-        } else if answered {
-            said = "answered after \(milliseconds()) ms" + seen
-        } else {
-            said = "nothing" + seen
-        }
-        Thread.sleep(forTimeInterval: 1)
-        return (said, drawn)
-    }
-
-    /// The part `place` (points) of a screenshot.
-    @MainActor
-    private func cut(_ place: CGRect, outOf screenshot: XCUIScreenshot, screen: CGRect) -> UIImage? {
-        guard let image: CGImage = screenshot.image.cgImage, screen.width > 0 else { return nil }
-        let scale: CGFloat = CGFloat(image.width) / screen.width
-        let pixels = CGRect(x: place.minX * scale, y: place.minY * scale, width: place.width * scale, height: place.height * scale)
-        return image.cropping(to: pixels).map { UIImage(cgImage: $0) }
-    }
-
-    /// How he was drawn right after the touch in every kind, side by side in the page's order (attachment `widget_sim_90_kinds-sheet`); a kind that
-    /// was not tried leaves its place empty.
-    @MainActor
-    private func attachSheet(of pictures: [UIImage?], columns: Int) {
-        guard !pictures.isEmpty, columns > 0 else { return }
-        let side: CGFloat = 160
-        let rows: Int = (pictures.count + columns - 1) / columns
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let size = CGSize(width: CGFloat(columns) * side, height: CGFloat(rows) * side)
-        let sheet: UIImage = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            for (index, picture) in pictures.enumerated() {
-                let place = CGRect(x: CGFloat(index % columns) * side, y: CGFloat(index / columns) * side, width: side, height: side)
-                picture?.draw(in: place.insetBy(dx: 2, dy: 2))
-            }
-        }
-        let attachment = XCTAttachment(image: sheet)
-        attachment.name = "widget_sim_90_kinds-sheet"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
-    /// Whether the screenshot has, at `point`, the colour of a kind's other state (`TouchKindPicture.on` in the widget: all red and blue, no
-    /// green).
-    @MainActor
-    private func isOtherState(at point: CGPoint, in screenshot: XCUIScreenshot, screen: CGRect) -> Bool {
-        guard let image: CGImage = screenshot.image.cgImage, screen.width > 0 else { return false }
-        let scale: CGFloat = CGFloat(image.width) / screen.width
-        let place = CGRect(x: (point.x * scale).rounded(), y: (point.y * scale).rounded(), width: 1, height: 1)
-        guard let one: CGImage = image.cropping(to: place) else { return false }
-        var colour = [UInt8](repeating: 0, count: 4)
-        let isDrawn: Bool = colour.withUnsafeMutableBytes { bytes in
-            guard let context = CGContext(
-                data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ) else { return false }
-            context.draw(one, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-            return true
-        }
-        return isDrawn && colour[0] > 180 && colour[1] < 100 && colour[2] > 180
     }
 
     /// Touches `point`, films the first moments, and waits until the picture's label says that he answers the touch `row`: the milliseconds

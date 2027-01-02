@@ -40,7 +40,6 @@ struct StoredNameGuardTests {
         "Widget/DrawnFigure/DrawnFigureWidget.swift": ["LongroadDrawnFigureStill"],
         "Widget/DrawnFigure/DrawnFigureDiagnostic.swift": ["LongroadDrawnFigureClip"],
         "Widget/DrawnFigure/DrawnFilmDiagnostic.swift": ["LongroadDrawnFigureClip"],
-        "Widget/DrawnFigure/TouchTestWidget.swift": ["LongroadTouchKinds"],
         "Sources/AppCore/Constants/AppCoreConstants.swift": [
             "scene.reloadBudget", "scene.widgetLastReload", "scene.heartRateBaseline", "scene.activityRecognition",
             "notification.acuteBudget", "scene.degradationLedger",

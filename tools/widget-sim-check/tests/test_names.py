@@ -6,7 +6,7 @@ the touch test's is `TouchTestCopy.name` in Widget/DrawnFigure/TouchTestWidget.s
 widget's is the Hillside Walker's own, WidgetCore's `WidgetCopy.displayName` (its tag stays `prototype`, as its kind does). That name
 finds one widget only because the painted scene's widget offers no Home Screen size
 (`SceneWidget.families`), which is checked here too. What the UI test finds the two pictures by, and the answer to a
-touch, are what DrawnFigureDiagnostic writes; the sentence the touch test's label begins with is held to the widget's own words by
+touch, are what DrawnFilmDiagnostic writes; the sentence the touch test's label begins with is held to the widget's own words by
 Tests/WidgetCoreTests/WidgetFactsTests.swift (`theTouchTestsMorning`), and the places it touches to his by
 Tests/SceneRenderingTests/SceneTouchPlaceTests.swift (`theSimulatorsTouches`). On Linux, before a Mac round.
 
@@ -24,7 +24,7 @@ WIDGET_COPY = ROOT / "Sources" / "WidgetCore" / "WidgetCopy.swift"
 TOUCH_TEST = ROOT / "Widget" / "DrawnFigure" / "TouchTestWidget.swift"
 DRAWN_WIDGET = ROOT / "Widget" / "DrawnFigure" / "DrawnFigureWidget.swift"
 SCENE_WIDGET = ROOT / "Widget" / "SceneWidget.swift"
-DIAGNOSTIC = ROOT / "Widget" / "DrawnFigure" / "DrawnFigureDiagnostic.swift"
+DIAGNOSTIC = ROOT / "Widget" / "DrawnFigure" / "DrawnFilmDiagnostic.swift"
 SCRIPT = ROOT / "tools" / "widget-sim-check.sh"
 
 
@@ -71,29 +71,6 @@ class Names(unittest.TestCase):
         self.assertIsNotNone(answering, f"{UI_TEST}: no list of the touches he answers")
         touches = len(re.findall(r'\(\d+, "[a-z-]+"\)', answering.group(1))) + len(re.findall(r"opensTheApp\(app, touching:", ui_test))
         self.assertEqual(re.search(r"^TOUCHES=(\d+)$", script, re.M).group(1), str(touches))
-
-    def test_the_ways_he_is_taken_apart_are_read_as_they_are_written(self):
-        # `TouchKindsView`'s label, "KINDS <columns> <rows> <a name each> LAST <milliseconds> <name>", is what the UI test reads, and how the
-        # small picture is drawn it reads after " KIND " in that one's.
-        kinds, ui_test = TOUCH_TEST.read_text(), UI_TEST.read_text()
-        self.assertIn("run_ui_test testTouchKinds ", SCRIPT.read_text())
-        self.assertIn("func testTouchKinds()", ui_test)
-        self.assertIn('static let kindsLabel = "KINDS "', ui_test)
-        self.assertIn('"KINDS \\(columns) \\(rows) " + TouchKind.allCases.map(\\.rawValue).joined(separator: " ") + " LAST " + '
-                      "TouchKindRecord.last", kinds)
-        self.assertIn('return "\\(milliseconds) \\(picked.rawValue)"', kinds)
-        label = re.search(r'static let touchTestLabel = "([^"]+)"', ui_test).group(1)
-        self.assertIn(f'private var name: String {{ "{label}. KIND " + kind.rawValue }}', kinds)
-        self.assertIn('label.range(of: " KIND ")', ui_test)
-        cases = re.findall(r"^    case (\w+)(?: = \"([^\"]+)\")?$", kinds, re.M)
-        names = [value or case for case, value in cases]
-        self.assertEqual(names[0], "as-he-is")
-        self.assertIn('else { return "as-he-is" }', ui_test, "the widget itself says no kind")
-        self.assertEqual(len(names), len(set(names)))
-        columns, rows = (int(re.search(rf"static let {what} = (\d+)$", kinds, re.M).group(1)) for what in ("columns", "rows"))
-        self.assertEqual(len(names), columns * rows)
-        for name in names:
-            self.assertRegex(name, r"^[a-z-]+$", "one word, as tools/widget-sim-check.sh reads a name")
 
     def test_the_drawn_widget_is_the_only_hillside_walker_in_the_home_screen_gallery(self):
         # The painted scene's widget shows the same name: in the build this check films, it must offer no Home Screen size, or

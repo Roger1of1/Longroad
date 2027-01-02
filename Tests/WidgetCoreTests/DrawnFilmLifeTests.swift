@@ -249,6 +249,25 @@ struct DrawnFilmLifeTests {
         }
     }
 
+    /// The Internal build's touch test (Widget/DrawnFigure/TouchTestWidget.swift), which tools/widget-sim-check.sh touches and finds by these words
+    /// (`touchTestLabel` in UITests/WidgetSimCheckTests.swift; `WidgetFactsTests` holds the three together).
+    @Test("the touch test's old man is out walking at every hour, a made-up morning long, and his words begin as the check looks for them")
+    func theTouchTest() throws {
+        let morning = SceneParameters(
+            slopeTier: .care, position: 0.08, projectedPosition: nil, weather: .cloudy, body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady,
+            posture: .walking, keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version, figureAge: .old,
+            figureAgeCause: .sleepLength, readout: DayReadout(night: NightHours(asleepHours: 5 + 50.0 / 60, usualHours: 7.6))
+        )
+        for hour in stride(from: 0.4, to: 24, by: 3.1) {
+            let now: Date = Fixture.at(hour: hour)
+            let picture = SceneWidgetEntry(date: now, parameters: morning, showsAgeLine: false, focusActive: false, focusTimer: nil, placeholder: nil)
+            let day = SceneWidgetTimeline(entries: [picture], policy: .never, morningEnds: now.addingTimeInterval(2 * 86_400)).alone(calendar: Fixture.calendar)
+            let life = try Self.life(day, now: now, choice: DrawnFilmMood(age: .old, doing: .walk))
+            #expect(life.entries.dropLast().allSatisfy { $0.age == .old && $0.place?.channel == "walk" }, "at \(hour)")
+            #expect(life.entries.allSatisfy { $0.look.spoken.hasPrefix("Slept 5h 50m, so you look old") }, "at \(hour)")
+        }
+    }
+
     private static func parameters(subtitle: String, night: NightHours?) -> SceneParameters {
         SceneParameters(
             slopeTier: .care, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady,

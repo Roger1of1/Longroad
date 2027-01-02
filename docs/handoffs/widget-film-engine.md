@@ -1,11 +1,14 @@
 # The widget's film: the engine
 
 The Swift lane of [the plan of 1 January 2027](../plans/2027-01-01-widget-film.md) (D-UI-35): the widget that plays one long film for each age, always on the same twenty lanes, in entries that change only where nothing moves.
-Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widget-film.md](widget-film.md)). The engine in use until this one is switched on: [living-widget.md](living-widget.md). Dates are Seattle time.
+Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widget-film.md](widget-film.md)). The engine before it: [living-widget.md](living-widget.md). Dates are Seattle time.
 
 ## State
 
-**1 January 2027, evening. Steps 1 to 4 of 8 are done, step 5 (the view) is under way.**
+**1 January 2027, evening. Steps 1 to 4 of 8 are done; of step 5 the view is there and the widget plays from the film; the old engine is still in the repository.**
+
+**There is no film in the repository yet.** `Widget/DrawnFigure/drawn-film.json` and its fonts (`LRFilm*.ttf`, `LRGround*.ttf`) come from the film lane. Until then a build of this branch shows the painted widget with its words, `tools/check-release-harness.sh` fails every shipping build, and `BuildVariantGuardTests.drawnFigureFonts` has a
+known issue, which ends by itself when the table is there.
 
 Done:
 
@@ -24,9 +27,13 @@ Done:
    - the ground in the scene's picture (SceneRendering 3.48.0: `SceneLivingStand`, `SceneGroundStrip`, `SceneDrawnGround`): where he stands on every widget and road, the strip leaning with the road with its line under his soles, the colours that run on under it, and the order of the picture from back to front.
      Tested on all 14 sizes of widget and four roads; the pixel tests need a Mac and have not run;
    - what an entry shows (`DrawnFilmShown`): his lanes or one picture of him, the strip that lies still and its lanes, the strip of the light, the pool of shadow that fits, the day's own picture under it all; and what a tester can pick (`DrawnFilmPick`);
-   - the widget's own files (`Widget/DrawnFigure/DrawnFilm*.swift`): the lanes' view, the entry's, the timeline provider, the tester's line. Type-checked in the widget's four configurations against the stub SDKs, and held to the phone's laws by `WidgetPictureGuardTests`. No widget plays from them yet.
+   - the widget's own files (`Widget/DrawnFigure/DrawnFilm*.swift`): the lanes' view, the entry's, the timeline provider, the tester's line. Type-checked in the widget's four configurations against the stub SDKs, and held to the phone's laws by `WidgetPictureGuardTests`;
+   - **the switch** (one commit, so that it can be reverted alone; the old engine's removal is another, to be reverted first): the widget and the Internal build's touch test play from the film. The touch test's medium size is the drawn widget too, its ways of showing a look at the finger (`TouchKind`) are gone. "Widget clip (beta)" offers
+     every film of every age and the layers that can be left out (the ground's movement, the coast, the strokes, the straight face). The release harness, the simulator's check and the guards ask for the film's table and fonts.
 
-Open: the switch, and the old engine out; the ladder; the change of the person; the simulator's check.
+Open: the old engine out; the ladder; the change of the person; the simulator's check.
+
+What the film's bake has to bring, all in one commit: the table and its fonts in `Widget/DrawnFigure/`; the fonts in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, after the notebook's and in one order; and out of all three the clips' (`drawn-clips.json`, `LRDrawn*.ttf`).
 
 What only a Mac or a phone can say: everything that is drawn. Nothing has been drawn yet.
 

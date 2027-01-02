@@ -139,12 +139,15 @@ targets:
       # frames above are.
       - path: App/Coast
         buildPhase: resources
-      # The fonts he is drawn from on the Home Screen (`Widget/DrawnFigure/LRDrawn*.ttf`, the night of 18 November 2026): the app bundles
-      # them too and registers them in its own Info.plist, as the October MVP did (examples/widget-animation-mvp: the fonts in both the
-      # app and the extension, in both UIAppFonts), so the system finds them whichever process draws the widget's timers. Only these
-      # files of the folder. tools/widget-bake/clip_bake.py writes their names into both Info.plists.
+      # The fonts the widget plays him and the ground from (`Widget/DrawnFigure/LRFilm*.ttf`, `LRGround*.ttf`; the night of 18 November
+      # 2026): the app bundles them too and registers them in its own Info.plist, as the October MVP did (examples/widget-animation-mvp:
+      # the fonts in both the app and the extension, in both UIAppFonts), so the system finds them whichever process draws the widget's
+      # timers. Only these files of the folder. tools/widget-film writes their names into both Info.plists. `LRDrawn*.ttf` are those of
+      # the clips before 1 January 2027, which nothing plays any more; they go when the film's are there.
       - path: Widget/DrawnFigure
         includes:
+          - "LRFilm*.ttf"
+          - "LRGround*.ttf"
           - "LRDrawn*.ttf"
       # Live Activity 的 ActivityAttributes：同一份源文件编进 app 与 widget（ActivityKit 按类型名匹配）。
       # Field Notebook 的记号目录 `Shared/Notebook.xcassets`（tools/notebook-icons 生成）、字体 `Shared/Fonts/`（.ttf 与各字族的 OFL-*.txt）
@@ -246,9 +249,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.longroad.app.widget
         PRODUCT_NAME: LongroadWidget
-        # What the drawn widget plays from comes in with `path: Widget` (`Widget/DrawnFigure/`, written by tools/widget-bake/clip_bake.py):
-        # the table of his clips (`drawn-clips.json`) and the fonts it names (`LRDrawn*.ttf`, his pictures and the shutters), which the
-        # same bake registers in this Info.plist's UIAppFonts and the app's. In every configuration, as the widget is (D-UI-34);
+        # What the drawn widget plays from comes in with `path: Widget` (`Widget/DrawnFigure/`, written by tools/widget-film): the table of
+        # his film (`drawn-film.json`) and the fonts it names (`LRFilm*.ttf`, his pictures and the shutters; `LRGround*.ttf`, the ground),
+        # which the same tool registers in this Info.plist's UIAppFonts and the app's. In every configuration, as the widget is (D-UI-34);
         # tools/check-release-harness.sh asks for the table and each font, registered, in every shipping build, and
         # BuildVariantGuardTests holds both Info.plists to the folder.
         INFOPLIST_FILE: Widget/Info.plist

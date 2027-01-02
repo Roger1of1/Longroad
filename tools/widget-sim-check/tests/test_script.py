@@ -150,14 +150,12 @@ STUBS = {
     "ps": '#!/bin/sh\n[ ! -f "$FAKE_STATE/ps.txt" ] || cat "$FAKE_STATE/ps.txt"\n',
     "vmmap": '#!/bin/sh\necho "vmmap $*" >> "$FAKE_STATE/vmmap.log"\ncat "$FAKE_STATE/vmmap.txt"\n',
     # The result bundle, when the fake UI test kept attachments (the first seconds' screenshots, FAKE_STATE/attachments).
-    # The second UI test, the touches, says what touches.txt says and ends with touches-status; the third, the look taken apart, what
-    # kinds.txt says, and its status counts for nothing.
+    # The second UI test, the touches, says what touches.txt says and ends with touches-status.
     "xcodebuild": ('#!/bin/sh\necho "$*" >> "$FAKE_STATE/xcodebuild.log"\n'
                    'prev=""\nfor a in "$@"; do\n'
                    '  [ "$prev" != -resultBundlePath ] || [ ! -d "$FAKE_STATE/attachments" ] || mkdir -p "$a"\n'
                    '  prev=$a\ndone\n'
-                   'case "$*" in *testTouchHim*) cat "$FAKE_STATE/touches.txt"; exit "$(cat "$FAKE_STATE/touches-status")" ;;\n'
-                   '  *testTouchKinds*) cat "$FAKE_STATE/kinds.txt"; exit 65 ;; esac\n'
+                   'case "$*" in *testTouchHim*) cat "$FAKE_STATE/touches.txt"; exit "$(cat "$FAKE_STATE/touches-status")" ;; esac\n'
                    'cat "$FAKE_STATE/ui-steps.txt"\n'
                    'exit "$(cat "$FAKE_STATE/xcodebuild-status")"\n'),
     "xcrun": r'''#!/bin/bash
@@ -245,7 +243,8 @@ class Script(unittest.TestCase):
             'if [ -f "$FAKE_STATE/volume-ready" ]; then echo "== ${1}: the build cache volume is readable (a stand-in)"; exit 0;'
             ' fi\necho "${1}: the build cache volume cannot be used (a stand-in)" >&2\nexit 1\n', encoding="utf-8")
         (repo / "Widget" / "DrawnFigure").mkdir(parents=True)
-        shutil.copy(ROOT / "Widget" / "DrawnFigure" / "drawn-clips.json", repo / "Widget" / "DrawnFigure")
+        # Of the table of his film the script reads how many pixels a point his pictures have.
+        (repo / "Widget" / "DrawnFigure" / "drawn-film.json").write_text('{"scale": 3}')
         self.script = repo / "tools" / "widget-sim-check.sh"
         self.state = self.tmp / "state"
         (self.state / "frames").mkdir(parents=True)
@@ -260,13 +259,6 @@ class Script(unittest.TestCase):
         (self.state / "xcodebuild-status").write_text("0\n")
         self.ui_steps(3.0)
         self.touches()
-        (self.state / "kinds.txt").write_text("[widget-sim] KINDS 5 20 90 40 5 x 1, him in 5 70 40 40\n" + "".join(
-            f"[widget-sim] {line}\n" for line in (
-                "KIND as-he-is answered after 1810 ms", "KIND look opened the app after 900 ms",
-                "KIND look opened the app after 880 ms (again)", "KIND waiting answered after 2310 ms, its other state seen after 420 ms",
-                "KIND timers opened the app after 910 ms", "KIND timers answered after 4120 ms (again)",
-                "KIND shape nothing, its other state seen after 380 ms",
-                "KIND no-hits not tried: the small picture is shape after 15 s")))
         # Without the Longroad variables a Mac round sets (it runs these tests with LONGROAD_DERIVED_DATA on the T7's volume).
         inherited = {key: value for key, value in os.environ.items() if not key.startswith("LONGROAD_")}
         self.volume = self.tmp / "Volumes" / "Longroad Build"
@@ -354,14 +346,12 @@ class Script(unittest.TestCase):
         self.assertNotIn("after-the-touches", (out / "memory-samples.jsonl").read_text(), "not among the judged readings")
         self.assertEqual(len((out / "touches.log").read_text().splitlines()), 4)
         calls = (self.state / "xcodebuild.log").read_text().splitlines()
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls), 2)
         self.assertIn("WidgetSimCheckTests/testPlaceTheDrawnFigureWidgets", calls[0])
         self.assertIn("WidgetSimCheckTests/testTouchHim", calls[1])
-        self.assertIn("WidgetSimCheckTests/testTouchKinds", calls[2])
         order = done.stdout
         self.assertLess(order.index("== 3. "), order.index("== 3c. "))
-        self.assertLess(order.index("== 3c. "), order.index("== 3d. "))
-        self.assertLess(order.index("== 3d. "), order.index("== 4. "))
+        self.assertLess(order.index("== 3c. "), order.index("== 4. "))
 
     def test_two_taps_at_once_are_said_and_fail_nothing(self):
         self.frames(FILM)
@@ -391,23 +381,6 @@ class Script(unittest.TestCase):
         self.assertIn(f"VERDICT {said}", done.stdout)
         self.assertIn(said, (out / "report.txt").read_text())
 
-    def test_the_look_taken_apart_is_said_in_one_line_and_fails_nothing(self):
-        self.frames(FILM)
-        done, out = self.run_script()
-        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
-        said = ("THE LOOK TAKEN APART (for information): answered: as-he-is, waiting (shown at once), timers (the second touch); "
-                "opened the app: look; nothing: shape (shown at once); not tried: no-hits\n")
-        self.assertIn(f"VERDICT {said}", done.stdout)
-        self.assertIn(said, (out / "report.txt").read_text())
-        self.assertIn("CHECK PASSED", done.stdout.strip().splitlines()[-1])
-        # A third test that could not try them says why, and fails nothing either.
-        shutil.rmtree(out)
-        (self.state / "count").unlink()
-        (self.state / "kinds.txt").write_text("[widget-sim] FAILED the page has no further page\n")
-        done, _ = self.run_script()
-        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
-        self.assertIn("VERDICT THE LOOK NOT TAKEN APART: FAILED the page has no further page\n", done.stdout)
-
     def test_a_touch_that_does_nothing_fails_with_3_after_the_film_was_judged(self):
         self.frames(FILM)
         self.touches(failed="again", status=65)
@@ -430,30 +403,20 @@ class Script(unittest.TestCase):
         self.assertEqual(len([name for name in left if name.startswith("widget_sim_touch_him")]), 10, "the pictures of the touches, ten at most")
         self.assertEqual([name for name in left if not name.startswith("widget_sim_touch")], [
             "first-frames.json", "first-prototype.jpg", "first-touch-test.jpg", "memory-regions.txt", "memory.json", "report.txt",
-            "sheet-prototype.jpg", "sheet-touch-test.jpg", "timeline-archives.txt", "touch-kinds.txt", "touches.txt",
+            "sheet-prototype.jpg", "sheet-touch-test.jpg", "timeline-archives.txt", "touches.txt",
             "ui-test-steps.txt"])
         self.assertIn("no timeline is kept", (out / "evidence" / "timeline-archives.txt").read_text())
         self.assertIn("MEMORY OVER BUDGET", (out / "evidence" / "report.txt").read_text())
         self.assertIn("footprint 52.0 MB, peak 61.5 MB", (out / "evidence" / "memory-regions.txt").read_text())
 
-    def test_a_check_that_passed_leaves_its_report_and_what_the_kinds_came_to(self):
+    def test_a_check_that_passed_leaves_its_report(self):
         self.frames(FILM)
         self.first_seconds({"touch-test": ["picture"] * 5, "prototype": ["picture"] * 5})
-        (self.state / "attachments" / "widget_sim_90_kinds-sheet.png").write_bytes(b"a picture")
-        done, out = self.run_script()
-        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
-        self.assertEqual(sorted(path.name for path in (out / "evidence").iterdir()),
-                         ["report.txt", "sheet-prototype.jpg", "timeline-archives.txt", "touch-kinds.txt", "touches.txt",
-                          "widget_sim_90_kinds-sheet.jpg"])
-        self.assertIn("widget prototype", (out / "evidence" / "report.txt").read_text())
-
-    def test_a_check_that_passed_without_the_kinds_leaves_its_report(self):
-        self.frames(FILM)
-        (self.state / "kinds.txt").write_text("[widget-sim] FAILED the page has no further page\n")
         done, out = self.run_script()
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
         self.assertEqual(sorted(path.name for path in (out / "evidence").iterdir()),
                          ["report.txt", "sheet-prototype.jpg", "timeline-archives.txt"])
+        self.assertIn("widget prototype", (out / "evidence" / "report.txt").read_text())
 
     def test_a_touch_test_that_never_touched_fails_with_3(self):
         self.frames(FILM)
