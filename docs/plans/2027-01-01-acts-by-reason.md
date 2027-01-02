@@ -1,6 +1,6 @@
 # What the person on the widget does, and why (acts by reason)
 
-1 January 2027, Seattle. **A proposal for Roger.** The film of it went to Roger on 1 January at 21:11 PST; the question is open. Nothing of it is in the app and nothing was paid for; it goes into the app only after Roger's yes to that film.
+1 January 2027, Seattle. **A proposal for Roger.** The film of it went to Roger on 1 January at 21:11 PST; the question is open. What was changed since is in the pages counted in section 3 and in a short clip for the morning of 2 January. Nothing of it is in the app and nothing was paid for; it goes into the app only after Roger's yes to that film.
 It replaces [the list of 24 acts](2027-01-01-new-acts-proposal.md), which Roger threw out the same day ("凭空捏造": made up, without regard to the widget, to what the app is for, or to evidence). It belongs to
 [the film plan](2027-01-01-widget-film.md): that one says how the widget moves without a seam, this one what there is to see.
 
@@ -61,7 +61,8 @@ After a finger the person walks on for two seconds: "I would tap again". On the 
 
 **The older man's rest was drawn four times.** With the second hand laid on the first ("so little happens that I'd think the picture had got stuck", said the reader of the strips) he stood still for four seconds, and the sleeve before his vest could be taken for a belly. Leaning, out of the first pictures of his own sitting-down and with the lids down, he was taken for unwell.
 Leaning with open eyes, he "looks like a hang and gives nothing back" (a fourth reader, 22:42, who saw this and the next one side by side). What was chosen at once: **he takes a deep breath**, the trunk back from the hips, the chin up and the lids down, then forward over the cane, up, and on: "a deep breath of sea air, which he enjoys; peaceful, pleased; not ill or in pain". It is the older man's way
-of getting his breath back, as the others do after a run. The same reader: "the same breath every minute would soon look like clockwork", so it also comes after he has got up, and never twice running.
+of getting his breath back, as the others do after a run. The same reader: "the same breath every minute would soon look like clockwork", so it also comes after he has got up, and never before 50 seconds have gone by since the last one. (A "deep breath" is also among the idles that a mod for The Sims thins out, section 7. Here it has its
+cause just before it, a walk or the getting up, and it is counted.)
 
 ## 3. Every day: who it is, and how the day is
 
@@ -75,18 +76,18 @@ Who it is comes from the night, once a morning, as now. The ground is Roger's se
 
 In ten minutes, counted on the finished pages (`tools/widget-film/score/`; `ROTA` in `tools/widget-film/rules.py` holds the list):
 
-| | runs or jogs | and then gets the breath back | sits (for) | yawns | leans on the cane | stopped |
+| | runs or jogs | gets the breath back | sits (for) | yawns | scenes | stopped |
 | --- | --- | --- | --- | --- | --- | --- |
-| Child, good day | 31, most in pairs | 7 times | 5 to 6 (8 to 12 s), stretches after every other one | | | 32 % |
-| Child, low | 4 | every time | 8 (16 to 24 s) | 7, six of them before a seat | | 55 % |
-| Grown-up, good day | 25 | 6 to 7, half of them with the hand at the waist | 7 (10 to 14 s), stretches after every other one | | | 38 % |
-| Grown-up, low | 5 | every time | 8 (17 to 19 s), now and then a hand at the waist on getting up | 8, five of them before a seat | | 51 % |
-| Older man, good day | | | 9 (8 to 12 s) | | 9 | 53 % |
-| Older man, low | | | 8 (15 to 17 s) | 4, all before a seat | 7 | 55 % |
+| Child, good day | 31, most in pairs | 7 times, hands on the knees | 5 to 6 (9 to 12 s), stretches after every other one | | 27 | 32 % |
+| Child, low | 4 | every time, hands on the knees | 8 (17 to 24 s) | 7, six of them before a seat | 15 | 55 % |
+| Grown-up, good day | 25 | 6 to 7, hands on the knees, half of them with the hand at the waist after it | 7 (11 to 15 s), stretches after every other one | | 26 to 27 | 38 % |
+| Grown-up, low | 5 | every time, hands on the knees | 8 (17 to 19 s), now and then a hand at the waist on getting up | 8, five of them before a seat | 17 | 51 % |
+| Older man, good day | | 9 deep breaths, half of them on getting up; 50 to 98 s from one to the next | 11 (8 to 11 s) | | 15 to 16 | 54 % |
+| Older man, low | | 7, leaning over the cane | 8 (15 to 18 s) | 4, all before a seat | 15 | 55 % |
 
-**How often.** On a good day plain walk lasts 10 seconds on average and never more than 14 (the older man 16, and 22), and then comes a scene of several movements joined together: 27 in ten minutes for the child and the grown-up, 18 for the older man; 15 to 17 on a low day. Today's widget has one single act every
+**How often.** On a good day plain walk lasts 10 seconds on average and never more than 14 (the older man 18, and 22), and then comes a scene of several movements joined together: 27 in ten minutes for the child and the grown-up, 15 to 16 for the older man; 15 to 17 on a low day. Today's widget has one single act every
 30 seconds, over a road that stands still. "Something every 5 to 12 seconds" (D-UI-35, our wording, not Roger's) is given up: with the acts that have a cause it could only be kept by repeating them like a tic. No scene comes twice running, and nothing comes in a beat. Nobody sits for half a minute, nobody is
-stopped for more than 45 % of a good page, or 55 % of a low one and of the older man's (the ceiling of [November's matrix](2026-11-24-action-packs-matrix.md)), and at a stop nothing stands still for more than 0.8 seconds, because a second of that reads as "stuck". The numbers are judgement, to be judged by
+stopped for more than 45 % of a good page, or 55 % of a low one and of the older man's (the ceiling of [November's matrix](2026-11-24-action-packs-matrix.md)), and at a stop nobody stands like a post for more than half a second, and nothing looks the same for more than 0.8, because a second of that reads as "stuck". The numbers are judgement, to be judged by
 Roger on the film. The film as sent had longer seats on good days (up to 18 seconds).
 
 ## 4. The day's moments: once, when it happens

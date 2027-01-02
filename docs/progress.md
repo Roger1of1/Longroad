@@ -18,7 +18,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (1 January 2027, 22:55, Seattle)
+## Current state (1 January 2027, 23:31, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
@@ -285,7 +285,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Acts with a reason, and why the older man became a child (1 January 2027, 16:50 to 22:55, Seattle; branch `claude/widget-alive`)
+## Acts with a reason, and why the older man became a child (1 January 2027, 16:50 to 23:31, Seattle; branch `claude/widget-alive`)
 
 - **Roger threw out the list of 24 acts** ("凭空捏造", about 16:50): no motive, no regard to our widget or to the evidence; think it through, discuss it with other agents, look at good designs on the market. It had been written without looking at the drawings or at Roger's own
   rulings of 14 and 23 November.
@@ -307,17 +307,20 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **Told to Roger with it:** it has not run on a phone; "got up and stretches" is not shown by itself, because the morning shows the same movements; two small things follow as a short clip on 2 January (the child's smile that stays after the jump, the older man resting a moment with both hands on his cane); no
   money was spent.
 - **The film as sent, read cold by a second stranger** (21:33): everything understood but the grown-up's hand at the waist ("a shop dummy") and, as before, who it is that comes and goes. So the hand is short now and comes only as he straightens up from his knees or has got up; the older man leans over his cane (slower,
-  the knees half bent, the lids down for a second and a half) instead of standing with both hands on it; his waves at rest have a smile that comes, blinks and goes; two stains in December's drawings are gone. Four short pieces of film (43 s) show it to Roger on the morning of 2 January.
-- **The pages are finished** (`claude/widget-film`, `9b042191`). Seats on good days are shorter than in the film as sent (child 8 to 12 s, grown-up 10 to 14, older man 8 to 12), nothing stands still at a stop for more than 0.8 s, and after every run he stands for three tenths, in which a finger finds him. In ten minutes of a good day 27 scenes (the older
-  man 18), on a low day 15 to 17. The numbers stand in the design page, section 3.
+  the knees half bent, the lids down for a second and a half) instead of standing with both hands on it; his waves at rest have a smile that comes, blinks and goes; two stains in December's drawings are gone. A short clip shows it to Roger on the morning of 2 January.
+- **The pages are finished** (`claude/widget-film`, `4673c91b`, 23:30). Seats on good days are shorter than in the film as sent (child 9 to 12 s, grown-up 11 to 15, older man 8 to 11), nobody stands like a post at a stop for more than half a second, and after every run there are three tenths in which a finger finds the person. In ten minutes of a good
+  day 27 scenes (the older man 15 to 16), on a low day 15 to 17. The older man never draws a deep breath within 50 seconds of the last one; the first page that had it repeated one in 31. Answers out of a rest begin half a second after the system's wait at the latest (the older man woken at night did not stir for 1.4 s). The numbers stand in
+  the design page, section 3.
+- **The clip for Roger's morning** (43.7 s, five takes: the smile after the jump, the deep breath, the low day's rest on the cane, the hand at the waist after the knees, the seated wave), looked through at five pictures a second: nothing jumps. It goes to Roger at about 9:00 on 2 January, with the question again.
 - **Read cold a third and a fourth time** (22:10 and 22:42). The older man's leaning with his lids down was taken for unwell, and leaning with open eyes for a picture that hangs. On a good day he now takes a deep breath ("of sea air, which he enjoys"), out of his own standing picture bent at the hips; the leaning, lighter, is for the low day
   alone. After a run nobody stands "like a post" any more before he bends. The design page, section 2, has every reading.
 - **A fresh reviewer read the engine** (22:20) and found its masks, dates, budgets and doors sound; its nine findings are nearly all about a system that is late, which is where Roger saw the stutter: an answer that begins before the new timeline is on the screen is a cut in a quarter of cases; an entry that brings another film may be only a second
   late; after a touch his evening can be missing. All nine are decided and being built on `claude/widget-film-swift`, two of them in the pages on `claude/widget-film`.
 - **The four lanes joined in a local trial** (fonts installed there, never pushed), so that after a yes only the commit and the package are left. Checked there, with the pages of 22:00: the types of everything in every build, SIL and release needles (no error, no warning); the whole Linux suite (4,075 tests, none red); the seven Mac-only packages
   (2,884 tests: the 20 known gaps, two new tests that need the renderer Linux has not, and one that waited a second too short for another task on a busy machine, mended here with its neighbour: `DataErasureTests`, `ErasureDrainTests`). It all runs once more on the final pages.
-- **Where the lanes are** (22:55): the acts are finished (`claude/widget-film-acts`, `b0bb126b`); the pages take them in (`claude/widget-film`); the engine has the simulator's check, which now watches the film in movies and only says what it finds until real movies have set its limits (`claude/widget-film-swift`, `a7721a67`), and goes through the
-  review's findings; the film as fonts (`claude/widget-film-fonts`, `45492237`) waits for the pages for its second whole bake: 33 fonts, 32.8 MB. Nothing of it goes into the app before Roger's yes, and none of it has run on a Mac or a phone.
+- **Where the lanes are** (23:31): the acts (`claude/widget-film-acts`, `bd0986ac`) and the pages (`claude/widget-film`, `4673c91b`) are finished. The film as fonts (`claude/widget-film-fonts`): the second whole bake is made and proved (33 fonts, 32.8 MB, the largest 4.46; 3,766,946 texts, none wrong; one script does it all in six minutes), the older
+  man's part of it is made once more for his last page. The engine (`claude/widget-film-swift`, `9dc87eca`) has the simulator's check, which now watches the film in movies and only says what it finds until real movies have set its limits (digits, and somebody who stands still for three seconds out walking, do fail it); it goes through the review's
+  findings. Nothing of it goes into the app before Roger's yes, and none of it has run on a Mac or a phone.
 
 ## The widget moves on the phone, and what is wrong with how it moves (1 January 2027, 14:43 to about 15:40, Seattle; branch `claude/widget-film`)
 
