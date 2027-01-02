@@ -22,6 +22,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import small_acts as sa  # noqa: E402
 import cane  # noqa: E402
+import hands  # noqa: E402
 import knee  # noqa: E402
 import mends  # noqa: E402
 import mouths  # noqa: E402
@@ -130,7 +131,7 @@ class SmallActs(unittest.TestCase):
         #: hand, and his brow and nose (x0, y0, x1, y1).
         places = {"drawn-actions/child-nod-off-mended": (0, 198, 364, 296), "drawn-actions/old-nod-off-mended": (74, 90, 186, 224),
                   "drawn-ages/trans-middle-sit-mended": (274, 66, 297, 86), "drawn-ages/trans-old-rise-mended": (246, 0, 439, 444),
-                  f"{mends.STOPS}-mended": (190, 220, 270, 270)}
+                  f"{mends.STOPS}-mended": (190, 220, 270, 270), f"{hands.STRETCHES}-mended": (236, 68, 278, 102)}
         for name, made in mends.MENDED.items():
             source = sa.BAKE / name.removesuffix("-mended")
             files = made()
@@ -177,6 +178,19 @@ class SmallActs(unittest.TestCase):
                 points = np.array([(at.x + i * at.wide, at.y + j * at.high) for i, j in ((-1, -1), (1, 1))] + [point for fold in at.folds for point in fold])
                 (x0, y0), (x1, y1) = points.min(axis=0) - 6, points.max(axis=0) + 6
                 self.assertFalse(((was != now).any(axis=2) & (was[..., 3] > 0) & ((x < x0) | (x > x1) | (y < y0) | (y > y1))).any(), "beside the hollow")
+
+    def test_nothing_yellow_stands_before_his_brow_while_his_hands_are_behind_his_head(self):
+        source, mended = sa.BAKE / hands.STRETCHES, sa.BAKE / f"{hands.STRETCHES}-mended"
+        for k in mends.HANDS_BEHIND:
+            with self.subTest(k):
+                was, now = (np.asarray(Image.open(life.frame_file(folder, k)).convert("RGBA")).astype(int) for folder in (source, mended))
+                place = np.s_[68:102, 236:278]
+                yellow = [int(((p[..., 0] > 200) & (p[..., 1] > 150) & (p[..., 2] < 110) & (p[..., 3] > 128))[place].sum()) for p in (was, now)]
+                self.assertTrue(yellow[0] > 150 and yellow[1] == 0, yellow)
+                other = (was * (was[..., 3:] > 0) != now * (now[..., 3:] > 0)).any(axis=2)
+                other[place] = False
+                self.assertFalse(other.any(), "beside it")
+                self.assertTrue(((now[..., 3] <= was[..., 3]) | (now[..., 3] == 0)).all(), "nothing is added")
 
     def test_the_childs_smile_grows_and_goes(self):
         """In his stop and his setting-off nothing but the line of his mouth is new, and it is there, as large as it should be, till he blinks and from his first
