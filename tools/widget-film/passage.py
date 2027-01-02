@@ -1,5 +1,5 @@
 """The two changes of the person (docs/plans/2027-01-01-widget-film.md, section 3.5), tenth by tenth: who is in the picture, in which drawing, how far
-along the road from the place, and where the ground lies. A module; chapters.py shows them, and the numbers go into the table of section 5.
+along the road from the place, and where the ground lies. A module; chapters.py shows them, and `table` has the numbers for the table of section 5.
 
 - **Somebody younger comes up from behind** (`passes`): the one who is there stands. The next one walks in from the left over the ground that rests,
   passes, and the ground goes along: the one who stands on it stays behind.
@@ -37,6 +37,13 @@ TOGETHER = 8
 #: So long somebody stands before the other one comes or before he goes ahead, tenths, and the still pictures at the end of his stop are some of them
 #: (`before` ends with them). On the phone the day's entry changes there.
 STANDS = 15
+#: Every way of the table begins or ends so far behind the place, or so far before it, px: farther than the widest widget shows, which takes of it what it needs.
+AWAY = (460, 940)
+#: Somebody who comes up from behind is in the film of his own from the first tenth on in which he is so near the place, px (why not sooner: section 3.5 of the plan).
+NEAR = 30
+#: The older man needs so many tenths for his way in that not every one of them has a picture of its own: every second one will do farther than so many px before the
+#: place, where only his front is in the picture, and where he stands already and settles.
+SPARES, FAR = ("old",), 300
 
 
 @dataclass(frozen=True)
@@ -59,6 +66,16 @@ class Coming:
     speeds: tuple[int, ...]
     step: int                              # the walk's picture he is in when he has come,
     place: int                             # and where the ground lies then
+
+
+@dataclass(frozen=True)
+class Way:
+    """A way of the table, whose pictures are each opened once: the drawings, where each stands, px from the place along the road, and when each is due, tenths from the
+    first one's. It lasts `long` tenths, and the last picture stands until then."""
+    shots: tuple[score.Shot, ...]
+    x: tuple[int, ...]
+    at: tuple[int, ...]
+    long: int
 
 
 @lru_cache(None)
@@ -194,3 +211,70 @@ def before(age: str, rounds: int) -> list[Moment]:
         made.append(Moment(place % strip, speed, ((age, shot, 0),), age))
         place += speed
     return made
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# For the table of section 5
+
+def _way(steps: list[tuple[score.Shot, int]], spares: bool = False) -> Way:
+    """A way out of its tenths; `spares`: see SPARES."""
+    stands = next((n for n, (_, x) in enumerate(steps) if x == 0), len(steps))
+    near = next((n for n, (_, x) in enumerate(steps) if x >= -FAR), len(steps))
+    at = [n for n in range(len(steps)) if not spares or near <= n <= stands or (n if n < near else n - stands) % 2 == 0]
+    return Way(tuple(steps[n][0] for n in at), tuple(steps[n][1] for n in at), tuple(at), len(steps))
+
+
+def _walks_out(age: str) -> Way:
+    """Sets off from the stand at the place and walks out. In the first two tenths nobody has moved yet, and the stand does as well."""
+    steps = going(age, 300)
+    return _way(steps[2:next(n for n, (_, x) in enumerate(steps) if x >= AWAY[1]) + 1])
+
+
+def _walks_in(age: str) -> Way:
+    """Walks in over the ground that rests, and stops; the last picture is the last of the stop, at the place."""
+    steps = walking_in(age, AWAY[0] + 100)
+    return _way(steps[max(n for n, (_, x) in enumerate(steps) if x <= -AWAY[0]):], age in SPARES)
+
+
+def _comes_up(age: str) -> Way:
+    """Walks in and is taken up by the ground, to the picture with which the film of his own begins."""
+    come = coming(age, AWAY[0])
+    return _way([*zip(come.shots, come.x)][:near(age) + 1])
+
+
+def near(age: str) -> int:
+    """The tenth of `coming(age, AWAY[0])` from which on the film of his own shows who comes."""
+    return next(n for n, x in enumerate(coming(age, AWAY[0]).x) if x >= -NEAR)
+
+
+def _stays_behind(age: str, younger: str) -> Way:
+    """The stand, carried back by the ground that gathers speed under the next one, from the first tenth on after the ground has set off."""
+    come, x, steps = coming(younger, AWAY[0]), 0, []
+    stand = score.library(age).rest("stand")
+    for speed in [*(one for one in come.speeds if one), *(one for _, _, one in walking_on(come, 9))]:
+        x -= speed
+        steps.append((stand, x))
+        if x <= -AWAY[0]:
+            return _way(steps)
+    raise ValueError("the ground does not go back so far")
+
+
+def table(age: str) -> dict[str, Way | dict[str, Way]]:
+    """Everything an age does in a change of the person, by the names of section 5: the youngest never comes after somebody younger, the oldest never goes ahead, and of two
+    the younger one is taken up by the ground."""
+    younger, older = score.AGES[:score.AGES.index(age)], score.AGES[score.AGES.index(age) + 1:]
+    found: dict[str, Way | dict[str, Way]] = {}
+    if older:
+        found |= {"walkOut": _walks_out(age), "comeUp": _comes_up(age)}
+    if younger:
+        found |= {"walkIn": _walks_in(age), "behind": {other: _stays_behind(age, other) for other in younger}}
+    return found
+
+
+def arrives(age: str) -> dict[str, int | str]:
+    """What the table says of the page `arrive`, tenths: from when on nobody is in the picture, when the ground sets off, when the film shows who comes (the last picture of
+    `comeUp` is that one, at the same place), when they are at the place and the ground has the walk's pace, and when the day takes over."""
+    made = score.read(age, "arrive")
+    one, comes = made.stretches[0], next(part for part in made.parts if part.name == "comes")
+    film = next(n for n, shot in enumerate(made.shots) if shot != score.NOBODY)
+    return {"channel": "arrive", "from": one.at, "comes": comes.at, "film": film, "level": comes.at + comes.long, "calm": one.calm}

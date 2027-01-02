@@ -1,5 +1,0 @@
-# The older man comes, where the night has made another person: nobody is in the picture, then the ground takes up the one who walks in (passage.py), in the middle of a
-# round, and the one who stayed behind goes out of the picture on it. Eight seconds of plain walk at the least, and the seat.
-
-# arrive
-nobody 90, comes, steps 7, walk 6+, stop, 4, sit, 45
