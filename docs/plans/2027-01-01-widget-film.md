@@ -64,7 +64,7 @@ At each moment two lanes show the same picture, and every timer may be 100 ms la
 - **A day's change** (another light, another posture, a new timeline that was due) waits for the next rest in the film, at least 1.5 s in which one picture stands, with 0.7 s before and after it. Both entries show that picture and the same ground.
 - **A new timeline that nobody can place** (the app asks for it) goes on with the same film at the same place. Only the system's own hold is left.
 - **A touch**: the answer begins 1.8 to 2.8 s after the finger. Walking, the new entry begins in the lead-in of an answer, in the same step of the walk. In the middle of an act the old film goes on to the act's end and a second entry brings the answer.
-  There is no waiting look with a fixed smile any more.
+  For that second entry a rest of 3 tenths is enough, which every page has between two scenes: it is made by then and has only to be put up. There is no waiting look with a fixed smile any more.
 - **Fewer timelines**: a film of twenty minutes repeats by itself for hours, so a timeline holds one entry for each change of the day and the next one is asked for after an hour or more, no longer twice in the first ten minutes.
 
 ### 3.4 The ground
@@ -146,7 +146,7 @@ What the person does once, when something happens in the owner's day (the owner 
 - **It begins where an entry may change:** in a rest of the film on the screen that shows the moment's first picture, 0.7 s of it before the change and 0.7 s after. Asleep and seated that is almost at once; out walking on the next seat, which comes within three minutes (section 5, "Doors"). The day's changes are known
   ahead and can wait. (A stand of 1.5 s on the way with nothing in it would come sooner, and be a bare stop: D-UI-36 has none.)
 - **It ends on the seat** (`asleep` in sleep), in a rest of 3 s or more, and there the day's page takes over, as after an answer. Nobody stands for three seconds and does nothing.
-- **It costs one entry more:** 120 timers, and the page after it another 120.
+- **It costs one entry more:** 120 timers where somebody walks in it, 60 where nobody does, and the page after it its own.
 - **It is played once.** The widget keeps which one it has played. A timeline made in the middle of it goes on at the same place. What comes too late is not made up for: each counts only for a while (half an hour after a workout), and then only its page is there.
 - **The owner says how they feel** (`saidGood`, `saidTired`) in the app, so the app is in front of the widget when its new timeline comes, and nobody sees the change: this moment alone waits for no rest. It begins at once, standing, whatever the person did before. Until the owner is back on the Home Screen some seconds
   pass, or a minute: it is one stretch of two and a half to three minutes with its scene three times, after about 4, 30 and 90 s, and the page's own life between.

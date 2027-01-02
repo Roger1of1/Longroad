@@ -73,6 +73,12 @@ enum FilmTrouble {
             if place.passed(at: entry.at) < 10 { found.append("\(entry.at): \(place.passed(at: entry.at)) tenths into the film, in another lane's hours") }
             let goes: Int = index + 1 < entries.count ? entries[index + 1].at : .max
             if goes >= place.origin + channel.hours * 36_000 { found.append("\(entry.at): his lanes leave their hours before the next entry") }
+            // What is begun is brought to its end, in the rest it ends in: what comes after that in its film is another answer, or another moment.
+            if let ends = film.ages[entry.age]?.busy(place, at: entry.at) {
+                let rest: Int = channel.part(at: place.passed(at: ends)).map { channel.parts[$0].length } ?? 0
+                let isEnded: Bool = index + 1 < entries.count && entries[index + 1].place != nil && goes < ends + rest
+                if !isEnded { found.append("\(entry.at): what he begins in \(place.channel) has no end") }
+            }
             let isEven: Bool = index == 0 || place.passed(at: entry.at) < 10 + channel.length
             if !isEven { found.append("\(entry.at): lanes older than they need to be") }
         }

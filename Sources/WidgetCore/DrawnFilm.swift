@@ -141,8 +141,8 @@ extension DrawnFilm {
     /// What he does in one stretch of a film.
     public struct Part: Sendable, Equatable {
         public enum Kind: String, Sendable, Codable {
-            /// Steady walking, whole rounds from the round's first picture, so that another film can go on in the same step; the run too, by its
-            /// name (`Part.run`).
+            /// Steady walking, whole rounds from the round's first picture, so that another film can go on in the same step. (A run may be one by its
+            /// name, `Part.run`, or an act.)
             case walk
             /// Something he does once; `walks`: as he walks on, its rounds in step with the walk's. (One that walks is also how the ground takes up
             /// somebody who comes: `Passage.Arrive`.)
@@ -292,8 +292,8 @@ extension DrawnFilm {
     }
 
     /// How high his ink comes over the ground, in columns `column` pixels wide, the first beginning `from` pixels from the ground point (negative:
-    /// behind him): in the posture he is in for most of the channel (`Channel.posture`), in the day's moments in all his rests, and never in an act,
-    /// so that a raised arm is not in it. Here a finger finds him, and the strokes that answer it stand over his hair.
+    /// behind him): walking and standing where he walks, seated where he sits or sleeps, in the day's moments both, and never in an act, so that a
+    /// raised arm is not in it. Here a finger finds him, and the strokes that answer it stand over his hair.
     public struct Tops: Sendable, Equatable, Decodable {
         public let from: Int
         public let column: Int
@@ -341,12 +341,14 @@ extension DrawnFilm {
     }
 
     /// What he does once when something happens in the owner's day (docs/plans/2027-01-01-widget-film.md, 3.7): an answer without a finger, a
-    /// stretch of a channel from a rest to a rest.
+    /// stretch of a channel from a rest to a rest. There may be one of a name for each posture he can be found in.
     public struct Moment: Sendable, Equatable, Decodable {
         /// What has happened. No other name is read: a word that is mistyped would be a scene nobody ever sees.
         public enum Name: String, Sendable, Codable, CaseIterable, Hashable {
-            /// The owner is up: he wakes and gets up; after a short night in another way.
+            /// The owner is up: he wakes, gets up and sets off; after a short night in another way.
             case up, upShort
+            /// Bedtime: his head sinks, and stays down.
+            case asleep
             case workoutOver, energyDrops
             /// How the owner feels, said in the app.
             case saidGood, saidTired
@@ -431,30 +433,31 @@ extension DrawnFilm {
         }
     }
 
-    /// How one goes and another comes (docs/plans/2027-01-01-widget-film.md, 3.5). What is seen of it only once are single pictures, a tenth of a
-    /// second each, of somebody who walks over a ground at rest, out of the picture or into it, and of somebody who stands on a ground that goes. They
-    /// are read from the channel `frames`, two values a picture: at `first + 2i` the picture before picture i, where it stood, and a second later
-    /// picture i.
+    /// How one goes and another comes (docs/plans/2027-01-01-widget-film.md, 3.5). What is seen of it only once are single pictures: of somebody who
+    /// walks out of the picture or into it, and of somebody who stands on a ground that goes. They are read from the channel `frames`, two values a
+    /// picture: at `first + 2i` the picture before picture i, where it stood, and a second later picture i.
     public struct Passage: Sendable, Equatable {
         public static let channel = "frames"
 
+        /// A whole way: from the place until he is out of the widest widget, or from outside of it to the place. The widget takes of it what it shows.
         public struct Pictures: Sendable, Equatable, Decodable {
             public let first: Int
-            /// Where each picture stands on the screen, from the place along the road.
+            /// Where each picture stands on the screen, in pixels from the place along the road; and when it is due, in tenths from the first one.
             public let x: [Int]
+            public let at: [Int]
+            /// How many tenths the way takes: its last picture stands until then.
             public let length: Int
-            /// How far he goes in all of them, and so where the picture after the last one stands. 0 for one who stands.
-            public let road: Int
 
-            public init(first: Int, x: [Int], length: Int, road: Int = 0) {
+            /// `at`: nil where one picture comes each tenth.
+            public init(first: Int, x: [Int], at: [Int]? = nil, length: Int) {
                 self.first = first
                 self.x = x
+                self.at = at ?? Array(x.indices)
                 self.length = length
-                self.road = road
             }
 
             private enum CodingKeys: String, CodingKey {
-                case first, x, road
+                case first, x, at
                 case length = "for"
             }
 
@@ -462,42 +465,48 @@ extension DrawnFilm {
                 let table = try decoder.container(keyedBy: CodingKeys.self)
                 self.init(
                     first: try table.decode(Int.self, forKey: .first), x: try table.decode([Int].self, forKey: .x),
-                    length: try table.decode(Int.self, forKey: .length), road: try table.decodeIfPresent(Int.self, forKey: .road) ?? 0
+                    at: try table.decodeIfPresent([Int].self, forKey: .at), length: try table.decode(Int.self, forKey: .length)
                 )
             }
         }
 
-        /// The stretch of a film in which the next one comes. Nobody from `from` on; at `comes` somebody `x` from the place, behind it, whom the
-        /// ground begins to take up; at `level` the place and the walk's own pace; at `calm` the rest at which the day takes over.
+        /// The stretch of a film in which the next one comes up from behind and the ground takes that one up. Nobody is in the picture from `from` on;
+        /// at `comes` the ground begins to gather speed; from `film` on the font shows the next one, some pixels before the place; at `level` that one
+        /// is there, and the ground runs at the walk's own pace; at `calm`, in the stand, the day takes over.
         public struct Arrive: Sendable, Equatable, Decodable {
             public let channel: String
             public let from: Int
             public let comes: Int
-            public let x: Int
+            public let film: Int
             public let level: Int
             public let calm: Int
 
-            public init(channel: String, from: Int, comes: Int, x: Int, level: Int, calm: Int) {
+            public init(channel: String, from: Int, comes: Int, film: Int, level: Int, calm: Int) {
                 self.channel = channel
                 self.from = from
                 self.comes = comes
-                self.x = x
+                self.film = film
                 self.level = level
                 self.calm = calm
             }
         }
 
-        /// He sets off from the place and is under way.
+        /// He sets off from the place and walks out of the picture over a ground at rest. nil: nobody is younger than he is, or the film has it not.
         public let walkOut: Pictures?
-        /// One round of his walk, for the way out after that and for the way in.
-        public let walkOn: Pictures?
+        /// He walks in over a ground at rest and stops at the place.
+        public let walkIn: Pictures?
+        /// He comes up from behind, until the film of `arrive` shows him: its last picture is the first one there.
+        public let comeUp: Pictures?
         /// He stands, and the ground goes with the one who comes: by that one's age. The first picture is due a tenth after `Arrive.comes`.
         public let behind: [FigureAgeLevel: Pictures]
         public let arrive: Arrive?
 
-        public init(walkOut: Pictures? = nil, walkOn: Pictures? = nil, behind: [FigureAgeLevel: Pictures] = [:], arrive: Arrive? = nil) {
+        public init(
+            walkOut: Pictures? = nil, walkIn: Pictures? = nil, comeUp: Pictures? = nil, behind: [FigureAgeLevel: Pictures] = [:], arrive: Arrive? = nil
+        ) {
             self.walkOut = walkOut
-            self.walkOn = walkOn
+            self.walkIn = walkIn
+            self.comeUp = comeUp
             self.behind = behind
             self.arrive = arrive
         }

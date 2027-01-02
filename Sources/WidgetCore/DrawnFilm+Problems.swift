@@ -16,24 +16,47 @@ extension DrawnFilm {
         return found
     }
 
-    /// Who stays behind stands on the ground that goes with the next one's steps, so every picture of it lies where that ground has gone.
+    /// Who stays behind stands on the ground that goes with the next one's steps, so every picture of it lies where that ground has gone; and where that
+    /// ground is still gathering speed, the steps of the one who comes are true to it all the same.
     private func slips(of level: FigureAgeLevel, _ age: Age) -> [String] {
-        (age.passage?.behind ?? [:]).sorted { $0.key < $1.key }.compactMap { next, stands in
+        (age.passage?.behind ?? [:]).sorted { $0.key < $1.key }.flatMap { next, stands -> [String] in
             let comer: Age? = next < level ? ages[next] : nil
             guard let arrive = comer?.passage?.arrive, let film = comer?.channels[arrive.channel], let strip = comer?.ground?.strip else {
-                return "passage: no \(next.rawValue) comes up from behind."
+                return ["passage: no \(next.rawValue) comes up from behind."]
             }
-            let goesBack: Bool = zip([0] + stands.x, stands.x).allSatisfy { $0 >= $1 }
+            var found: [String] = []
+            let goesBack: Bool = zip([0] + stands.x, stands.x).allSatisfy { $0 >= $1 } && stands.at == Array(stands.x.indices)
             let isOnIt: Bool = stands.x.enumerated().allSatisfy { index, x in
-                // (Its first picture is due a tenth after the next one is there.)
+                // (Its first picture is due a tenth after the ground has set off.)
                 let tenth: Int = film.tenth(arrive.comes + 1 + index)
                 guard let part = film.part(at: tenth).map({ film.parts[$0] }), part.first == 0 || part.at == tenth,
                       let ground = part.ground(at: tenth, strip: strip)
                 else { return true }
                 return x == -ground
             }
-            return goesBack && isOnIt ? nil : "passage: who stays behind the \(next.rawValue) slides on the ground."
+            if !goesBack || !isOnIt { found.append("passage: who stays behind the \(next.rawValue) slides on the ground.") }
+            if let up = comer?.passage?.comeUp, let pace = comer?.pace(in: arrive) {
+                // How far the next one has come on the ground itself, from where the ground sets off until the film takes over.
+                let on: [Int] = (arrive.comes...max(arrive.film, arrive.comes)).compactMap { tenth in
+                    let gone: Int = tenth - arrive.comes
+                    guard let x = up.x(atEndLess: arrive.film - tenth), gone <= stands.x.count else { return nil }
+                    return x - (gone > 0 ? stands.x[gone - 1] : 0)
+                }
+                let isTrue: Bool = zip(on, on.dropFirst()).allSatisfy { abs(Double($1 - $0) - pace) < 2 }
+                if !isTrue { found.append("passage: the \(next.rawValue) slides as the ground sets off.") }
+            }
+            return found
         }
+    }
+}
+
+extension DrawnFilm.Age {
+    /// How far the one who comes goes in a tenth, in pixels, once the ground goes with the steps.
+    fileprivate func pace(in arrive: DrawnFilm.Passage.Arrive) -> Double? {
+        let walk: DrawnFilm.Part? = channels[arrive.channel]?.parts.first { part in
+            part.at >= arrive.level && part.isSteady && part.round > 0 && part.first == 0 && part.length % part.round == 0
+        }
+        return walk.map { Double($0.road) / Double($0.length) }
     }
 }
 
@@ -53,17 +76,57 @@ extension DrawnFilm.Passage.Arrive {
     static let walkAtLeast = 80
 }
 
+extension DrawnFilm.Passage {
+    /// How far from the place somebody is out of the widest widget, behind it and before it, in pixels.
+    static let outBehind = 460
+    static let outBefore = 940
+    /// How near the place the film has to take over from the single pictures: on a hill its tile is bent about the place, and not about his feet.
+    static let filmWithin = 40
+    /// How far from the place the first picture of somebody who sets off may stand: until then he stands still.
+    static let setsOffWithin = 12
+}
+
 extension DrawnFilm.Passage.Pictures {
-    /// Whether there is a place on the screen for each of its pictures, and a value for it in the hour the single pictures have.
-    fileprivate var isWhole: Bool { length > 0 && x.count == length && first >= 0 && first + 2 * length <= 3_600 }
-    /// Whether he goes on from the place, and beyond the last picture.
-    fileprivate var goesOn: Bool { x.first == 0 && road > x.max() ?? 0 }
+    /// Its values, two a picture, in the hour the single pictures have.
+    var values: Range<Int> { first..<(first + 2 * max(x.count, 0)) }
+    /// Whether there is a place on the screen for each of its pictures, a moment at which it is due, and a value for it.
+    fileprivate var isWhole: Bool {
+        guard !x.isEmpty, x.count == at.count, at.first == 0, let last = at.last, length > last else { return false }
+        return zip(at, at.dropFirst()).allSatisfy { $0 < $1 } && first >= 0 && values.upperBound <= 3_600
+    }
+    /// Whether he goes forward in it, picture by picture, from a place in the one range to a place in the other.
+    fileprivate func leads(from begins: ClosedRange<Int>, to ends: ClosedRange<Int>) -> Bool {
+        guard let one = x.first, let last = x.last, begins.contains(one), ends.contains(last) else { return false }
+        return zip(x, x.dropFirst()).allSatisfy { $0 <= $1 }
+    }
+    /// Where the picture stands that is due so many tenths before the last one; nil: none is.
+    fileprivate func x(atEndLess tenths: Int) -> Int? {
+        guard let last = at.last, x.count == at.count else { return nil }
+        return at.firstIndex(of: last - tenths).map { x[$0] }
+    }
+}
+
+extension DrawnFilm.Moment.Name {
+    /// The postures he may be found in, and the one he is in when it is over.
+    var from: [DrawnFilm.Posture] {
+        switch self {
+        case .up, .upShort: [.sleep]
+        case .asleep: [.seat]
+        case .workoutOver, .energyDrops, .saidGood, .saidTired: [.seat, .stand]
+        }
+    }
+    var to: DrawnFilm.Posture { self == .asleep ? .sleep : .seat }
+    /// He gets up in it, and stands a while before he sets off: there somebody else comes, if the night has made one.
+    var getsUp: Bool { self == .up || self == .upShort }
 }
 
 extension DrawnFilm.Part {
     /// How long a picture has to stand before an entry may change in it and after, and the shortest rest that holds both (tenths; plan, 3.3).
     public static let quiet = 7
     public static let changeAtLeast = 15
+    /// How long the day may have to wait for such a rest in one of its films, and another person for a stand in those of the seat, at the most.
+    static let doorWithin = 1_800
+    static let standWithin = 2_400
 
     /// Whether an entry may change here: a rest long enough, over the ground that is the same at every rest.
     public var takesAChange: Bool { rest != nil && length >= Self.changeAtLeast && place == 0 }
@@ -81,6 +144,7 @@ extension DrawnFilm.Age {
         }
         found += sharedHours
         found += restsElsewhere
+        found += doors
         for posture in DrawnFilm.Posture.allCases where isNeededStill(posture) && still(posture, near: nil) == nil {
             found.append("there is no picture of somebody standing still as \(posture.rawValue).")
         }
@@ -118,6 +182,26 @@ extension DrawnFilm.Age {
         }
     }
 
+    /// The day comes into its films and leaves them only through the rests in which an entry may change, so these have to come often enough. Into
+    /// sleep and out of it none of the films leads, but the moments do.
+    private var doors: [String] {
+        var found: [String] = []
+        for doing in DrawnFilmDoing.allCases {
+            guard let film = channels[doing.rawValue], !film.parts.isEmpty else { continue }
+            let (name, door, stand) = (doing.rawValue, DrawnFilm.Part.doorWithin, DrawnFilm.Part.standWithin)
+            if film.longest(without: { $0.takesAChange }) > door { found.append("\(name): for more than \(door) tenths no entry could change.") }
+            if doing.rest == .seat, film.longest(without: { $0.takesAChange && $0.rest == .stand }) > stand {
+                found.append("\(name): for more than \(stand) tenths nobody stands where another one could come.")
+            }
+            guard doing == .sleep else { continue }
+            if film.parts.contains(where: { $0.rest != nil && $0.rest != .sleep }) { found.append("\(name): he rests in it awake.") }
+            for missing in [DrawnFilm.Moment.Name.asleep, .up] where !moments.contains(where: { $0.name == missing }) {
+                found.append("\(name): there is no moment \(missing.rawValue) that leads \(missing == .up ? "out of" : "into") it.")
+            }
+        }
+        return found
+    }
+
     /// An answer comes out of a steady walk or a rest, and ends in a rest long enough for the day to take over.
     private func problems(of answer: DrawnFilm.Answer) -> [String] {
         guard let channel = channels[answer.channel], !channel.parts.isEmpty else { return ["is in \(answer.channel), which is no film."] }
@@ -150,6 +234,11 @@ extension DrawnFilm.Age {
               first < last
         else { return ["does not lie in its film."] }
         var found: [String] = []
+        if !moment.name.from.contains(moment.from) || moment.to != moment.name.to {
+            found.append("leads from \(moment.from.rawValue) to \(moment.to.rawValue).")
+        }
+        if moments.count(where: { $0.name == moment.name && $0.from == moment.from }) > 1 { found.append("is there twice.") }
+        if moment.name.getsUp, stand(in: moment) == nil { found.append("has no stand in which another one could come.") }
         let begins: DrawnFilm.Part = channel.parts[first]
         if begins.rest != moment.from { found.append("is for \(moment.from.rawValue) and comes out of something else.") }
         if begins.end - moment.begin < DrawnFilm.Part.changeAtLeast || begins.place != 0 {
@@ -163,26 +252,37 @@ extension DrawnFilm.Age {
     }
 
     private func problems(of passage: DrawnFilm.Passage) -> [String] {
+        typealias Passage = DrawnFilm.Passage
         var found: [String] = []
-        let walks: [(String, DrawnFilm.Passage.Pictures?)] = [("walkOut", passage.walkOut), ("walkOn", passage.walkOn)]
-        for (name, walk) in walks {
-            guard let walk else { continue }
-            if !walk.isWhole { found.append("\(name) does not say where each of its pictures stands.") }
-            if !walk.goesOn { found.append("\(name) does not go on from the place.") }
+        let (place, left, right): (ClosedRange<Int>, ClosedRange<Int>, ClosedRange<Int>) = (0...0, -3_000...(-Passage.outBehind), Passage.outBefore...3_000)
+        var ways: [(name: String, pictures: Passage.Pictures, from: ClosedRange<Int>, to: ClosedRange<Int>)] = []
+        if let out = passage.walkOut { ways.append(("walkOut", out, 0...Passage.setsOffWithin, right)) }
+        if let way = passage.walkIn { ways.append(("walkIn", way, left, place)) }
+        if let up = passage.comeUp { ways.append(("comeUp", up, left, -Passage.filmWithin...(-1))) }
+        for way in ways {
+            if !way.pictures.isWhole { found.append("\(way.name) does not say where each of its pictures stands, and when.") }
+            if !way.pictures.leads(from: way.from, to: way.to) { found.append("\(way.name) is not the whole way.") }
         }
-        for (next, stands) in passage.behind.sorted(by: { $0.key < $1.key }) where !stands.isWhole {
-            found.append("behind the \(next.rawValue) does not say where each of its pictures stands.")
+        let behind: [(name: String, pictures: Passage.Pictures)] = passage.behind.sorted { $0.key < $1.key }.map { ("behind the \($0.key.rawValue)", $0.value) }
+        for stands in behind {
+            if !stands.pictures.isWhole { found.append("\(stands.name) does not say where each of its pictures stands, and when.") }
+            if stands.pictures.x.last ?? 0 > -Passage.outBehind { found.append("\(stands.name) is not the whole way.") }
         }
-        let singles: DrawnFilm.Channel? = channels[DrawnFilm.Passage.channel]
+        let values: [Range<Int>] = (ways.map(\.pictures.values) + behind.map(\.pictures.values)).sorted { $0.lowerBound < $1.lowerBound }
+        for (one, next) in zip(values, values.dropFirst()) where one.upperBound > next.lowerBound {
+            found.append("two of its ways share the second \(next.lowerBound).")
+        }
+        let singles: DrawnFilm.Channel? = channels[Passage.channel]
         if singles == nil || singles?.parts.isEmpty == false { found.append("there are no single pictures for it.") }
-        if let arrive = passage.arrive { found += problems(of: arrive, passage.walkOn) }
+        if let arrive = passage.arrive { found += problems(of: arrive, passage.comeUp) }
+        if passage.arrive == nil, passage.comeUp != nil { found.append("the next one comes up, and no film goes on with him.") }
         return found
     }
 
-    /// Nobody, then somebody whom the ground takes up in the middle of a round, then the steady walk, and a rest in which the day takes over.
-    private func problems(of arrive: DrawnFilm.Passage.Arrive, _ walk: DrawnFilm.Passage.Pictures?) -> [String] {
-        guard let channel = channels[arrive.channel], arrive.from >= 0, arrive.from < arrive.comes, arrive.comes < arrive.level,
-              arrive.level < arrive.calm, arrive.calm < channel.length, let first = channel.part(at: arrive.from),
+    /// Nobody, then somebody whom the ground takes up in the middle of a round, then the steady walk, and a stand in which the day takes over.
+    private func problems(of arrive: DrawnFilm.Passage.Arrive, _ up: DrawnFilm.Passage.Pictures?) -> [String] {
+        guard let channel = channels[arrive.channel], arrive.from >= 0, arrive.from < arrive.comes, arrive.comes < arrive.film,
+              arrive.film <= arrive.level, arrive.level < arrive.calm, arrive.calm < channel.length, let first = channel.part(at: arrive.from),
               let last = channel.part(at: arrive.calm), first + 2 < last
         else { return ["the next one does not come into the film."] }
         let parts: [DrawnFilm.Part] = channel.parts
@@ -190,14 +290,18 @@ extension DrawnFilm.Age {
         let steady: Int = parts[(first + 2)...].prefix { $0.isSteady }.reduce(0) { $0 + $1.length }
         let isEmpty: Bool = parts[first].kind == .nobody && arrive.comes - arrive.from >= DrawnFilm.Passage.Arrive.nobodyAtLeast
         let isTakenUp: Bool = comes.takesUp(after: parts[first]) && comes.tenths == arrive.comes..<arrive.level && comes.place == 0
-        let isCalm: Bool = steady >= DrawnFilm.Passage.Arrive.walkAtLeast && parts[last].isCalm(from: arrive.calm)
-        guard isEmpty, isTakenUp, isCalm else { return ["the next one does not come into the film."] }
-        guard let walk, walk.length == comes.round, walk.length > 0 else { return ["the next one has no walk of so many pictures to come in."] }
+        let isCalm: Bool = parts[last].isCalm(from: arrive.calm) && parts[last].rest == .stand
+        guard isEmpty, isTakenUp, isCalm, steady >= DrawnFilm.Passage.Arrive.walkAtLeast, let pace = pace(in: arrive) else {
+            return ["the next one does not come into the film."]
+        }
+        guard let up, let shown = up.x.last, let begins = up.x(atEndLess: arrive.film - arrive.comes) else {
+            return ["nobody comes up until the film shows the next one."]
+        }
         var found: [String] = []
         // His steps are what he comes forward on the screen and what the ground goes back, together; they are whole pixels, a round of them is even.
-        let steps: Double = Double(walk.road * comes.length) / Double(walk.length)
-        if abs(Double(comes.road - arrive.x) - steps) >= 2 { found.append("the next one slides as the ground sets off.") }
-        if channel.originPx.first ?? 0 <= -arrive.x { found.append("the tile does not reach back to where the next one comes.") }
+        let steps: Double = pace * Double(comes.length)
+        if abs(Double(comes.road - begins) - steps) >= 2 { found.append("the next one slides as the ground sets off.") }
+        if channel.originPx.first ?? 0 <= -shown { found.append("the tile does not reach back to where the film shows the next one.") }
         return found
     }
 }
@@ -213,6 +317,14 @@ extension DrawnFilm.Age {
         for moment in moments { add(moment.channel, moment.begin, moment.calm) }
         if let arrive = passage?.arrive { add(arrive.channel, arrive.from, arrive.calm) }
         return found
+    }
+
+    /// Where he stands in a moment in which he gets up, before he sets off: the last stand in which an entry may change. nil: in no such one.
+    func stand(in moment: DrawnFilm.Moment) -> DrawnFilm.Part? {
+        guard moment.name.getsUp else { return nil }
+        return channels[moment.channel]?.parts.last { part in
+            part.at >= moment.begin && part.end <= moment.calm && part.rest == .stand && part.takesAChange
+        }
     }
 }
 
@@ -259,6 +371,14 @@ extension DrawnFilm.Channel {
             found.append("the ground at \(part.at) lies nowhere.")
         }
         return found
+    }
+
+    /// The longest stretch of the film without such a part, in tenths, as it goes round; without end where there is none at all.
+    fileprivate func longest(without isOne: (DrawnFilm.Part) -> Bool) -> Int {
+        let all: [DrawnFilm.Part] = parts.filter(isOne)
+        guard let first = all.first, let last = all.last else { return .max }
+        let between: [Int] = zip(all, all.dropFirst()).map { $1.at - $0.end }
+        return max(between.max() ?? 0, first.at + length - last.end)
     }
 
     /// Every stretch of his walk begins with a round and ends with one, so that an entry can go on with another film in the same step. Only the

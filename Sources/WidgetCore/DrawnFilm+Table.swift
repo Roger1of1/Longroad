@@ -146,7 +146,7 @@ extension DrawnFilm.Ground.Below: Decodable {
 }
 
 extension DrawnFilm.Passage: Decodable {
-    private enum CodingKeys: String, CodingKey { case walkOut, walkOn, behind, arrive }
+    private enum CodingKeys: String, CodingKey { case walkOut, walkIn, comeUp, behind, arrive }
 
     public init(from decoder: any Decoder) throws {
         let table = try decoder.container(keyedBy: CodingKeys.self)
@@ -158,8 +158,8 @@ extension DrawnFilm.Passage: Decodable {
             behind[level] = one
         }
         self.init(
-            walkOut: try table.decodeIfPresent(Pictures.self, forKey: .walkOut),
-            walkOn: try table.decodeIfPresent(Pictures.self, forKey: .walkOn), behind: behind,
+            walkOut: try table.decodeIfPresent(Pictures.self, forKey: .walkOut), walkIn: try table.decodeIfPresent(Pictures.self, forKey: .walkIn),
+            comeUp: try table.decodeIfPresent(Pictures.self, forKey: .comeUp), behind: behind,
             arrive: try table.decodeIfPresent(Arrive.self, forKey: .arrive)
         )
     }

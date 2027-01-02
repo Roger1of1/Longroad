@@ -54,9 +54,11 @@ struct DrawnFilmPlaceTests {
         let channels: [String: DrawnFilm.Channel] = try #require(Self.film.ages[.child]?.channels)
         // Lane 0, the even seconds: value 0 is S[0], value 1 already what comes a second later, less a tenth.
         #expect(DrawnFilmSeen.picture("100:00:00", channels)?.tenth == 0 && DrawnFilmSeen.picture("100:00:01", channels)?.tenth == 19)
-        // Lane 13 of the walk (hours 178 to 183), the odd seconds, in the film's second round of five minutes.
-        #expect(DrawnFilmSeen.picture("180:06:01", channels)?.tenth == 613 && DrawnFilmSeen.picture("180:06:02", channels)?.tenth == 632)
-        #expect(DrawnFilmSeen.picture("180:04:58", channels)?.tenth == 2_992 && DrawnFilmSeen.picture("220:00:00", channels)?.channel == "walkTired")
+        // Lane 13 of the walk (hours 178 to 183), the odd seconds: a minute into the film's second round, and two seconds before the end of the first.
+        let minutes: Int = try #require(channels["walk"]?.minutes)
+        let (second, last): (String, String) = (String(format: "180:%02d:", minutes + 1), String(format: "180:%02d:58", minutes - 1))
+        #expect(DrawnFilmSeen.picture(second + "01", channels)?.tenth == 613 && DrawnFilmSeen.picture(second + "02", channels)?.tenth == 632)
+        #expect(DrawnFilmSeen.picture(last, channels)?.tenth == minutes * 600 - 8 && DrawnFilmSeen.picture("220:00:00", channels)?.channel == "walkTired")
         #expect(DrawnFilmSeen.picture("0:10", channels) == nil && DrawnFilmSeen.picture("99:59:59", channels) == nil)
     }
 

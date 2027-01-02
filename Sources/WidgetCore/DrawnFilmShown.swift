@@ -33,8 +33,8 @@ public struct DrawnFilmShown: Sendable, Equatable {
     /// Whose tile and font it is.
     public let channel: DrawnFilm.Channel
     public let play: Play
-    /// Whether he sits by the road or sleeps there: his pool of shadow is a longer one then. In a film it stays what it is for most of it, whatever
-    /// he does for a moment.
+    /// Whether he sits by the road or sleeps there: his pool of shadow is a longer one then. In a film it stays what it is for most of it, in an answer
+    /// or a moment for most of that, whatever he does for a while.
     public let sits: Bool
     /// nil: this light has no strip, and the coast's own path and grass stand still under him.
     public let ground: Ground?
@@ -65,13 +65,13 @@ extension DrawnFilm {
         case .still(let posture): return standing(posture, near: nil)
         case .film(let place):
             guard let film = age.channels[place.channel], !film.parts.isEmpty else { return nil }
-            let posture: Posture = age.posture(in: place.channel, at: film.tenth(place.passed(at: entry.at))) ?? .stand
-            guard moves else { return standing(posture, near: place.channel) }
+            let tenth: Int = film.tenth(place.passed(at: entry.at))
+            guard moves else { return standing(age.posture(in: place.channel, at: tenth) ?? .stand, near: place.channel) }
             let lanes: [DrawnFilmLane] = film.lanes(from: place.origin)
-            let ground: DrawnFilmShown.Ground? = ground(
-                of: age, under: scene, lanes: film.moves && groundMoves ? lanes : [], moves: groundMoves
-            )
-            return DrawnFilmShown(channel: film, play: .lanes(lanes), sits: posture.sits, ground: ground)
+            let goesBack: Bool = groundMoves && age.walks(place, at: entry.at)
+            let ground: DrawnFilmShown.Ground? = ground(of: age, under: scene, lanes: goesBack ? lanes : [], moves: groundMoves)
+            let sits: Bool = age.most(of: place.channel, at: tenth)?.sits ?? false
+            return DrawnFilmShown(channel: film, play: .lanes(lanes), sits: sits, ground: ground)
         }
     }
 
@@ -108,11 +108,14 @@ extension DrawnFilm.Posture {
 }
 
 extension DrawnFilm.Channel {
-    /// The posture he is in for most of the film: what stands for it where nothing may move, and what his pool of shadow and his `tops` are of.
-    /// (The day's moments have scenes of every kind in one film: `DrawnFilm.Age.posture`.)
-    public var posture: DrawnFilm.Posture {
+    /// The posture he is in for most of the film: what stands for it where nothing may move, and what his pool of shadow is of.
+    /// (The answers and the day's moments have scenes of every kind in one film: `DrawnFilm.Age.most`.)
+    public var posture: DrawnFilm.Posture { posture(during: 0..<length) }
+
+    /// The posture he is in for most of `tenths` of the film.
+    func posture(during tenths: Range<Int>) -> DrawnFilm.Posture {
         var time: [DrawnFilm.Posture: Int] = [:]
-        for part in parts {
+        for part in parts where part.tenths.overlaps(tenths) {
             if let posture = part.posture { time[posture, default: 0] += part.length }
         }
         var most: DrawnFilm.Posture = .stand
@@ -130,11 +133,18 @@ extension DrawnFilm.Part {
 }
 
 extension DrawnFilm.Age {
-    /// The posture that stands for the film of `channel` at one of its tenths: the one he is in for most of it, and in a moment of the day the one it
-    /// ends in, which is his until something else happens.
+    /// The posture that stands for the film of `channel` at one of its tenths: the one he is in for most of it, in a workout the run, and in a moment
+    /// of the day the one it ends in, which is his until something else happens.
     func posture(in channel: String, at tenth: Int) -> DrawnFilm.Posture? {
         let moment: DrawnFilm.Moment? = moments.first { $0.channel == channel && ($0.begin..<$0.calm).contains(tenth) }
-        return moment?.to ?? channels[channel]?.posture
+        if channel == DrawnFilmDoing.run.rawValue, channels[channel] != nil { return .run }
+        return moment?.to ?? most(of: channel, at: tenth)
+    }
+
+    /// The posture he is in for most of the film of `channel`, or of the answer or the moment in it that goes on at `tenth`. nil: there is no such film.
+    func most(of channel: String, at tenth: Int) -> DrawnFilm.Posture? {
+        let stretch: Range<Int>? = stretches(in: channel).first { $0.contains(tenth) }
+        return channels[channel].map { $0.posture(during: stretch ?? 0..<$0.length) }
     }
 
     /// The character that is him standing still in `posture`, and the channel whose font has it: the one he is in, if it does, then those of his

@@ -52,7 +52,7 @@ struct DrawnFilmTouchTests {
                 #expect(met.place.passed(at: met.at) >= 10, "\(what)")
                 // A steady walk goes on for a round at least where the answer waits for its first picture.
                 let wait: Int = met.begins - touched
-                let isFree: Bool = (here.isSteady || here.rest != nil) && inside >= 1 && here.length - inside >= 6
+                let isFree: Bool = (here.isSteady || here.rest != nil) && here.length - inside >= 6
                 if isFree {
                     soon += 1
                     let most: Int = here.isSteady ? 18 + round - 1 : 18
@@ -61,6 +61,11 @@ struct DrawnFilmTouchTests {
                     later += 1
                     #expect(met.at > now, "\(what)")
                     #expect(wait >= 18 && met.at <= touched + 81 && met.begins - met.at <= 18 + round, "\(what): \(wait) tenths")
+                    // It takes the first rest of three tenths there is, or the first six tenths of a walk.
+                    let there: DrawnFilm.Part = try #require(channel.part(at: place.passed(at: met.at)).map { channel.parts[$0] })
+                    #expect(there.isSteady && there.length >= 6 || there.rest != nil && there.length >= 3, "\(what): \(there)")
+                    let between: [DrawnFilm.Part] = try Self.parts(place, age, from: now + here.length - inside, until: met.at)
+                    #expect(between.allSatisfy { !$0.isSteady && $0.rest == nil || $0.length < 6 }, "\(what)")
                 }
             }
             #expect(soon > 0 && later > 0 && (none > 0) == (name == "run"), "\(age) \(name): \(soon) at once, \(later) later, \(none) never")
@@ -111,7 +116,8 @@ struct DrawnFilmTouchTests {
                 #expect(wait >= 18 && wait <= 80 + 2 + 18 + 15, "\(what): \(wait) tenths")
                 // And the day takes over in the rest it ends in.
                 let next: DrawnFilmEntry = try #require(after.entries.first { $0.at > entry.at })
-                #expect(next.at == begins - answer.act + answer.calm + 7 && DrawnFilmDoing(rawValue: next.place?.channel ?? "") != nil, "\(what)")
+                let isOfTheDay: Bool = next.place.map { DrawnFilmDoing(rawValue: $0.channel) != nil || $0.channel == "moments" } ?? false
+                #expect(next.at == begins - answer.act + answer.calm + 7 && isOfTheDay, "\(what)")
                 // Another timeline, asked for by the app before the answer has come or in the middle of it, tells nobody twice.
                 let soon: Date = then.addingTimeInterval(Double.random(in: 0.1...12, using: &dice))
                 let again: DrawnFilmLife = try Self.life(story.timeline(at: soon), now: soon, record: after.record, touch: touch)
@@ -180,8 +186,8 @@ struct DrawnFilmTouchTests {
         let him: DrawnFilm.Age = try #require(Self.film.ages[.child])
         let walker = DrawnFilm.Age(tall: him.tall, channels: him.channels, answers: him.answers.filter { $0.from == .walk }, ground: him.ground)
         let walk: DrawnFilm.Channel = try #require(him.channels["walk"])
-        let rest: DrawnFilm.Part = try #require(walk.parts.first { $0.rest == .stand && $0.length >= 30 })
-        let place = DrawnFilmPlace(channel: "walk", origin: Self.now - rest.at - 15)
+        let rest: DrawnFilm.Part = try #require(walk.parts.first { $0.rest == .stand && $0.length >= 7 })
+        let place = DrawnFilmPlace(channel: "walk", origin: Self.now - rest.at - 1)
         let met = try #require(DrawnFilmTouch(walker, order: 1, touched: Self.now - 3, now: Self.now).met(in: place))
         #expect(met.answer.from == .walk && met.at > Self.now + 20)
         // And nobody at all where nobody has an answer.

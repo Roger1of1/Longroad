@@ -94,16 +94,17 @@ struct DrawnFilmShownTests {
         }
     }
 
-    @Test("seated and asleep the whole strip stands still under him, no sharper than it was while it went back")
+    @Test("where he only sits or sleeps the whole strip stands still under him, no sharper than it was while it went back; where he goes a few steps now and then it has its lanes")
     func seated() throws {
         for age in FigureAgeLevel.allCases {
             for name in ["seat", "seatTired", "sleep", "seatAnswers", "sleepAnswers"] {
-                let entry: DrawnFilmEntry = try Self.entry(age, name)
+                let entry: DrawnFilmEntry = try Self.entry(age, name, at: 5)
                 let shown: DrawnFilmShown = try #require(Self.film.shown(entry, moves: true))
                 let ground: DrawnFilmShown.Ground = try #require(shown.ground)
+                let goes: Bool = name == "seat"
                 #expect(shown.sits && Self.lanes(shown).count == 20, "\(age) \(name)")
-                #expect(ground.lanes.isEmpty && ground.still == ground.tile.full && ground.scale == 2, "\(age) \(name)")
-                #expect(Self.film.timers(of: entry) == 60)
+                #expect(ground.lanes.isEmpty != goes && ground.still == (goes ? ground.tile.cut : ground.tile.full) && ground.scale == 2, "\(age) \(name)")
+                #expect(Self.film.timers(of: entry) == (goes ? 120 : 60))
             }
         }
     }
@@ -111,31 +112,38 @@ struct DrawnFilmShownTests {
     @Test("where nothing may move he stands in the picture the film is mostly of, over the whole strip, sharp, and nothing counts")
     func nothingMoves() throws {
         let postures: [String: DrawnFilm.Posture] = [
-            "walk": .walk, "walkTired": .walk, "seat": .seat, "seatTired": .seat, "seatAnswers": .seat, "sleep": .sleep, "sleepAnswers": .sleep,
-            "run": .run,
+            "walk": .walk, "walkTired": .walk, "seat": .seat, "seatTired": .seat, "seatAnswers": .seat, "sleep": .sleep, "run": .run,
+            // (Woken by a finger he sits there awake for longer than he still sleeps.)
+            "sleepAnswers": .seat,
         ]
         for (age, film) in Self.film.ages {
             for (name, channel) in film.channels where !channel.parts.isEmpty && name != "moments" {
-                // (The answers out of the walk are as much standing as walking.)
-                #expect(postures[name].map { $0 == channel.posture } ?? !channel.posture.sits, "\(age) \(name): \(channel.posture)")
-                let shown: DrawnFilmShown = try #require(Self.film.shown(try Self.entry(age, name), moves: false))
+                let posture: DrawnFilm.Posture = try #require(film.posture(in: name, at: 5))
+                // (The answers out of the walk are as much standing as walking, and only what follows them in their film is the seat.)
+                #expect(postures[name].map { $0 == posture } ?? !posture.sits, "\(age) \(name): \(posture)")
+                let shown: DrawnFilmShown = try #require(Self.film.shown(try Self.entry(age, name, at: 5), moves: false))
                 let ground: DrawnFilmShown.Ground = try #require(shown.ground)
-                #expect(Self.still(shown) == channel.stills[channel.posture] && shown.channel == channel, "\(age) \(name)")
-                #expect(shown.sits == channel.posture.sits && ground.lanes.isEmpty && ground.still == ground.tile.full && ground.scale == 3)
+                #expect(Self.still(shown) == channel.stills[posture] && shown.channel == channel, "\(age) \(name)")
+                #expect(shown.sits == posture.sits && ground.lanes.isEmpty && ground.still == ground.tile.full && ground.scale == 3)
             }
         }
     }
 
-    @Test("a moment of the day has the picture and the pool of shadow of the posture it ends in, from its first rest on")
+    @Test("a moment of the day has the pool of shadow of the posture he is in for most of it, and where nothing may move the picture it ends in")
     func moments() throws {
+        let walked: Set<DrawnFilm.Moment.Name> = [.up, .upShort, .workoutOver, .saidGood]
         for (age, film) in Self.film.ages {
             #expect(!film.moments.isEmpty)
             for moment in film.moments {
                 let entry: DrawnFilmEntry = try Self.entry(age, moment.channel, at: moment.begin)
                 let moves: DrawnFilmShown = try #require(Self.film.shown(entry, moves: true))
                 let stands: DrawnFilmShown = try #require(Self.film.shown(entry, moves: false))
-                #expect(moves.sits == moment.to.sits && stands.sits == moment.to.sits, "\(age) \(moment.name)")
+                // (Out of the stand he yawns on his feet when the energy drops, and sits down at the end of it.)
+                let sits: Bool = !walked.contains(moment.name) && !(moment.name == .energyDrops && moment.from == .stand)
+                #expect(moves.sits == sits && stands.sits == moment.to.sits, "\(age) \(moment.name) from \(moment.from)")
                 #expect(Self.still(stands) == film.channels[moment.channel]?.stills[moment.to], "\(age) \(moment.name)")
+                // Where nobody walks in it, the ground's lanes would count for nothing.
+                #expect(Self.film.timers(of: entry) == (walked.contains(moment.name) ? 120 : 60), "\(age) \(moment.name) from \(moment.from)")
             }
         }
     }
@@ -155,9 +163,9 @@ struct DrawnFilmShownTests {
     @Test("a font without the picture that stands still borrows it from another of his fonts, or shows the nearest to it; nobody else ever stands in")
     func borrowed() throws {
         let child: DrawnFilm.Age = try #require(Self.film.ages[.child])
-        // His answers' font has the seat under another character: the channel he is in comes first.
-        #expect(child.still(.seat, near: "seatAnswers")?.1 == "C" && child.still(.seat, near: "seat")?.1 == "B" && child.still(.seat, near: nil)?.1 == "B")
-        #expect(child.still(.run, near: "sleep")?.1 == "C" && child.still(.walk, near: "sleep")?.1 == "A")
+        // His resting font has the seat under another character: the channel he is in comes first, and then those of his day.
+        #expect(child.still(.seat, near: "seatAnswers")?.1 == "C" && child.still(.seat, near: "seat")?.1 == "B" && child.still(.seat, near: nil)?.1 == "C")
+        #expect(child.still(.run, near: "sleep")?.1 == "D" && child.still(.walk, near: "sleep")?.1 == "A" && child.still(.sleep, near: "walk")?.1 == "C")
         func without(_ posture: DrawnFilm.Posture) -> DrawnFilm.Age {
             let channels: [String: DrawnFilm.Channel] = child.channels.mapValues { film in
                 DrawnFilm.Channel(
@@ -165,7 +173,7 @@ struct DrawnFilmShownTests {
                     widthPx: film.widthPx, heightPx: film.heightPx, originPx: film.originPx, moves: film.moves, parts: film.parts
                 )
             }
-            return DrawnFilm.Age(tall: child.tall, channels: channels, answers: child.answers, ground: child.ground)
+            return DrawnFilm.Age(tall: child.tall, channels: channels, answers: child.answers, moments: child.moments, ground: child.ground)
         }
         #expect(without(.run).still(.run, near: "run")?.1 == "A" && without(.sleep).still(.sleep, near: "sleep")?.1 == "B")
         #expect(without(.seat).still(.seat, near: "seat") == nil)
@@ -244,7 +252,7 @@ struct DrawnFilmShownTests {
     func measures() throws {
         let walk: DrawnFilm.Channel = try #require(Self.film.channel(.child, "walk"))
         let columns: [SceneTouchPlace.Column] = Self.film.outline(of: walk)
-        #expect(columns.count == walk.tops.heights.count && columns.first?.left == -80 / 0.21 && columns.map(\.top).max() == 290 / 0.21)
+        #expect(columns.count == walk.tops.heights.count && columns.first?.left == -80 / 0.21 && columns.map(\.top).max() == 220 / 0.21)
         #expect(zip(columns, columns.dropFirst()).allSatisfy { abs($0.right - $1.left) < 1e-9 })
         let ground: DrawnFilm.Ground = try #require(Self.film.ages[.child]?.ground)
         #expect([1, 516, 517, 1_160, 1_400].map { ground.shutter(covering: $0)?.widthPx } == [516, 516, 1_160, 1_160, 1_160])

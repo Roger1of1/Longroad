@@ -8,7 +8,9 @@ import VitalsCore
 /// of his walk begins, soon after the finger. No look with a fixed smile waits in between: three pencil strokes say that he has felt it.
 ///
 /// **In the middle of something he ends it first.** Then the film on the screen goes on, and a second entry brings the answer as soon as he walks
-/// or rests again.
+/// or rests again. His scenes follow each other closely, with rests of three to seven tenths between them, so that second entry takes a short one
+/// too: it is made by then and has only to be put up. Were it to wait for a longer one, a finger could go twelve seconds without an answer; like
+/// this it is five, and for the older man, who gets up slowly, seven.
 struct DrawnFilmTouch {
 
     // What a phone will tell: how long the system takes from the finger to the picture it draws of the new timeline. All in tenths of a second.
@@ -18,9 +20,9 @@ struct DrawnFilmTouch {
     /// Nor sooner than this after its entry is due, which the system has still to put up.
     static let margin = 8
     /// How long he still walks or rests in the film on the screen where the answer's takes over, for a system that is late with it; and how long he
-    /// has done so. (The film's shortest rests are 0.8 s: between two acts at a stop he takes a finger too.)
+    /// does where the answer's entry only waits for him to rest: a tenth or two into the next scene he looks as he did in the rest.
     static let goesOn = 6
-    static let settles = 1
+    static let rests = 3
     /// How long a person waits for an answer. Later it would be for nobody.
     static let patience = 80
 
@@ -56,8 +58,9 @@ struct DrawnFilmTouch {
         let until: Int = min(touched + Self.patience, age.busy(place, at: now) ?? .max)
         while begins <= until {
             let part: DrawnFilm.Part = film.parts[index]
-            let at: Int = max(now, begins + Self.settles)
-            if begins + part.length - at >= Self.goesOn, let met = met(part, at: at, tenth: part.at + at - begins) { return met }
+            let at: Int = max(now, begins)
+            let least: Int = at > now && part.rest != nil ? Self.rests : Self.goesOn
+            if begins + part.length - at >= least, let met = met(part, at: at, tenth: part.at + at - begins) { return met }
             begins += part.length
             index = (index + 1) % film.parts.count
         }

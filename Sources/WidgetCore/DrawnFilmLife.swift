@@ -33,13 +33,14 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// A touch older than this is not answered any more: he would wave at nobody.
     static let forgotten: TimeInterval = 30
     /// The timers of all its entries together: the system keeps every one of them drawn, and the widget's process has some 30 MB to make them in
-    /// (plan, section 6). Kept for his evening: the night falls while he walks, he sits down, he sleeps. A timeline somebody waits for, with the
-    /// finger still over him, holds less and asks for the next one sooner.
+    /// (plan, section 6). Kept for his evening, as much of it as is still to come: the night falls while he walks, he sits by the road and now and then
+    /// goes a few steps, his head sinks, he sleeps. A timeline somebody waits for, with the finger still over him, holds less and asks for the next one
+    /// sooner.
     static func room(_ weight: DrawnFigureWeight, touched: Bool = false) -> DrawnFilmCourse.Room {
         switch weight {
-        case .whole: DrawnFilmCourse.Room(timers: touched ? 480 : 800, evening: touched ? 0 : 240)
+        case .whole: DrawnFilmCourse.Room(timers: touched ? 480 : 800, evening: touched ? 0 : 360)
         // (As many entries as in the whole: while he walks each has half as many.)
-        case .stillGround: DrawnFilmCourse.Room(timers: touched ? 240 : 420, evening: touched ? 0 : 180)
+        case .stillGround: DrawnFilmCourse.Room(timers: touched ? 240 : 420, evening: touched ? 0 : 240)
         case .oneEntry: DrawnFilmCourse.Room(timers: 0, evening: 0)
         }
     }
@@ -79,7 +80,8 @@ public struct DrawnFilmLife: Sendable, Equatable {
         let met: DrawnFilmTouch.Met? = touch.flatMap { Self.answer(to: $0, by: first, film: film, last: last, now: now) }
         let asks: TimeInterval = met != nil || wish.look.scene.placeholder != nil ? Self.apart : Self.renewal
         let course = DrawnFilmCourse(
-            film: film, weight: weight, wishes: wishes, near: start + Int((asks + Self.late) * 10), until: start + Int(Self.ahead * 10)
+            film: film, weight: weight, wishes: wishes, firm: start + Int(Self.apart * 10), near: start + Int((asks + Self.late) * 10),
+            until: start + Int(Self.ahead * 10)
         )
         guard let course else { return nil }
         let (entries, leftOut) = course.goesOn(from: Self.begins(first, met), in: Self.room(weight, touched: met != nil))
