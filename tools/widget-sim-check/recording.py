@@ -21,6 +21,7 @@ What is judged (HOLD says which of it fails the check; the rest is said in the s
   never more than the two of them (every step of theirs is a picture under shutters of its own; were those not obeyed all would stand there at once), and
   nobody stands still on the way. Where the ground rests, the soft shadow goes with each of them.
 - LETTERS, said and not judged: whether a picture is drawn in a letter whose colour is clear.
+- RATES, said and not judged: how many different pictures a second each of the self-changing texts of the widget's `TextRates` shows (the pick `try.rates`).
 How long the picture stands after a touch is said too: that is the system's.
 
     recording.py scenes TABLE FONTS                  what the UI test is to film (`LONGROAD_WIDGET_SCENES`)
@@ -74,6 +75,10 @@ STANDS = 0.78           # the rows above this share of the height show people ov
 EMPTY = 0.35            # fewer points than this share of the smaller one standing there: nobody is there
 CROWD = 2.0             # more than this share of both together: more than two are
 SHADE = 0.45            # less than this share of the dark under one who stands: their shadows are not there
+#: The lines of `TextRates` (Widget/DrawnFigure/TextRates.swift), from the top, and how many of a line's points another picture of it has at the least.
+RATES = ("stopwatch in hundredths", "stopwatch in tenths", "duration in hundredths", "stopwatch in squares", "duration in squares", "ten timers in squares",
+         "a timer in squares")
+CHANGED = 3
 # What the engine has too (tests/test_names.py holds them together):
 RESTS, QUIET = 8, 7     # the entry of a change begins and ends with a rest so long (`DrawnFilmChange.Crossing.rests`, `DrawnFilm.Part.quiet`)
 LEAD, AFTER = 12.0, 4.0  # seconds from a tester's pick to the change (`DrawnFilmLife.playsAfter`), and the day's page after it
@@ -381,9 +386,22 @@ def shades(clip: Clip, road: bytes, numbers: list[int]) -> tuple[float, float]:
 
 # ---- What is filmed ----------------------------------------------------------------------------------------------------------
 
+def rates(clip: Clip, first: float, last: float) -> list[dict]:
+    """For each line of `TextRates`, between two moments: how many different pictures a second it showed, and the longest time without another one (s)."""
+    numbers, found = clip.between(first, last), []
+    for line in range(len(RATES)):
+        top, end = (clip.high * at // len(RATES) * clip.wide * 3 for at in (line, line + 1))
+        changed = [clip.times[after] for one, after in zip(numbers, numbers[1:])
+                   if differs(clip.pictures[one][top:end], clip.pictures[after][top:end]) >= CHANGED]
+        edges = [first, *changed, last]
+        found.append({"line": RATES[line], "a second": round(len(changed) / (last - first) * 10, 1),
+                      "longest": round(max(b - a for a, b in zip(edges, edges[1:])) / 10, 2)})
+    return found
+
+
 def scenes(table: Table, fonts: Path) -> str:
     """What the UI test has the small widget show, one after another, and for how many seconds each; after the stroke the medium one. Everybody who goes for
-    everybody who comes; the road without anybody, which they are held against; whoever is in the largest font, by three digits of hours; clear letters."""
+    everybody who comes; the road without anybody, which they are held against; whoever is in the largest font, by three digits of hours; clear letters; and the texts that change by themselves."""
     def changes(pairs: list[tuple[str, str]]) -> list[str]:
         made = []
         for one, other in pairs:
@@ -401,7 +419,7 @@ def scenes(table: Table, fonts: Path) -> str:
     largest = [".".join(max(size, key=lambda one: size[one])) + ":8"] if size else []
     pairs = [(one, other) for one in there for other in there if one != other]
     heavy = [pair for pair in pairs if ".".join(pair) == HEAVIEST]
-    small = ["off.people:6", *changes(pairs), *largest, "off.ink:8"]
+    small = ["off.people:6", *changes(pairs), *largest, "off.ink:8", "try.rates:8"]
     return " ".join([*small, *(["/", "off.people:6", *changes(heavy)] if heavy else [])])
 
 
@@ -501,7 +519,7 @@ class Judge:
         self.faults: list[str] = []
         self.holding: list[str] = []
         #: What the sheets show: a row of pictures, and how large they are.
-        self.tiles: dict[str, list[tuple[int, int, list[bytes]]]] = {"entries": [], "changes": [], "medium": []}
+        self.tiles: dict[str, list[tuple[int, int, list[bytes]]]] = {"entries": [], "changes": [], "medium": [], "rates": []}
         self.walked: list[str] = []
         self.black = 0
         self.looked = False
@@ -634,7 +652,9 @@ class Judge:
                 self.fault("shadows", f"{where}: the road at their feet is {one['shades'][0]:.2f} times as dark as where one of them stands: a shadow goes with each")
             self.takes_over(where, clip, own, [(entry.at - 20, until + 35)])
         self.look(clip)
-        self.letters(last("off.ink"), next((last(one.pick) for one in filmed if "." in one.pick and one.pick.split(".")[1] not in (*AGES, "people", "ink")), None), road, clip)
+        self.letters(last("off.ink"), next((last(one.pick) for one in filmed if "." in one.pick and one.pick.split(".")[1] not in (*AGES, "people", "ink", "rates")), None),
+                     road, clip)
+        self.texts(next((scene for scene in filmed if scene.pick == "try.rates" and scene.shown), None), clip)
 
     def letters(self, clear: bytes | None, dark: bytes | None, road: bytes | None, clip: Clip) -> None:
         """Whether the pictures are there in letters of a clear colour."""
@@ -645,6 +665,16 @@ class Judge:
         self.found["notes"].append("letters of a clear colour " + (
             "show their pictures all the same" if drawn > 0.6 * usual else "show nothing of their pictures" if drawn < 0.1 * usual
             else "show a part of their pictures") + f" ({drawn} points of somebody, {usual} in the usual ones)")
+
+    def texts(self, scene: Scene | None, clip: Clip) -> None:
+        """How often the texts that change by themselves were drawn, in the last seconds of their scene."""
+        if scene is None or scene.end - 45 < clip.times[0] or scene.end - 5 > clip.end:
+            return
+        first, last = scene.end - 45, scene.end - 5
+        self.found["rates"] = found = rates(clip, first, last)
+        self.found["notes"].append("RATES (pictures a second, and the longest time with one of them): "
+                                   + "; ".join(f"{one['line']} {one['a second']:g}, {one['longest']:.2f} s" for one in found))
+        self.tiles["rates"].append((clip.wide, clip.high, [clip.pictures[number] for number in clip.between(first, last)[:24]]))
 
     def report(self) -> list[str]:
         """The lines of the report: the verdict first, then what is said and not judged."""
@@ -673,8 +703,9 @@ class Judge:
         return [*lines, *("SAID: " + note for note in self.found["notes"])]
 
     def sheets(self) -> None:
-        """The pictures to look at: each change of the person every 0.6 s, and what stood there round each change of an entry."""
-        for name, per_row in (("changes", 12), ("medium", 6), ("entries", 5)):
+        """The pictures to look at: each change of the person every 0.6 s, what stood there round each change of an entry, and two dozen pictures in a row of the
+        texts that change by themselves."""
+        for name, per_row in (("changes", 12), ("medium", 6), ("entries", 5), ("rates", 8)):
             if self.tiles[name]:
                 sheet(self.run.folder / f"recording-{name}.png", self.tiles[name], per_row)
 

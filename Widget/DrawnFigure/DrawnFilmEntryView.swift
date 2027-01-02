@@ -90,8 +90,10 @@ struct DrawnFilmEntryView: View {
     private func scene(_ picture: DrawnFilmPicture, _ film: DrawnFilmEntry, size: CGSize) -> some View {
         #if LONGROAD_MOTION_TEST
         // What is left of the pictures where the letters that hold them have no colour of their own (`DrawnFilmPick.Layer.ink`). The shutters' squares
-        // keep their white.
-        if entry.pick?.leavesOut(.ink) == true {
+        // keep their white. Or no picture, but texts whose changes are counted (`TextRates`).
+        if entry.pick == .rates {
+            TextRates(date: entry.date, size: size)
+        } else if entry.pick?.leavesOut(.ink) == true {
             layers(picture, film, size: size)
                 .foregroundStyle(.clear)
         } else {

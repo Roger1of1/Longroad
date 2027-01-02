@@ -34,6 +34,7 @@ DIAGNOSTIC = ROOT / "Widget" / "DrawnFigure" / "DrawnFilmDiagnostic.swift"
 SCRIPT = ROOT / "tools" / "widget-sim-check.sh"
 APP_ROW = ROOT / "App" / "Home" / "DrawnFigure.swift"
 ENGINE = ROOT / "Sources" / "WidgetCore"
+RATES = ROOT / "Widget" / "DrawnFigure" / "TextRates.swift"
 LINES_TEST = ROOT / "Tests" / "WidgetCoreTests" / "DrawnFilmLifeTests.swift"
 
 
@@ -125,6 +126,20 @@ class Names(unittest.TestCase):
         for name in ("LONGROAD_WIDGET_SCENES", "LONGROAD_WIDGET_QUIET"):
             self.assertIn(f'asked("{name}")', ui_test)
             self.assertIn(f"export TEST_RUNNER_{name}\n", SCRIPT.read_text())
+
+    def test_the_texts_that_change_by_themselves(self):
+        """The lines the widget writes are those the judge counts, one for one from the top."""
+        source = RATES.read_text()
+        body = re.search(r"var body: some View \{(.*?)\n    \}\n", source, re.S).group(1)
+        lines = re.findall(r"^            line\((\w+)", body, re.M)
+        self.assertEqual(len(lines), len(recording.RATES))
+        self.assertIn(f"static let lines: CGFloat = {len(lines)}\n", source)
+        for written, named in zip(lines, recording.RATES):
+            text = {"Text": "timer", "tenTimers": "timer"}.get(written, written.split("In")[0])
+            self.assertIn(text, named, written)
+        self.assertTrue(source.startswith("#if LONGROAD_MOTION_TEST\n") and source.endswith("#endif\n"), "in the Internal build alone")
+        pick = re.search(r'static let triesRates = "([^"]+)"', (ENGINE / "DrawnFilmPick.swift").read_text()).group(1)
+        self.assertIn(f'"{pick}:', recording.__loader__.get_source("recording"))
 
     def test_what_the_judge_of_the_movies_knows(self):
         kinds = [re.search(r'static let kind = "([^"]+)"', source.read_text()).group(1) for source in (DRAWN_WIDGET, TOUCH_TEST)]

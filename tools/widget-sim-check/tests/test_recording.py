@@ -96,6 +96,17 @@ def picture(everybody: list[tuple[str, float, int]], gone: float = 0, shadows: b
     return b"".join(rows)
 
 
+def texts(steps: list[int]) -> bytes:
+    """`TextRates` as it may look: in each line a square that goes ten points farther with each step of it."""
+    rows = [b"\xff" * SIDE * 3] * SIDE
+    for line, step in enumerate(steps):
+        left = 16 + 10 * (step % 12)
+        inked = b"\xff" * left * 3 + bytes((0, 51, 204)) * 8 + b"\xff" * (SIDE - left - 8) * 3
+        top = SIDE * line // len(steps)
+        rows[top + 6:top + 16] = [inked] * 10
+    return b"".join(rows)
+
+
 def in_film(age: str, tenth: int) -> bytes:
     """What the made-up film shows at this tenth: they stand at 0.36 of the width."""
     part, into = TABLE.part(age, "walk", tenth)
@@ -261,7 +272,7 @@ class Judged(unittest.TestCase):
 
     # ---- One goes, another comes -------------------------------------------------------------------------------------------
 
-    def people(self, wrong=lambda tenth, one: one, shown_as: str = "ok", clear: bool = True) -> tuple[recording.Judge, list[str]]:
+    def people(self, wrong=lambda tenth, one: one, shown_as: str = "ok", clear: bool = True, rates: tuple[int, ...] = ()) -> tuple[recording.Judge, list[str]]:
         """A child who goes ahead and somebody old who follows, as the third UI test has them: the road alone, the change, the walk, clear letters."""
         made, shown, filmed = Made(self.folder), [], []
         road = picture([])
@@ -295,6 +306,11 @@ class Judged(unittest.TestCase):
             shown += [(walk + tenth, in_film("child", 100 + tenth) if drawn else road) for tenth in range(60)]
             filmed.append((pick, walk, walk + 60, "ok"))
             walk += 100
+        if rates:
+            # The texts in the place of the film: each line with another picture so many times a second.
+            made.entry("prototype", 0, walk, f"child film walk {walk - 100}", same=False)
+            shown += [(walk + third / 3, texts([third * rate // 30 for rate in rates])) for third in range(240)]
+            filmed.append(("try.rates", walk, walk + 80, "ok"))
         (self.folder / "scenes.log").write_text("".join(f"[widget-sim] SCENE prototype {pick} {start * 100} {end * 100} {said}\n" for pick, start, end, said in filmed))
         made.read("scenes-small", {"prototype": shown}, began=T0 - 200)
         return made.judge()
@@ -329,6 +345,20 @@ class Judged(unittest.TestCase):
         _, lines = self.people(clear=False)
         self.assertIn("SAID: letters of a clear colour show nothing of their pictures", lines[-1])
 
+    def test_texts_that_change_by_themselves(self):
+        rates = (30, 10, 15, 30, 0, 10, 1)
+        judge, lines = self.people(rates=rates)
+        self.assertEqual(judge.faults, [], "nothing fails by them")
+        found = judge.found["rates"]
+        self.assertEqual([one["line"] for one in found], list(recording.RATES))
+        for one, rate in zip(found, rates):
+            self.assertAlmostEqual(one["a second"], rate, delta=max(rate * 0.1, 0.3), msg=one["line"])
+            self.assertLess(abs(one["longest"] - (1 / rate if rate else 4)), 0.12, one["line"])
+        self.assertTrue(any(line.startswith("SAID: RATES ") and "duration in squares 0, 4.00 s" in line for line in lines), lines)
+        self.assertTrue((self.folder / "recording-rates.png").is_file())
+        # And without them nothing is said.
+        self.assertNotIn("rates", self.people()[0].found)
+
     # ---- The command -------------------------------------------------------------------------------------------------------
 
     def run_tool(self, *words: str) -> subprocess.CompletedProcess:
@@ -360,7 +390,7 @@ class Judged(unittest.TestCase):
             (self.folder / f"{age}.ttf").write_bytes(b"f" * size)
         self.assertEqual(self.run_tool("scenes", "TABLE", "RUN").stdout.split(), [
             "off.people:6", "child.middle:23", "child.old:23", "middle.child:27", "middle.old:23", "old.child:27", "old.middle:27", "off.ink:8",
-            "/", "off.people:6", "old.middle:27"])
+            "try.rates:8", "/", "off.people:6", "old.middle:27"])
 
     def test_the_moments_read_of_a_movie_of_touches(self):
         made = Made(self.folder)

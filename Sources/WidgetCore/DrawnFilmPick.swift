@@ -24,9 +24,18 @@ public enum DrawnFilmPick: Sendable, Equatable {
     case change(from: FigureAgeLevel, to: FigureAgeLevel)
     /// `off.coast`
     case without(Layer)
+    /// `try.rates`: no picture at all. Texts that change by themselves stand in its place, and the simulator's check counts how often the system draws each
+    /// (the widget's `TextRates`, 2 January 2027).
+    case rates
+
+    private static let triesRates = "try.rates"
 
     /// nil for a pick of another build: the day as it is.
     public init?(rawValue: String) {
+        if rawValue == Self.triesRates {
+            self = .rates
+            return
+        }
         let parts: [String] = rawValue.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         guard parts.count == 2 else { return nil }
         if parts[0] == "off" {
@@ -49,6 +58,7 @@ public enum DrawnFilmPick: Sendable, Equatable {
         case .doing(let mood): mood.age.rawValue + "." + mood.doing.rawValue
         case .change(let one, let next): one.rawValue + "." + next.rawValue
         case .without(let layer): "off." + layer.rawValue
+        case .rates: Self.triesRates
         }
     }
 
@@ -59,7 +69,7 @@ public enum DrawnFilmPick: Sendable, Equatable {
         switch self {
         case .doing(let mood): mood
         case .change(_, let next): DrawnFilmMood(age: next, doing: .walk)
-        case .without: nil
+        case .without, .rates: nil
         }
     }
 

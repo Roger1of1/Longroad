@@ -211,7 +211,7 @@ all, by estimate. `--skip-movies` leaves them out. Once both widgets stand there
 | --- | --- |
 | `recording-minute.mov` | a minute of the Home Screen: the drawn widget, whoever walks there, and the touch test's older man |
 | `recording-touches.mov` | the touches; after the second answer nobody looks for some forty seconds, until the day has taken over in the seat |
-| `recording-scenes.mov` | what a day seldom has: the six changes of the person on the small widget and the heaviest one (`old.middle`) on a medium one; whoever is in the largest font, with three digits of hours; the road with nobody on it; letters of a clear colour |
+| `recording-scenes.mov` | what a day seldom has: the six changes of the person on the small widget and the heaviest one (`old.middle`) on a medium one; whoever is in the largest font, with three digits of hours; the road with nobody on it; letters of a clear colour; and seven texts that change by themselves (`try.rates`) |
 
 - **How it knows what ought to be there.** The widget logs each entry it gives the system (`DrawnFilmEntry.lines`: "3 17988012345 same old film seat 17988000000"). With the film's table that says for every tenth of a second who walks, rests or acts, and how far the ground goes back. The movie's clock is set by the walk itself: every tenth of it
   has another picture, a rest has none.
@@ -220,6 +220,7 @@ all, by estimate. `--skip-movies` leaves them out. Once both widgets stand there
   of these were guessed on Linux, and a wrong guess would keep the package on the Mac for an hour. **After the first real run, look at the sheets and tighten `HOLD`.** Whatever the verdict, the three sheets and `recording.json` go into the report's commit; where the film is NOT OK the widget's log goes with them, and all three movies stay on the Mac.
 - **Said, and no fault:** one or two short stands (a simulator is no phone); times at which nothing on the whole screen changed (the Mac was busy); how long the picture stood after a touch; whether letters of a clear colour show their pictures. **If they do,** every text of ours can have a clear colour (`DrawnFilmEntryView`, one line), and a stand-in font
   could never be seen. If they do not, all stays as it is.
+- **`RATES`, said and no fault:** how often the system drew each of the seven texts of `TextRates`, and two dozen pictures of them in `recording-rates.png`. What it is for and how to read it: [the plan of 2 January](../plans/2027-01-02-smooth-motion.md), section 3.
 - **To look at:** `recording-changes.png`, `recording-medium.png` (each change of the person, a picture every 0.6 s) and `recording-entries.png` (what stood there 0.4 and 0.2 s before an entry's change and after it); they go into the report's commit.
 - **On demand by hand:** the same picks are in the Internal build's Settings, "Widget clip (beta)": with `old.child` the one who is there leaves and the other comes, twelve seconds after the tap and once. On a phone without a day the gallery's clear day is the picture round them.
 - **Not tried:** all of it was written without a Mac. The recorder ran against a stand-in for `simctl`, the reader against a stand-in for AVFoundation, the judge on movies put together from the film lane's drawn pictures, with each fault built in once. A movie that cannot be made, compiled or read is said and fails nothing.

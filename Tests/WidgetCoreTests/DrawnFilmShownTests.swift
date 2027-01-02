@@ -101,7 +101,7 @@ struct DrawnFilmShownTests {
         }
     }
 
-    @Test("a tester's pick is somebody doing one thing, one who leaves for another, or a layer left out; what another build wrote is the day as it is")
+    @Test("a tester's pick is somebody doing one thing, one who leaves for another, a layer left out, or the texts that are only counted; what another build wrote is the day as it is")
     func picks() {
         for age in FigureAgeLevel.allCases {
             for doing in DrawnFilmDoing.allCases {
@@ -119,8 +119,10 @@ struct DrawnFilmShownTests {
             #expect(DrawnFilmPick(rawValue: "\(one.rawValue).\(next.rawValue)") == pick && pick.leaves == one)
             #expect(DrawnFilmPick(rawValue: pick.rawValue) == pick && pick.mood == DrawnFilmMood(age: next, doing: .walk))
         }
+        #expect(DrawnFilmPick(rawValue: "try.rates") == .rates && DrawnFilmPick.rates.rawValue == "try.rates")
+        #expect(DrawnFilmPick.rates.mood == nil && DrawnFilmPick.rates.leaves == nil)
         let others: [String] = [
-            "", "off", "off.", "off.scenes", "middle", "middle.", "middle.stretch", "uncle.walk", "off.coast.walk", ".walk", "old.old", "old.uncle",
+            "", "off", "off.", "off.scenes", "middle", "middle.", "middle.stretch", "uncle.walk", "off.coast.walk", ".walk", "old.old", "old.uncle", "try", "try.walk",
         ]
         #expect(others.allSatisfy { DrawnFilmPick(rawValue: $0) == nil })
     }
