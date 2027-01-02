@@ -409,6 +409,18 @@ def posted(made: score.Film) -> list[str]:
     return wrong
 
 
+def late(made: score.Film) -> list[str]:
+    """Answers to a finger out of a rest in which for too long one sees nothing: he looks as he did when it found him. (On his way he brakes, or the arm comes up, at once.)"""
+    wrong = []
+    for one in made.stretches:
+        if one.order and one.posture != "walk":
+            still = made.shots[one.act - 1]
+            first = next(n for n, shot in enumerate(made.shots[one.act:one.calm]) if shot != still and sum(changed(made.age, still, shot)) >= ALIKE)
+            if first > POST:
+                wrong.append(f"{made.age}.{made.channel}, {one.name} {one.order} out of {one.posture}: the finger finds him, and nothing stirs for {first / 10:.1f} s")
+    return wrong
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--clip", nargs=2, metavar=("AGE", "WORD"))
@@ -431,7 +443,7 @@ def main(argv: list[str]) -> int:
         words, pages = words_of(age), score.channels(age)
         found = [*seams(age, words), *standing(age, words), *braking(age)]
         for made in films(age):
-            found += [*([*rules.faults(made), *hushed(made), *posted(made)] if made.channel in pages else []), *uneven(made)]
+            found += [*([*rules.faults(made), *hushed(made), *posted(made), *late(made)] if made.channel in pages else []), *uneven(made)]
         print(f"{age}: {len(words)} clips, {len(films(age))} films, {len(pages)} of them pages: {len(found)} faults", flush=True)
         wrong += found
     found = covered()

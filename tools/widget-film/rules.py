@@ -101,10 +101,11 @@ STANDS = 2400
 #: Asleep: from one time his head comes up to the next, and by how much two of these times differ at the least.
 STIRS, NO_RHYTHM = (600, 1200), 50
 #: An answer to a finger, or a moment of the day: so many rounds of his walk or so long a rest before it, in which the system takes the entry up, and so
-#: long a rest behind it, in which the day takes over. So many touches of a row, at least, have an answer of their own out of each posture; the last
-#: one answers those that come after it, too. Before the next person comes nobody is there for a while, and then walks plainly for so long at the least, and stops: the day
+#: long a rest behind it, in which the day takes over. It does so after three or four seconds, and the rest of the quarter of a minute nobody sees; it is there for a phone that is
+#: late, on which he went through all his answers again though nobody had touched him (the engine's review of 1 January 2027).
+#: So many touches of a row, at least, have an answer of their own out of each posture; the last one answers those that come after it, too. Before the next person comes nobody is there for a while, and then walks plainly for so long at the least, and stops: the day
 #: goes on in that stand, and anywhere else in a seat or asleep, because nobody stands for three seconds and does nothing.
-LEAD, CALM = (3, 20), 30
+LEAD, CALM = (3, 20), 150
 NOBODY, COMES = 80, 80
 ENDS = {"arrive": ("stand",)}
 TOUCHES = {"walk": 3, "stand": 3, "seat": 3, "sleep": 1}
@@ -126,10 +127,9 @@ def pace_of(age: str, channel: str) -> Pace:
 
 
 def comes(age: str, ran: bool) -> tuple[str, int, int]:
-    """How he comes to what he does at a stop: with which stop, and for how many tenths he stands before it, at the least and at the most. The older man's stop ends in
-    half a second in which nothing moves. With a rest behind it, and another one after what he does, a reader without words thought the picture had stuck, so he does it
-    as soon as he stands."""
-    return ("stopShort", AT_ONCE, AT_ONCE) if ran else ("stopShort", 0, 0) if age == "old" else ("stop", *QUICK)
+    """How he comes to what he does at a stop: with which stop, and for how many tenths he stands before it, at the least and at the most. Who has run stops short, and so does
+    the older man always, because his whole stop ends in half a second in which nothing moves, and a reader without words thought the picture had stuck."""
+    return ("stopShort", AT_ONCE, AT_ONCE) if ran or age == "old" else ("stop", *QUICK)
 
 
 def rests(age: str) -> tuple[int, int]:
@@ -239,7 +239,7 @@ def faults(made: score.Film, pace: Pace | None = None) -> list[str]:
 
 def _at_once(made: score.Film, who: str) -> list[str]:
     """From a run he goes straight into the stop, stands just long enough for a finger to find him, and does what the run has brought: nobody holds his knee who has not just run.
-    And where a finger makes him stop he answers as soon as he stands."""
+    The older man stops like that for everything. And where a finger makes him stop he answers as soon as he stands."""
     wrong, parts = [], made.parts
     answers = {one.act for one in made.stretches if one.order and one.posture == "walk"}
     for n, part in enumerate(parts):
@@ -258,10 +258,10 @@ def _at_once(made: score.Film, who: str) -> list[str]:
             wrong.append(f"{name} comes too late after the finger")
         if part.name == "stopShort" and stands > comes(made.age, True)[2]:
             wrong.append(f"{name}: he stops short, and then stands for {stands / 10:.1f} s")
-        if ran and stands < AT_ONCE:
+        if (ran or made.age == "old") and part.at not in answers and stands < AT_ONCE:
             wrong.append(f"{name}: he stands for {stands / 10:.1f} s after the stop, and no finger finds him there")
-        if made.age == "old" and (part.name, stands) != comes("old", ran)[:2]:
-            wrong.append(f"{name}: he has stopped, and stands there with nothing to do")
+        if part.name != comes(made.age, ran)[0] and made.age == "old":
+            wrong.append(f"{name}: his stop ends in half a second in which nothing moves")
     wrong += [f"{who}: {then.name} at {score.at(then.at)} waits after {part.name}" for part, rest, then in zip(parts, parts[1:], parts[2:])
               if JOINED.get(then.name) == part.name and rest.kind == "rest"]
     if made.age == "old":

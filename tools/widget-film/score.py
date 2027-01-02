@@ -78,17 +78,20 @@ SITS = {"middle": {"sit": [0, 0, 0, 0, -1, -1, -1, -2, -2, -3, -3, -4, -4, -5, -
                          -8, -8, -8, -8, -8, -7, -6, -5, -3, -2, -1, 0]}}
 #: Pictures of a clip that are left out. One is no drawing but two of them laid over each other, a leg twice (the grown-up's first after the seat). The others
 #: stand still, or nearly: a second more in which he has done one thing and not begun the next looks like a film that hangs. The grown-up settles
-#: after getting up in every other picture, a yawn is over when the hand is down, and the older man bows a moment sooner. Who bends down to get his breath back, or leans on
-#: his cane, does so at once: the first pictures, in which one sees no more than a lid, are left out.
-LEAVES_OUT = {"middle.rise": (1, 25, 27, 29, 31, 32, 34, 35, 36), "child.yawn": tuple(range(36, 42)), "middle.yawn": (26, 27, 28), "old.trick": (1, 2),
-              "child.kneesRestUp": (1,), "middle.kneesRest": (1,), "old.caneRest": (1, 2)}
+#: after getting up in every other picture, and a yawn is over when the hand is down. Who bends down to get his breath back does so at once, and so does the older man
+#: what he has stopped for: the first pictures, in which one sees no more than a lid, are left out. And so are they in what answers a finger: the system takes its two
+#: seconds, and after them four more tenths in which nothing stirs look like a widget that has not noticed (`check.late`).
+LEAVES_OUT = {"middle.rise": (1, 25, 27, 29, 31, 32, 34, 35, 36), "child.yawn": tuple(range(36, 42)), "middle.yawn": (26, 27, 28),
+              "child.kneesRestUp": (1,), "middle.kneesRest": (1,), **{f"old.{word}": (1, 2) for word in ("caneRest", "sit", "yawn", "waveStand", "enough")},
+              "middle.waveStand": (1, 2, 3), "middle.trick": (1,), "middle.seatWave": (1, 2), "old.trick": (1, 2, 3, 4),
+              "child.seatWave": (1, 2, 3, 4), "old.seatWave": (1, 2, 3, 4)}
 #: And the pictures of the stop that `stopShort` leaves out. Somebody who stops for something does it as soon as he stands. The last pictures of the whole stop look like
 #: the one of the stand, and with them, and a rest behind, he stood for nearly a second: one reader of 1 January 2027 had forgotten the run by then, or thought
 #: nothing would come of the finger; another saw him "standing straight as a post first and only then folding. Nobody out of breath does that".
-#: So the child and the grown-up are on both feet with the last step, and the older man as soon as his cane is set down.
+#: So the child and the grown-up are on both feet with the last step, and the older man draws his cane in with it.
 #: The child's has besides one whole round of plain walk in it before he brakes. Who has run, or whom a finger stops, brakes at once: from the picture on in which his
 #: legs are again where they are in the first one.
-SHORT = {"child": (*range(11), 20, 21, 22), "middle": (10, 11, 12, 13, 14), "old": (22, 24, 25, 26, 27)}
+SHORT = {"child": (*range(11), 20, 21, 22), "middle": (10, 11, 12, 13, 14), "old": (21, 22, 24, 25, 26, 27)}
 #: Without those pictures the ground has to come to rest sooner, so these stops have places and a ground of their own: for each picture how far it lies beside his
 #: place, and how far the ground goes, from the walk's pace down to nothing. The child's ground goes exactly one round less than in the whole stop, the grown-up's
 #: as far as there. check.py measures the shoes, on all four roads.
@@ -101,14 +104,17 @@ LEADS_IN = {"middle.rise": ("sit", (24, 23, 22, 21, 20))}
 #: looked awake all night. So he sleeps in this picture of nodding off, held, and everything about it is made of that clip's pictures, by their
 #: numbers, a tenth each: falling asleep, slowly; the head that comes up a little and sinks again, every minute or two; and waking up.
 SUNK = {"child": 11, "middle": 10, "old": 13}
+#: The pictures next to that one look the same. He falls asleep through them; but waking up, which answers a finger too, begins with the first picture in which one sees it:
+#: the older man's head did not stir for 1.4 s.
+WAKES = {"child": 9, "middle": 9, "old": 7}
 
 
-def dozing(sunk: int) -> dict[str, tuple[str, str, list[int]]]:
+def dozing(sunk: int, first: int) -> dict[str, tuple[str, str, list[int]]]:
     """The clips of his sleep: from which posture to which, and the pictures of nodding off between the first and the last."""
     sinks = [1, 1, 1, *(k for k in range(2, sunk) for _ in range(2)), sunk - 1]
     top = sunk - 4
     stirs = [*(k for k in range(sunk - 1, top, -1) for _ in range(2)), *[top] * 7, *(k for k in range(top + 1, sunk) for _ in range(2)), sunk - 1]
-    return {"fallAsleep": ("seat", "sleep", sinks), "wakeUp": ("sleep", "seat", sinks[::-1]), "stir": ("sleep", "sleep", stirs)}
+    return {"fallAsleep": ("seat", "sleep", sinks), "wakeUp": ("sleep", "seat", [first, *(k for k in sinks[::-1] if k < first)]), "stir": ("sleep", "sleep", stirs)}
 
 
 #: Clips that are another one with two steps of it again and again: which, the first and the last picture of these steps, and how many times more. The child's dash (3.0 s)
@@ -220,7 +226,7 @@ class Library:
         for name, row in self.rows.items():
             self.clips[name] = life.Clip(name, row["kind"], row["from"], row["to"], row["frames"], tuple(row["road"]),
                                          tuple(life.Picture(row["pack"], k) for k in row["take"]), row["what"])
-        self.dozing = dozing(SUNK[age])
+        self.dozing = dozing(SUNK[age], WAKES[age])
 
     @cached_property
     def offsets(self) -> dict[str, int]:
