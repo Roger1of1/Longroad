@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import chapters  # noqa: E402
 import check  # noqa: E402
+import film  # noqa: E402
 import passage  # noqa: E402
 import rules  # noqa: E402
 import score  # noqa: E402
@@ -98,6 +99,8 @@ class Stretches(unittest.TestCase):
     def test_what_is_wrong_with_an_answer_is_found(self) -> None:
         for order, words, told in ((1, "walk 2, waveWalk, walk *, stop, 4, sit, 45", "a lead-in of 2.0 s"), (1, "walk 3, waveWalk, walk *, stop, 4, sit, 20", "ends with seat for 2.0 s"),
                                    (1, "walk 3, waveWalk, walk *, stop, 45", "ends with stand"), (1, "walk 3, stop, 7, start, walk *, stop, 4, sit, 45", "a bare stop"),
+                                   (1, "walk 3, stop, trick, 7, start, walk *, stop, 4, sit, 45", "trick at 0:05.3 comes too late after the finger"),
+                                   (1, "walk 3, stopShort, 1, trick, 7, start, walk *, stop, 4, sit, 45", "trick at 0:05.2 comes too late after the finger"),
                                    (5, "walk 3, waveWalk, walk *, stop, 4, sit, 45", "touch 4 is answered over 0 places")):
             # (The last rest goes on to the end of a minute: so the others stand behind it.)
             with self.subTest(words=words):
@@ -115,7 +118,7 @@ class Stretches(unittest.TestCase):
     def test_who_runs_longer_runs_the_dashs_own_steps(self) -> None:
         shelf = score.library("child")
         dash, steps = shelf.clip("dashWalk"), len(shelf.clip("walk").shots)
-        for word in ("runWalk", "runs"):
+        for word in ("dashLongWalk", "runWalk", "runs"):
             clip = shelf.clip(word)
             self.assertEqual({shot.name for shot in clip.shots}, {shot.name for shot in dash.shots}, word)
             self.assertEqual((len(clip.shots) - len(dash.shots)) % 7, 0, word)
@@ -131,12 +134,45 @@ class Rules(unittest.TestCase):
         return "\n".join(one for one in rules.faults(score.film(age, channel, score.phrases(words))) if "minutes" not in one)
 
     def test_a_scene_is_read_with_its_cause(self) -> None:
-        made = score.film("child", "walk", score.phrases("4, sit, 120, rise, 4, stretch, 5, start, walk 8, dashWalk, walk 25, dashWalk, walk, stop\n5, yawn, 4, start, walk 8, stop"))
-        self.assertEqual([scene.does for scene in rules.scenes(made)], ["dashWalk", "dashWalk yawn", "sit stretch"])
-        first, second, third = rules.scenes(made)
-        self.assertEqual((first.before, second.before, third.before), (80, 250, 80))
-        self.assertEqual(second.long - second.stopped, len(score.library("child").clip("dashWalk").shots) + 10)
+        made = score.film("child", "walk", score.phrases("4, sit, 120, rise, 4, stretch, 5, start, walk 8, dashWalk, walk 2, dashWalk, walk 13, dashLongWalk, walk 8, stop\n"
+                                                         "5, yawn, 4, start, walk 3, dashWalk, stopShort\n1, kneesRestUp, 5, start, walk 8, stop"))
+        found = rules.scenes(made)
+        self.assertEqual([scene.does for scene in found], ["dashWalk dashWalk", "dashLongWalk", "yawn", "dashWalk kneesRestUp", "sit stretch"])
+        self.assertEqual([scene.before for scene in found], [80, 130, 80, 30, 80])
+        self.assertEqual([scene.long - scene.stopped for scene in found], [80, 51, 0, 30, 0])
         self.assertEqual(rules.seats(made), [(4 + 32, 120)])
+
+    def test_what_a_run_has_brought_comes_at_once(self) -> None:
+        for words, told in (("kneesRestUp, 5, start, walk 9, dashWalk, stopShort", ""), ("2, kneesRestUp, 5, start, walk 9, dashWalk, stopShort", ""),
+                            ("3, kneesRestUp, 5, start, walk 9, dashWalk, stopShort", "kneesRestUp at 0:00.3 comes too long after the run"),
+                            ("kneesRestUp, 5, start, walk 9, dashWalk, stop", "kneesRestUp at 0:00.0 comes too long after the run"),
+                            ("kneesRestUp, 5, start, walk 8, dashWalk, walk, stop", "kneesRestUp at 0:00.0, and he has not just run"),
+                            ("4, sit, 120, rise, 5, start, walk 9, dashWalk, stopShort", "sit at 0:00.4 comes too long after the run"),
+                            ("5, start, walk 9, dashWalk, stop", "a bare stop")):
+            with self.subTest(words=words):
+                found = [one for one in self.found(words).splitlines() if "run" in one or "stop at" in one]
+                self.assertIn(told, "\n".join(found))
+                self.assertEqual(bool(told), bool(found), found)
+
+    def test_no_run_is_like_the_last_one(self) -> None:
+        short, long, twice = "dashWalk", "dashLongWalk", "dashWalk dashWalk"
+        self.assertTrue(rules.alike([short, "sit", short + " kneesRestUp"], 3))
+        self.assertFalse(rules.alike([short, "sit", long + " kneesRestUp", twice], 3))
+        self.assertFalse(rules.alike([short, short], 2))
+        self.assertTrue(rules.alike([short, short, "sit", short], 2))
+        self.assertFalse(rules.alike([short] * 9, 1))
+
+    def test_every_page_is_full_and_has_no_pulse(self) -> None:
+        """Two scenes a minute and more on a fine day, three looks of ten seconds in four with something in them, and no length of a run in more than two scenes of five."""
+        for age in score.AGES:
+            for channel in set(rules.ROTA) & set(score.channels(age)):
+                made = score.read(age, channel)
+                found = rules.scenes(made)
+                with self.subTest(page=f"{age}.{channel}"):
+                    self.assertGreaterEqual(len(found) * 600 / len(made), {"old": 0.9}.get(age, 1.5 if channel == "walkTired" else 2))
+                    self.assertGreater(rules.glances(made), 0.6 if age == "old" else 0.75)
+                    runs = [" ".join(rules.acts(scene.does)[0]) for scene in found]
+                    self.assertLess(max((runs.count(run) for run in set(runs) if run), default=0) / len(found), 0.4)
 
     def test_what_has_no_cause_is_found(self) -> None:
         for words, told in (("6, start, walk 8, stop", "a bare stop"), ("5, yawn, 4, start, walk 8, stop", "yawn at"),
@@ -146,8 +182,9 @@ class Rules(unittest.TestCase):
 
     def test_what_is_too_long_or_too_soon_is_found(self) -> None:
         for words, told in (("4, sit, 120, rise, 5, start, walk 32, stop", "32.0 s of plain walk"), ("4, sit, 250, rise, 5, start, walk 8, stop", "he sits for 25.0 s"),
-                            ("4, sit, 120, rise, 30, start, walk 8, stop", "he stands for 3.0 s"), ("4, sit, 120, rise, 5, start, walk 8, stop", "again after"),
-                            ("4, sit, 120, rise, 5, start, walk 3, dashWalk, walk 9, dashWalk, walk 4, stop", "and dashWalk after"),
+                            ("4, sit, 120, rise, 30, start, walk 8, stop", "he stands for 3.0 s"), ("4, sit, 120, rise, 5, start, walk 8, stop", "and sit after"),
+                            ("4, sit, 120, rise, 5, start, walk 2, stop", "2.0 s of plain walk"), ("4, sit, 120, rise, 5, start, walk 3, dashWalk, walk 9, dashWalk, walk 4, stop", "and dashWalk after"),
+                            ("4, sit, 120, rise, 5, start, walk 3, dashWalk, walk 9, dashWalk, walk 4, stop", "as the last time he ran"),
                             ("4, sit, 120, rise, 5, start, walk 2, stop", "he is stopped for")):
             with self.subTest(words=words):
                 self.assertIn(told, self.found(words))
@@ -205,16 +242,33 @@ class Passages(unittest.TestCase):
     def test_nobody_slides_when_the_person_changes(self) -> None:
         """Who is in the picture goes along it by his own step less what the ground goes back, and who stands goes back with the ground: to the pixel."""
         edges = (270, 400)
-        for made in (passage.passes("old", "child", edges), passage.follows("child", "old", edges), passage.passes("old", "middle", edges), passage.follows("middle", "old", edges)):
+        for made in (passage.passes("old", "child", edges), passage.follows("child", "old", edges), passage.passes("old", "middle", edges), passage.follows("middle", "old", edges),
+                     passage.goes_on("old", "sit, 30, rise, 3, start, walk")):
             for one, other in zip(made, made[1:]):
                 after = {age: (shot, x) for age, shot, x in other.people}
                 for age, shot, x in one.people:
                     if age not in after:
                         continue
-                    clips = [score.library(age).clip(word) for word in ("walk", "start")]
+                    if shot.name.startswith(("sit", "rise", "seat")) or after[age][0].name.startswith(("sit", "rise", "seat")):
+                        self.assertEqual(one.speed, 0)
+                        continue
+                    clips = [score.library(age).clip(word) for word in ("walk", "start", "stop")]
                     own = {road for clip in clips for step, road in zip(clip.shots, clip.ground) if step == shot}
                     strides = {0} if shot.name == after[age][0].name else own
                     self.assertIn(after[age][1] - x + one.speed, strides, f"{age} in {shot.name}")
+
+    def test_the_road_is_never_empty_when_one_goes_ahead(self) -> None:
+        """In the small and in the medium widget one sees the last of the one and the first of the other at the same time, for about seven tenths; no ground moves."""
+        for family, wide in (("systemSmall", 170), ("systemMedium", 364)):
+            left, right = -film.STANDS[family] * wide * 3, (1 - film.STANDS[family]) * wide * 3
+            for goes, comes in (("child", "old"), ("child", "middle"), ("middle", "old")):
+                made = passage.follows(goes, comes, passage.room(film.STANDS[family], wide), passage.waits(goes))
+                seen = [{age for age, shot, x in one.people if x + passage.reach(shot)[1] > left and x + passage.reach(shot)[0] < right} for one in made]
+                with self.subTest(family=family, goes=goes, comes=comes):
+                    self.assertTrue(all(seen))
+                    self.assertIn(sum(len(one) == 2 for one in seen), (6, 7, 8))
+                    self.assertEqual({one.speed for one in made}, {0})
+                    self.assertEqual(made[-1].people, ((comes, score.library(comes).rest("stand"), 0),))
 
     def test_the_film_in_which_the_next_one_comes_is_the_passage(self) -> None:
         """Nobody, and then from the first tenth in which the ground moves on the very pictures, places and speeds of the preview."""

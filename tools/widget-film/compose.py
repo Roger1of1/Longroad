@@ -30,16 +30,14 @@ BLINKS = {"child": ("blinkWalk", "blinkWalkOther", "seatBlink"), "middle": ("bli
 BLINKING = (15, 75, 30)
 #: How often he does each thing on the pages on which he sits, against the others.
 OFTEN = {"stretch": 1, "walk": 1, "nodOff": 6, "yawn": 1}
-#: He walks so many rounds at least after setting off and before a stop that has nothing to do with a run.
-ROUNDS = 3
 THROWS, TRIES = 80, 300
 
 
 @dataclass
 class Draft:
-    """A page as far as it is written: its lines, its scenes with their tenths, and for how long he has been stopped."""
+    """A page as far as it is written: its lines, its scenes with their tenths and the plain walk before them, and for how long he has been stopped."""
     lines: list[list[str]] = field(default_factory=list)
-    done: list[tuple[str, int]] = field(default_factory=list)
+    done: list[tuple[str, int, int]] = field(default_factory=list)
     long: int = 0
     stopped: int = 0
 
@@ -48,7 +46,7 @@ class Draft:
 class Line:
     """A throw: the words of a stop and of the walk after it, the scenes that begin in it, how long it is and how long he is stopped."""
     words: list[str]
-    found: list[tuple[str, int]]
+    found: list[tuple[str, int, int]]
     long: int
     stopped: int
     next: str
@@ -56,16 +54,17 @@ class Line:
 
 
 class Composer:
-    def __init__(self, age: str, channel: str, seed: int, pace: rules.Pace = rules.PAGES):
-        self.age, self.channel, self.dice, self.pace = age, channel, random.Random(f"{age}.{channel}.{seed}"), pace
+    def __init__(self, age: str, channel: str, seed: int, pace: rules.Pace | None = None):
+        self.age, self.channel, self.dice, self.pace = age, channel, random.Random(f"{age}.{channel}.{seed}"), pace or rules.pace_of(age, channel)
         self.shelf, self.goal = score.library(age), score.MINUTES[channel] * 600
         self.rota, self.seat = rules.ROTA[channel][age], rules.SEATS[channel][age]
         foot = self.shelf.foot
         self.round = len(foot.takes["walk"])
         self.around, self.between = foot.strip // foot.round, foot.rounds    # rounds in the strip, and those a stop with its setting-off takes
         self.blinks = BLINKS[age]
-        self.runs = [scene for scene in self.rota if scene in rules.RUNS]
-        self.stops = {scene: times for scene, times in self.rota.items() if scene not in rules.RUNS}
+        self.runs = {scene: times for scene, times in self.rota.items() if not rules.acts(scene)[1]}
+        self.stops = {scene: times for scene, times in self.rota.items() if rules.acts(scene)[1]}
+        self.lengths = rules.lengths(channel, age)
 
     @lru_cache(None)
     def tenths(self, word: str) -> int:
@@ -86,18 +85,17 @@ class Composer:
         return str(self.dice.randint(rules.QUICK[0], rules.QUICK[1] - 1))
 
     def spot(self, scene: str) -> list[str]:
-        """What he does at a stop, from the first rest to the last."""
-        words = [self.quick()]
-        for act in scene.split():
-            if act in rules.RUNS:
-                continue
-            words += [*self.seated(), self.quick()] if act == "sit" else [act, self.quick()]
+        """What he does at a stop, from the first rest to the last; after a run at once, or nearly."""
+        ran, acts = rules.acts(scene)
+        words = self.dice.choice(([], ["1"], ["2"])) if ran else [self.quick()]
+        for act in acts:
+            words = [*words, *(self.seated() if act == "sit" else [act]), self.quick()]
         return words
 
     @lru_cache(None)
     def usual(self, scene: str) -> float:
         """How long he is stopped for a scene, as a rule."""
-        acts = [act for act in scene.split() if act not in rules.RUNS]
+        acts = rules.acts(scene)[1]
         sits = (self.tenths("rise") + sum(self.seat) / 2) * ("sit" in acts)
         return self.tenths("stop") + self.tenths("start") + sum(self.tenths(act) for act in acts) + sits + 5 * (len(acts) + 1)
 
@@ -115,46 +113,45 @@ class Composer:
             words += [f"walk {before}" if before > 1 else "walk", self.dice.choice(self.blinks[:2])]
             left -= before + 1
 
-    def walk(self, then: str) -> tuple[list[str], list[tuple[str, int]]] | None:
-        """From the setting-off to the stop at which the scene `then` comes, and the runs on the way with their tenths: as many rounds of ground as
-        the strip wants, no plain walk too long, and no two runs too near each other."""
-        dice, run = self.dice, next((act for act in then.split() if act in rules.RUNS), None)
-        alone = dice.choice((0, 1, 1, 2)) if self.runs else 0
-        runs = [*[dice.choice(self.runs) for _ in range(alone)], *[run] * bool(run)]
-        most = self.pace.plain // self.round
-        between = -(-(self.pace.run_again + 5 - self.tenths(runs[0])) // self.round) if len(runs) > 1 else 0
-        pieces = [dice.randint(ROUNDS, most)]
-        for n in range(len(runs)):
-            last = n == len(runs) - 1
-            pieces.append(dice.randint(1, 2) if last and run else dice.randint(ROUNDS + 1, most) if last else dice.randint(between, most))
-        ground = sum(pieces) + sum(self.road(one) for one in runs)
-        if (ground + self.between) % self.around:
+    def walk(self, then: str) -> tuple[list[str], list[tuple[str, int, int]]] | None:
+        """From the setting-off to the stop at which the scene `then` comes, and the scenes that begin on the way: runs, in which he does not stop. The plain
+        walks between them are thrown freely, from the shortest to the longest; one of them takes up what the strip of ground wants."""
+        dice = self.dice
+        least, most = -(-self.pace.plain[0] // self.round), self.pace.plain[1] // self.round
+        alone = dice.choices(list(self.runs), list(self.runs.values()), k=dice.choice((0, 1, 1, 2))) if self.runs else []
+        brings = rules.acts(then)[0]
+        groups = [*(rules.acts(scene)[0] for scene in alone), *[brings] * bool(brings)]
+        between = [[dice.randint(1, rules.ROUNDS) for _ in runs[1:]] for runs in groups]
+        pieces = [dice.randint(least, most) for _ in range(len(alone) + 1)]
+        ground = self.between + sum(pieces) + sum(map(sum, between)) + sum(self.road(run) for runs in groups for run in runs)
+        gives = dice.randrange(len(pieces))
+        fits = [k for k in range(least, most + 1) if (ground - pieces[gives] + k) % self.around == 0]
+        if not fits:
             return None
+        pieces[gives] = dice.choice(fits)
         words, found = ["start"], []
-        for piece, one in zip(pieces, [*runs, None]):
+        for n, piece in enumerate(pieces):
             words += self.plain(piece)
-            if one:
-                found.append((one, self.played(words)))
-                words.append(one)
+            if n < len(groups):
+                found.append((alone[n] if n < len(alone) else then, self.played(words), piece * self.round))
+                for run, rounds in zip(groups[n], [*between[n], 0]):
+                    words += [run, *([f"walk {rounds}" if rounds > 1 else "walk"] if rounds else [])]
+        if not brings:
+            found.append((then, self.played(words), pieces[-1] * self.round))
         if self.played(words) > rules.STRETCH:
             return None
-        return [*words, "stop"], found
+        return [*words, "stopShort" if brings else "stop"], found
 
     def line(self, draft: Draft, scene: str, then: str) -> Line | None:
         """A throw: the scene at this stop, and the walk to the one where `then` comes."""
         thrown = self.walk(then)
         if thrown is None:
             return None
-        walk, runs = thrown
+        walk, found = thrown
         spot = self.spot(scene)
         begun = draft.long + self.played(spot)
-        found = [(run, begun + at) for run, at in runs]
-        end = begun + self.played(walk)
-        if then.split()[0] in rules.RUNS:
-            found[-1] = (then, found[-1][1])
-        else:
-            found.append((then, end - self.tenths("stop")))
-        return Line([*spot, *walk], found, end - draft.long, self.played(spot) + self.tenths("start") + self.tenths("stop"), then)
+        return Line([*spot, *walk], [(one, begun + at, plain) for one, at, plain in found], self.played(spot) + self.played(walk),
+                    self.played(spot) + self.tenths("start") + self.tenths(walk[-1]), then)
 
     # -------------------------------------------------------------------------------------------------------------------
     # Whether it may follow, and how due it is
@@ -163,38 +160,40 @@ class Composer:
         """The rules from scene to scene, as far as the page goes, and round its end as far as it has begun."""
         done = draft.done + line.found
         if closing:
-            done = done[:-1] + [(scene, at + self.goal) for scene, at in draft.done[:12]]
-        fresh = len(draft.done)
-        for n in range(max(fresh - 1, 0), len(done)):
-            scene, at = done[n]
-            for other, when in done[max(n - 12, 0):n]:
-                if scene == other and scene not in rules.RUNS and at - when < self.pace.again + 20:
+            done += [(scene, at + self.goal, plain) for scene, at, plain in draft.done[1:12]]
+        for n in range(len(draft.done), len(done)):
+            scene, at, _ = done[n]
+            for other, when, _ in done[max(n - 12, 0):n]:
+                if rules.again(scene, other) and at - when < self.pace.again + 20:
                     return False
-                if scene.startswith(rules.RUNS) and other.startswith(rules.RUNS) and at - when < self.pace.run_again:
+                if rules.acts(scene)[0] and rules.acts(other)[0] and at - when < self.pace.run_again:
                     return False
-            names = [one for one, _ in done[max(n - 3, 0):n + 1]]
-            if len(names) == 4 and names[:2] == names[2:]:
+            names = [one for one, _, _ in done[:n + 1]]
+            if len(names) > 3 and names[-4:-2] == names[-2:]:
                 return False
-            gaps = [b - a for (_, a), (_, b) in zip(done[max(n - 3, 0):n], done[max(n - 2, 0):n + 1])]
-            if len(gaps) == 3 and max(gaps) - min(gaps) < rules.BEAT + 5 or rules.to_and_fro([one for one, _ in done[:n + 1]]):
+            if rules.acts(scene)[0] and rules.alike(names, self.lengths) or rules.to_and_fro(names):
+                return False
+            last = done[max(n - 3, 0):n + 1]
+            if rules.beats([b - a for (_, a, _), (_, b, _) in zip(last, last[1:])], rules.BEAT + 5) or n > 2 and rules.beats([plain for _, _, plain in last], rules.SAME):
                 return False
         return True
 
     def due(self, draft: Draft, line: Line) -> float:
         """How far its scenes are behind what is wanted of them by then, and a little for each; less where he is stopped for too much of the page."""
-        value, had = 0.0, Counter(scene for scene, _ in draft.done)
-        for scene, at in line.found:
+        value, had = 0.0, Counter(scene for scene, _, _ in draft.done)
+        for scene, at, _ in line.found:
             value += max(-2, min((at + 3000) * self.rota[scene] / 6000 - had[scene], 2))
             had[scene] += 1
-        share, then = rules.STOPPED[self.age] - 0.02, self.usual(line.next)
+        share, then = self.pace.stopped - 0.02, self.usual(line.next)
         over = draft.stopped + line.stopped + then - share * (draft.long + line.long + then)
         return value / len(line.found) + 0.15 * len(line.found) + 0.25 * self.dice.random() - max(0, over) / 150
 
     def page(self) -> list[list[str]]:
         """A whole page without a fault."""
         for _ in range(TRIES):
-            first = self.dice.choices(list(self.stops), list(self.stops.values()))[0]
-            draft, scene = Draft(done=[(first, 0)]), first
+            plainly = {scene: times for scene, times in self.stops.items() if not rules.acts(scene)[0]}
+            first = self.dice.choices(list(plainly), list(plainly.values()))[0]
+            draft, scene = Draft(done=[(first, -self.tenths("stop"), 0)]), first
             while True:
                 left = self.goal - draft.long
                 best = None
@@ -254,7 +253,7 @@ def sitting(age: str, channel: str, seed: int) -> list[list[str]]:
     dice, goal, (least, most) = random.Random(f"{age}.{channel}.{seed}"), score.MINUTES[channel] * 600, rules.SITS[channel]
     foot, does = score.library(age).foot, rules.SEATED[channel][age]
     around = foot.strip // foot.round
-    rounds = [k for k in range(2, rules.PAGES.plain // 2 // len(foot.takes["walk"])) if (k + foot.rounds) % around == 0]
+    rounds = [k for k in range(2, 140 // len(foot.takes["walk"])) if (k + foot.rounds) % around == 0]
     up = {"stretch": lambda: ["rise", "3", "stretch", "15", "sit"], "yawn": lambda: ["rise", "4", "yawn", "15", "sit"], "nodOff": lambda: ["nodOff"],
           "walk": lambda: ["rise", "5" if "stretch" in does else "15", "start", f"walk {dice.choice(rounds)}", "stop", "4", "sit"]}
     for _ in range(4000):

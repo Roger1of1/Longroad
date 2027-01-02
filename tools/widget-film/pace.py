@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""How often something happens, to be judged by eye: two small widgets one above the other, at the real pace and uncut. Above a stretch of the child's own page
-(score/child.walk.txt), below one of a livelier page that the composer drafts only for this (`rules.LIVELIER`).
+"""How often something happens, to be judged by eye: two small widgets one above the other, at the real pace and uncut. Above a stretch of a quieter page that the
+composer drafts only for this (`rules.QUIET`), below one of the child's own (score/child.walk.txt).
 
     P=<bake.sh's python: Pillow, numpy>
     $P -I -B tools/widget-film/pace.py --pools <file> OUT        # OUT/pace.mp4, and the numbers of every page on which he walks
     $P -I -B tools/widget-film/pace.py --numbers                 # the numbers alone
 
-Of each page that stretch is shown which is most like the whole: as many scenes, as much to see at a glance, neither the liveliest nor the quietest. It belongs to
-the preview and not to the repository's films: see chapters.py for `--pools` and the font.
+Of each page that stretch is shown which is most like the whole: as many scenes, no two alike if there is such a one, as much to see at a glance. It belongs to the
+preview and not to the repository's films: see chapters.py for `--pools` and the font.
 """
 from __future__ import annotations
 
 import argparse
 import sys
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -29,13 +30,14 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 CARD, WIDE = (1080, 1920), 800                       # px: the card, and a widget on it
 ROWS = ((95, 150), (1040, 1095))                     # where a caption's middle and its widget's upper edge lie
 LONG = 660                                           # tenths
-SEED = 2                                             # the livelier page's
-COUNTED = "零一两三四五"
+SEED = 2                                             # the quieter page's
+CAPTIONS = ("A：安静一点，一分钟不到两段", "B：活泼一点，一分钟两三段")
+EVERY = 50                                           # tenths: a step of the histogram
 
 
-def livelier() -> score.Film:
+def quieter() -> score.Film:
     """The page drafted only to be shown here."""
-    return score.film("child", "walk", compose.Composer("child", "walk", SEED, rules.LIVELIER).page())
+    return score.film("child", "walk", compose.Composer("child", "walk", SEED, rules.QUIET).page())
 
 
 def within(made: score.Film, first: int) -> list[rules.Scene]:
@@ -49,16 +51,24 @@ def typical(made: score.Film) -> int:
     many, seen = len(rules.scenes(made)) / len(made) * LONG, rules.glances(made)
     busy = rules.looks(made)
 
-    def unlike(first: int) -> tuple[float, float]:
-        here = [busy[(first + n) % len(made)] for n in range(LONG - 100)]
-        return abs(len(within(made, first)) - many), abs(sum(here) / len(here) - seen)
+    def unlike(first: int) -> tuple[int, int, float]:
+        found, here = [one.does for one in within(made, first)], [busy[(first + n) % len(made)] for n in range(LONG - 100)]
+        same = len(found) - len(set(found)) + 2 - len({" ".join(rules.acts(does)[1]) for does in found})
+        return round(abs(len(found) - many)), max(same, 0), abs(sum(here) / len(here) - seen)
 
-    return min(range(0, len(made), 10), key=lambda first: (round(unlike(first)[0]), unlike(first)[1]))
+    return min(range(0, len(made), 10), key=unlike)
 
 
 def told(name: str, made: score.Film) -> str:
+    """How much one sees on a page, and whether it has a pulse: how long it is from scene to scene, and in how many scenes he runs as far as in the others."""
     found, per = rules.scenes(made), 6000 / len(made)
-    return f"{name}: {len(found) * per:g} scenes in ten minutes; {rules.glances(made):.0%} of all looks of ten seconds see something else than plain walking; stopped for {rules.stopped(made):.0%}"
+    plain = [one.before for one in found]
+    gaps = Counter((then.at - one.at) // EVERY for one, then in zip(found, [*found[1:], rules.Scene(found[0].at + len(made), 0, "", 0)]))
+    runs = Counter(" + ".join(rules.acts(one.does)[0]) or "no run" for one in found)
+    return (f"{name}: {len(found) * per:g} scenes in ten minutes; {rules.glances(made):.0%} of all looks of ten seconds see something else than plain walking; stopped for "
+            f"{rules.stopped(made):.0%}; plain walk {min(plain) / 10:.0f} to {max(plain) / 10:.0f} s, {sum(plain) / len(plain) / 10:.0f} on average\n"
+            f"  from scene to scene (s): " + ", ".join(f"{n * EVERY // 10}-{(n + 1) * EVERY // 10}: {gaps[n]}" for n in range(min(gaps), max(gaps) + 1))
+            + "\n  of all scenes: " + ", ".join(f"{run} {many / len(found):.0%}" for run, many in runs.most_common()))
 
 
 def main(argv: list[str]) -> int:
@@ -67,12 +77,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--pools", type=Path)
     parser.add_argument("--numbers", action="store_true")
     args = parser.parse_args(argv)
-    pages = [score.read("child", "walk"), livelier()]
+    pages = [quieter(), score.read("child", "walk")]
     for age in score.AGES:
         for channel in rules.ROTA:
             if score.page(age, channel).is_file():
                 print(told(f"{age}.{channel}", score.read(age, channel)))
-    print(told("the livelier page", pages[1]), "; its faults:", rules.faults(pages[1], rules.LIVELIER) or "none")
+    print(told("the quieter page", pages[0]), "\n  its faults:", rules.faults(pages[0], rules.QUIET) or "none")
     firsts = [typical(made) for made in pages]
     shown = [within(made, first) for made, first in zip(pages, firsts)]
     for name, first, scenes in zip("AB", firsts, shown):
@@ -80,10 +90,9 @@ def main(argv: list[str]) -> int:
     if args.numbers or not args.out:
         return 0
     args.out.mkdir(parents=True, exist_ok=True)
-    captions = [f"{name}：一分钟{COUNTED[round(len(rules.scenes(made)) * 600 / len(made))]}段" for name, made in zip("AB", pages)]
     share = chapters.paper().resize(CARD).convert("RGBA")
     pen, font = ImageDraw.Draw(share), ImageFont.truetype(sheets.FONT, chapters.LETTERS)
-    for caption, (middle, _) in zip(captions, ROWS):
+    for caption, (middle, _) in zip(CAPTIONS, ROWS):
         pen.text((CARD[0] / 2, middle), caption, font=font, fill=chapters.INK, anchor="mm")
     stage = film.Stage("systemSmall", "steady", "clear", False, "child", 2, args.pools)
     takes = [chapters.plain(stage, made, first, first + LONG) for made, first in zip(pages, firsts)]
@@ -95,7 +104,7 @@ def main(argv: list[str]) -> int:
             card.alpha_composite(widget, ((CARD[0] - WIDE) // 2, top))
         writer.add(card)
     writer.close()
-    print(f"{writer.path}: {writer.count / film.FPS:.1f} s, {writer.path.stat().st_size / 1e6:.1f} MB; " + ", ".join(captions))
+    print(f"{writer.path}: {writer.count / film.FPS:.1f} s, {writer.path.stat().st_size / 1e6:.1f} MB; " + ", ".join(CAPTIONS))
     return 0
 
 

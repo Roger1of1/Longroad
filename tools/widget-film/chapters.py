@@ -93,13 +93,13 @@ WORDS = {
     "child on the road": ("child", "stand", "5, start, walk 2, stop, 10"),
     "grown-up on the road": ("middle", "stand", "5, start, walk 5, stop, 10"),
     "grown-up in the morning": ("middle", "sleep", "15, wakeUp, 15, rise, 3, stretch, 4, start, walk 5, stop, 4, sit, 20, fallAsleep"),
-    "child runs": ("child", "stand", "5, start, walk 2, dashWalk, walk, stop, 4, kneesRestUp, 3, start, walk 2, stop"),
-    "grown-up rests": ("middle", "stand", "5, start, walk 5, stop, 4, waist, 3, start, walk 5, stop"),
+    "child runs": ("child", "stand", "5, start, walk 5, dashLongWalk, stopShort, kneesRestUp, 3, start, walk 2, stop"),
+    "grown-up rests": ("middle", "stand", "5, start, walk 5, stopShort, waist, 3, start, walk 5, stop"),
     "grown-up after a workout": ("middle", "stand", "5, start, walk 5, stop, 3, kneesRest, 4, start, walk 5, stop"),
     "older man rests": ("old", "stand", "5, start, walk 6, stop, 3, sit, 25, rise, 3, start, walk 6, stop"),
     "child is tired": ("child", "stand", "5, start, walk 2, stop, 3, yawn, 3, sit, 30, rise"),
     "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),
-    "child touched": ("child", "stand", "10, start, walk 8, stop, 4, trick, 15, start, walk 2, stop"),
+    "child touched": ("child", "stand", "10, start, walk 8, stopShort, trick, 15, start, walk 2, stop"),
     "older man touched": ("old", "stand", "10, start, walk 5, waveWalk, walk 8, stop"),
     "older man sits down": ("old", "stand", "10, start, walk 6, stop, 4, sit, 30, rise"),
 }
@@ -210,8 +210,8 @@ def first(studio: Studio) -> Chapter:
 DAY = "小人过的，就是你的一天"
 SCENES = (
     ("你睡醒了：\n小人才醒，伸个懒腰出发", ("middle", "steady", "clear", False), "grown-up in the morning", ("sleep", 0, 0), ("walk", 0, 1)),
-    ("小孩精力好：\n跑几步，停下喘口气，再走", ("child", "steady", "clear", False), "child runs", ("dashWalk", 0, -8), ("start", 1, 18)),
-    ("大人走累了：\n扶腰歇一下，再走", ("middle", "steady", "clear", False), "grown-up rests", ("stop", 0, -6), ("walk", 1, 2)),
+    ("小孩精力好：\n跑几步，停下喘口气，再走", ("child", "steady", "clear", False), "child runs", ("dashLongWalk", 0, -8), ("start", 1, 18)),
+    ("大人走累了：\n扶腰歇一下，再走", ("middle", "steady", "clear", False), "grown-up rests", ("stopShort", 0, -6), ("walk", 1, 2)),
     ("老人走累了：\n扶着拐杖坐下，歇好了再走", ("old", "steady", "cloudy", False), "older man rests", ("stop", 0, 0), ("start", 1, 19)),
     ("运动完：\n弯腰扶着膝盖喘口气", ("middle", "steady", "clear", False), "grown-up after a workout", ("stop", 0, -6), ("walk", 1, 1)),
     ("精力低了：\n打个哈欠，坐下歇久一点", ("child", "steady", "rain", False), "child is tired", ("stop", 0, 0), ("seat", 0, 13)),
@@ -231,24 +231,24 @@ def third(studio: Studio) -> Chapter:
 
 def fourth(studio: Studio) -> Chapter:
     """A finger on the child, who stops and jumps for joy, and on the older man, who waves as he walks on."""
-    child = plain(studio.stage("child"), short("child touched"), 92, 197)
+    child = plain(studio.stage("child"), short("child touched"), 92, 191)
     old = plain(studio.stage("old", weather="cloudy"), short("older man touched"), 79, 163)
     return Chapter("4-touch", [("手指一碰，头上冒出三笔\n两秒左右，小孩停下来，高兴得跳起来", touched(child, "child", 12)),
                                ("碰一碰老人\n老人一边走，一边回头挥挥手", touched(old, "old", 12))])
 
 
 def changes(stage: film.Stage, gather: int | None = None) -> tuple[list[passage.Moment], list[passage.Moment]]:
-    """The two changes of the person: the child comes up from behind, and the child goes ahead."""
+    """The two changes of the person: the child comes up from behind, and the child goes ahead and the older man follows, sits down for a while, and goes on."""
     edges = passage.room(film.STANDS[stage.family], stage.size[0] / stage.k)
-    return (passage.before("old", 1) + passage.passes("old", "child", edges, 10, 3, gather),
-            passage.before("child", 1) + passage.follows("child", "old", edges, 10, rounds=2, gather=gather))
+    return (passage.before("old", 1) + passage.passes("old", "child", edges, passage.waits("old"), 3, gather),
+            passage.before("child", 1) + passage.follows("child", "old", edges, passage.waits("child")) + passage.goes_on("old", "sit, 30, rise, 3, start, walk"))
 
 
 def fifth(studio: Studio) -> Chapter:
     """The two changes of the person."""
     stage = studio.stage("child")
     up, down = changes(stage)
-    return Chapter("5-change", [("昨晚睡得好：小孩从后面走上来\n老人留在后面", played_out(stage, up)), ("昨晚没睡好：小孩先走一步\n老人慢慢跟上来", played_out(stage, down))])
+    return Chapter("5-change", [("昨晚睡得好：小孩从后面走上来\n老人留在后面", played_out(stage, up)), ("昨晚没睡好：小孩先走一步\n老人慢慢跟上来，坐下歇歇", played_out(stage, down))])
 
 
 def sixth(studio: Studio) -> Chapter:

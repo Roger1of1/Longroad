@@ -5,7 +5,8 @@ feet, and the film that shows it before anything is built. Branch `claude/widget
 
 ## State
 
-**1 January 2027, 20:20. The unit is a scene: what he does, with its cause just before it. Every page is there but the grown-up's walk and run, which wait for a few jogging steps from the acts lane, and the older man's two walking pages, which wait for both hands on the cane. The film for Roger stands with what there is (170 s, 87 of them the day in scenes); the scene after a workout still lacks the run that shows its cause.**
+**1 January 2027, 20:50. The unit is a scene: what he does, with its cause just before it, to the tenth. A reader who saw the film without a word had lost the run by the time the child bent down, waited too long for the answer to the finger, and took the empty road for a fault; all three are mended, and the livelier pace is the
+pages' own now.** Every page is there but the grown-up's walk and run (his jog has just come from the acts lane) and the older man's two walking pages, which wait for both hands on the cane.
 
 Done:
 
@@ -69,23 +70,18 @@ clips) it finds 166; the other 50 lie where he hardly moves. The older man's for
 step.
 
 **What happens, and why.** Three critics and a blind reader found on 1 January 2027: an act is understood when its cause stands just before it in the same scene, and a stop at which nothing happens looks like the stutter Roger saw. So the looks, the nods, the scratching and the bare stops are gone for good,
-whoever stops does something at once (0.3 to 0.8 s later), and nobody turns to us by himself. In ten minutes, as wanted (`ROTA`; "+": in one scene):
+whoever stops does something at once (0.3 to 0.8 s later), and nobody turns to us by himself. What each age does, and how often against the rest, is the table `ROTA` in `rules.py`; `rules.py` prints beside it what is in the pages.
 
-| | child | grown-up | older man |
-| --- | --- | --- | --- |
-| a fine day | dash 12, dash + hand on the knee 4, sit + stretch 3, sit 1 | jog 6, jog + hand at the waist 5, sit + stretch 4, sit 1 | cane, sit, cane (either cane may be missing) 6, cane alone 3 |
-| a tired day | yawn + sit 3, sit 3, yawn 2, dash + hand on the knee 3 | yawn + sit 3, sit + hand at the waist 3, hand at the waist 3, yawn 2 | cane (or not) + sit 5, yawn + sit 2, cane alone 2 |
+**At once.** From a run he goes straight into the stop, without a round of plain walk, and bends down, holds his waist or sits down as soon as he stands (at the most two tenths later); a finger has its answer without any rest. For both there is a shorter stop, `stopShort`: with the second picture in which the ground lies still it is over (`SHORT`; the whole stop
+has four such pictures, three, and the older man's seven). The child bends 2.5 s after the last step he runs, not 4.6, and turns to us 0.3 s after he stands, not 0.9.
 
-The rules: plain walk lasts 28 s at the most, 60 from stop to stop where he runs in it; the same scene comes again after 90 s at the earliest, a run after 25; never the same two scenes twice running, never three times as long from one to the next (a beat); he sits 10 to 18 s, tired 16 to 28 (the older man 12 to 22, 18 to
-30); he is stopped for 45 % of a page at the most (the older man 55).
+**No pulse.** The first livelier page had one: the same dash in four scenes of five, and half of all scenes 15 to 17 s after the last. Now the child's run has three lengths, out of the drawings there are (`dashWalk` 3.0 s, `dashLongWalk` 5.1 s, and two dashes with a round or two of walk between), none like the last one, and each may end in the walk, in the hand on
+his knee, or on the seat. The plain walk between two scenes is thrown freely between 6 and 14 s, and no three of them running are alike, nor three times from scene to scene.
 
-At the stops he goes to and fro between two things no more than seven times (sits, holds his knee, sits ...), because there are only two or three things to do.
+The rules (`FINE`, `TIRED`, `SLOW`): plain walk lasts 6 to 14 s on a fine day, 5 to 20 on a tired one, 6 to 28 for the older man; the same thing at a stop comes again after 45, 40 and 60 s at the earliest, a run after 14, 20 and 25; never the same two scenes twice running; he sits 10 to 18 s, tired 16 to 28 (the older man 12 to 22, 18 to 30); he is
+stopped for 45 % of a page at the most, 55 on a tired day and for the older man. At the stops he goes to and fro between two things no more than seven times, because there are only two or three things to do.
 
-What gives way, in the child's pages and, tried with stand-ins for the clips that are missing, in the others: the child dashes 14.5 times in ten minutes, not 16 (between two dashes lie 25 s, and no more than 60 from stop to stop). The older man leans on his cane alone 5 times, not 3 (2 on a tired day): his stretches of walk can
-only be 9 or 22.5 s long, and with fewer stops of the short kind he would be stopped for more than 55 %. On a tired day the child and the grown-up have one or two short stops more for the same reason.
-
-How much one sees of it: the child's page has 20.5 scenes in ten minutes, and of all looks of ten seconds 71 % see something else than plain walking for a second at the least (13 and 66 % on a tired day; the grown-up's tired day: 13 and 62 %). `rules.py` prints both for every page. `pace.py` shows a minute of the child's page at the real pace beside
-one of a livelier page, drafted only for that, on which plain walk lasts 14 s at the most: 27 scenes in ten minutes, 83 %.
+How much one sees: `rules.py` and `pace.py --numbers` print it for every page. `pace.py` shows a minute of the child's page at the real pace below one of a quieter page that is drafted only for that.
 
 **While a workout goes on** (`run`) the child runs for three quarters of a minute, stops, holds his knee until he has his breath back, and runs again. His long run is the dash with its two steps again and again (`LONGER`): 45 px a tenth and two pixels more in seven tenths, so that it comes to whole rounds of the walk. It is one act that walks, no
 loop a finger could be answered from. The older man has no run.
