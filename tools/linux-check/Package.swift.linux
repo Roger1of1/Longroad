@@ -76,7 +76,7 @@ let pureSceneRenderingTests = [
 /// Lock Screen's line, with their tests.
 let pureWidgetCore = [
     "DrawnFilm.swift", "DrawnFilm+Table.swift", "DrawnFilm+Problems.swift", "DrawnFilmPlace.swift",
-    "DrawnFigureClips.swift", "DrawnFigureLife.swift", "DrawnFigureLooks.swift", "DrawnFigureMinute.swift", "DrawnFigureMotion.swift",
+    "DrawnFigureClips.swift", "DrawnFigureDay.swift", "DrawnFigureLife.swift", "DrawnFigureLooks.swift", "DrawnFigureMinute.swift", "DrawnFigureMotion.swift",
     "DrawnFigurePack.swift", "DrawnFigureProgramme.swift", "DrawnFigureTesterPick.swift", "DrawnFigureTimeline.swift", "WidgetTouch.swift",
     "SceneWidgetEntry.swift", "SceneWidgetPlaceholder.swift", "SceneWidgetCaption.swift", "SceneWidgetFocus.swift",
     "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+Alone.swift",
