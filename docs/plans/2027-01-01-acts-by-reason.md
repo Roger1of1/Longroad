@@ -94,7 +94,7 @@ Roger on the film. The film as sent had longer seats on good days (up to 18 seco
 
 | Moment | What the app knows, and how late | What one sees | Afterwards |
 | --- | --- | --- | --- |
-| **The owner is up** | the night's record, minutes after the first unlock | asleep until then; opens the eyes, gets up. Slept as usual or better: a stretch, sets off. Slept less: a yawn, sets off | after a short night the low day's page |
+| **The owner is up** | the night's record, minutes after the first unlock, or a finger on the sleeper | asleep until then; opens the eyes, gets up. Slept as usual or better: a stretch, sets off. Slept less: a yawn, sets off | after a short night the low day's page |
 | **A hard or long workout is over** | its end (`recoveringUntil`), when the phone is unlocked | runs, stops, **bends, hands on the knees**, walks on. The older man stops and sits down | the low day's page for the hour the body takes |
 | **Energy drops** | forecast, to the minute | a yawn, sits down, while the sky changes | the low day's page |
 | **The owner says how they feel** | at once | good: the child jumps, the grown-up dances a few steps, the older man bows. Tired: a yawn, sits down. Two or three times within five minutes, since it is said in the app and seen on the Home Screen | the page that goes with the answer |
@@ -105,7 +105,8 @@ And at any time **a finger**: wave, laugh, trick, enough, as Roger likes it. Joy
 
 **Asleep means the head sunk** (settled in the evening of 1 January, on the first film of it): with the head up and the lids closed the person looked awake all night, because nobody sees lids at a widget's size. The sleeping picture is one of the nodding off, held; no breathing (Roger, 15 December: "A rest is a still picture").
 
-Nothing new has to be stored or handed over for this. Two rules change in the widget: in the morning the person sleeps until the new day's record is there (and gets up alone two hours after the last known waking time if it does not come), instead of walking from 6:00 on; and a change of band counts as a drop only between two forecast bands, not when the owner's answer runs out.
+Nothing new has to be stored or handed over for this. Two rules change in the widget: in the morning the person sleeps until the new day's record is there, instead of walking from 6:00 on. If it does not come they get up alone, half an hour after the last known waking time, at seven where nobody knows one; and **a finger wakes them**: whoever touches the sleeper from two hours before that is up, sees the eyes open and
+then somebody who gets up, stretches and sets off. (First it was two hours, and nobody woke at a finger. A widget that hardly moves while the owner is awake and looking is what Roger had complained of on 24 and 29 December.) And a change of band counts as a drop only between two forecast bands, not when the owner's answer runs out.
 
 ## 5. Out
 
