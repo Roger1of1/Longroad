@@ -1,0 +1,286 @@
+import Foundation
+import VitalsCore
+
+/// What the day has him do on the whole. Each is a channel of the film, by its name.
+public enum DrawnFilmDoing: String, Sendable, Codable, CaseIterable, Hashable {
+    /// Out walking, as he is wherever nothing else is true.
+    case walk
+    case walkTired
+    /// Seated by the road.
+    case seat
+    case seatTired
+    /// Asleep by the road.
+    case sleep
+    /// A workout.
+    case run
+
+    /// What is as true where somebody has no such film, the nearest first: the older man walks while the others run.
+    var others: [DrawnFilmDoing] {
+        switch self {
+        case .walk, .seat: []
+        case .walkTired, .run: [.walk]
+        case .seatTired: [.seat]
+        case .sleep: [.seatTired, .seat]
+        }
+    }
+
+    /// The posture he is in, where it is a rest.
+    var rest: DrawnFilm.Posture? {
+        switch self {
+        case .walk, .walkTired, .run: nil
+        case .seat, .seatTired: .seat
+        case .sleep: .sleep
+        }
+    }
+
+    /// Whether he does it in this part of his film, and not something on the way to it or between.
+    func isDone(in part: DrawnFilm.Part) -> Bool {
+        switch self {
+        case .walk, .walkTired: part.isSteady
+        case .run: part.kind == .walk && part.name == DrawnFilm.Part.run
+        case .seat, .seatTired: part.rest == .seat
+        case .sleep: part.rest == .sleep
+        }
+    }
+}
+
+extension DrawnFilm.Age {
+    /// The film in which he does it, or the next one that is as true; nil: he is in none.
+    func film(of doing: DrawnFilmDoing) -> DrawnFilmDoing? {
+        ([doing] + doing.others + [.walk, .seat]).first { channels[$0.rawValue]?.parts.isEmpty == false }
+    }
+}
+
+/// Where entries may change in the films of one age, and how he gets from one thing to the next by himself
+/// (docs/plans/2027-01-01-widget-film.md, 3.3).
+///
+/// **An entry changes in a rest.** The system holds the picture at every change, for some tenths of a second and sometimes longer. Where one
+/// picture stands for `DrawnFilm.Part.quiet` tenths before and after, nobody sees it.
+///
+/// **A way leads through the films themselves.** Every channel has its own scenes for it: in the seat's he gets up now and then, stands a while
+/// and sits down again; asleep he opens his eyes, looks about and dozes off. Where two films rest in the same picture the one may go over into
+/// the other, so he goes from the walk to the seat by stopping in the one and sitting down in the other. From asleep to the walk he takes three
+/// such turns.
+///
+/// Every moment is a number of tenths of a second since 1970.
+struct DrawnFilmWays: Sendable {
+    typealias Posture = DrawnFilm.Posture
+
+    /// A rest in which an entry may change, in the film's tenths.
+    struct Rest: Sendable, Equatable {
+        let posture: Posture
+        let at: Int
+        let end: Int
+
+        init?(_ part: DrawnFilm.Part) {
+            guard part.takesAChange, let posture = part.rest else { return nil }
+            self.posture = posture
+            self.at = part.at
+            self.end = part.end
+        }
+
+        /// The tenths at which it may: the picture has stood for a while, and will for a while.
+        var open: ClosedRange<Int> { (at + DrawnFilm.Part.quiet)...(end - DrawnFilm.Part.quiet) }
+    }
+
+    /// An entry may change at this moment, in this rest.
+    struct Turn: Sendable, Equatable {
+        let at: Int
+        let rest: Rest
+    }
+
+    /// What a way leads to.
+    enum Aim: Hashable, Sendable {
+        /// He does what the day has him do, in the channel of that name.
+        case doing(DrawnFilmDoing)
+        /// He rests in this posture, whatever the channel.
+        case posture(Posture)
+    }
+
+    /// The next film on his way, entered at one of its rests and played on until the next turn.
+    struct Leg: Sendable, Equatable {
+        let channel: String
+        let aim: Aim
+        /// How long it takes from here until he is where he is to be, in tenths; an entry more counts as `entryCosts` of them.
+        let cost: Int
+    }
+
+    /// A film entered at a rest in one posture, for what comes in it.
+    private struct Door: Hashable {
+        let channel: String
+        let from: Posture
+        let aim: Aim
+    }
+
+    /// A rest by which it may be entered, and how long after it that comes.
+    private struct Entrance: Sendable {
+        let rest: Rest
+        let wait: Int
+    }
+
+    private static let postures: [Posture] = [.stand, .seat, .sleep]
+    /// From asleep into the walk it takes three.
+    private static let legsAtMost = 3
+    /// An entry more on his way is worth a minute: each is as heavy as the next, and the system holds the picture at each.
+    private static let entryCosts = 600
+    /// How much longer than the shortest a way may take, so that he does not take the same one every time.
+    private static let slack = 50
+    /// How long he still rests when another film takes over.
+    private static let restsOn = 10
+
+    private let films: [String: DrawnFilm.Channel]
+    /// By channel, in the film's order.
+    private let rests: [String: [Rest]]
+    /// The films of his day, in which a way may lead. (Never through an answer's: its acts mean something.)
+    private let day: [DrawnFilmDoing]
+    private let doors: [Door: [Entrance]]
+
+    init(_ age: DrawnFilm.Age) {
+        films = age.channels
+        rests = age.channels.mapValues { $0.parts.compactMap(Rest.init) }
+        day = DrawnFilmDoing.allCases.filter { age.channels[$0.rawValue]?.parts.isEmpty == false }
+        var doors: [Door: [Entrance]] = [:]
+        for doing in day {
+            guard let film = age.channels[doing.rawValue] else { continue }
+            let aims: [Aim] = [.doing(doing)] + Self.postures.map(Aim.posture)
+            for aim in aims {
+                for entrance in Self.entrances(of: film, for: aim) {
+                    doors[Door(channel: doing.rawValue, from: entrance.rest.posture, aim: aim), default: []].append(entrance)
+                }
+            }
+        }
+        self.doors = doors
+    }
+
+    /// Every rest of `film` with how long after its end `aim` is reached, as the film goes round.
+    private static func entrances(of film: DrawnFilm.Channel, for aim: Aim) -> [Entrance] {
+        let parts: [DrawnFilm.Part] = film.parts
+        func isThere(_ part: DrawnFilm.Part) -> Bool {
+            switch aim {
+            case .doing(let doing): doing.isDone(in: part)
+            case .posture(let posture): part.takesAChange && part.rest == posture
+            }
+        }
+        /// He need not leave the rest he comes in by.
+        func isThereAlready(_ rest: Rest) -> Bool {
+            if case .doing(let doing) = aim { return doing.rest == rest.posture }
+            return false
+        }
+        var found: [Entrance] = []
+        var next: Int?
+        // Backwards through the film and the round after it, so that each part is looked at twice and no more.
+        for index in stride(from: 2 * parts.count - 1, through: 0, by: -1) {
+            let part: DrawnFilm.Part = parts[index % parts.count]
+            let isLater: Bool = index >= parts.count
+            let begins: Int = part.at + (isLater ? film.length : 0)
+            if !isLater, let rest = Rest(part) {
+                if isThereAlready(rest) {
+                    found.append(Entrance(rest: rest, wait: 0))
+                } else if let next {
+                    found.append(Entrance(rest: rest, wait: next - part.end))
+                }
+            }
+            if isThere(part) { next = begins }
+        }
+        return found.reversed()
+    }
+
+    // MARK: - Where an entry may change
+
+    /// The first turn in the film of `place` from `moment` on, in `posture` if one is asked for; nil: there is none in it.
+    func turn(in place: DrawnFilmPlace, from moment: Int, posture: Posture? = nil) -> Turn? {
+        guard let film = films[place.channel], film.length > 0 else { return nil }
+        let rests: [Rest] = (rests[place.channel] ?? []).filter { posture == nil || $0.posture == posture }
+        guard let first = rests.first else { return nil }
+        let passed: Int = place.passed(at: moment)
+        let tenth: Int = film.tenth(passed)
+        /// The moment at which this round of the film began.
+        let round: Int = moment - tenth
+        if let rest = rests.first(where: { $0.open.upperBound >= tenth }) {
+            return Turn(at: round + max(rest.open.lowerBound, tenth), rest: rest)
+        }
+        return Turn(at: round + film.length + first.open.lowerBound, rest: first)
+    }
+
+    // MARK: - His way
+
+    /// The next film to go over into from every posture, so that he reaches `aim` soonest.
+    private func legs(to aim: Aim) -> [Posture: Leg] {
+        var best: [Posture: Leg] = [:]
+        for _ in 0..<Self.legsAtMost {
+            var better: [Posture: Leg] = best
+            for posture in Self.postures {
+                for leg in day.flatMap({ legs(through: $0, from: posture, to: aim, then: best) }) where leg.cost < better[posture]?.cost ?? .max {
+                    better[posture] = leg
+                }
+            }
+            best = better
+        }
+        return best
+    }
+
+    /// The ways that begin with the film of `doing`: straight to the aim, or to another posture, and on from there as `then` has it.
+    private func legs(through doing: DrawnFilmDoing, from posture: Posture, to aim: Aim, then: [Posture: Leg]) -> [Leg] {
+        let channel: String = doing.rawValue
+        func least(_ aim: Aim) -> Int? { doors[Door(channel: channel, from: posture, aim: aim)]?.map(\.wait).min() }
+        var found: [Leg] = []
+        if let wait = least(aim) { found.append(Leg(channel: channel, aim: aim, cost: Self.entryCosts + wait)) }
+        for other in Self.postures where other != posture && aim != .posture(other) {
+            guard let onward = then[other], let wait = least(.posture(other)) else { continue }
+            found.append(Leg(channel: channel, aim: .posture(other), cost: Self.entryCosts + wait + onward.cost))
+        }
+        return found
+    }
+
+    /// The next turn on his way from `place` to `aim`, from `moment` on, and the film he goes over into there; no film: he rests in the posture
+    /// that was asked for. nil: no way leads there.
+    func next(from place: DrawnFilmPlace, after moment: Int, to aim: Aim) -> (turn: Turn, leg: Leg?)? {
+        let legs: [Posture: Leg] = legs(to: aim)
+        var best: (turn: Turn, leg: Leg?)?
+        var least: Int = .max
+        for posture in Self.postures {
+            guard let turn = turn(in: place, from: moment, posture: posture) else { continue }
+            let leg: Leg? = aim == .posture(posture) ? nil : legs[posture]
+            guard leg != nil || aim == .posture(posture) else { continue }
+            let cost: Int = turn.at - moment + (leg?.cost ?? 0)
+            if cost < least {
+                least = cost
+                best = (turn, leg)
+            }
+        }
+        return best
+    }
+
+    /// The place in `channel` at which he rests in `posture` at `moment` and goes on to `aim` soon: another one at another hour of the day.
+    func place(in channel: String, resting posture: Posture, for aim: Aim, at moment: Int) -> DrawnFilmPlace? {
+        guard let film = films[channel], let all = doors[Door(channel: channel, from: posture, aim: aim)],
+              let least = all.map(\.wait).min()
+        else { return nil }
+        let good: [Entrance] = all.filter { $0.wait <= least + Self.slack }
+        let hour: Int = film.tenth(moment)
+        guard let entrance = good.first(where: { $0.rest.at >= hour }) ?? good.first else { return nil }
+        return place(in: channel, of: film, resting: entrance.rest, at: moment)
+    }
+
+    /// The place at which somebody who rests in `posture` at `moment` is on the way to `aim`; nil: no film leads there from it.
+    func place(to aim: Aim, from posture: Posture, at moment: Int) -> DrawnFilmPlace? {
+        legs(to: aim)[posture].flatMap { place(in: $0.channel, resting: posture, for: $0.aim, at: moment) }
+    }
+
+    private func place(in channel: String, of film: DrawnFilm.Channel, resting rest: Rest, at moment: Int) -> DrawnFilmPlace {
+        DrawnFilmPlace(channel: channel, of: film, at: max(rest.open.lowerBound, rest.end - Self.restsOn), now: moment)
+    }
+
+    /// Where the film of `doing` begins for somebody who has seen nothing of him yet: he is under way, or about to do something; another place at
+    /// another hour of the day.
+    func beginning(of doing: DrawnFilmDoing, at moment: Int) -> DrawnFilmPlace? {
+        let channel: String = doing.rawValue
+        guard let film = films[channel], let first = film.parts.first else { return nil }
+        let hour: Int = film.tenth(moment)
+        func after<Found>(_ all: [Found], _ at: (Found) -> Int) -> Found? { all.first { at($0) >= hour } ?? all.first }
+        let home: [Rest] = (rests[channel] ?? []).filter { $0.posture == doing.rest }
+        if let rest = after(home, { $0.at }) { return place(in: channel, of: film, resting: rest, at: moment) }
+        let under: DrawnFilm.Part = after(film.parts.filter { doing.isDone(in: $0) }, { $0.at }) ?? first
+        return DrawnFilmPlace(channel: channel, of: film, at: under.at, now: moment)
+    }
+}
