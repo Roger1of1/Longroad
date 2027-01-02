@@ -1,0 +1,20 @@
+{
+ "action": "old-seat-nod",
+ "age": "old",
+ "from": "T",
+ "to": "T",
+ "what": "nods twice, the second time less where he sits",
+ "source": "drawn-ages/rest-old-seat: his own pictures there, the head turned in its plane behind the collar",
+ "made": "tools/widget-film/small_acts.py",
+ "frames": 21,
+ "fps": 10,
+ "seconds": 2.0,
+ "take": [0, 1, 2, 3, 3, 3, 2, 1, 0, 0, 0, 1, 4, 4, 4, 1, 0, 0, 0, 0, 0],
+ "headUpDeg": [0, -1.6, -3.8, -5.8, -5.8, -5.8, -3.8, -1.6, 0, 0, 0, -1.6, -3.8, -3.8, -3.8, -1.6, 0, 0, 0, 0, 0],
+ "lids": "..-===-..............",
+ "footTravelPxPerFrame": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "pxPerUnit": 0.48,
+ "canvas": [424, 460],
+ "originPx": [211.0, 452.0],
+ "play": "each picture is there once: show them in the order of take; the first is the picture the neighbour shows next, the last the neighbour's first: play all but the last, then go on"
+}

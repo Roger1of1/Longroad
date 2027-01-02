@@ -1,0 +1,20 @@
+{
+ "action": "middle-seat-nod",
+ "age": "middle",
+ "from": "T",
+ "to": "T",
+ "what": "nods twice, the second time less where he sits",
+ "source": "drawn-ages/rest-middle-seat: his own pictures there, the head turned in its plane behind the collar",
+ "made": "tools/widget-film/small_acts.py",
+ "frames": 19,
+ "fps": 10,
+ "seconds": 1.8,
+ "take": [0, 1, 2, 3, 3, 2, 1, 0, 0, 1, 4, 4, 1, 0, 0, 0, 0, 0, 0],
+ "headUpDeg": [0, -1.8, -5, -7.8, -7.8, -5, -1.8, 0, 0, -1.8, -5, -5, -1.8, 0, 0, 0, 0, 0, 0],
+ "lids": "..-==-.............",
+ "footTravelPxPerFrame": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "pxPerUnit": 0.48,
+ "canvas": [478, 513],
+ "originPx": [237.0, 506.0],
+ "play": "each picture is there once: show them in the order of take; the first is the picture the neighbour shows next, the last the neighbour's first: play all but the last, then go on"
+}

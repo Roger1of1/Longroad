@@ -1,0 +1,20 @@
+{
+ "action": "child-seat-nod",
+ "age": "child",
+ "from": "T",
+ "to": "T",
+ "what": "nods twice, the second time less where he sits",
+ "source": "drawn-frames/seated: his own pictures there, the head turned in its plane behind the collar",
+ "made": "tools/widget-film/small_acts.py",
+ "frames": 19,
+ "fps": 10,
+ "seconds": 1.8,
+ "take": [0, 1, 2, 3, 3, 2, 1, 0, 0, 1, 4, 4, 1, 0, 0, 0, 0, 0, 0],
+ "headUpDeg": [0, -2.2, -6, -9.4, -9.4, -6, -2.2, 0, 0, -2.2, -6, -6, -2.2, 0, 0, 0, 0, 0, 0],
+ "lids": "..-==-.............",
+ "footTravelPxPerFrame": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "pxPerUnit": 0.48,
+ "canvas": [505, 424],
+ "originPx": [296.87, 415.85],
+ "play": "each picture is there once: show them in the order of take; the first is the picture the neighbour shows next, the last the neighbour's first: play all but the last, then go on"
+}

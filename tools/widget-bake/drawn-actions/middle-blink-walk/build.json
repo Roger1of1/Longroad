@@ -6,14 +6,15 @@
  "what": "walks on and blinks",
  "source": "drawn-ages/middle-walk-v4: his own pictures there, the head turned in its plane behind the collar",
  "made": "tools/widget-film/small_acts.py",
- "headUpDeg": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
- "lids": "..-=-......",
- "footTravelPxPerFrame": [49.25, 55.01, 53.42, 40.22, 48.91, 54.67, 52.85, 43.97, 37.73, 43.68],
  "frames": 11,
  "fps": 10,
  "seconds": 1.0,
+ "take": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0],
+ "headUpDeg": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "lids": "..-=-......",
+ "footTravelPxPerFrame": [49.25, 55.01, 53.42, 40.22, 48.91, 54.67, 52.85, 43.97, 37.73, 43.68],
  "pxPerUnit": 0.48,
  "canvas": [381, 729],
  "originPx": [166.0, 721.0],
- "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+ "play": "each picture is there once: show them in the order of take; the first is the picture the neighbour shows next, the last the neighbour's first: play all but the last, then go on"
 }

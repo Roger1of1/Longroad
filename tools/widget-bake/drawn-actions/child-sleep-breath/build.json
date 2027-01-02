@@ -1,0 +1,20 @@
+{
+ "action": "child-sleep-breath",
+ "age": "child",
+ "from": "sleep",
+ "to": "sleep",
+ "what": "sleeps: his head sinks a little and comes up again",
+ "source": "drawn-minutes/child-seat-lids: his own pictures there, the head turned in its plane behind the collar",
+ "made": "tools/widget-film/small_acts.py",
+ "frames": 37,
+ "fps": 10,
+ "seconds": 3.6,
+ "take": [0, 0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+ "headUpDeg": [0, 0, 0, 0, -0.6, -0.6, -1.2, -1.2, -1.2, -1.8, -1.8, -2.4, -2.4, -3, -3, -3, -3, -3, -3, -3, -3, -2.4, -2.4, -1.8, -1.8, -1.2, -1.2, -0.6, -0.6, -0.6, 0, 0, 0, 0, 0, 0, 0],
+ "lids": "",
+ "footTravelPxPerFrame": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "pxPerUnit": 0.48,
+ "canvas": [505, 424],
+ "originPx": [296.87, 415.85],
+ "play": "each picture is there once: show them in the order of take; the first is the picture the neighbour shows next, the last the neighbour's first: play all but the last, then go on"
+}

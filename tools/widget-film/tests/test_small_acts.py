@@ -23,10 +23,10 @@ import small_acts as sa  # noqa: E402
 import life  # noqa: E402  (tools/widget-bake, which small_acts puts on the path)
 
 
-def in_place(pack: Path, k: int, build: dict, origin: tuple[float, float], shape: tuple[int, int]) -> np.ndarray:
-    """Picture k of a pack laid where the picture it was made from lies, its ground point on `origin`."""
-    picture = Image.open(pack / f"frame-{k:03d}.webp").convert("RGBA")
-    x, y = (origin[i] - build["originPx"][i] for i in (0, 1))
+def in_place(pack: Path, i: int, build: dict, origin: tuple[float, float], shape: tuple[int, int]) -> np.ndarray:
+    """Picture i of a pack laid where the picture it was made from lies, its ground point on `origin`."""
+    picture = Image.open(pack / f"frame-{i:03d}.webp").convert("RGBA")
+    x, y = (origin[axis] - build["originPx"][axis] for axis in (0, 1))
     assert abs(x - round(x)) < 0.02 and abs(y - round(y)) < 0.02, "between two pixels"
     whole = Image.new("RGBA", (shape[1], shape[0]))
     whole.paste(picture, (round(x), round(y)))
@@ -44,10 +44,12 @@ class SmallActs(unittest.TestCase):
 
     def test_the_packs_are_like_the_others(self):
         def check(act, folder, build):
+            each = len(set(build["take"]))
             pictures = sorted(path.name for path in folder.glob("frame-*.webp"))
-            self.assertEqual(pictures, [f"frame-{k:03d}.webp" for k in range(act.frames + 1)])
+            self.assertEqual(pictures, [f"frame-{i:03d}.webp" for i in range(each)])
+            self.assertEqual(sorted(set(build["take"])), list(range(each)))
             self.assertEqual((build["frames"], build["fps"], build["pxPerUnit"]), (act.frames + 1, life.FPS, life.PACK_PX_PER_UNIT))
-            self.assertEqual(len(build["footTravelPxPerFrame"]), act.frames)
+            self.assertEqual((len(build["take"]), len(build["footTravelPxPerFrame"])), (act.frames + 1, act.frames))
             for name in pictures:
                 with Image.open(folder / name) as picture:
                     self.assertEqual(list(picture.size), build["canvas"])
@@ -61,8 +63,8 @@ class SmallActs(unittest.TestCase):
             still = [k for k in range(act.frames + 1) if not act.up[k] and act.lid(k) == "open"]
             self.assertIn(0, still)
             self.assertIn(act.frames, still)
-            for k in still:
-                own = where.own(k)
+            for k, i in {build["take"][k]: k for k in still}.items():
+                own = where.own(i)
                 shown = in_place(folder, k, build, where.origin, own.shape[:2])
                 self.assertTrue(np.array_equal(shown, own), f"picture {k} is not the neighbour's own")
         self.packs(check)
@@ -80,6 +82,31 @@ class SmallActs(unittest.TestCase):
                 low = np.zeros_like(below)
                 low[int(where.at["collar"][-1][1]) + sa.ROOM + 40:] = True
                 self.assertTrue(np.array_equal(picture[low], own[low]))
+
+    def test_nothing_stands_beside_him(self):
+        def near(solid, px):
+            for _ in range(px):
+                solid = solid | np.roll(solid, 1, 0) | np.roll(solid, -1, 0) | np.roll(solid, 1, 1) | np.roll(solid, -1, 1)
+            return solid
+        for act in sa.ACTS:
+            where = sa.posture(act.age, act.on)
+            with self.subTest(act.pack):
+                for k in {min(range(act.frames + 1), key=lambda k: act.up[k]), max(range(act.frames + 1), key=lambda k: act.up[k])}:
+                    own, picture = where.own(k), where.picture(k, act.up[k], act.lid(k))
+                    pivot = np.array(where.at["pivot"]) + where.moved(k % len(where), "box") + sa.ROOM
+                    his = (own[..., 3] > 100) | (sa.turned(sa.premultiplied(own), act.up[k], tuple(pivot))[..., 3] > 0.4)
+                    self.assertFalse(((picture[..., 3] > 60) & ~near(his, 4)).any(), f"picture {k}: something that is neither his body nor his head")
+
+    def test_at_rest_nothing_but_the_head_moves(self):
+        def check(act, folder, build):
+            if act.on == "walk":
+                return
+            where = sa.posture(act.age, act.on)
+            own, low = where.own(0), int(where.at["collar"][-1][1]) + sa.ROOM + 40
+            for i in range(len(set(build["take"]))):
+                shown = in_place(folder, i, build, where.origin, own.shape[:2])
+                self.assertTrue(np.array_equal(shown[low:], own[low:]), f"picture {i}")
+        self.packs(check)
 
     def test_the_head_turns_with_ease(self):
         for act in sa.ACTS:
