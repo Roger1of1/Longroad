@@ -5,7 +5,7 @@ docs/handoffs/widget-film-fonts.md): out of the score's pages (score.py), the dr
     P=<bake.sh's python: fontTools, Pillow, numpy>
     $P -I -B tools/widget-film/fonts.py bake OUT                                    # all there are pages for; it says what is missing
     $P -I -B tools/widget-film/fonts.py bake OUT --age child --light clear --channel arrive,frames                        # a part of it, to try
-    $P -I -B tools/widget-film/fonts.py install OUT                                 # into the app; only a whole bake, and only with the owner's yes
+    $P -I -B tools/widget-film/fonts.py install OUT                                 # into the app; only a whole bake
 
 OUT is a folder of its own; what the last bake left in it goes. In it then are `drawn-film.json` and the fonts it names:
 
@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import re
 import shutil
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -38,7 +39,6 @@ import score  # noqa: E402
 import strip  # noqa: E402
 
 import clip_bake as cb  # noqa: E402
-import drawn_bake as db  # noqa: E402
 import life  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -56,6 +56,7 @@ MOMENTS = ("up", "upShort", "asleep", "workoutOver", "energyDrops", "saidGood", 
 #: Where the app has them, and who registers the fonts. What they replace: the clips' table and fonts of 26 December 2026, and a former bake.
 FOLDER, PLISTS = "Widget/DrawnFigure", ("App/Info.plist", "Widget/Info.plist")
 FORMER, PREFIXES = "drawn-clips.json", ("LRFilm", "LRGround", "LRDrawn")
+FONTS_KEY = re.compile(r"(?m)^(?P<indent>[ \t]*)<key>UIAppFonts</key>\n(?P=indent)<array>\n(?P<fonts>(?:.*\n)*?)(?P=indent)</array>$")
 
 
 def called(*words: str) -> str:
@@ -272,7 +273,7 @@ def install(out: Path, root: Path) -> list[str]:
 
 def registered(text: str, files: list[str]) -> str:
     """An Info.plist's `text` with `files` as the widget's fonts, last in UIAppFonts; the rest stays as it is written."""
-    found = db.FONTS_KEY.search(text)
+    found = FONTS_KEY.search(text)
     others = [line for line in found["fonts"].splitlines(keepends=True) if not line.strip().removeprefix("<string>").startswith(PREFIXES)]
     ours = [f"{found['indent']}\t<string>{name}</string>\n" for name in files]
     return text[:found.start("fonts")] + "".join(others + ours) + text[found.end("fonts"):]
@@ -283,7 +284,7 @@ def cmd_install(args) -> int:
         print("this bake lacks an age, a light or a channel", file=sys.stderr)
         return 1
     gone = install(args.out, args.root)
-    print(f"{FOLDER} and {' and '.join(PLISTS)} have the film. Gone: {len(gone)} files. What is left to do by hand: docs/handoffs/widget-film-fonts.md, \"Into the app\".")
+    print(f"{FOLDER} and {' and '.join(PLISTS)} have the film. Gone: {len(gone)} files.")
     return 0
 
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""The bake of the widget in which he lives (26 December 2026, docs/handoffs/living-widget.md, "The engine"): the clips of the table of his
-life (drawn-minutes/life.json, read by life.py) as timer fonts, and the table the widget reads (drawn-clips.json).
+"""The bake of the clips the widget in which he lives played until 1 January 2027 (docs/handoffs/living-widget.md, "The engine"): those of the
+table of his life (drawn-minutes/life.json, read by life.py) as timer fonts, and their table (drawn-clips.json). The widget plays the film of
+tools/widget-film since: nothing of this goes into the app any more. The film's tools draw, paint and store his pictures with this module.
 
 **Pictures.** Every clip is drawn at one size, 0.21 tile pixels a figure unit (0.07 pt on a widget 170 pt high, three pixels a point), on one
 grid of pixels round the ground point, with the same blue-noise threshold at the same place: one drawn picture has the same pixels in every
@@ -15,13 +16,9 @@ a lane needs two values for each window, and several lanes read one font, each i
 minute apart, on the same lanes; 6 for a blink, so that four in a minute can run on the lanes of one. A loop's twenty lanes need all sixty
 values (`loop_fonts`). The shutters are shared by every clip.
 
-    python -I tools/widget-bake/clip_bake.py renew                           # after a new drawing: all of it, baked and in the widget
-    python -I tools/widget-bake/clip_bake.py life                            # after a change of the scenes, answers or hours alone
     python -I tools/widget-bake/clip_bake.py bake --out RUN                  # everything that is drawn, checked (exit 1 on a fault)
     python -I tools/widget-bake/clip_bake.py bake --out RUN --only child.stretch,middle.stop      # some clips, to look at or to measure
     python -I tools/widget-bake/clip_bake.py pictures --out DIR              # the drawn frames 0 to N of every clip, for a sample page
-    python -I tools/widget-bake/clip_bake.py install RUN                     # a whole run's fonts and table into the widget, and both Info.plists
-    python -I tools/widget-bake/clip_bake.py installed RUN                   # the installed fonts are this run's, byte for byte
 
 Needs numpy, Pillow and fontTools at the versions of bake.sh.
 """
@@ -32,11 +29,8 @@ import hashlib
 import io
 import json
 import math
-import os
-import re
 import shutil
 import sys
-import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -52,7 +46,6 @@ import life  # noqa: E402
 FORMAT, VERSION = "longroad-drawn-clips", 1
 TABLE = "drawn-clips.json"
 PREFIX = "LRDrawnLife"
-WIDGET = db.WIDGET
 
 FPS = life.FPS
 LANES = 20
@@ -566,83 +559,6 @@ def cmd_pictures(args) -> int:
     return 1 if faults else 0
 
 
-def run_files(run: Path) -> list[str]:
-    """Every font file a run's table names, each once."""
-    table = json.loads((run / TABLE).read_text(encoding="utf-8"))
-    files = [file for entry in table["clips"].values() for file in entry["files"]]
-    return files + [mask["file"] for key in ("trains", "twice", "holds") for mask in table[key]]
-
-
-def cmd_install(args) -> int:
-    run, widget = Path(args.run), Path(args.widget)
-    report = json.loads((run / "report.json").read_text(encoding="utf-8"))
-    if not report["ok"]:
-        print("clip-bake install: the run has faults; nothing installed")
-        return 1
-    files = run_files(run)
-    staging = widget / ".clip-bake-install"
-    shutil.rmtree(staging, ignore_errors=True)
-    staging.mkdir()
-    for source, name in [(run / "Fonts" / file, file) for file in files] + [(run / TABLE, TABLE)]:
-        shutil.copyfile(source, staging / name)
-    for old in widget.glob(f"{PREFIX}*.ttf"):
-        if old.name not in files:
-            old.unlink()
-    for name in files + [TABLE]:
-        os.replace(staging / name, widget / name)
-    staging.rmdir()
-    registered = write_plists(widget, Path(args.app))
-    print(f"clip-bake install: {len(files)} fonts, {report['bytes']:,} bytes, and {TABLE} -> {widget}; "
-          f"{len(registered)} fonts registered in the widget's and the app's Info.plist")
-    return 0
-
-
-def write_plists(widget: Path, app: Path) -> list[str]:
-    """Every font of the folder `widget` registered (`UIAppFonts`) in the widget's Info.plist, beside that folder, and in the app's, so that a
-    timer finds its pictures whichever process draws it."""
-    files = sorted((path.name for path in widget.glob("LRDrawn*.ttf")),
-                   key=lambda name: [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", name)])
-    for plist in (widget.parent / "Info.plist", app / "Info.plist"):
-        plist.write_text(db.registered(plist.read_text(encoding="utf-8"), files), encoding="utf-8")
-    return files
-
-
-def cmd_renew(args) -> int:
-    """Every clip whose drawings are there, baked and put into the widget: the one step after a new drawing."""
-    with tempfile.TemporaryDirectory() as scratch:
-        args.run = args.run or scratch
-        args.out, args.only, args.without, args.true_colour = args.run, None, None, False
-        return cmd_bake(args) or cmd_install(args)
-
-
-def cmd_life(args) -> int:
-    """The scenes, the answers, the blinks and the hours of the installed table written anew from the table of his life. The clips stay: a
-    clip that is another one now, or a new one, needs `renew`."""
-    table, path = life.read(Path(args.table)), Path(args.widget) / TABLE
-    installed = json.loads(path.read_text(encoding="utf-8"))
-    changed = [name for name, entry in installed["clips"].items() if name not in table.clips or (entry["from"], entry["to"], entry["frames"]) != (
-        table.clips[name].start, table.clips[name].end, table.clips[name].frames)]
-    if changed:
-        print(f"clip-bake life: {', '.join(changed)}: not the clips of the table any more; renew", file=sys.stderr)
-        return 1
-    masks = {key: installed[key] for key in ("trains", "twice", "holds")}
-    path.write_text(dump(write_table(installed["clips"], masks, table)), encoding="utf-8")
-    new = sorted(table.played() - set(installed["clips"]))
-    print(f"clip-bake life: {path} written anew" + (f"; drawn but not in it: {', '.join(new)}" if new else ""))
-    return 0
-
-
-def cmd_installed(args) -> int:
-    run, widget = Path(args.run), Path(args.widget)
-    files = run_files(run)
-    differ = [f for f in files if not (widget / f).is_file() or (widget / f).read_bytes() != (run / "Fonts" / f).read_bytes()]
-    if not (widget / TABLE).is_file() or (widget / TABLE).read_bytes() != (run / TABLE).read_bytes():
-        differ.append(TABLE)
-    extra = sorted(path.name for path in widget.glob(f"{PREFIX}*.ttf") if path.name not in files)
-    print(f"clip-bake installed: {len(files)} fonts and {TABLE}: {len(differ)} differ {differ[:3]}, {len(extra)} not this run's {extra[:3]}")
-    return 1 if differ or extra else 0
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog="exit status: 0 done, 1 a fault or a difference, 2 usage")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -655,22 +571,9 @@ def main() -> int:
     p = commands.add_parser("pictures", help="the drawn frames 0 to N of every clip")
     p.add_argument("--out", required=True)
     p.add_argument("--table", default=str(life.LIFE))
-    for command, text in (("install", "a run's fonts and table into the widget, and both Info.plists"),
-                          ("installed", "the installed ones are this run's"), ("renew", "everything that is drawn, baked and installed"),
-                          ("life", "the installed table's scenes, answers and hours written anew")):
-        p = commands.add_parser(command, help=text)
-        if command in ("install", "installed"):
-            p.add_argument("run")
-        if command == "renew":
-            p.add_argument("--run", help="keep the run in this folder")
-        if command in ("renew", "life"):
-            p.add_argument("--table", default=str(life.LIFE))
-        p.add_argument("--widget", default=str(WIDGET))
-        p.add_argument("--app", default=str(db.APP))
     args = parser.parse_args()
     try:
-        return {"bake": cmd_bake, "pictures": cmd_pictures, "install": cmd_install, "installed": cmd_installed, "renew": cmd_renew,
-                "life": cmd_life}[args.command](args)
+        return {"bake": cmd_bake, "pictures": cmd_pictures}[args.command](args)
     except life.Fault as fault:
         print("\n".join(fault.faults), file=sys.stderr)
         return 1

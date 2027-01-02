@@ -1,16 +1,17 @@
 #!/bin/bash
 # The widget bake in one command (docs/plans/2026-11-02-widget-animation-plan.md, step 2; docs/research/2026-11-04-widget-bake.md):
 # the production figure's poses from the app's own code, drawn with the illustrator's parts, packed into timer-font banks,
-# checked, and described in a manifest. Linux or a Mac; that bake touches nothing in App/, Widget/ or Sources/, --life does.
+# checked, and described in a manifest. Linux or a Mac; that bake touches nothing in App/, Widget/ or Sources/, --film does.
 #
 #   tools/widget-bake/bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE]
-#   tools/widget-bake/bake.sh --life [--lids]
+#   tools/widget-bake/bake.sh --film [--lids]
 #
-# --life (26 December 2026, docs/handoffs/living-widget.md): the widget in which he lives. Every clip of drawn-minutes/life.json whose
-# drawings are there is baked, checked and put into Widget/DrawnFigure/ with its table (drawn-clips.json), and its fonts are registered in
-# the widget's and the app's Info.plist (clip_bake.py renew), then the tests that read them run: the one command after a new folder in
-# drawn-actions/. --lids first paints the child's lids (child_lids.py): new drawings, so only once Roger has seen them. About two
-# minutes. Until 26 December 2026 `--drawn` baked the widget before it (docs/handoffs/widget-animation.md).
+# --film (1 January 2027, docs/handoffs/widget-film-fonts.md): the widget in which he lives. The film of tools/widget-film is baked into
+# fonts and a table (fonts.py bake), read back as a phone reads it and held against the film (phone.py), and only then put into
+# Widget/DrawnFigure/ and registered in the widget's and the app's Info.plist (fonts.py install); then the tests that read them run: the
+# one command after a new drawing or a change of the film. --lids first paints the child's lids (child_lids.py): new drawings, so only once
+# Roger has seen them. About ten minutes; it needs HarfBuzz. Until 1 January 2027 `--life` baked the clips of the widget before it
+# (docs/handoffs/living-widget.md), until 26 December 2026 `--drawn` those of the one before that (docs/handoffs/widget-animation.md).
 #
 #   1. probe      the catalog's poses from the app's code (probe/probe.sh: FigureRig in loop mode via RigPoseSource's mapping,
 #                 the action stage for bursts), twice (the second export must be byte-identical)
@@ -27,7 +28,7 @@
 #                 docs/specs/ui-mocks/widget/bake/
 #
 # Outputs go to WIDGET_BAKE_OUT (default $TMPDIR/longroad-widget-bake, outside the repository): poses/, run/ (banks/<id>/Fonts,
-# manifest.json, report.json, mvp/), repro/. Python: WIDGET_BAKE_PYTHON, or a scratch virtual environment
+# manifest.json, report.json, mvp/), repro/; film/. Python: WIDGET_BAKE_PYTHON, or a scratch virtual environment
 # (WIDGET_BAKE_VENV, default $TMPDIR/longroad-widget-bake-venv) with the pinned build-time tools below; never app dependencies.
 # Swift: the toolchain tools/linux-check/setup-swift.sh installs (or Xcode's). About 4 minutes on 4 cores after the first
 # probe build (about 2 minutes).
@@ -39,9 +40,9 @@ CATALOG=$HERE/catalog.json
 INSTALL=0
 REPRO=1
 ONLY=()
-LIFE=0
+FILM=0
 LIDS=0
-USAGE="usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE] | --life [--lids]"
+USAGE="usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE] | --film [--lids]"
 RIG_OPTIONS=""
 # An option that takes a value, given none: the usage, not "unbound variable" (the review's B-34).
 needs_value() {
@@ -54,7 +55,7 @@ needs_value() {
 while [ $# -gt 0 ]; do
     case "$1" in
         --install) INSTALL=1; RIG_OPTIONS="$RIG_OPTIONS $1" ;;
-        --life) LIFE=1 ;;
+        --film) FILM=1 ;;
         --lids) LIDS=1 ;;
         --no-repro) REPRO=0; RIG_OPTIONS="$RIG_OPTIONS $1" ;;
         --only) needs_value "$@"; ONLY=(--only "$2"); RIG_OPTIONS="$RIG_OPTIONS $1"; shift ;;
@@ -64,12 +65,12 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-if [ "$LIFE" = 1 ] && [ -n "$RIG_OPTIONS" ]; then
-    echo "bake.sh: --life bakes the widget in which he lives; ${RIG_OPTIONS# } belong to the rig's catalog bake" >&2
+if [ "$FILM" = 1 ] && [ -n "$RIG_OPTIONS" ]; then
+    echo "bake.sh: --film bakes the widget in which he lives; ${RIG_OPTIONS# } belong to the rig's catalog bake" >&2
     exit 2
 fi
-if [ "$LIDS" = 1 ] && [ "$LIFE" = 0 ]; then
-    echo "bake.sh: --lids needs --life" >&2
+if [ "$LIDS" = 1 ] && [ "$FILM" = 0 ]; then
+    echo "bake.sh: --lids needs --film" >&2
     exit 2
 fi
 case "$OUT" in
@@ -109,13 +110,15 @@ fi
 # Fonts carry a creation time; a fixed one makes two runs byte-identical (fontTools honours SOURCE_DATE_EPOCH).
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1793750400}   # 4 November 2026, 00:00 UTC
 
-if [ "$LIFE" = 1 ]; then
+if [ "$FILM" = 1 ]; then
     if [ "$LIDS" = 1 ]; then
         "$PY" -I -B "$HERE/child_lids.py"
     fi
-    "$PY" -I -B "$HERE/clip_bake.py" renew
-    "$PY" -I -B "$HERE/tests/test_life.py"
-    "$PY" -I -B "$HERE/tests/test_clip_bake.py"
+    "$PY" -I -B "$HERE/../widget-film/fonts.py" bake "$OUT/film"
+    "$PY" -I -B "$HERE/../widget-film/phone.py" "$OUT/film"
+    "$PY" -I -B "$HERE/../widget-film/fonts.py" install "$OUT/film"
+    "$PY" -I -B "$HERE/../widget-film/tests/test_film.py"
+    "$PY" -I -B "$HERE/../widget-film/tests/test_fonts.py"
     exit 0
 fi
 export WIDGET_BAKE_PROBE_DIR=${WIDGET_BAKE_PROBE_DIR:-${TMPDIR:-/tmp}/longroad-widget-bake-probe}

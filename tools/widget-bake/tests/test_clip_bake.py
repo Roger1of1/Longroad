@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""Tests for the bake of the widget in which he lives (tools/widget-bake/clip_bake.py): every window of every lane reads the two pictures it
-is there for, whatever a clip's length; a baked act begins and ends on the very pictures of its postures; a blink keeps their outline; the same
-drawings give the same fonts; and the table in the app is the one drawn-minutes/life.json says. Needs numpy, Pillow and fontTools (bake.sh's
-environment).
+"""Tests for the bake of the clips the widget played until 1 January 2027 (tools/widget-bake/clip_bake.py), whose painting and storing the
+film's bake has from it: every window of every lane reads the two pictures it is there for, whatever a clip's length; a baked act begins and
+ends on the very pictures of its postures; a blink keeps their outline; and the same drawings give the same fonts. Needs numpy, Pillow and
+fontTools (bake.sh's environment).
 
     python -I tools/widget-bake/tests/test_clip_bake.py
 """
 from __future__ import annotations
 
-import json
-import math
-import re
 import sys
 import tempfile
 import unittest
@@ -22,7 +19,6 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import clip_bake as cb  # noqa: E402
-import drawn_bake  # noqa: E402
 import lanes  # noqa: E402
 import life  # noqa: E402
 
@@ -165,70 +161,6 @@ def seconds(path: Path) -> list[bool]:
     """For each seconds value whether the shutter font at `path` draws its square."""
     from fontTools.ttLib import TTFont
     return [glyph == "ligaturefull" for _, glyph in sorted(lanes.seconds_ligatures(TTFont(path)).items())]
-
-
-class Registered(unittest.TestCase):
-    """The fonts' names in the two Info.plists every build uses (`drawn_bake.registered`; one set since 28 December 2026, D-UI-34)."""
-
-    PLIST = ("<dict>\n\t<key>UIAppFonts</key>\n\t<array>\n\t\t<string>Nunito.ttf</string>\n\t\t<!-- his -->\n"
-             "\t\t<string>LRDrawnOld-Regular.ttf</string>\n\t</array>\n\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>fetch</string>\n\t</array>\n</dict>\n")
-
-    def test_the_drawn_fonts_are_replaced_and_the_rest_stays(self):
-        names = ["LRDrawnA-Regular.ttf", "LRDrawnB-Regular.ttf"]
-        text = drawn_bake.registered(self.PLIST, names)
-        self.assertEqual(text, self.PLIST.replace(
-            "\t\t<string>LRDrawnOld-Regular.ttf</string>\n", "".join(f"\t\t<string>{name}</string>\n" for name in names)))
-        self.assertEqual(drawn_bake.registered(text, names), text, "written twice")
-        with self.assertRaises(ValueError):
-            drawn_bake.registered("<dict></dict>", names)
-
-    def test_both_plists_name_the_tables_fonts(self):
-        root = HERE.parents[2]
-        table = (root / "Widget/DrawnFigure/drawn-clips.json").read_text(encoding="utf-8")
-        fonts = sorted(set(re.findall(r'"(LRDrawn[A-Za-z0-9]+-Regular\.ttf)"', table)))
-        for path in ("Widget/Info.plist", "App/Info.plist"):
-            text = (root / path).read_text(encoding="utf-8")
-            self.assertEqual(sorted(re.findall(r"<string>(LRDrawn[^<]+)</string>", text)), fonts, path)
-
-
-class Installed(unittest.TestCase):
-    """The table and the fonts in the app."""
-
-    def setUp(self):
-        path = cb.WIDGET / cb.TABLE
-        if not path.is_file():
-            self.skipTest("no clips installed")
-        self.table = json.loads(path.read_text(encoding="utf-8"))
-
-    def test_the_scenes_and_answers_are_the_tables(self):
-        """A change of drawn-minutes/life.json reaches the widget by a new bake: this says when it was forgotten."""
-        baked = {name: clip for name, clip in self.table["clips"].items()}
-        now = life.read()
-        self.assertEqual(set(baked), now.played(), "every clip that something plays, and no other")
-        masks = {key: self.table[key] for key in ("trains", "twice", "holds")}
-        self.assertEqual(json.loads(cb.dump(cb.write_table(baked, masks, now))), self.table)
-        for name, clip in baked.items():
-            drawn = now.clips[name]
-            self.assertEqual((clip["kind"], clip["from"], clip["to"], clip["frames"], tuple(clip["road"])),
-                             (drawn.kind, drawn.start, drawn.end, drawn.frames, drawn.road), name)
-
-    def test_his_soles_stand_on_sand(self):
-        """On Home the grass stands before his feet; on the widget it is behind him, with its painted top since 26 December 2026. So down to
-        where the lowest of his soles comes there is sand and not the tip of a blade. (That the clips keep clear of the sky's piece is held
-        in Swift, on this same table: SceneLivingLayoutTests.)"""
-        sys.path.insert(0, str(HERE.parents[2] / "tools" / "watercolor-art"))
-        import widget_coast as coast
-        lowest = max((clip["heightPx"] - clip["originPx"][1]) for clip in self.table["clips"].values()) / self.table["pxPerUnit"] / 1168
-        bank, blades = coast.table()["layers"]["bank"], np.asarray(coast.art("bank", "clear")[0])[..., 3] >= 128
-        self.assertGreaterEqual(bank["edge"], 0)
-        rows = math.ceil((lowest * coast.table()["child"] / coast.table()["unit"] - bank["edge"]) / bank["depth"] * len(blades))
-        self.assertGreater(rows, 0)
-        self.assertFalse(blades[:rows].any())
-
-    def test_every_font_it_names_is_there_and_no_other(self):
-        named = {file for clip in self.table["clips"].values() for file in clip["files"]}
-        named |= {mask["file"] for key in ("trains", "twice", "holds") for mask in self.table[key]}
-        self.assertEqual({path.name for path in cb.WIDGET.glob(f"{cb.PREFIX}*.ttf")}, named)
 
 
 if __name__ == "__main__":

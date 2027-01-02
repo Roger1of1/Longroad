@@ -41,7 +41,7 @@
 #     against the sources) and the words over it (26 December: ink.py's zones, inks and places are the app's); with the packer's,
 #     skipped likewise;
 #   - the table of the living widget's life (tools/widget-bake/tests/test_life.py, 26 December 2026): it fits together with the packs there are;
-#   - the living widget's bake (tools/widget-bake/tests/test_clip_bake.py, 26 December 2026): what each lane reads, the joins, the installed table;
+#   - the living widget's bake (tools/widget-bake/tests/test_clip_bake.py, 26 December 2026), which the film's stands on: what each lane reads, the joins;
 #   - the widget's film (tools/widget-film/tests, 1 January 2027): the score, its rules and the change of the person (test_film.py), the small acts
 #     made from the drawings (test_small_acts.py), and the fonts with what a phone reads out of them (test_fonts.py; the small bake in it needs
 #     HarfBuzz too, and is skipped without); three to four minutes, with the widget bake's, skipped likewise;
