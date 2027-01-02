@@ -50,10 +50,12 @@ class Stage:
     """One widget: its still picture, and what moves in it."""
 
     def __init__(self, family: str = "systemSmall", slope: str = "steady", weather: str = "clear", night: bool = False, age: str = "child",
-                 fine: int = 2, export: Path | None = None, moving: str = "soft"):
+                 fine: int = 2, export: Path | None = None, moving: str = "soft", known: bool = True):
         """`age`: whose strip of ground it is, and whom the lighthouse keeps clear of. `moving`: how the ground looks while it runs: `soft`, the slower the
-        less (strip.reach); `even`, always as in full walk; `sharp`."""
+        less (strip.reach); `even`, always as in full walk; `sharp`. `known`: whether the recovery of the day is; if not, the road is pale, with dashes,
+        and he throws no shadow on it."""
         self.family, self.slope, self.weather, self.night, self.age, self.fine, self.moving = family, slope, weather, night, age, fine, moving
+        self.known = known
         self.k = POINT * fine
         points = living.sp.REFERENCE_SIZE[family]
         self.widget = living.Widget(family, slope, self._place(family, slope, points), weather, night, age)
@@ -62,7 +64,7 @@ class Stage:
         self.fall = layout.figure_shear
         self.foot = tuple(value * self.k for value in layout.ground_point(self.widget.u))
         self.unit = layout.figure_height * self.k / living.figure_parts.TABLE["figureHeight"]
-        self.light = "night" if night else weather
+        self.light = ("night" if night else weather) if known else ("pale-night" if night else "pale")
         self.export = export
         self.still = self._still()
 
@@ -77,7 +79,7 @@ class Stage:
         """The bay, the sky's piece, the dunes, and the road's colours from the line he walks on down."""
         before, living.K = living.K, self.k                       # the renderer's own pixels a point
         try:
-            widget = living.Widget(self.family, self.slope, self.widget.u, self.weather, self.night, self.age)
+            widget = living.Widget(self.family, self.slope, self.widget.u, self.weather, self.night, self.age, knows_road=self.known)
             picture = Image.new("RGBA", widget.size, (0, 0, 0, 255))
             widget.layer(picture, "bay")
             widget.draw_piece(picture)
@@ -134,7 +136,7 @@ class Stage:
     @lru_cache(None)
     def _pool(self, age: str) -> Image.Image | None:
         given = pools(self.export)
-        if given is None:
+        if given is None or not self.known:
             return None
         before, living.K = living.K, self.k
         try:

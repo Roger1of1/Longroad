@@ -17,6 +17,7 @@ import chapters  # noqa: E402
 import check  # noqa: E402
 import passage  # noqa: E402
 import score  # noqa: E402
+import strip  # noqa: E402
 
 #: The older man's stop as it was until 1 January 2027, around its cut: drawing 33 and 36 are two sources apart, the cane fell from before him to his side
 #: and the far hand came out of nothing. Nobody had seen it in the sum of the picture. By drawing: the offset.
@@ -74,6 +75,23 @@ class Films(unittest.TestCase):
         for words in ("10, start, walk 3, stop", "10, lookUpWalk", "10, start, walk 5, steps 3, lookUpWalk, steps 7, stop", "10, start, walk 2, 10, stop", "10, flies"):
             with self.subTest(words=words), self.assertRaises((ValueError, KeyError)):
                 score.film("middle", "words", score.phrases(words))
+
+
+class Dashes(unittest.TestCase):
+    def test_the_dashes_of_a_road_not_known_join_and_are_the_same_for_all(self) -> None:
+        """One length of dash and one gap in every widget at a rest, whoever stands there, and no gap or dash of another kind where the strip begins again."""
+        rows = {age: strip.dashes(score.library(age).foot.strip)[int(strip.LINE)] > 0.5 for age in score.AGES}
+        for age, row in rows.items():
+            self.assertTrue((row[:strip.SAME] == rows["child"][:strip.SAME]).all(), age)
+            ends = [n for n in range(len(row)) if row[n] != row[n - 1]]
+            long = sorted({(b - a) % len(row) for a, b in zip(ends[::2], ends[1::2])} | {(b - a) % len(row) for a, b in zip(ends[1::2], [*ends[2::2], ends[0]])})
+            self.assertTrue(all(5 <= one <= 25 for one in long), f"{age}: {long}")
+
+    def test_dashes_melt_where_the_eye_would_see_them_go_the_wrong_way(self) -> None:
+        for age in score.AGES:
+            pace = score.library(age).foot.pace
+            self.assertEqual(strip.melts(age, pace / 2), pace > strip.EVERY / 2, age)
+            self.assertFalse(strip.melts(age, 0), age)
 
 
 class Passages(unittest.TestCase):

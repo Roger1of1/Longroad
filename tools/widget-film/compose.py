@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Drafts the walking pages of the score: many minutes of ordinary life out of the few things a person does, so that the rules hold (score.py) and no
-two stretches are alike.
+"""Drafts the pages of the score: many minutes of ordinary life out of the few things a person does, so that the rules hold (score.py) and no two
+stretches are alike.
 
     $P -I -B tools/widget-film/compose.py child walk           # prints a page
     $P -I -B tools/widget-film/compose.py --write child walk   # writes it: score/child.walk.txt
@@ -272,6 +272,35 @@ class Composer:
         return None
 
 
+#: Asleep: what he does while his eyes are open for a while (`r` and `blink` as above; the first rest is long enough for the day to change in it), one a
+#: waking, in this order; so long he sleeps before his head first sinks, and from the last time to the next waking.
+WAKINGS = ("D blink r", "D nodOff r", "r blink D", "D")
+DOOR, DROPS_OFF, WAKES = (20, 30), (120, 220), (90, 200)
+
+
+def asleep(age: str, seed: int) -> list[list[str]]:
+    """The sleeping page: every two or three minutes he opens his eyes, and between that his head sinks now and then, never in a rhythm."""
+    dice, goal = random.Random(f"{age}.sleep.{seed}"), score.MINUTES["sleep"] * 600
+    shelf, blink = score.library(age), BLINKS[age][3]
+    breath = len(shelf.clip("sleepBreath").shots)
+    for _ in range(4000):
+        lines = []
+        for waking in WAKINGS:
+            words = [str(dice.randint(*(DOOR if word == "D" else (12, 18)))) if word in "Dr" else blink if word == "blink" else word for word in waking.split()]
+            words = ["wakeUp", *words, "fallAsleep", str(dice.randint(*DROPS_OFF)), "sleepBreath"]
+            for _ in range(dice.choice((3, 3, 4))):
+                words += [str(dice.randint(score.ASLEEP[0], score.ASLEEP[1] - 40) - breath), "sleepBreath"]
+            lines.append([*words, str(dice.randint(*WAKES))])
+        whole = sum(int(word) if word.isdigit() else len(shelf.clip(word).shots) for line in lines for word in line)
+        more = (goal - whole) / len(lines)
+        for line in lines:                                                # the sleep before each waking takes up what is missing
+            line[-1] = str(int(line[-1]) + int(more))
+        lines[0][-1] = str(int(lines[0][-1]) + goal - whole - int(more) * len(lines))
+        if all(WAKES[0] <= int(line[-1]) <= WAKES[1] for line in lines) and not score.faults(score.film(age, "sleep", lines, "sleep")):
+            return lines
+    raise RuntimeError(f"{age}.sleep: no page found; another --seed")
+
+
 HEAD = """# {what}
 # Written by compose.py (seed {seed}) and open to every change by hand; score.py says what breaks a rule.
 # A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
@@ -281,13 +310,13 @@ HEAD = """# {what}
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("age", choices=score.AGES)
-    parser.add_argument("channel", choices=sorted(ROTA))
+    parser.add_argument("channel", choices=[*sorted(ROTA), "sleep"])
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args(argv)
-    lines = Composer(args.age, args.channel, args.seed).page()
+    lines = asleep(args.age, args.seed) if args.channel == "sleep" else Composer(args.age, args.channel, args.seed).page()
     who = {"child": "The child", "middle": "The grown-up", "old": "The older man"}[args.age]
-    what = {"walk": "out walking on a fine day, 20 minutes", "walkTired": "out walking on a tired day, 10 minutes"}[args.channel]
+    what = {"walk": "out walking on a fine day, 20 minutes", "walkTired": "out walking on a tired day, 10 minutes", "sleep": "asleep where he sits, 10 minutes"}[args.channel]
     text = HEAD.format(what=f"{who}, {what}.", seed=args.seed) + "\n" + "\n".join(", ".join(line) for line in lines) + "\n"
     if args.write:
         score.page(args.age, args.channel).parent.mkdir(exist_ok=True)

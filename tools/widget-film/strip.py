@@ -10,6 +10,7 @@ with its grass, which joins itself. A module; film.py draws with it and the font
   as in full walk would snap into focus at the stand, so a stop goes through a second, weaker one.
 - **The still one under it** is the same strip cut off above `cut()`, the row from which the soft one is solid everywhere, so that no grass of it
   stands still beside the moving one.
+- **A road not known** (the pale lights) has its dashes in the strip, along the line he walks on. In a fast walk they melt into one faint line (`melts`).
 
 Rows are ground_bake.py's: the line he walks on is `LINE` rows down, the strip `HEIGHT` rows high; under it the road's own colours run on.
 """
@@ -38,6 +39,10 @@ FEATHER, SOFT_SCALE = 5, 2
 SLOW = (3, 0.45)
 #: From so many times the walk's pace on it is a run, and the run's own pace, half of which the strip is blurred by then.
 FAST, RUN = 1.3, {"child": 45, "middle": 45, "old": 0}
+#: The dashes of a road not known, as the widget draws them today (SceneTheme.dashedGroundPattern, px): so long, every so far, so thick, with round ends
+#: that reach beyond; their ink by light and how strong it is (SceneCoastLight). The same on every strip up to `SAME_DASHES`, then spread evenly to its end.
+DASH, EVERY, THICK, SAME_DASHES = 18, 30, 4.5, 1170
+DASHES, STRENGTH = {"pale": (0x2B, 0x26, 0x20), "pale-night": (0xF2, 0xEA, 0xD8)}, 0.6
 
 
 @lru_cache(None)
@@ -96,9 +101,34 @@ def below(light: str) -> tuple[tuple[int, int, int], ...]:
                  for row in range(0, len(means) + ground_bake.STOP, ground_bake.STOP))
 
 
-def _together(light: str, length: int, fine: int) -> np.ndarray:
-    """The path and the grass over it, premultiplied."""
+@lru_cache(None)
+def dashes(length: int, fine: int = 1, melted: bool = False) -> np.ndarray:
+    """How much of each pixel of the strip's uppermost rows a dash covers, 0 to 1. `melted`: all of them drawn out into one line, as faint as their gaps make it."""
+    begin = [EVERY * k for k in range(SAME_DASHES // EVERY)]
+    more = round((length - SAME_DASHES) / EVERY)
+    period = (length - SAME_DASHES) / more
+    spans = [(x, x + DASH) for x in begin] + [(SAME_DASHES + period * k, SAME_DASHES + period * k + DASH * period / EVERY) for k in range(more)]
+    x = (np.arange(length * fine) + 0.5) / fine
+    beside = np.min([np.abs((x - (a + b) / 2 + length / 2) % length - length / 2) - (b - a) / 2 for a, b in spans], axis=0).clip(0)
+    off = (np.arange(round((LINE + 2 * THICK) * fine)) + 0.5) / fine - LINE
+    cover = np.clip((THICK / 2 - np.hypot(off[:, None], beside[None])) * fine + 0.5, 0, 1)
+    return np.repeat(cover.mean(axis=1, keepdims=True), cover.shape[1], axis=1) if melted else cover
+
+
+def melts(age: str, over: float) -> bool:
+    """Whether the dashes are one line in the strip blurred over `over` px: there the child and the grown-up go 24 and 21 px a tenth over dashes 30 px apart, and the eye,
+    which takes the nearest dash for the same one, would see them creep forward with him. The older man's 9 px it sees as they are."""
+    pace = footing.read()[age].pace
+    return pace > EVERY / 2 and over >= pace / 2
+
+
+def _together(light: str, length: int, fine: int, melted: bool = False) -> np.ndarray:
+    """The path, the dashes of one that is not known, and the grass over it, premultiplied."""
     path, grass = (natural(name, light, fine)[:, :SAME * fine] if length == SAME else closed(name, light, length, fine) for name in ("path", "bank"))
+    if light in DASHES and length != SAME:
+        cover = dashes(length, fine, melted)[..., None] * STRENGTH
+        path = np.copy(path)
+        path[:len(cover)] = path[:len(cover)] * (1 - cover) + np.array([*(c / 255 for c in DASHES[light]), 1]) * cover * path[:len(cover), :, 3:]
     down = round((LINE + ground_bake.GRASS) * fine)
     art = np.zeros((down + len(grass), length * fine, 4))
     art[:len(path)] = path
@@ -107,10 +137,10 @@ def _together(light: str, length: int, fine: int) -> np.ndarray:
 
 
 @lru_cache(8)
-def sharp(age: str, light: str, fine: int = 1) -> np.ndarray:
+def sharp(age: str, light: str, fine: int = 1, melted: bool = False) -> np.ndarray:
     """The strip as it stands: straight colours and alpha, 0 to 1. As ground_bake.painted_strip: low down it goes over into the colours that
-    stand still under it, so that nothing there stands out against them; its edge against the sky is firm."""
-    art = coast.straight(_together(light, footing.read()[age].strip, fine))[:HEIGHT * fine]
+    stand still under it, so that nothing there stands out against them; its edge against the sky is firm. `melted`: with the dashes drawn out."""
+    art = coast.straight(_together(light, footing.read()[age].strip, fine, melted))[:HEIGHT * fine]
     rows = (np.arange(len(art)) + 0.5) / fine
 
     def eased(first: float, last: float) -> np.ndarray:
@@ -139,7 +169,8 @@ def reach(age: str, speed: int) -> float:
 def soft(age: str, light: str, over: float | None = None, fine: int = 1) -> np.ndarray:
     """The strip while it runs, `SOFT_SCALE` pixels a point (times `fine`), premultiplied: blurred along the road over `over` px (None: half a step
     of the walk)."""
-    return softened(sharp(age, light, fine), (footing.read()[age].pace / 2 if over is None else over) * fine)
+    over = footing.read()[age].pace / 2 if over is None else over
+    return softened(sharp(age, light, fine, light in DASHES and melts(age, over)), over * fine)
 
 
 def softened(art: np.ndarray, reach: float) -> np.ndarray:

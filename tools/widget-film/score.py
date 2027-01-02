@@ -45,8 +45,9 @@ AGES = footing.AGES
 FPS = 10
 #: The film's length by channel, in minutes (section 4).
 MINUTES = {"walk": 20, "walkTired": 10, "seat": 10, "seatTired": 10, "sleep": 10, "run": 1}
-#: A rest an entry of the day may change in (section 5): this long at least.
-DOOR = 15
+#: A rest an entry of the day may change in (section 5): this long at least. Through such rests the day comes into a film and leaves it, so there is one each
+#: time he is in the posture a channel has its door in, between coming into it and leaving it.
+DOOR, DOORS = 15, {"seat": "stand", "seatTired": "stand", "sleep": "seat", "run": "stand"}
 #: The words that take him from one posture to another: life.py's, and the slow ways into sleep and out of it.
 WAYS = (*life.WAYS, "fallAsleep", "wakeUp")
 #: The ground does not move while he sits down and gets up, so where the drawings slide on it, the picture goes the other way (px, for each picture of the
@@ -351,7 +352,7 @@ def faults(made: Film) -> list[str]:
         if (made.places[tenth] + made.speeds[tenth]) % library(made.age).foot.strip != made.places[(tenth + 1) % whole]:
             wrong.append(f"{who}: the ground jumps at {at(tenth)}")
     happens = acts(made)
-    barred = (NOT_TIRED if "Tired" in made.channel else NOT_FINE) | (NOT_OLD if made.age == "old" else set())
+    barred = (NOT_TIRED if "Tired" in made.channel or made.channel == "sleep" else NOT_FINE) | (NOT_OLD if made.age == "old" else set())
     wrong += [f"{who}: {part.name} at {at(part.at)} has no reason" for part in happens if part.name not in REASONS or part.name in barred]
     awake = [part for part in happens if part.name != "sleepBreath"]
     for one, other in zip(awake, [*awake[1:], *awake[:1]]):
@@ -374,6 +375,27 @@ def faults(made: Film) -> list[str]:
     wrong += _reasons(made, who)
     if made.channel.startswith("walk") and made.channel in MINUTES:
         wrong += _stops(made, who)
+    if made.channel in DOORS:
+        wrong += _doors(made, who)
+    return wrong
+
+
+def _doors(made: Film, who: str) -> list[str]:
+    """Each time he is in the posture of the door, one rest there is long enough for a change of entry."""
+    wrong, posture = [], DOORS[made.channel]
+    inside = [part.kind == "rest" and part.name == posture or part.kind == "act" and library(made.age).clip(part.name).start == posture for part in made.parts]
+    if all(inside) or not any(inside):
+        return [f"{who}: he never comes into his {posture} or never leaves it"]
+    first = inside.index(False)
+    parts, inside = made.parts[first:] + made.parts[:first], inside[first:] + inside[:first]
+    stay: list[Part] = []
+    for part, here in zip([*parts, parts[0]], [*inside, False]):
+        if here:
+            stay.append(part)
+        elif stay:
+            if not any(one.kind == "rest" and one.long >= DOOR for one in stay):
+                wrong.append(f"{who}: no rest of {DOOR / 10} s in the {posture} at {at(stay[0].at)}")
+            stay = []
     return wrong
 
 
@@ -392,6 +414,9 @@ def _reasons(made: Film, who: str) -> list[str]:
     breaths = [part.at for part in parts if part.name == "sleepBreath"]
     gaps = [(b - a) % len(made) for a, b in zip(breaths, [*breaths[1:], *breaths[:1]])] if len(breaths) > 1 else []
     wrong += [f"{who}: his head sinks again after {gap / 10:.1f} s" for gap in gaps if gap < ASLEEP[0]]
+    woke = [part.at for part in parts if part.name == "wakeUp"]
+    wrong += [f"{who}: his head does not sink for {gap / 10:.1f} s from {at(begun)}" for begun, gap in zip(breaths, gaps)
+              if gap > ASLEEP[1] and not any((one - begun) % len(made) < gap for one in woke)]
     wrong += [f"{who}: his head sinks in a rhythm ({one / 10:.1f} s twice)" for one, other in zip(gaps, [*gaps[1:], *gaps[:1]]) if len(gaps) > 1 and abs(one - other) < 10]
     return wrong
 

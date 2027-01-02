@@ -1,0 +1,8 @@
+# The child, asleep where he sits, 10 minutes.
+# Written by compose.py (seed 1) and open to every change by hand; score.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+wakeUp, 30, seatBlink, 18, fallAsleep, 219, sleepBreath, 299, sleepBreath, 254, sleepBreath, 239, sleepBreath, 108
+wakeUp, 26, nodOff, 16, fallAsleep, 212, sleepBreath, 228, sleepBreath, 291, sleepBreath, 275, sleepBreath, 111
+wakeUp, 12, seatBlink, 22, fallAsleep, 206, sleepBreath, 241, sleepBreath, 291, sleepBreath, 273, sleepBreath, 304, sleepBreath, 106
+wakeUp, 20, fallAsleep, 211, sleepBreath, 256, sleepBreath, 214, sleepBreath, 288, sleepBreath, 316, sleepBreath, 123

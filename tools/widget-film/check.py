@@ -220,7 +220,7 @@ def covered() -> list[str]:
     for age in footing.AGES:
         row = strip.cut(age)
         paces = sorted({strip.reach(age, speed) for speed in range(0, 46)})
-        for light in strip.LIGHTS[:4]:
+        for light in strip.LIGHTS:
             for over in paces:
                 alpha = strip.soft(age, light, over)[..., 3]
                 rows = np.arange(len(alpha)) * 3 / strip.SOFT_SCALE
@@ -240,6 +240,7 @@ LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
     "child.stretch": [("both arms go up before him in five tenths; the eyes shut as they pass", ("stretch.01", "stretch.02", "stretch.03", "stretch.05"))],
     "child.trick": [("two jumps for joy: the arms fly up and come down", ("trick.05", "trick.06", "trick.12", "trick.21")),
                     ("the head turns back through shut eyes", ("trick.32",))],
+    "child.nodOff": [("he wakes with a start, and the scarf goes with his head", ("nodOff.19", "nodOff.20"))],
     "child.yawn": [("the hand goes from the mouth and the mouth shuts", ("yawn.29",)), ("the hand comes down to his side", ("yawn.33", "yawn.34"))],
     "middle.walk": [("the hand comes past the hip, where it swings fastest", ("walk.18",))],
     "middle.stop": [("the last two quick steps", ("stop.02", "stop.04"))],
