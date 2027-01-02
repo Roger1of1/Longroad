@@ -12,7 +12,7 @@ walk 3, stopShort, turnToUs, standLaugh, start, walk *, stop, 4, sit, 45
 walk 3, stopShort, trick, start, walk *, stop, 4, sit, 45
 
 # answer: enough 4
-walk 3, stopShort, enough, 7, start, walk *, stop, 4, sit, 45
+walk 3, stopShort, enough, 3, start, walk *, stop, 4, sit, 45
 
 # answer: wave 1
 20, waveStand, start, walk *, stop, 4, sit, 45
@@ -24,4 +24,4 @@ walk 3, stopShort, enough, 7, start, walk *, stop, 4, sit, 45
 20, trick, start, walk *, stop, 4, sit, 45
 
 # answer: enough 4
-20, enough, 7, start, walk *, stop, 4, sit, 45
+20, enough, 3, start, walk *, stop, 4, sit, 45

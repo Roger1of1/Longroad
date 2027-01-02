@@ -75,14 +75,14 @@ FINGER = ((0.55, 1.25), (1, 1), (1, 0.94), (0.7, 1), (0.3, 1.1))
 STROKES = (0, 0.4, 0.85, *(1,) * 13, 0.6, 0.2)
 
 
-def touched(take: Take, age: str, at: int) -> Take:
+def touched(take: Take, age: str, at: int, seated: bool = False) -> Take:
     """The same with a finger on him at its tenth `at`."""
     def picture(n: int) -> Image.Image:
         made, since = take.picture(n), n - at
         if 0 <= since < len(STROKES) and STROKES[since]:
-            take.stage.lay_strokes(made, age, STROKES[since])
+            take.stage.lay_strokes(made, age, STROKES[since], seated)
         if 0 <= since < len(FINGER):
-            take.stage.lay_finger(made, age, *FINGER[since])
+            take.stage.lay_finger(made, age, *FINGER[since], seated)
         return made
 
     return Take(take.stage, take.long, picture)
@@ -94,15 +94,16 @@ WORDS = {
     "child on the road": ("child", "stand", "5, start, walk 2, stop, 10"),
     "grown-up on the road": ("middle", "stand", "5, start, walk 5, stop, 10"),
     "grown-up in the morning": ("middle", "sleep", "10, wakeUp, 12, rise, 3, stretch, 4, start, walk 5, stop, 4, sit, 20, fallAsleep"),
-    "child runs": ("child", "stand", "5, start, walk 6, dashLongWalk, stopShort, kneesRestUp, 3, start, walk 2, stop"),
-    "grown-up jogs": ("middle", "stand", "5, start, walk 7, jogWalk, stopShort, waist, 3, start, walk 5, stop"),
-    "grown-up after a workout": ("middle", "stand", "5, start, walk 3, jogLongWalk, stopShort, kneesRest, 3, start, walk 5, stop"),
-    "older man rests": ("old", "stand", "5, start, walk 6, stop, 3, sit, 20, rise, 3, start, walk 6, stop"),
+    "child runs": ("child", "stand", "5, start, walk 6, dashLongWalk, stopShort, 3, kneesRestUp, 3, start, walk 2, stop"),
+    "grown-up jogs": ("middle", "stand", "5, start, walk 7, jogWalk, stopShort, 3, kneesRest, waist, 3, start, walk 5, stop"),
+    "grown-up after a workout": ("middle", "stand", "5, start, walk 3, jogLongWalk, stopShort, 3, kneesRest, 3, start, walk 5, stop"),
+    "older man rests": ("old", "stand", "5, start, walk 6, stopShort, sit, 20, rise, 3, start, walk 6, stop"),
     "child is tired": ("child", "stand", "5, start, walk 2, stop, 3, yawn, 3, sit, 30, rise"),
     "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),
     "child touched": ("child", "stand", "10, start, walk 8, stopShort, trick, start, walk 3, stop"),
     "older man touched": ("old", "stand", "10, start, walk 5, waveWalk, walk 8, stop"),
-    "older man leans on his cane": ("old", "stand", "10, start, walk 6, stop, 3, caneRest, 3, start, walk 6, stop"),
+    "older man leans on his cane": ("old", "stand", "10, start, walk 6, stopShort, caneRest, 3, start, walk 6, stop"),
+    "older man touched where he sits": ("old", "seat", "32, seatWave, 11, seatBlink, 9"),
     "grown-up uphill": ("middle", "stand", "5, start, walk 3, jogWalk, walk 4, stop"),
     "child downhill": ("child", "stand", "5, start, walk 3, dashWalk, walk 6, stop"),
 }
@@ -215,7 +216,7 @@ SCENES = (
     ("你睡醒了：\n小人才醒，伸个懒腰出发", ("middle", "steady", "clear", False), "grown-up in the morning", ("sleep", 0, 0), ("walk", 0, 1)),
     ("小孩精力好：\n跑几步，停下喘口气，再走", ("child", "steady", "clear", False), "child runs", ("dashLongWalk", 0, 8), ("start", 1, 15)),
     ("大人精力好：\n小跑一段，扶腰歇一下，再走", ("middle", "steady", "clear", False), "grown-up jogs", ("jogWalk", 0, -4), ("walk", 1, 1)),
-    ("老人走累了：\n扶着拐杖坐下，歇好了再走", ("old", "steady", "cloudy", False), "older man rests", ("stop", 0, 6), ("start", 1, 19)),
+    ("老人走累了：\n扶着拐杖坐下，歇好了再走", ("old", "steady", "cloudy", False), "older man rests", ("stopShort", 0, 6), ("start", 1, 19)),
     ("运动完：\n弯腰扶着膝盖喘口气", ("middle", "steady", "clear", False), "grown-up after a workout", ("jogLongWalk", 0, 12), ("walk", 1, 1)),
     ("精力低了：\n打个哈欠，坐下歇久一点", ("child", "steady", "rain", False), "child is tired", ("stop", 0, 0), ("seat", 0, 13)),
     ("快到睡觉时间：\n坐着打瞌睡", ("child", "steady", "clear", True), "child before bed", ("seat", 0, 0), ("sleep", 0, 24)),
@@ -262,10 +263,15 @@ def sixth(studio: Studio) -> Chapter:
 
 
 def morning(studio: Studio) -> Chapter:
-    """What came after the film, for the morning of 2 January 2027: the child's smile that stays after the jump, and the older man's rest with both hands on his cane."""
+    """What came after the film, for the morning of 2 January 2027: the child's smile that stays after the jump, the older man, who leans on his cane to get his breath back, the
+    grown-up, who straightens up with a hand at his waist, and the older man's wave from the seat."""
     child = plain(studio.stage("child"), short("child touched"), 92, 200)
-    old = cut(studio.stage("old", weather="cloudy"), "older man leans on his cane", ("stop", 0, -10), ("start", 1, 26))
-    return Chapter("morning", [("跳完还笑着，再接着走", touched(child, "child", 12)), ("老人走累一点：\n两手扶着拐杖歇一下，再走", old)])
+    grey = studio.stage("old", weather="cloudy")
+    old = cut(grey, "older man leans on his cane", ("stopShort", 0, -10), ("start", 1, 26))
+    grown = cut(studio.stage("middle"), "grown-up jogs", ("jogWalk", 0, 8), ("walk", 1, 1))
+    return Chapter("morning", [("跳完还笑着，再接着走", touched(child, "child", 12)), ("老人走累一点：\n扶着拐杖歇一下，再走", old),
+                               ("大人喘完气，\n直起身扶一下腰，再走", grown),
+                               ("碰一碰坐着的老人\n老人回头挥挥手", touched(plain(grey, short("older man touched where he sits")), "old", 12, seated=True))])
 
 
 CHAPTERS = {1: first, 2: second, 3: third, 4: fourth, 5: fifth, 6: sixth}

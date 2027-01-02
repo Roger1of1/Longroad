@@ -162,10 +162,10 @@ class Stage:
 
 
     @lru_cache(None)
-    def hair(self, age: str) -> tuple[float, float]:
-        """The middle of his hair and its highest point, px, over all he shows while he walks and stands."""
+    def hair(self, age: str, seated: bool = False) -> tuple[float, float]:
+        """The middle of his hair and its highest point, px, over all he shows while he walks and stands, or where he sits."""
         shelf, tops = score.library(age), []
-        for shot in (*shelf.clip("walk").shots, shelf.rest("stand")):
+        for shot in (shelf.rest("seat"),) if seated else (*shelf.clip("walk").shots, shelf.rest("stand")):
             sheet = Image.new("RGBA", self.size)
             self.lay_person(sheet, age, shot)
             inked = np.asarray(sheet.getchannel("A")) > 127
@@ -174,9 +174,9 @@ class Stage:
         near = np.flatnonzero(over <= over.min() + STROKES["hair"] * (self.foot[1] - over.min()))
         return (near.min() + near.max() + 1) / 2, float(over.min())
 
-    def lay_strokes(self, picture: Image.Image, age: str, shown: float) -> None:
+    def lay_strokes(self, picture: Image.Image, age: str, shown: float, seated: bool = False) -> None:
         """The three pencil strokes over him, `shown` from 0 to 1."""
-        x, top = self.hair(age)
+        x, top = self.hair(age, seated)
         by = self.size[1] / 170
         fine = 4                                                          # drawn four times as large: Pillow's lines have hard edges
         box = (round(x - 30 * by), round(top - 30 * by), round(x + 30 * by), round(top + 10 * by))
@@ -192,9 +192,9 @@ class Stage:
         ink.putalpha(sheet.point(lambda value: round(value * shown)))
         picture.alpha_composite(ink.convert("RGBa").resize((box[2] - box[0], box[3] - box[1]), Image.BOX).convert("RGBA"), box[:2])
 
-    def lay_finger(self, picture: Image.Image, age: str, shown: float, wide: float = 1) -> None:
+    def lay_finger(self, picture: Image.Image, age: str, shown: float, wide: float = 1, seated: bool = False) -> None:
         """A fingertip on him, `shown` from 0 to 1, `wide` times its size."""
-        x, top = self.hair(age)
+        x, top = self.hair(age, seated)
         y, radius, fine = top + 0.36 * (self.foot[1] - top), FINGER * self.k * wide, 3
         side = round(2 * radius) + 8
         sheet = Image.new("RGBA", (side * fine, side * fine))

@@ -4,6 +4,8 @@ the drawings"). The packs they are in stay as they are; each mended one has a na
 
 - `drawn-actions/old-back-stretch-mended`: between his forearm and his vest the clip had left skin, in pictures 7 to 9 with the fingers of a
   third hand, in 11 to 20 a pale wedge. The air behind him is there instead, and the lines round it stay as they were drawn.
+- `drawn-actions/middle-stretch-mended`: while both the grown-up's hands lay behind his head a bit of his far sleeve stood out between his forelock, his brow and
+  his nose, as if something stuck to his face. In pictures 10 to 18 there is air; before and after them his elbow goes past his face as it was drawn.
 - `drawn-ages/old-walk-v4b-mended`: the walk's picture 30, in which a grey-violet rest of the trousers stood beside the cane above the shoe.
   It has the number, the canvas and the ground point of the picture it stands in for.
 - `drawn-actions/child-nod-off-mended`: where he nods off, the clip's head and shoulders were laid on the still body along a row, which cut off the
@@ -14,7 +16,8 @@ the drawings"). The packs they are in stay as they are; each mended one has a na
   has the number, the canvas and the ground point of the picture it stands in for.
 - `drawn-ages/trans-old-rise-mended`: while the older man gets up his cane grew to half as long again, over his head, and sank back through his
   hand. In the pictures here it keeps the length it has on the ground and under his hand (cane.py); they too have the number, the canvas and the
-  ground point of those they stand in for.
+  ground point of those they stand in for. From the moment he draws his foot in until he half stands a dark blotch lay on his trouser leg below the
+  knee: there is the brown of his trousers now, and the folds stay (knee.py).
 - `drawn-sequences/walkStopStretch-mended`: the child's smile was gone from one picture of his stop to the next, in the middle of a step, and there again in
   one picture of his setting-off. It stays till he blinks, goes behind his lids, and grows as he sets off (mouths.py). The pictures are numbered as they are
   played (life.py, `frame_file`).
@@ -45,9 +48,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import cane  # noqa: E402
 import hands  # noqa: E402
+import knee  # noqa: E402
 import mouths  # noqa: E402
 import run_arms  # noqa: E402
 import small_acts as sa  # noqa: E402
+from drawing import dense, followed  # noqa: E402
 
 #: The older man's getting-up.
 RISES = "drawn-ages/trans-old-rise"
@@ -81,28 +86,6 @@ ROUND = {
 }
 #: So far on either side of a line its ink reaches (px).
 INK = 2.1
-
-
-def dense(points, step: float = 0.5) -> np.ndarray:
-    """The polyline with a point every `step` px."""
-    line = np.array(points, np.float64)
-    along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
-    steps = np.linspace(0, along[-1], max(2, int(along[-1] / step) + 1))
-    return np.stack([np.interp(steps, along, line[:, axis]) for axis in (0, 1)], axis=1)
-
-
-def followed(green: np.ndarray, points, reach: float = 2.4) -> np.ndarray:
-    """The line as it is drawn: every point of the polyline goes across it to where the picture is darkest, and the whole is made smooth."""
-    line = dense(points)
-    along = np.gradient(line, axis=0)
-    across = np.stack([-along[:, 1], along[:, 0]], axis=1) / np.hypot(*along.T)[:, None]
-    far = np.arange(-reach, reach + 0.01, 0.2)
-    at = line[:, None] + across[:, None] * far[None, :, None]
-    light = sa.at(green[..., None], at[..., 0], at[..., 1])[..., 0]
-    ink = np.clip(light.max(axis=1, keepdims=True) - 25 - light, 0, None) ** 2 + 1e-3
-    move = (ink * far).sum(axis=1) / ink.sum(axis=1)
-    smooth = np.convolve(np.pad(move, 6, mode="edge"), np.hanning(15)[1:-1] / np.hanning(15)[1:-1].sum(), mode="valid")
-    return line + across * smooth[:, None]
 
 
 def filled(shape: tuple[int, int], points: np.ndarray, fine: int = 8) -> np.ndarray:
@@ -164,6 +147,39 @@ def back_stretch() -> dict[str, bytes]:
     return files
 
 
+# MARK: - An arm behind his head
+
+#: The grown-up's stretch: the pictures in which both his hands lie behind his head, and how far to the left his head is there of where it is in the first of them (px).
+HANDS_BEHIND = {10: 0, 11: 4.6, 12: 8.5, 13: 11.4, 14: 12.7, 15: 11.5, 16: 8.5, 17: 4.6, 18: 0}
+#: The lines round the bit of his far sleeve that stood before his brow there, in that first picture and from his ground point, named as above: `arm` goes from the
+#: tip of his forelock over the brow to his nose, `vest` from that tip up the forelock, and `open` through the air round the bit.
+BEFORE_HIS_BROW = dict(arm=[(21.7, -665.5), (22.3, -663.4), (23.5, -660.7), (25.3, -657.7), (27.7, -654.5), (30.7, -652.3), (34.3, -651.1), (35.3, -651.0)],
+                       open=[(36, -652.2), (39.5, -651.9), (42.5, -653), (41, -664), (36, -673), (27, -678)],
+                       vest=[(21.7, -665.5), (22.1, -667.3), (23.1, -670.9), (23.9, -675.5)])
+
+#: The darkest colours the forelock's edge and the line over his brow have: what is left of them where the yellow goes is no lighter.
+FORELOCK, BROW = np.array((92, 36, 26), np.uint8), np.array((84, 62, 36), np.uint8)
+
+
+def arms_behind_his_head() -> dict[str, bytes]:
+    """The files of middle-stretch-mended: the pictures in which his hands are behind his head, without the bit of sleeve before his brow."""
+    source, files = sa.BAKE / hands.STRETCHES, {}
+    build = json.loads((source / "build.json").read_text(encoding="utf-8"))
+    ground = np.array(build["originPx"], np.float64) - 0.5
+    for k, left in HANDS_BEHIND.items():
+        picture = np.asarray(Image.open(sa.life.frame_file(source, k)).convert("RGBA"))
+        lines = {name: [tuple(ground + (x - left, y)) for x, y in points] for name, points in BEFORE_HIS_BROW.items()}
+        out = taken_out(picture, lines)
+        new = (out != picture).any(axis=2) & (out[..., 3] > 0)                                   # the line over his brow, and the forelock's edge
+        hair = np.arange(len(out))[:, None] < lines["vest"][0][1]
+        out[new, :3] = np.minimum(out[..., :3], np.where(hair[..., None], FORELOCK, BROW))[new]
+        files[f"frame-{k:03d}.webp"] = sa.encoded(out, exactly=True)
+    note = {"action": "middle-stretch-mended", "made": "tools/widget-film/mends.py", "mended": list(HANDS_BEHIND),
+            "source": f"{hands.STRETCHES}, pictures {min(HANDS_BEHIND)} to {max(HANDS_BEHIND)} without the bit of his far sleeve before his brow",
+            **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx") if key in build}}
+    return files | {"build.json": written(note)}
+
+
 # MARK: - The rest beside the cane
 
 #: The walk's picture 30: the cane's right edge (row, column), the rows in which the rest stands, and the row from which on the shoe is drawn.
@@ -206,20 +222,27 @@ def sitting_eye() -> dict[str, bytes]:
     return {f"frame-{k:03d}.png": out.getvalue(), "build.json": written(note)}
 
 
-# MARK: - A cane of one length
+# MARK: - A cane of one length, and a knee without a blotch
 
 def getting_up() -> dict[str, bytes]:
-    """The files of trans-old-rise-mended: the pictures in which the cane was longer (cane.py)."""
+    """The files of trans-old-rise-mended: the pictures in which the cane was longer (cane.py), and those with the blotch on his knee (knee.py)."""
     source, files = sa.BAKE / RISES, {}
     build = json.loads((source / "build.json").read_text(encoding="utf-8"))
     ground = tuple(v + sa.ROOM for v in build["originPx"])
-    for k in cane.HELD:
-        picture = cane.of_one_length(k, lambda i: sa.read(sa.life.frame_file(source, i)), ground)[sa.ROOM:-sa.ROOM, sa.ROOM:-sa.ROOM]
+    mended = sorted({*cane.HELD, *knee.KNEE})
+
+    def drawn(k: int) -> np.ndarray:
+        return sa.read(sa.life.frame_file(source, k))
+    for k in mended:
+        picture = cane.of_one_length(k, drawn, ground) if k in cane.HELD else drawn(k)
+        if k in knee.KNEE:
+            picture = knee.without_the_blotch(picture, k, ground)
         out = io.BytesIO()
-        Image.fromarray(picture, "RGBA").save(out, "PNG", optimize=True)
+        Image.fromarray(picture[sa.ROOM:-sa.ROOM, sa.ROOM:-sa.ROOM], "RGBA").save(out, "PNG", optimize=True)
         files[f"frame-{k:03d}.png"] = out.getvalue()
-    note = {"action": "trans-old-rise-mended", "made": "tools/widget-film/mends.py", "mended": list(cane.HELD), "canePx": cane.LONG,
-            "source": f"{RISES}, the pictures in which the cane was longer than on the ground and under his hand",
+    note = {"action": "trans-old-rise-mended", "made": "tools/widget-film/mends.py", "mended": mended, "canePx": cane.LONG,
+            "source": f"{RISES}, pictures {min(cane.HELD)} to {max(cane.HELD)} with the cane no longer than on the ground and under his hand, "
+                      f"{min(knee.KNEE)} to {max(knee.KNEE)} without the blotch on his knee",
             **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx") if key in build}}
     return files | {"build.json": written(note)}
 
@@ -468,7 +491,7 @@ def written(build: dict) -> bytes:
     return ("{\n" + ",\n".join(f" {json.dumps(key)}: {json.dumps(value)}" for key, value in build.items()) + "\n}\n").encode()
 
 
-MENDED = {"drawn-actions/old-back-stretch-mended": back_stretch, "drawn-ages/old-walk-v4b-mended": walk_picture,
+MENDED = {"drawn-actions/old-back-stretch-mended": back_stretch, f"{hands.STRETCHES}-mended": arms_behind_his_head, "drawn-ages/old-walk-v4b-mended": walk_picture,
           "drawn-actions/child-nod-off-mended": child_nod_off, "drawn-actions/old-nod-off-mended": old_nod_off,
           f"{hands.MIDDLE_BENDS}-mended": sitting_eye, f"{RISES}-mended": getting_up, f"{STOPS}-mended": stays_till_he_stands,
           **{f"drawn-actions/{name}-mended": partial(smiles_on, name) for name in JOYS}}

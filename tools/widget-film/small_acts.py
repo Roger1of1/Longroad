@@ -22,9 +22,9 @@ picture's road is the walk's own at that step.
 Some acts are of another kind (`OTHERS`). The child runs a few steps: the pictures are the walk's and those of his run, in the walk's
 colours (run_colours.py), joined where the legs and the planted shoe go on; at both joins his arms bend and open over three tenths of a second
 (run_arms.py). He and the grown-up stand bent with a hand on the knee and get their breath back: pictures of their sitting-down, the child's arm
-turned to the knee (hands.py); the breath shows at the mouth, which opens and shuts (mouths.py). The grown-up stands a while with a hand at his waist.
-And he runs a few steps too, with three pictures between his walk and his run on either side (jog.py). The older man rests with both hands on his cane
-(both_hands.py).
+turned to the knee (hands.py); the breath shows at the mouth, which opens and shuts (mouths.py). When the grown-up has straightened up from there, a
+hand goes to his waist for a moment. And he runs a few steps too, with three pictures between his walk and his run on either side (jog.py). The older
+man leans on his cane and gets his breath back (on_his_cane.py).
 
     python -I -B tools/widget-film/small_acts.py                      # every pack into tools/widget-bake/drawn-actions/, and acts.json
     python -I -B tools/widget-film/small_acts.py --only old-look-up-walk,child-nod-walk --out DIR      # some of them, somewhere else
@@ -49,14 +49,14 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 BAKE = HERE.parent / "widget-bake"
 sys.path[:0] = [str(BAKE), str(HERE)]
-import both_hands  # noqa: E402
 import hands  # noqa: E402
 import jog  # noqa: E402
 import life  # noqa: E402
 import mouths  # noqa: E402
+import on_his_cane  # noqa: E402
 import run_arms  # noqa: E402
 import run_colours  # noqa: E402
-from drawing import ROOM, at, curve, inked, one_piece, over, premultiplied, read, straight, stroke, tidy, turned  # noqa: E402
+from drawing import ROOM, at, curve, grown_over, inked, one_piece, over, premultiplied, read, straight, stroke, tidy, turned  # noqa: E402
 
 PACKS = BAKE / life.ACTIONS
 TABLE = HERE / "acts.json"
@@ -423,18 +423,6 @@ class Posture:
         return np.concatenate([np.clip(np.rint(colour), 0, 255).astype(np.uint8), alpha], axis=2)
 
 
-def grown_over(colour: np.ndarray, hole: np.ndarray) -> np.ndarray:
-    """The picture with the hole grown over by what is round it: each colour inside is the mean of its neighbours."""
-    rows, columns = np.where(hole)
-    box = np.s_[rows.min() - 1:rows.max() + 2, columns.min() - 1:columns.max() + 2]
-    out = colour.copy()
-    part, inside = out[box], hole[box]
-    part[inside] = part[~inside].mean(axis=0)
-    for _ in range(3000):
-        part[inside] = ((np.roll(part, 1, 0) + np.roll(part, -1, 0) + np.roll(part, 1, 1) + np.roll(part, -1, 1)) / 4)[inside]
-    return out
-
-
 @lru_cache(maxsize=None)
 def table() -> life.Life:
     return life.read()
@@ -502,17 +490,12 @@ def at_the_waist(k: int, drawn, ground: float) -> np.ndarray:
     return stand.lidded(0, "shut", picture) if k == len(hands.WAIST) - 1 else picture
 
 
-@lru_cache(maxsize=None)
-def second_arm() -> tuple[np.ndarray, tuple[float, ...]]:
-    """The older man's far arm, which is not drawn where he stands (premultiplied), and where his ground point is in its picture."""
-    of = tuple(float(v) + ROOM for v in ground(both_hands.STRAIGHTENS)["originPx"])
-    return both_hands.far_arm(read(life.frame_file(BAKE / both_hands.STRAIGHTENS, both_hands.PICTURE)), of), of
-
-
-def both_hands_on_the_cane(k: int, drawn, ground: float) -> np.ndarray:
-    """Picture k of the older man resting on his cane."""
-    stand, rest, (arm, of) = posture("old", "stand"), both_hands.RESTING[k], second_arm()
-    return both_hands.leaning(k, stand.picture(0, rest.up, rest.lids), arm, stand.origin, of)
+def leaning_on_his_cane(k: int, _drawn, _ground) -> np.ndarray:
+    """Picture k of the older man leaning on his cane, laid where he stands."""
+    stand = posture("old", "stand")
+    (x, y), (height, width) = np.subtract(ground(on_his_cane.SITS)["originPx"], np.subtract(stand.origin, ROOM)).astype(int).tolist(), stand.own(0).shape[:2]
+    return on_his_cane.leaning(k, lambda i: cut(read(drawn(life.Picture(on_his_cane.SITS, i))), (x, y, x + width, y + height)),
+                               lambda lids: stand.picture(0, 0.0, lids), stand.origin)
 
 
 def with_a_breath(make, count: int, age: str, name: str):
@@ -543,7 +526,7 @@ MADE = {("child", "kneesRest"): ((hands.CHILD_BENDS,), len(hands.BENDING), hands
         ("middle", "kneesRest"): ((hands.MIDDLE_BENDS,), len(hands.MIDDLE) + 2,
                                   with_a_breath(hands.grown_up_bends, len(hands.MIDDLE), "middle", "kneesRest"), (0, 0)),
         ("middle", "waist"): ((hands.MIDDLE_STANDS, hands.STRETCHES, hands.RUNS), len(hands.WAIST), at_the_waist, (0, 0)),
-        ("old", "caneRest"): ((both_hands.STANDS, both_hands.STRAIGHTENS), len(both_hands.RESTING), both_hands_on_the_cane, (0, 0)),
+        ("old", "caneRest"): ((on_his_cane.STANDS, on_his_cane.SITS), len(on_his_cane.LEANING), leaning_on_his_cane, (0, 0)),
         ("middle", "jog"): ((WALKS["middle"], hands.RUNS, hands.MIDDLE_STANDS), jog.COUNT, lambda k, drawn, ground: jogging().picture(k), RUNS_ROOM[:2])}
 
 
@@ -711,14 +694,18 @@ def rested(age: str, name: str, last: int, hold: int, what: str, blink: int = 0,
     return Act(age, name, "stand", (0.0,) * len(steps), "", what, steps=tuple(steps))
 
 
+#: The grown-up's hand at his waist, by the pictures of `hands.WAIST`: up in seven tenths of a second, there for nine, and down in six. When it has come to rest his
+#: eyes are shut for three. It is a moment and no more: nothing else of him moves, and two seconds of that look like a picture that is stuck.
+AT_THE_WAIST = (*range(6), 6, 6, 7, 7, 7, 6, 6, 6, 6, 5, 4, 3, 2, 1)
 #: The last pictures before the hold are close to it: he settles, and sets off as softly. The grown-up's hand lies on his knee in picture 22 of his
 #: sitting-down; lower it would read as squatting.
 OTHERS = [DASH, JOG, rested("child", "kneesRest", 7, 22, "stands bent, a hand on his knee, and gets his breath back"),
           rested("child", "kneesRestUp", 8, 22, "stands bent, a hand on his knee, gets his breath back and looks ahead", blink=8, breaths=(1, 11)),
           rested("middle", "kneesRest", 9, 24, "stands bent, a hand on his knee, and gets his breath back", blink=8, breaths=(1, 12)),
-          rested("middle", "waist", 6, 23, "puts a hand to his waist and stands so for a while", blink=11),
-          Act("old", "caneRest", "stand", (0.0,) * (len(both_hands.SHOWN) + 2), "", "puts the other hand on his cane too, breathes out once, and looks ahead",
-              steps=(("stand", 0), *(("caneRest", k) for k in both_hands.SHOWN), ("stand", 0)))]
+          Act("middle", "waist", "stand", (0.0,) * (len(AT_THE_WAIST) + 2), "", "puts a hand to his waist for a moment, phew, and lets it fall",
+              steps=(("stand", 0), *(("waist", k) for k in AT_THE_WAIST), ("stand", 0))),
+          Act("old", "caneRest", "stand", (0.0,) * (len(on_his_cane.SHOWN) + 2), "", "leans on his cane and gets his breath back",
+              steps=(("stand", 0), *(("caneRest", k) for k in on_his_cane.SHOWN), ("stand", 0)))]
 ACTS = in_the_walk() + OTHERS + at_rest()
 
 
@@ -731,8 +718,10 @@ class Ready(NamedTuple):
 
 
 #: The older man's answers to a finger (old_answers.py: it needs OpenCV, and the clip). The wave in the walk is there from three of its pictures on.
-ANSWERS = [Ready("old", name, f"old-wave-walk-{first}", "walks on, turns his head to us, waves and laughs for joy")
-           for name, first in (("waveWalk", 0), ("waveWalkFrom5", 5), ("waveWalkFrom10", 10))]
+ANSWERS = [*(Ready("old", name, f"old-wave-walk-{first}", "walks on, turns his head to us, waves and laughs for joy")
+             for name, first in (("waveWalk", 0), ("waveWalkFrom5", 5), ("waveWalkFrom10", 10))),
+           Ready("old", "waveStand", "old-wave-stand-living", "stands, turns his head to us, waves and laughs for joy"),
+           Ready("old", "seatWave", "old-seat-wave-living", "sits, turns his head to us, waves and laughs for joy")]
 #: Mended by hand (mends.py).
 MENDED = [Ready("old", "backStretch", "old-back-stretch-mended", "a hand on his back, straightens up"),
           Ready("child", "nodOff", "child-nod-off-mended", "nods off, and starts awake"),
@@ -830,7 +819,7 @@ def pack_of(act: Act) -> dict[str, bytes]:
     source = f"{where.source}: his own pictures there, the head turned in its plane behind the collar"
     if act.on == "stand" and act.steps:
         *packs, last = dict.fromkeys((where.source, *posture(act.age, act.steps[1][0]).packs))
-        source = f"{', '.join(packs)} and {last}: his own pictures, " + ("the far arm behind him, as it holds the cane there (both_hands.py)" if act.age == "old" else
+        source = f"{', '.join(packs)} and {last}: his own pictures, " + ("those in which he sits down, as far as he leans (on_his_cane.py)" if act.age == "old" else
                                                                       "the arm turned to where the hand lies (hands.py)")
     elif act is JOG:
         source = f"{', '.join(posture(act.age, 'jog').packs)}: his own pictures, those of the run as large as the walk's and in its colours, and three on " \

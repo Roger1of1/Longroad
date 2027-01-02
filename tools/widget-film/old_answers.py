@@ -9,7 +9,8 @@ Nothing is drawn anew but the two lids of that one moment (`lids_shut`): a lens 
 Arm, body, scarf and ground are those of the December packs, made by the same tools; with December's face (`--december`) this file makes the
 December packs, bit for bit.
 
-The wave of his walk is there three times, begun at the walk's pictures 0, 5 and 10, for the three places the ground can have (plan, 3.4).
+The wave of his walk is there three times, begun at the walk's pictures 0, 5 and 10, for the three places the ground can have (plan, 3.4). Where he
+stands and where he sits it is there once each; there his head is back on the road before his hand is down.
 
     R=docs/specs/ui-mocks/living-actions-2026-12-26                   # the record; its clips are on the branch claude/living-actions
     python -B $R/tools/matte_clip.py old-wave-walk-2.mp4 WORK/old-wave-walk-2 0.2
@@ -21,6 +22,7 @@ Made with OpenCV 5.1.0, numpy 2.5.5, Pillow 13.0.0 and ffmpeg 6.1.1 (the bake's 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 from pathlib import Path
@@ -42,6 +44,10 @@ LOOKS, LIDS_DOWN = (36, 45, 53, 52, 42, "42="), (62, 63, 64, 65, 66, 67, 68)
 FACE = {1: 2.2, 2: 4.6, 3: 67, 4: 65, 5: 63,
         6: 36, 7: 36, 8: 45, 9: 53, 10: 52, 11: 42, 12: "42=", 13: "42=", 14: 42, 15: 52, 16: 53, 17: 45, 18: 36, 19: 36, 20: 36, 21: 36, 22: 36,
         23: 62, 24: 64, 25: 66, 26: 68, 27: 70, 28: 73, 29: 76}
+#: Where he stands or sits he turns back to the road two tenths of a second sooner, before his hand is down.
+FACE_AT_REST = {**{k: time for k, time in FACE.items() if k < 21}, 21: 62, 22: 64, 23: 66, 24: 68, 25: 70, 26: 72, 27: 74, 28: 76, 29: 78}
+#: How large the clip is laid on him, and how far below the place of its neck (px): the seated man's head is drawn larger, and deeper in the scarf.
+LAID = {"S": (1.0, 0.0), "T": (1.04, 7.0)}
 #: His head bows a little with the smile (degrees).
 NOD = {9: 1, 10: 2.5, 11: 3.5, 12: 3.5, 13: 3, 14: 1.8, 15: 0.8}
 #: The walk's pictures under which the clip's own near hand shows below the hand that comes down (picture 27): cut away there.
@@ -151,6 +157,51 @@ def wave_walk(tools: Tools, start: int, face: dict, nod: dict) -> list[np.ndarra
     return frames + [frames[0]]
 
 
+def wave_at_rest(tools: Tools, end: str, face: dict, nod: dict, size: float = 1.0, lower: float = 0.0) -> list[np.ndarray]:
+    """The wave where he stands ("S") or sits ("T"): build_heads.py's, but for the face, and for how large and how low the clip is laid (`laid`)."""
+    la, people, wave = tools.la, tools.people, tools.wave
+    own = la.key("old", end)
+    base = la.premul(own)
+    _, right, down, turn = tools.him.place(base)
+    without = people.seat_without_far_arm("old") if end == "T" else base
+    first, last = tools.heads.SEAT["old"] if end == "T" else (min(wave["arm"]), max(wave["arm"]))
+    frames, heads = [own], {}
+    for k in range(1, wave["n"]):
+        up, turns = first <= k <= last, wave["wave"]
+        arm = people.at(wave["arm"], k) if up and min(wave["arm"]) <= k <= max(wave["arm"]) else None
+        with laid(tools, size, lower):
+            picture, _ = tools.him.put(base, without if up else base, tools.time(face[k]), arm, deg=turns.get(k, 0), before=turns.get(k - 1, 0) if k in turns else 0,
+                                       nod=nod.get(k, 0), off=(right, down), turn=turn, cut=people.EDGE["old", "T"] if end == "T" else None)
+        heads[k] = people.LAST
+        frames.append(la.straight(picture))
+    frames = people.finish(frames + [own], "old", end * 2, uncut=heads)
+    return [own if k in (0, wave["n"]) else kept(la, frame, own) for k, frame in enumerate(frames)] if tools.mended else frames
+
+
+@contextlib.contextmanager
+def laid(tools: Tools, size: float, lower: float):
+    """While this holds, the record's tools take the clip's pictures so many times as large, and lay them `lower` px below the place where their neck fits his."""
+    import cv2
+    la, join, neck = tools.la, tools.join, tools.him.c["neck"]
+    sample, align = la.sample, join.align
+    about = cv2.getRotationMatrix2D(tuple(map(float, neck)), 0, size)
+    if size != 1:
+        la.sample = lambda clip, t: np.clip(cv2.warpAffine(sample(clip, t), about, (la.W, la.H), flags=cv2.INTER_CUBIC, borderValue=0), 0, 1)
+    join.align = lambda clip, his, box: (lambda x, y, error: (x, y + lower, error))(*align(clip, his, box))
+    try:
+        yield
+    finally:
+        la.sample, join.align = sample, align
+
+
+def kept(la, frame: np.ndarray, own: np.ndarray) -> np.ndarray:
+    """The picture with the rest's own bytes wherever it shows the rest: what does not move must not simmer."""
+    frame = la.one_drawing(frame).copy()
+    same = np.abs(la.premul(frame) - la.premul(own)).max(axis=2) < 1.6 / 255
+    frame[same] = own[same]
+    return frame
+
+
 def save(tools: Tools, folder: Path, frames: list[np.ndarray], info: dict, start: int = 0) -> None:
     """A pack in the form of the small acts' (small_acts.py): each picture once, the first and the last the neighbour's own bytes."""
     la = tools.la
@@ -174,7 +225,7 @@ def save(tools: Tools, folder: Path, frames: list[np.ndarray], info: dict, start
         path.unlink()
     for i in range(len(each)):
         k = take.index(i)
-        data = sa.encoded(frames[k][box[1]:box[3], box[0]:box[2]], exactly=k in (0, last))
+        data = sa.encoded(frames[k][box[1]:box[3], box[0]:box[2]], exactly=not walks or k in (0, last))
         (folder / f"frame-{i:03d}.webp").write_bytes(data)
     lines = ",\n".join(f" {json.dumps(key)}: {json.dumps(value)}" for key, value in build.items())
     (folder / "build.json").write_text("{\n" + lines + "\n}\n", encoding="utf-8")
@@ -188,21 +239,32 @@ def waves(tools: Tools, out: Path, name: str) -> None:
     save(tools, out / name, wave_walk(tools, start, FACE, NOD), info, start)
 
 
-PLANS = {f"old-wave-walk-{start}": waves for start in (0, 5, 10)}
+def waves_at_rest(tools: Tools, out: Path, name: str) -> None:
+    end = "T" if "seat" in name else "S"
+    info = {"from": end, "to": end, "source": f"clips/{CLIP}.mp4 (head and far arm); everything else: the rest, as it is",
+            "headTimes": [0, *FACE_AT_REST.values(), 80], "forearmDeg": tools.wave["wave"], "nodDeg": NOD}
+    save(tools, out / name, wave_at_rest(tools, end, FACE_AT_REST, NOD, *LAID[end]), info)
+
+
+PLANS = {**{f"old-wave-walk-{start}": waves for start in (0, 5, 10)},
+         **{f"old-{place}-living": waves_at_rest for place in ("wave-stand", "seat-wave")}}
 
 
 def december(tools: Tools, out: Path) -> None:
-    """The wave with December's one face, saved as the record saves: the pack old-wave-walk, bit for bit."""
+    """The waves with December's one face, saved as the record saves: its packs old-wave-walk, old-wave-stand and old-seat-wave, bit for bit."""
     tools.mended = False
     wave = tools.wave
     times = [tools.heads.head_t(wave["head"], k) for k in range(wave["n"] + 1)]
-    frames = wave_walk(tools, 0, dict(enumerate(times)), wave["nod"])
     road = tools.look.walk_travel("old")
-    tools.la.save_pack(str(out / "old-wave-walk"), frames, {
-        "action": "old-wave-walk", "age": "old", "from": "W", "to": "W", "cycles": 2,
-        "source": f"clips/{CLIP}.mp4 (head and far arm); everything else: the walk loop, every third drawn frame",
-        "headTimes": [round(t, 1) for t in times], "forearmDeg": wave["wave"], "nodDeg": wave["nod"],
-        "footTravelPxPerFrame": [road[k % len(road)] for k in range(wave["n"])]})
+    for name, end in (("old-wave-walk", "W"), ("old-wave-stand", "S"), ("old-seat-wave", "T")):
+        face = dict(enumerate(times))
+        frames = wave_walk(tools, 0, face, wave["nod"]) if end == "W" else wave_at_rest(tools, end, face, wave["nod"])
+        over = "the walk loop, every third drawn frame" if end == "W" else "the rest, as it is"
+        tools.la.save_pack(str(out / name), frames, {
+            "action": name, "age": "old", "from": end, "to": end, **({"cycles": 2} if end == "W" else {}),
+            "source": f"clips/{CLIP}.mp4 (head and far arm); everything else: {over}",
+            "headTimes": [round(t, 1) for t in times], "forearmDeg": wave["wave"], "nodDeg": wave["nod"],
+            "footTravelPxPerFrame": [road[k % len(road)] if end == "W" else 0 for k in range(wave["n"])]})
 
 
 def main() -> int:

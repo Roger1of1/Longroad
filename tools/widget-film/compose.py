@@ -82,23 +82,29 @@ class Composer:
     # -------------------------------------------------------------------------------------------------------------------
     # One throw
 
-    def quick(self) -> str:
-        return str(self.dice.randint(rules.QUICK[0], rules.QUICK[1] - 1))
+    def rest(self, least: int, most: int) -> list[str]:
+        """He stands for a moment, or not at all."""
+        long = self.dice.randint(least, most)
+        return [str(long)] * bool(long)
 
     def spot(self, scene: str) -> list[str]:
-        """What he does at a stop, from the first rest to the last; after a run at once, or nearly."""
+        """What he does at a stop, from the first rest to the last (rules.comes, rules.rests)."""
         ran, acts = rules.acts(scene)
-        words = self.dice.choice(([], ["1"], ["2"])) if ran else [self.quick()]
-        for act in acts:
-            words = [*words, *(self.seated() if act == "sit" else [act]), self.quick()]
+        words = self.rest(*rules.comes(self.age, bool(ran))[1:])
+        for act, then in zip(acts, [*acts[1:], ""]):
+            words += [*(self.seated() if act == "sit" else [act]), *([] if rules.JOINED.get(then) == act else self.rest(*rules.rests(self.age)))]
         return words
+
+    def stop(self, scene: str) -> str:
+        """The stop at which a scene comes."""
+        return rules.comes(self.age, bool(rules.acts(scene)[0]))[0]
 
     @lru_cache(None)
     def usual(self, scene: str) -> float:
         """How long he is stopped for a scene, as a rule."""
         acts = rules.acts(scene)[1]
         sits = (self.tenths("rise") + sum(self.seat) / 2) * ("sit" in acts)
-        return self.tenths("stop") + self.tenths("start") + sum(self.tenths(act) for act in acts) + sits + 5 * (len(acts) + 1)
+        return self.tenths(self.stop(scene)) + self.tenths("start") + sum(self.tenths(act) for act in acts) + sits + rules.QUICK[1] * (len(acts) + 1)
 
     def seated(self) -> list[str]:
         """He sits down, sits a while, in which his lids fall now and then, and gets up."""
@@ -124,7 +130,7 @@ class Composer:
         groups = [*(rules.acts(scene)[0] for scene in alone), *[brings] * bool(brings)]
         between = [[dice.randint(1, rules.ROUNDS) for _ in runs[1:]] for runs in groups]
         pieces = [dice.randint(least, most) for _ in range(len(alone) + 1)]
-        ground = self.between["stop" if not brings else "stopShort"] + sum(pieces) + sum(map(sum, between)) + sum(self.road(run) for runs in groups for run in runs)
+        ground = self.between[self.stop(then)] + sum(pieces) + sum(map(sum, between)) + sum(self.road(run) for runs in groups for run in runs)
         gives = dice.randrange(len(pieces))
         fits = [k for k in range(least, most + 1) if (ground - pieces[gives] + k) % self.around == 0]
         if not fits:
@@ -141,7 +147,7 @@ class Composer:
             found.append((then, self.played(words), pieces[-1] * self.round))
         if self.played(words) > rules.STRETCH:
             return None
-        return [*words, "stopShort" if brings else "stop"], found
+        return [*words, self.stop(then)], found
 
     def line(self, draft: Draft, scene: str, then: str) -> Line | None:
         """A throw: the scene at this stop, and the walk to the one where `then` comes."""
@@ -194,7 +200,7 @@ class Composer:
         for _ in range(TRIES):
             plainly = {scene: times for scene, times in self.stops.items() if not rules.acts(scene)[0]}
             first = self.dice.choices(list(plainly), list(plainly.values()))[0]
-            draft, scene = Draft(done=[(first, -self.tenths("stop"), 0)]), first
+            draft, scene = Draft(done=[(first, -self.tenths(self.stop(first)), 0)]), first
             while True:
                 left = self.goal - draft.long
                 best = None
@@ -255,8 +261,9 @@ def sitting(age: str, channel: str, seed: int) -> list[list[str]]:
     foot, does = score.library(age).foot, rules.SEATED[channel][age]
     around = foot.strip // foot.round
     rounds = [k for k in range(2, 140 // len(foot.takes["walk"])) if (k + foot.rounds) % around == 0]
-    up = {"stretch": lambda: ["rise", "3", "stretch", "15", "sit"], "yawn": lambda: ["rise", "4", "yawn", "15", "sit"], "nodOff": lambda: ["nodOff"],
-          "walk": lambda: ["rise", "5" if "stretch" in does else "15", "start", f"walk {dice.choice(rounds)}", "stop", "4", "sit"]}
+    stop, stands, rest = *rules.comes(age, False)[:2], str(rules.rests(age)[0])
+    up = {"stretch": lambda: ["rise", rest, "stretch", "15", "sit"], "yawn": lambda: ["rise", rest, "yawn", "15", "sit"], "nodOff": lambda: ["nodOff"],
+          "walk": lambda: ["rise", rest if "stretch" in does else "15", "start", f"walk {dice.choice(rounds)}", stop, *[str(stands)] * bool(stands), "sit"]}
     for _ in range(4000):
         things = [does[0]]
         lines, long = [], 0

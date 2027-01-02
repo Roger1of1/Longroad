@@ -4,19 +4,19 @@
 # needs to stop with the ground at 0; an answer out of the walk comes once for each round of the strip.
 
 # answer: wave 1
-walk 3, waveWalk, walk *, stop, 4, sit, 45
+walk 3, waveWalk, walk *, stopShort, sit, 45
 
 # answer: bow 2
-walk 3, stopShort, trick, 7, start, walk *, stop, 4, sit, 45
+walk 3, stopShort, trick, 3, start, walk *, stopShort, sit, 45
 
 # answer: enough 3
-walk 3, stopShort, enough, 7, start, walk *, stop, 4, sit, 45
+walk 3, stopShort, enough, 3, start, walk *, stopShort, sit, 45
 
 # answer: wave 1
-20, waveStand, 7, start, walk *, stop, 4, sit, 45
+20, waveStand, 3, start, walk *, stopShort, sit, 45
 
 # answer: bow 2
-20, trick, 7, start, walk *, stop, 4, sit, 45
+20, trick, 3, start, walk *, stopShort, sit, 45
 
 # answer: enough 3
-20, enough, 7, start, walk *, stop, 4, sit, 45
+20, enough, 3, start, walk *, stopShort, sit, 45
