@@ -5,7 +5,7 @@ feet, and the film that shows it before anything is built. Branch `claude/widget
 
 ## State
 
-**1 January 2027, 18:50. The unit is a scene: what he does, with its cause just before it. Every page is there but the walking ones of the grown-up and the older man, which wait, with two scenes of chapter 2, for clips from the acts lane (a hand at the waist, both hands on the cane, perhaps a few jogging steps).**
+**1 January 2027, 20:10. The unit is a scene: what he does, with its cause just before it. Every page is there but the grown-up's walk and run, which wait for a few jogging steps from the acts lane, and the older man's two walking pages, which wait for both hands on the cane. The film for Roger stands with what there is (181 s); the scene after a workout still lacks the run that shows its cause.**
 
 Done:
 
@@ -14,7 +14,8 @@ Done:
   average (three pixels are a point), at the most 1.8 on the level and 2.1 on a hill: three pictures of the child's on the steepest road and one of the older man's are above 1.8.
 - **The score's words** (`score.py`): a page of text a channel, `5, kneesRest, 4, start, walk 6, blinkWalk, walk 5, dashWalk, walk 2, stop`; out of it the picture, the offset, the ground's place and the parts of every tenth.
 - **What he does, how often and why** (`rules.py`): the list of his scenes by channel and age (`ROTA`), the rules every page keeps, and for each page what is in it beside what is wanted. **The composer** (`compose.py`) drafts a page out of that list. For a new scene one word is added to the list.
-- **The pages** (`score/<age>.<channel>.txt`): the child's walk (20 minutes) and tired walk (10); for all three ages `seat`, `seatTired` and `sleep` (10 each), the answers to a finger (`walkAnswers` 12, 15 and 20, `seatAnswers` and `sleepAnswers` 1 each) and the moments of the day (`moments`, 2).
+- **The pages** (`score/<age>.<channel>.txt`): the child's walk (20 minutes), tired walk (10) and run (1); the grown-up's tired walk; for all three ages `seat`, `seatTired` and `sleep` (10 each), the answers to a finger (`walkAnswers` 12, 15 and 20, `seatAnswers` and `sleepAnswers` 1 each), the moments of the day (`moments`, 10 and 15) and
+  the stretch in which the next person comes (`arrive`, 1).
 - **The ground** (`strip.py`): one strip for each age and light that joins itself. All three show the same first 1,160 px.
 - **The preview** (`film.py`, `chapters.py`, `sheets.py`): one picture a tenth straight out of the score. `chapters.py --pools <file> --only 1 OUT` makes a chapter; the words of the takes that are no stretch of a page are in its table `WORDS`.
 - **The change of the person** (`passage.py`), both ways, tenth by tenth. Chapter 5.
@@ -72,8 +73,8 @@ whoever stops does something at once (0.3 to 0.8 s later), and nobody turns to u
 
 | | child | grown-up | older man |
 | --- | --- | --- | --- |
-| a fine day | dash 12, dash + hands on the knees 4, sit + stretch 3, sit 1 | jog 6, jog + hand at the waist 5, sit + stretch 4, sit 1 | cane, sit, cane (either cane may be missing) 6, cane alone 3 |
-| a tired day | yawn + sit 3, sit 3, yawn 2, dash + hands on the knees 3 | yawn + sit 3, sit + hand at the waist 3, hand at the waist 3, yawn 2 | cane (or not) + sit 5, yawn + sit 2, cane alone 2 |
+| a fine day | dash 12, dash + hand on the knee 4, sit + stretch 3, sit 1 | jog 6, jog + hand at the waist 5, sit + stretch 4, sit 1 | cane, sit, cane (either cane may be missing) 6, cane alone 3 |
+| a tired day | yawn + sit 3, sit 3, yawn 2, dash + hand on the knee 3 | yawn + sit 3, sit + hand at the waist 3, hand at the waist 3, yawn 2 | cane (or not) + sit 5, yawn + sit 2, cane alone 2 |
 
 The rules: plain walk lasts 28 s at the most, 60 from stop to stop where he runs in it; the same scene comes again after 90 s at the earliest, a run after 25; never the same two scenes twice running, never three times as long from one to the next (a beat); he sits 10 to 18 s, tired 16 to 28 (the older man 12 to 22, 18 to
 30); he is stopped for 45 % of a page at the most (the older man 55).
@@ -83,7 +84,11 @@ At the stops he goes to and fro between two things no more than seven times (sit
 What gives way, in the child's pages and, tried with stand-ins for the clips that are missing, in the others: the child dashes 14.5 times in ten minutes, not 16 (between two dashes lie 25 s, and no more than 60 from stop to stop). The older man leans on his cane alone 5 times, not 3 (2 on a tired day): his stretches of walk can
 only be 9 or 22.5 s long, and with fewer stops of the short kind he would be stopped for more than 55 %. On a tired day the child and the grown-up have one or two short stops more for the same reason.
 
-How much one sees of it: the child's page has 20 scenes in ten minutes, and of all looks of ten seconds 67 % see something else than plain walking for a second at the least (13 and 65 % on a tired day). `rules.py` prints both for every page.
+How much one sees of it: the child's page has 20.5 scenes in ten minutes, and of all looks of ten seconds 71 % see something else than plain walking for a second at the least (13 and 66 % on a tired day; the grown-up's tired day: 13 and 62 %). `rules.py` prints both for every page. `pace.py` shows a minute of the child's page at the real pace beside
+one of a livelier page, drafted only for that, on which plain walk lasts 14 s at the most: 27 scenes in ten minutes, 83 %.
+
+**While a workout goes on** (`run`) the child runs for three quarters of a minute, stops, holds his knee until he has his breath back, and runs again. His long run is the dash with its two steps again and again (`LONGER`): 45 px a tenth and two pixels more in seven tenths, so that it comes to whole rounds of the walk. It is one act that walks, no
+loop a finger could be answered from. The older man has no run.
 
 **Seated by the road.** `seat` (after a workout, or where his energy is not shown): 18 to 30 s on the seat, then the child and the grown-up get up and stretch, or go a few steps along the road and sit down again; the older man goes his nine seconds of walk. `seatTired` (a low evening): every 20 to 40 s his head sinks and comes up
 again, and now and then he gets up and yawns. In both he stands for a second and a half at least every four minutes, so that another person can come.
@@ -91,14 +96,22 @@ again, and now and then he gets up and yawns. In both he stands for a second and
 **Answers and moments** are no film that goes round but stretches, each for itself: `Film.stretches` has the name, the touch of a row it answers, the posture and the ground's place in the lead-in, and the tenths at which it begins (`at`), he answers (`act`) and the day takes over (`calm`). An answer out of the walk stands there once for each
 round of the strip (6, 7, 9 times); he then walks as many rounds as he needs to stop with the ground at 0. Every stretch ends on the seat, because nobody stands for three seconds and does nothing. The older man does not turn to us and laugh: he waves, bows, or wags a finger.
 
+Each moment has a row out of the seat, because while he walks the day finds him only there, and one out of the stand, where the seated pages have a door as well. The names are those of section 5 of the plan.
+
 | moment | what one sees |
 | --- | --- |
 | `up` | the head comes up, he sits with open eyes for 2 s, gets up, stretches, stands for 1.5 s (there the other person comes, if the night has made one), sets off |
-| `upTired` | the same with a yawn, and a shorter walk |
-| `tires` | he gets up to go on, yawns, and sits down again; then the tired day |
+| `upShort` | the same with a yawn, and a shorter walk |
+| `workoutOver` | the child runs for some six seconds, stops, holds his knee, and walks on. The older man goes a few steps and sits down. (The grown-up's waits for the jog.) |
+| `energyDrops` | he yawns and sits down; where he sits, he gets up to go on, yawns, and sits down again. Then the tired day |
+| `saidGood` | two and a half minutes of a fine day, with a jump for joy, the grown-up's dance (waits for the jog) or the older man's bow after 4, 30 and 90 s (the older man's after 4, 23 and 89) |
+| `saidTired` | two and a half minutes: yawns and sits down at once and again after 88 s, and on the seat nods off after 30, 60, 117 and 146 s |
 | `asleep` | the head sinks and stays down |
 
-The sleeping page has no waking in it any more, so the day comes into it only through `asleep` and out of it only through `up`, `upTired` or a finger.
+The sleeping page has no waking in it any more, so the day comes into it only through `asleep` and out of it only through `up`, `upShort` or a finger.
+
+**The next person comes** (`arrive`): nobody for nine seconds, then the tenths in which the ground gathers speed under the one who walks in (`comes`, out of passage.py, the same pictures, places and speeds), the rest of that round, at least eight seconds of plain walk, and the seat. In the film nobody is seen for a second and a half where
+the younger one has gone ahead: there the phone changes the entry.
 
 **Asleep his head has sunk.** With the head up and the eyes shut he looked awake all night, because nobody sees lids at a widget's size. He sleeps in a picture of nodding off, held (`SUNK`: the child's 11, the grown-up's 10, the older man's 13); falling asleep is that clip up to it in 2.1 to 2.7 s, waking up the same backwards, and every minute
 or two, never in a rhythm, the head comes up by four pictures and sinks again (`stir`). Nothing else moves, no breathing.
@@ -114,5 +127,5 @@ change lies inside the last step. For the fonts that is one more strip a light.
 **A slower walk for a tired day** (asked by the lead). The ground and the checks take a second length of round as it is: the strip stays, 20, 17.8 and 7.9 px a tenth use the soft strips there are, and `footing.py` measures any number of pictures a round. What it needs is drawings at every half step (six new ones a round
 for the child and the grown-up, nine for the older man): shown two and three drawings on in turn, the ground would go 16 and 24 px in turn, or he would tremble by 1.3 points. The setting-off and the stop need slower versions, the acts of that walk their own pictures, and `round` belongs to the channel then, not to the age.
 
-Open: the walking pages of the grown-up and the older man and the scenes of chapter 2 that need the new clips; the run as a page; a minute at the real pace beside a livelier one (`pace.mp4`). The fonts are another lane's (`claude/widget-film-fonts`). The older man could answer sooner out of the walk: his wave is drawn from
+Open: the grown-up's walk, run, `workoutOver` and `saidGood`, and the scene in which he jogs; the older man's two walking pages, with both hands on the cane; the yawn of more than four seconds. The fonts are another lane's (`claude/widget-film-fonts`). The older man could answer sooner out of the walk: his wave is drawn from
 three pictures of the round on (`waveWalk`, `waveWalkFrom5`, `waveWalkFrom10`), and the pages use the first. Nobody in this lane can see the film run: it was looked at picture by picture and measured.
