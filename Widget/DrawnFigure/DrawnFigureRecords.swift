@@ -54,6 +54,12 @@ enum DrawnFigureRecords {
         write(record, to: fileURL(of: widget))
     }
 
+    /// Whether it is there and cannot be read: nobody has unlocked the phone since it started (Data Protection, as `SceneWidgetStoreGate.unreadable`).
+    static func isLocked(_ widget: DrawnFigureWidgetName) -> Bool {
+        guard let url = fileURL(of: widget), FileManager.default.fileExists(atPath: url.path) else { return false }
+        return (try? Data(contentsOf: url)) == nil
+    }
+
     static func read<Kept: Decodable>(_ kept: Kept.Type, from url: URL?) -> Kept? {
         guard let url, let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(kept, from: data)

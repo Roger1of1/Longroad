@@ -217,33 +217,33 @@ enum MadeUpFilm {
         return (reel, done)
     }
 
-    private static let goesOn = "start, walk *, stop, 4, sit, 45"
+    private static let goesOn = "start, walk *, stop, 4, sit, 150"
 
     private static let walkAnswers: [(name: String, order: Int, from: String, page: String)] = [
-        ("wave", 1, "walk", "walk 3, waveWalk, walk *, stop, 4, sit, 45"), ("laugh", 2, "walk", "walk 3, stop, 4, laugh, 7, \(goesOn)"),
+        ("wave", 1, "walk", "walk 3, waveWalk, walk *, stop, 4, sit, 150"), ("laugh", 2, "walk", "walk 3, stop, 4, laugh, 7, \(goesOn)"),
         ("trick", 3, "walk", "walk 3, stop, 4, trick, 7, \(goesOn)"), ("enough", 4, "walk", "walk 3, stop, 4, enough, 7, \(goesOn)"),
         ("wave", 1, "stand", "20, waveStand, 7, \(goesOn)"), ("laugh", 2, "stand", "20, laugh, 7, \(goesOn)"),
         ("trick", 3, "stand", "20, trick, 7, \(goesOn)"), ("enough", 4, "stand", "20, enough, 7, \(goesOn)"),
     ]
     private static let seatAnswers: [(name: String, order: Int, from: String, page: String)] = [
-        ("wave", 1, "seat", "20, seatWave, 45"), ("laugh", 2, "seat", "20, seatLaugh, 45"), ("trick", 3, "seat", "20, rise, 4, trick, 5, sit, 45"),
-        ("enough", 4, "seat", "20, rise, 4, enough, 5, sit, 45"),
+        ("wave", 1, "seat", "20, seatWave, 150"), ("laugh", 2, "seat", "20, seatLaugh, 150"), ("trick", 3, "seat", "20, rise, 4, trick, 5, sit, 150"),
+        ("enough", 4, "seat", "20, rise, 4, enough, 5, sit, 150"),
     ]
     private static let sleepAnswers: [(name: String, order: Int, from: String, page: String)] = [
-        ("wakes", 1, "sleep", "20, wakeUp, 12, seatBlink, 11, fallAsleep, 45"),
+        ("wakes", 1, "sleep", "20, wakeUp, 12, seatBlink, 11, fallAsleep, 150"),
     ]
-    private static let arrives: [(name: String, order: Int, from: String, page: String)] = [("arrive", 0, "nobody", "nobody 90, comes, walk 8+, stop, 45")]
+    private static let arrives: [(name: String, order: Int, from: String, page: String)] = [("arrive", 0, "nobody", "nobody 90, comes, walk 8+, stop, 150")]
 
     private static func moments(_ age: FigureAgeLevel) -> [(name: String, order: Int, from: String, page: String)] {
         let good: String = "trick, 6, start, walk 5, blinkWalk, walk *, stop, 4, trick, 6, start, walk 9, blinkWalk, walk 9, blinkWalk, walk *, stop, 4, "
             + "sit, 40, seatBlink, 76, rise, 4, trick, 5, \(goesOn)"
-        let tired: String = "yawn, 5, sit, 187, nodOff, 270, nodOff, 216, rise, 4, yawn, 5, sit, 220, nodOff, 260, nodOff, 45"
+        let tired: String = "yawn, 5, sit, 187, nodOff, 270, nodOff, 216, rise, 4, yawn, 5, sit, 220, nodOff, 260, nodOff, 150"
         let breath: String = "start, walk 1, blinkWalk, walk *, stop, 4, knees, 5, \(goesOn)"
         return [
             ("up", 0, "sleep", "20, wakeUp, 22, rise, \(age == .old ? "" : "3, stretch, ")15, \(goesOn)"),
-            ("upShort", 0, "sleep", "20, wakeUp, 22, rise, 4, yawn, 15, \(goesOn)"), ("asleep", 0, "seat", "20, fallAsleep, 45"),
+            ("upShort", 0, "sleep", "20, wakeUp, 22, rise, 4, yawn, 15, \(goesOn)"), ("asleep", 0, "seat", "20, fallAsleep, 150"),
             ("workoutOver", 0, "seat", "20, rise, 5, \(breath)"), ("workoutOver", 0, "stand", "20, \(breath)"),
-            ("energyDrops", 0, "seat", "20, rise, 4, yawn, 5, sit, 45"), ("energyDrops", 0, "stand", "20, yawn, 5, sit, 45"),
+            ("energyDrops", 0, "seat", "20, rise, 4, yawn, 5, sit, 150"), ("energyDrops", 0, "stand", "20, yawn, 5, sit, 150"),
             ("saidGood", 0, "seat", "20, rise, 5, \(good)"), ("saidGood", 0, "stand", "40, \(good)"),
             ("saidTired", 0, "seat", "20, rise, 5, \(tired)"), ("saidTired", 0, "stand", "40, \(tired)"),
         ]

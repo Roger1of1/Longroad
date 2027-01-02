@@ -40,6 +40,11 @@ public enum DrawnFigureWeight: String, Codable, Sendable, CaseIterable, Comparab
 /// Here and not in WidgetCore because the app links this package alone: it lists the receipts in the diagnostics report a person may choose to
 /// share, so that a widget that stands still says why. Counts, the build and when: nothing of the person's day.
 public struct DrawnFigureReceipt: Codable, Sendable, Equatable {
+    /// How long a widget that has just come, or come with a new build, is new (29 December 2026).
+    public static let newFor: TimeInterval = 3_600
+    /// How long the process that made a timeline may be at drawing it; after that it was not drawn, though the process is still there.
+    static let drawsFor: TimeInterval = 60
+
     /// The build that made it. What was too much of one build's day need not be of the next one's.
     public let build: String
     public let made: Date
@@ -52,6 +57,8 @@ public struct DrawnFigureReceipt: Codable, Sendable, Equatable {
     public let missed: [DrawnFigureWeight]
     /// When the first timeline of this build was made: since then the widget, or the build, has been here.
     public let since: Date
+    /// Whether one of this build's timelines before it was drawn to its end; nil in a receipt of a build that did not ask yet.
+    let hadDrawn: Bool?
     public let entries: Int
     /// The timers of all its entries: what it weighs.
     public let texts: Int
@@ -68,6 +75,7 @@ public struct DrawnFigureReceipt: Codable, Sendable, Equatable {
         self.most = next.most
         self.missed = next.missed
         self.since = next.since
+        self.hadDrawn = next.hasDrawn
         self.entries = entries
         self.texts = texts
         self.drawn = []
@@ -92,16 +100,35 @@ public struct DrawnFigureReceipt: Codable, Sendable, Equatable {
 
     /// What a timeline is made by.
     public struct Next: Sendable, Equatable {
+        /// How long a timeline is, and how soon the next one is asked for (the review of 2 January 2027).
+        public enum Pace: Sendable, Equatable {
+            /// As long as his day, and the next one in an hour or two.
+            case usual
+            /// The last one was not drawn to its end, and this one may not be either: the next one soon.
+            case soon
+            /// The widget or its build has just come, and none of its timelines has been drawn to its end yet: a short one that shows all there is, and
+            /// the next one soon. If a phone ended the process over a long one, the system's placeholder would stand still for two hours.
+            case first
+        }
+
         public let weight: DrawnFigureWeight
         public let most: DrawnFigureWeight
         public let missed: [DrawnFigureWeight]
         public let since: Date
+        public let pace: Pace
+        /// Whether one of this build's timelines has been drawn to its end.
+        public let hasDrawn: Bool
 
-        public init(weight: DrawnFigureWeight, most: DrawnFigureWeight = .whole, missed: [DrawnFigureWeight] = [], since: Date) {
+        public init(
+            weight: DrawnFigureWeight, most: DrawnFigureWeight = .whole, missed: [DrawnFigureWeight] = [], since: Date, pace: Pace = .usual,
+            hasDrawn: Bool = true
+        ) {
             self.weight = weight
             self.most = most
             self.missed = missed
             self.since = since
+            self.pace = pace
+            self.hasDrawn = hasDrawn
         }
     }
 
@@ -113,21 +140,29 @@ public struct DrawnFigureReceipt: Codable, Sendable, Equatable {
     /// a process may end for many reasons; if it is not drawn then either, the lighter one is the most this build gives this phone. Until one is
     /// drawn the screen goes on with what it had.
     ///
+    /// **Its first ones are short, and come quickly after each other,** until one is drawn to its end (`Next.Pace`).
+    ///
     /// (The same process may be drawing the last one yet, and says nothing. And if a system does not draw ahead at all, it gets one entry after the
     /// other: that too is a widget that moves.)
     public static func next(after last: DrawnFigureReceipt?, build: String, process: String, now: Date) -> Next {
-        guard let last, last.build == build else { return Next(weight: .whole, since: now) }
+        guard let last, last.build == build else { return Next(weight: .whole, since: now, pace: .first, hasDrawn: false) }
         let since: Date = min(last.since, now)
+        let hasDrawn: Bool = last.hadDrawn == true || last.isDrawnWhole
+        let isDrawing: Bool = last.process == process && now.timeIntervalSince(last.made) < drawsFor
+        let isNew: Bool = !hasDrawn && now < since.addingTimeInterval(newFor)
+        let pace: Next.Pace = isNew ? .first : last.isDrawnWhole || isDrawing ? .usual : .soon
         if last.isDrawnWhole {
             // (What has been drawn once more was not too much when it was missed.)
             let missed: [DrawnFigureWeight] = last.missed.filter { $0 > last.weight }
-            return Next(weight: min(last.weight.more, last.most), most: last.most, missed: missed, since: since)
+            return Next(weight: min(last.weight.more, last.most), most: last.most, missed: missed, since: since, pace: pace, hasDrawn: hasDrawn)
         }
-        guard last.process != process else { return Next(weight: last.weight, most: last.most, missed: last.missed, since: since) }
+        guard last.process != process else {
+            return Next(weight: last.weight, most: last.most, missed: last.missed, since: since, pace: pace, hasDrawn: hasDrawn)
+        }
         let isSecond: Bool = last.missed.contains(last.weight)
         return Next(
             weight: last.weight.less, most: isSecond && last.weight > .oneEntry ? last.weight.less : last.most,
-            missed: isSecond ? last.missed : last.missed + [last.weight], since: since
+            missed: isSecond ? last.missed : last.missed + [last.weight], since: since, pace: pace, hasDrawn: hasDrawn
         )
     }
 }

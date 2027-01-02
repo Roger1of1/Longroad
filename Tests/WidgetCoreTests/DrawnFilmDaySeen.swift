@@ -19,8 +19,8 @@ struct FilmSight: Hashable, CustomStringConvertible {
         switch entry.shows {
         case .still(let posture):
             (age, him, ground, rests) = (entry.age, posture.rawValue, "0", true)
-        case .nobody:
-            (age, him, ground, rests) = (entry.age, "nobody", "0", true)
+        case .nobody(let until):
+            (age, him, ground, rests) = (entry.age, moment < until ? "nobody" : "stand", "0", true)
         case .changes(let change):
             // The one who leaves stands there, and at the end the one who comes; what is between `DrawnFilmChangeTests` looks at.
             guard let crossing = film.crossing(change, to: entry.age) else {
@@ -66,18 +66,20 @@ enum FilmTrouble {
     static func of(_ entries: [DrawnFilmEntry], in film: DrawnFilm, weight: DrawnFigureWeight = .whole, touched: Bool = false) -> [String] {
         var found: [String] = []
         let atMost: Int = switch weight {
-        case .whole: touched ? 480 : 800
-        case .stillGround: touched ? 240 : 420
-        case .oneEntry: 60
+        case .whole: touched ? 600 : 800
+        case .stillGround: touched ? 360 : 420
+        // (And the shutter under which somebody else comes.)
+        case .oneEntry: 61
         }
         for (one, next) in zip(entries, entries.dropFirst()) {
             let before: [FilmSight] = (next.at - quiet...next.at).map { FilmSight(one, at: $0, in: film) }
             let after: [FilmSight] = (next.at..<next.at + quiet).map { FilmSight(next, at: $0, in: film) }
             let sights: Set<FilmSight> = Set(before + after)
-            // Where a phone does not draw the whole the road is empty between two people for two seconds: each of them stands there.
+            // Where a phone does not draw the whole the road is empty between two people for two seconds: each of them stands there. The next one does from
+            // then on, however late the system is with that one's own entry.
             let isEmpty: [Bool] = [one, next].map { if case .nobody = $0.shows { true } else { false } }
             if isEmpty[0] != isEmpty[1] {
-                let other: Set<FilmSight> = Set(isEmpty[0] ? after : before)
+                let other: Set<FilmSight> = Set(isEmpty[0] ? after + [0, 1, 600, 36_000].map { FilmSight(one, at: next.at + $0, in: film) } : before)
                 let stands: Bool = other.count == 1 && other.first?.rests == true && other.first?.ground == "0"
                 if !stands || one.age == next.age && isEmpty[1] { found.append("\(next.at): \(sights.map(\.description).sorted())") }
                 if isEmpty[0], !(1...20).contains(next.at - one.at) { found.append("\(one.at): nobody for \(next.at - one.at) tenths") }
@@ -115,6 +117,8 @@ enum FilmTrouble {
                 let isLeft: Bool = after.map { $0.age != entry.age && $0.place == nil && goes < ends } ?? false
                 let isEnded: Bool = after?.place != nil && goes < ends + rest
                 if !isEnded, !isLeft { found.append("\(entry.at): what he begins in \(place.channel) has no end") }
+                // However late the system is with what comes after it, for thirteen seconds he only rests on: nobody has touched him again.
+                if isEnded, ends + rest - goes < 130 { found.append("\(entry.at): in \(ends + rest - goes) tenths he begins it anew") }
             }
             let isEven: Bool = index == 0 || place.passed(at: entry.at) < 10 + channel.length
             if !isEven { found.append("\(entry.at): lanes older than they need to be") }

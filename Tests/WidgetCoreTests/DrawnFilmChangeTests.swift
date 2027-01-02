@@ -188,11 +188,11 @@ struct DrawnFilmChangeTests {
 
     private static func life(
         _ story: [SceneWidgetEntry], now: Date, record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil, weight: DrawnFigureWeight = .whole,
-        pick: DrawnFilmPick? = nil, film: DrawnFilm = MadeUpFilm.film
+        pace: DrawnFigureReceipt.Next.Pace = .usual, pick: DrawnFilmPick? = nil, film: DrawnFilm = MadeUpFilm.film
     ) throws -> DrawnFilmLife {
         try #require(DrawnFilmLife(
             SceneWidgetTimeline(entries: story, policy: .atEnd), film: film, edges: FilmStory.edges(film), calendar: Fixture.calendar,
-            language: .en, now: now, build: "1", record: record, touch: touch, weight: weight, pick: pick
+            language: .en, now: now, build: "1", record: record, touch: touch, weight: weight, pace: pace, pick: pick
         ) { $0.parameters.drawnFigureAge })
     }
 
@@ -250,6 +250,9 @@ struct DrawnFilmChangeTests {
                     #expect(first.at == start && first.age == one && DrawnFilmDoing(rawValue: first.place?.channel ?? "") != nil)
                     #expect(Self.isChange(change) && change.at == start + DrawnFilmLife.playsAfter && change.age == next, "\(one) then \(next)")
                     #expect(first.look.scene == change.look.scene && FilmTrouble.of(life.entries, in: film) == [], "\(one) then \(next)")
+                    // A widget that has just come plays it too, though its first timeline is a short one.
+                    let new = try Self.life(story, now: now, record: before.record, pace: .first, pick: pick, film: film)
+                    #expect(new.entries.prefix(3) == life.entries.prefix(3) && new.reload == now.addingTimeInterval(300), "\(one) then \(next)")
                     let after: Date = DrawnFilmLane.date(change.at + 600)
                     // Asked again with the same pick it goes on; picked anew after something else it is played anew.
                     let again = try Self.life(story, now: after, record: life.record, pick: pick, film: film)
@@ -273,7 +276,7 @@ struct DrawnFilmChangeTests {
         }
     }
 
-    @Test("a phone that does not draw the whole sees nobody for two seconds between two people, and nothing counts in that; one on which the change was not drawn goes on with the next one standing there")
+    @Test("a phone that does not draw the whole sees nobody for two seconds between two people, and not longer where the system is late; one on which the change was not drawn goes on with the next one standing there")
     func lighter() throws {
         let film: DrawnFilm = MadeUpFilm.film
         let now: Date = Fixture.at(hour: 10)
@@ -283,10 +286,19 @@ struct DrawnFilmChangeTests {
             let index: Int = try #require(life.entries.firstIndex(where: Self.isEmpty))
             let empty: DrawnFilmEntry = life.entries[index]
             #expect(!life.entries.contains(where: Self.isChange) && empty.shows == .nobody(until: empty.at + 20) && life.entries[index + 1].at == empty.at + 20)
-            #expect(film.timers(of: empty, .stillGround) == 0)
+            #expect(film.timers(of: empty, .stillGround) == 1)
             #expect(FilmTrouble.of(life.entries, in: film, weight: .stillGround) == [], "\(one) then \(next): \(FilmTrouble.told(life.entries))")
             let shown: DrawnFilmShown = try #require(film.shown(empty, moves: true, groundMoves: false))
-            #expect(shown.people.isEmpty && shown.ground?.still == "B" && !shown.sits)
+            #expect(shown.people.count == 1 && shown.people[0].age == next && shown.ground?.still == "B" && !shown.sits)
+            // What its one shutter does: nobody for two seconds, and then somebody, whether the entry after it comes or not.
+            for late in [DrawnFilmSeen.Late.never, .always] {
+                let seen = Seen(shown, in: film, from: empty.at * 100, until: (empty.at + 36_000) * 100, late: late)
+                let stand = Seen.One(age: next, picture: "stand", x: 0)
+                for tenth in 0..<20 { #expect(seen.seen(at: (empty.at + tenth) * 100 + 50).isEmpty, "\(one) then \(next), \(tenth)") }
+                for tenth in [21, 22, 30, 100, 1_000, 35_990] {
+                    #expect(seen.seen(at: (empty.at + tenth) * 100 + 50) == [stand], "\(one) then \(next), \(tenth)")
+                }
+            }
             // Made while nobody is there, and when the two seconds are over.
             for tenths in [0, 9, 19, 20, 25] {
                 let again = try Self.life(story, now: DrawnFilmLane.date(empty.at + tenths), record: life.record, weight: .stillGround)
@@ -325,7 +337,7 @@ struct DrawnFilmChangeTests {
             #expect(isAsleep || him.age == wish.mood.age, "\(now): \(him.age), not \(wish.mood)")
             #expect(him.place?.channel == film.ages[him.age]?.film(of: wish.mood.doing)?.rawValue, "\(now): \(him.place?.channel ?? ""), not \(wish.mood)")
             #expect(him.look == wish.look, "\(now): \(him.look), not \(wish.look)")
-            #expect(life.entries.filter { film.timers(of: $0, .oneEntry) > 0 }.count == 1 && life.entries.count <= 3)
+            #expect(life.entries.filter { film.timers(of: $0, .oneEntry) > 1 }.count == 1 && life.entries.count <= 3)
             seen.append((life.entries.first.map(Self.isEmpty) == true ? "nobody, " : "") + "\(him.age.rawValue) \(him.place?.channel ?? "")")
             now = life.reload
             life = try Self.life(day, now: now, record: life.record, weight: .oneEntry)

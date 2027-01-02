@@ -65,8 +65,9 @@ extension DrawnFilm.Answer {
     /// a round of his walk later (`DrawnFilmTouch`), and an entry begins in the lead-in.
     static let roundsAtLeast = 3
     static let restAtLeast = 20
-    /// How long the rest is in which the day takes over again (tenths).
-    static let calmAtLeast = 30
+    /// How long the rest is in which the day takes over again (tenths). The entry that does comes in its first second; what is left is for a system that
+    /// brings it late: in the next part of the film he would answer once more, and nobody has touched him.
+    static let calmAtLeast = 150
 }
 
 extension DrawnFilm.Passage.Arrive {
