@@ -204,12 +204,12 @@ def uneven(made: score.Film) -> list[str]:
     change = np.roll(speeds, -1) - speeds
     for n in range(whole):
         then = (n + 1) % whole
-        if own[n] or own[then]:
+        if own[n] or own[then] or n in made.ends:
             continue
         if not way[n] and not way[then] and abs(change[n]) > EVEN:
             wrong.append(f"{who}: the ground goes from {speeds[n]} to {speeds[then]} px a tenth in the walk ({score.at(n)})")
         before = (n - 1) % whole
-        if (way[n] or way[then]) and not own[before] and abs(change[n] - change[before]) > BEND + 1:
+        if (way[n] or way[then]) and not own[before] and before not in made.ends and abs(change[n] - change[before]) > BEND + 1:
             wrong.append(f"{who}: the ground's pace breaks at {score.at(n)}: {speeds[before]}, {speeds[n]}, {speeds[then]} px")
     return wrong
 
@@ -234,6 +234,8 @@ def covered() -> list[str]:
 # ---------------------------------------------------------------------------------------------------------------------------
 # All of it
 
+#: What nearly every answer to a finger does.
+TURNS, ARM = "the head turns to us and back, through shut eyes", "the arm goes up to wave and comes down again, in four tenths"
 #: The steps that stand out and are right, looked at in large pictures, one after the other: by clip, the pictures the step goes to, with what it is.
 LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
     "child.walk": [("the hand comes past the hip, where it swings fastest", ("walk.12",))],
@@ -245,6 +247,13 @@ LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
     "child.sit": [("the head goes forward and down as the knees bend, through shut eyes", ("sit.03", "sit.04"))],
     "child.rise": [("the same back: he lifts his head, through shut eyes", ("sit.03", "sit.02"))],
     "child.yawn": [("the hand goes from the mouth and the mouth shuts", ("yawn.29",)), ("the hand comes down to his side", ("yawn.33", "yawn.34"))],
+    "child.kneesRest": [("he bends down and comes up again, the head first, fastest in the middle", ("kneesRest.02", "kneesRest.04", "kneesRest.05", "kneesRest.33", "kneesRest.34", "kneesRest.36"))],
+    "child.turnToUs": [(TURNS, ("turnToUs.02", "faceStand"))],
+    "child.standLaugh": [("he laughs, and the eyes shut; the head turns back through shut eyes", ("standLaugh.01", "standLaugh.15"))],
+    "child.enough": [(TURNS, ("enough.02", "enough.03"))],
+    "child.waveWalk": [(ARM, ("waveWalk.04", "waveWalk.26"))],
+    "child.waveStand": [(ARM, ("waveStand.04", "waveStand.26")), (TURNS, ("waveStand.06",))],
+    "child.seatWave": [(ARM, ("seatWave.05", "seatWave.06", "seatWave.24", "seatWave.25"))],
     "middle.walk": [("the hand comes past the hip, where it swings fastest", ("walk.18",))],
     "middle.stop": [("the last two quick steps", ("stop.02", "stop.04"))],
     "middle.start": [("the first two quick steps", ("start.05", "start.14"))],
@@ -253,14 +262,28 @@ LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
     "middle.sit": [("he bends forward, the head first, through shut eyes", ("sit.06", "sit.07")), ("the leg goes out before him", ("sit.21",)),
                    ("the hands come down on the knee", ("sit.24",))],
     "middle.rise": [("the leg comes nearer", ("sit.20",)), ("the hands let go of the shin and lie down on the knee, 6 points in a tenth", ("rise.02",))],
+    "middle.kneesRest": [("he bends down and comes up again, the hand on his knee, fastest in the middle", ("kneesRest.05", "kneesRest.06", "kneesRest.38", "kneesRest.39"))],
+    "middle.enough": [(ARM + "; the head turns with it", ("enough.05", "enough.24"))],
+    "middle.trick": [("he dances: he turns to us, the fists come up, and he turns back", ("trick.07", "trick.08", "trick.09", "trick.10", "trick.22"))],
+    "middle.waveWalk": [(ARM, ("waveWalk.05", "waveWalk.06")), (TURNS, ("waveWalk.07", "waveWalk.21"))],
+    "middle.waveStand": [(TURNS, ("waveStand.07", "waveStand.21")), ("the hand waves past his cheek", ("waveStand.13",))],
+    "middle.seatWave": [(ARM, ("seatWave.06", "seatWave.07", "seatWave.21", "seatWave.22")), ("the hand waves", ("seatWave.13",))],
+    "middle.lookSeatLaugh": [(TURNS, ("lookSeatLaugh.17",))],
     "old.stop": [("he sets the cane forward", ("stop.123",))],
     "old.start": [("the hand goes back 8 px, beside steps with 4", ("walk.21",))],
     "old.nodOff": [("he wakes with a start; that is what it shows", ("nodOff.16",))],
     "old.rise": [("the glasses, as he lifts his head", ("rise.46",))],
     "old.sit": [("the hand lies down on the knee", ("sit.45",))],
-    "old.waveWalkFrom5": [("the head turns to us and back through shut eyes, and smiles meanwhile", ("waveWalkFrom5.07", "waveWalkFrom5.14", "waveWalkFrom5.24", "waveWalkFrom5.25"))],
+    "old.waveWalk": [(TURNS, ("waveWalk.07", "waveWalk.24", "waveWalk.25"))],
+    "old.waveStand": [(TURNS, ("waveStand.07", "waveStand.24", "waveStand.25"))],
+    "old.seatWave": [(ARM, ("seatWave.06", "seatWave.07", "seatWave.08", "seatWave.24", "seatWave.25"))],
+    "old.enough": [(TURNS, ("enough.06", "enough.25", "enough.26"))],
     "old.yawn": [("the hand comes to the mouth and goes from it", ("yawn.09", "yawn.10", "yawn.21"))],
 }
+
+
+#: A clip on the spot in which his feet do step.
+DANCES = ("middle.trick",)
 
 
 def films(age: str) -> list[score.Film]:
@@ -288,7 +311,7 @@ def standing(age: str, words: list[str]) -> list[str]:
     wrong, walk = [], score.library(age).clip("walk")
     for word in words:
         clip = score.library(age).clip(word)
-        if word in score.library(age).foot.takes or clip.kind == "way":
+        if word in score.library(age).foot.takes or clip.kind == "way" or f"{age}.{word}" in DANCES:
             continue
         ground, shots = list(clip.ground), [*clip.shots, clip.last]
         down = [min((edge.up for edge in footing.edges(footing.laid(shot.pack, shot.frame), age)), default=99) <= LIFTED for shot in shots]

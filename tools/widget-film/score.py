@@ -14,10 +14,18 @@ commas between them:
 - `walk 3`: three rounds of his walk; `steps 5`: five pictures of it on, for the older man, whose wave may begin at each third of a round;
 - any other word: a clip, a way (`start`, `stop`, `sit`, ...) or an act. An act out of the walk stands between two rounds, or where its `first` says.
 
-`#` begins a remark. The last line goes over into the first. Everything else follows from that: `film()` gives the picture of each tenth by a name
-that stays (`walk.09`, `lookFar.07`, `stand`), how far it lies beside his place, the ground's place under it, and the parts of section 5. An act
-begins and ends in the very picture its neighbours show, so its first picture goes by their name and its last is the next one's first: no
-picture is doubled at a seam and none is left out.
+`#` begins a remark. The last line goes over into the first. The answers to a finger and the moments of the day (`APART`) are no film that goes round: there
+each is a stretch for itself, from a lead-in to a calm rest in which the day takes over, and the remark before it says which:
+
+    # answer: wave 1                                    # moment: up
+    walk 3, waveWalk, walk *, stop, 4, sit, 45          20, wakeUp, 22, rise, 3, stretch, 15, start, ...
+
+The number is the touch of a row it answers. An answer out of the walk comes once for each round of the strip, with the ground at another place, and `walk *`
+is as many rounds as he then needs until he stops with the ground at 0. `Film.stretches` has them all. The last calm rest goes on to the end of a minute.
+
+Everything else follows from that: `film()` gives the picture of each tenth by a name that stays (`walk.09`, `lookFar.07`, `stand`), how far it lies
+beside his place, the ground's place under it, and the parts of section 5. An act begins and ends in the very picture its neighbours show, so its first
+picture goes by their name and its last is the next one's first: no picture is doubled at a seam and none is left out.
 
 The clips are life.json's and acts.json's (the small acts, made by small_acts.py). The walk, the stop and the setting-off are footing.json's. What he may do,
 when and how often is rules.py's matter.
@@ -43,8 +51,13 @@ ACTS = HERE / "acts.json"
 SCORE = HERE / "score"
 AGES = footing.AGES
 FPS = 10
-#: The film's length by channel, in minutes (section 4).
+#: The film's length by channel, in minutes (section 4); and the channels whose lines are stretches for themselves, as long as they need. A font's table
+#: can have a film begin again after so many minutes, and after no others.
 MINUTES = {"walk": 20, "walkTired": 10, "seat": 10, "seatTired": 10, "sleep": 10, "run": 1}
+APART = ("walkAnswers", "seatAnswers", "sleepAnswers", "moments")
+ROUND = (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60)
+#: The remark before a stretch.
+MARK = re.compile(r"^# (?:answer: (?P<name>\w+) (?P<order>\d)|moment: (?P<moment>\w+))$", re.MULTILINE)
 #: The words that take him from one posture to another: life.py's, and the slow ways into sleep and out of it.
 WAYS = (*life.WAYS, "fallAsleep", "wakeUp")
 #: The ground does not move while he sits down and gets up, so where the drawings slide on it, the picture goes the other way (px, for each picture of the
@@ -128,17 +141,37 @@ class Part:
 
 
 @dataclass
+class Stretch:
+    """An answer, or a moment of the day, in a film made of them: its first tenth, the one at which it begins after its lead-in, and the calm rest at its end.
+    `order`: which touch of a row it answers, 0 for a moment; `posture`: what he does in the lead-in; `place`: where the ground lies in its first tenth."""
+    name: str
+    order: int
+    posture: str
+    at: int
+    act: int
+    calm: int
+    place: int
+
+
+@dataclass
 class Film:
-    """A channel's film: for each tenth the picture, the ground's place under it and how far it goes back after it; and its parts."""
+    """A channel's film: for each tenth the picture, the ground's place under it and how far it goes back after it; its parts; and its stretches, where
+    it is made of them."""
     age: str
     channel: str
     shots: list[Shot] = field(default_factory=list)
     places: list[int] = field(default_factory=list)
     speeds: list[int] = field(default_factory=list)
     parts: list[Part] = field(default_factory=list)
+    stretches: list[Stretch] = field(default_factory=list)
 
     def __len__(self) -> int:
         return len(self.shots)
+
+    @cached_property
+    def ends(self) -> frozenset[int]:
+        """The tenths after which the next one of this film is never shown: the last of every stretch. None in a film that goes round."""
+        return frozenset((one.at or len(self)) - 1 for one in self.stretches)
 
 
 class Library:
@@ -236,10 +269,16 @@ def phrases(text: str) -> list[list[str]]:
     return [[word.strip() for word in line.split(",") if word.strip()] for line in lines if line]
 
 
-def film(age: str, channel: str, lines: list[list[str]], posture: str = "stand") -> Film:
-    """Plays the words one after the other. Faults of the words themselves are raised; the rules are `faults`' matter."""
-    shelf, made = library(age), Film(age, channel)
-    place = phase = 0                                                  # where the ground lies, and in which picture of the round he is
+def begins(age: str, words: list[str]) -> str:
+    """The posture a page or a line begins in: the one its first clip begins in."""
+    clip = next(word.partition(" ")[0] for word in words if not word.isdigit())
+    return "walk" if clip == "steps" else library(age).clip(clip).start
+
+
+def play(age: str, channel: str, lines: list[list[str]], posture: str, place: int = 0) -> tuple[Film, str, int, int]:
+    """Plays the words one after the other, from a posture and a place of the ground on: the film, and the posture, the picture of the round and the place of
+    the ground at its end. Faults of the words themselves are raised; the rules are rules.py's matter."""
+    shelf, made, phase = library(age), Film(age, channel), 0
 
     def part(kind: str, name: str, long: int, **more) -> None:
         last = made.parts[-1] if made.parts else None
@@ -282,14 +321,49 @@ def film(age: str, channel: str, lines: list[list[str]], posture: str = "stand")
                 made.speeds.append(speed)
                 place = (place + speed) % shelf.foot.strip
             posture = clip.end
-    if made.shots and (posture, place, phase) != (_posture_of(made), 0, 0):
-        raise ValueError(f"{age}.{channel}: the film does not close: it ends in {posture}, picture {phase}, the ground at {place}")
+    return made, posture, phase, place
+
+
+def film(age: str, channel: str, lines: list[list[str]], posture: str | None = None) -> Film:
+    """A film that goes round."""
+    posture = posture or begins(age, [word for line in lines for word in line])
+    made, ends, phase, place = play(age, channel, lines, posture)
+    if (ends, phase, place) != (posture, 0, 0):
+        raise ValueError(f"{age}.{channel}: the film does not close: it ends in {ends}, picture {phase}, the ground at {place}")
     return made
 
 
-def _posture_of(made: Film) -> str:
-    first = made.parts[0]
-    return first.name if first.kind == "rest" else library(made.age).clip(first.name).start
+def apart(age: str, channel: str, text: str) -> Film:
+    """A film made of stretches, one behind the other, from a page."""
+    foot, whole = library(age).foot, Film(age, channel)
+    around = foot.strip // foot.round
+    marks = list(MARK.finditer(text))
+    for mark, then in zip(marks, [*marks[1:], None]):
+        name, order = mark["name"] or mark["moment"], int(mark["order"] or 0)
+        words = [word for line in phrases(text[mark.end():then.start() if then else None]) for word in line]
+        posture, places = begins(age, words), [0]
+        if posture == "walk":
+            places = [(sum(library(age).clip("start").ground) + k * foot.round) % foot.strip for k in range(around)]
+        for place in places:
+            for rounds in range(2, 2 + around):
+                made, _, _, ends = play(age, channel, [[word.replace("*", str(rounds)) for word in words]], posture, place)
+                if ends == 0:
+                    break
+            else:
+                raise ValueError(f"{age}.{channel}: {name} does not end with the ground at 0")
+            at = len(whole)
+            whole.stretches.append(Stretch(name, order, posture, at, at + made.parts[1].at, at + made.parts[-1].at, place))
+            for part in made.parts:
+                part.at += at
+            whole.parts += made.parts
+            whole.shots += made.shots
+            whole.places += made.places
+            whole.speeds += made.speeds
+    left = next(minutes for minutes in ROUND if minutes * 600 >= len(whole)) * 600 - len(whole)
+    whole.parts[-1].long += left
+    for row in (whole.shots, whole.places, whole.speeds):
+        row += row[-1:] * left
+    return whole
 
 
 def page(age: str, channel: str) -> Path:
@@ -299,10 +373,10 @@ def page(age: str, channel: str) -> Path:
 @lru_cache(None)
 def read(age: str, channel: str) -> Film:
     """The film of a channel, from its page."""
-    lines = phrases(page(age, channel).read_text(encoding="utf-8"))
-    first = lines[0][0].partition(" ")[0]
-    posture = {"seat": "seat", "seatTired": "seat", "sleep": "sleep"}.get(channel, "stand")
-    return film(age, channel, lines, posture if first.isdigit() else library(age).clip(first).start)
+    text = page(age, channel).read_text(encoding="utf-8")
+    if channel in APART:
+        return apart(age, channel, text)
+    return film(age, channel, phrases(text))
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -319,8 +393,12 @@ def small(word: str) -> bool:
 
 def told(made: Film) -> list[str]:
     """The film in lines, one a part."""
-    found = []
+    found, begun = [], {one.at: one for one in made.stretches}
     for part in made.parts:
+        if part.at in begun:
+            one = begun[part.at]
+            touch = f", touch {one.order}" if one.order else ""
+            found.append(f"{one.name}{touch}: out of the {one.posture}, the ground from {one.place}, its lead-in {(one.act - one.at) / 10} s, calm after {(one.calm - one.at) / 10} s")
         moves = f", the ground from {part.place}, {part.road} px" if part.road else ""
         found.append(f"{part.at // 600:2d}:{part.at % 600 / 10:04.1f}  {part.long / 10:5.1f} s  {part.kind:4s} {part.name}{moves}")
     return found
@@ -328,7 +406,7 @@ def told(made: Film) -> list[str]:
 
 def channels(age: str) -> list[str]:
     """The channels `age` has a page for."""
-    return [name for name in MINUTES if page(age, name).is_file()]
+    return [name for name in (*MINUTES, *APART) if page(age, name).is_file()]
 
 
 def main(argv: list[str]) -> int:

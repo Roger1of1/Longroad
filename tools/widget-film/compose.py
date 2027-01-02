@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import random
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -27,6 +28,8 @@ import score  # noqa: E402
 BLINKS = {"child": ("blinkWalk", "blinkWalkOther", "seatBlink"), "middle": ("blinkWalk", "blinkWalkOther", "blinkSeat"), "old": ("blinkWalk", "blinkWalkOther", "seatBlink")}
 #: So many tenths lie between two blinks: at least, at most, and mostly. Never a beat.
 BLINKING = (15, 75, 30)
+#: How often he does each thing on the pages on which he sits, against the others.
+OFTEN = {"stretch": 1, "walk": 1, "nodOff": 6, "yawn": 1}
 #: He walks so many rounds at least after setting off and before a stop that has nothing to do with a run.
 ROUNDS = 3
 THROWS, TRIES = 80, 300
@@ -53,8 +56,8 @@ class Line:
 
 
 class Composer:
-    def __init__(self, age: str, channel: str, seed: int):
-        self.age, self.channel, self.dice = age, channel, random.Random(f"{age}.{channel}.{seed}")
+    def __init__(self, age: str, channel: str, seed: int, pace: rules.Pace = rules.PAGES):
+        self.age, self.channel, self.dice, self.pace = age, channel, random.Random(f"{age}.{channel}.{seed}"), pace
         self.shelf, self.goal = score.library(age), score.MINUTES[channel] * 600
         self.rota, self.seat = rules.ROTA[channel][age], rules.SEATS[channel][age]
         foot = self.shelf.foot
@@ -100,14 +103,7 @@ class Composer:
 
     def seated(self) -> list[str]:
         """He sits down, sits a while, in which his lids fall now and then, and gets up."""
-        left, words = self.dice.randint(*self.seat), ["sit"]
-        blink = self.blinks[2]
-        while True:
-            still = round(self.dice.triangular(*BLINKING))
-            if still + self.tenths(blink) + BLINKING[0] > left:
-                return [*words, str(left), "rise"]
-            words += [str(still), blink]
-            left -= still + self.tenths(blink)
+        return ["sit", *blinking(self.dice, self.age, self.dice.randint(*self.seat)), "rise"]
 
     def plain(self, rounds: int) -> list[str]:
         """So many rounds of plain walk, with a blink now and then."""
@@ -125,8 +121,8 @@ class Composer:
         dice, run = self.dice, next((act for act in then.split() if act in rules.RUNS), None)
         alone = dice.choice((0, 1, 1, 2)) if self.runs else 0
         runs = [*[dice.choice(self.runs) for _ in range(alone)], *[run] * bool(run)]
-        most = rules.PLAIN // self.round
-        between = -(-(rules.RUN_AGAIN + 5 - self.tenths(runs[0])) // self.round) if len(runs) > 1 else 0
+        most = self.pace.plain // self.round
+        between = -(-(self.pace.run_again + 5 - self.tenths(runs[0])) // self.round) if len(runs) > 1 else 0
         pieces = [dice.randint(ROUNDS, most)]
         for n in range(len(runs)):
             last = n == len(runs) - 1
@@ -172,24 +168,24 @@ class Composer:
         for n in range(max(fresh - 1, 0), len(done)):
             scene, at = done[n]
             for other, when in done[max(n - 12, 0):n]:
-                if scene == other and scene not in rules.RUNS and at - when < rules.AGAIN + 20:
+                if scene == other and scene not in rules.RUNS and at - when < self.pace.again + 20:
                     return False
-                if scene.startswith(rules.RUNS) and other.startswith(rules.RUNS) and at - when < rules.RUN_AGAIN:
+                if scene.startswith(rules.RUNS) and other.startswith(rules.RUNS) and at - when < self.pace.run_again:
                     return False
             names = [one for one, _ in done[max(n - 3, 0):n + 1]]
             if len(names) == 4 and names[:2] == names[2:]:
                 return False
             gaps = [b - a for (_, a), (_, b) in zip(done[max(n - 3, 0):n], done[max(n - 2, 0):n + 1])]
-            if len(gaps) == 3 and max(gaps) - min(gaps) < rules.BEAT + 5:
+            if len(gaps) == 3 and max(gaps) - min(gaps) < rules.BEAT + 5 or rules.to_and_fro([one for one, _ in done[:n + 1]]):
                 return False
         return True
 
     def due(self, draft: Draft, line: Line) -> float:
-        """How long its scenes have been away, measured by how often they are wanted; less where he is stopped for too much of the page."""
-        value, last = 0.0, {scene: at for scene, at in draft.done}
+        """How far its scenes are behind what is wanted of them by then, and a little for each; less where he is stopped for too much of the page."""
+        value, had = 0.0, Counter(scene for scene, _ in draft.done)
         for scene, at in line.found:
-            value += min((at - last.get(scene, -3000)) * self.rota[scene] / 6000, 2)
-            last[scene] = at
+            value += max(-2, min((at + 3000) * self.rota[scene] / 6000 - had[scene], 2))
+            had[scene] += 1
         share, then = rules.STOPPED[self.age] - 0.02, self.usual(line.next)
         over = draft.stopped + line.stopped + then - share * (draft.long + line.long + then)
         return value / len(line.found) + 0.15 * len(line.found) + 0.25 * self.dice.random() - max(0, over) / 150
@@ -220,7 +216,7 @@ class Composer:
                 scene = best.next
                 if best.worth == 9:
                     lines = self.to_length(draft.lines, self.goal - draft.long)
-                    if lines and not rules.faults(score.film(self.age, self.channel, lines)):
+                    if lines and not rules.faults(score.film(self.age, self.channel, lines), self.pace):
                         return lines
                     break
         raise RuntimeError(f"{self.age}.{self.channel}: no page found; another --seed")
@@ -239,6 +235,47 @@ class Composer:
                 if step * more > 0:
                     line[n], more = str(int(line[n]) + step), more - step
         return lines if not more else None
+
+
+def blinking(dice: random.Random, age: str, left: int) -> list[str]:
+    """So many tenths on the seat, in which his lids fall now and then."""
+    words, blink = [], BLINKS[age][2]
+    long = len(score.library(age).clip(blink).shots)
+    while True:
+        still = round(dice.triangular(*BLINKING))
+        if still + long + BLINKING[0] > left:
+            return [*words, str(left)]
+        words += [str(still), blink]
+        left -= still + long
+
+
+def sitting(age: str, channel: str, seed: int) -> list[list[str]]:
+    """A page on which he sits by the road: one thing after the other (rules.SEATED), and the seats between, never as long as the ones before."""
+    dice, goal, (least, most) = random.Random(f"{age}.{channel}.{seed}"), score.MINUTES[channel] * 600, rules.SITS[channel]
+    foot, does = score.library(age).foot, rules.SEATED[channel][age]
+    around = foot.strip // foot.round
+    rounds = [k for k in range(2, rules.PAGES.plain // 2 // len(foot.takes["walk"])) if (k + foot.rounds) % around == 0]
+    up = {"stretch": lambda: ["rise", "3", "stretch", "15", "sit"], "yawn": lambda: ["rise", "4", "yawn", "15", "sit"], "nodOff": lambda: ["nodOff"],
+          "walk": lambda: ["rise", "5" if "stretch" in does else "15", "start", f"walk {dice.choice(rounds)}", "stop", "4", "sit"]}
+    for _ in range(4000):
+        things = [does[0]]
+        lines, long = [], 0
+        while long < goal - 2 * most:
+            words = up[things[-1]]()
+            line = [*blinking(dice, age, dice.randint(least, most)), *words]
+            long += len(score.play(age, channel, [line], "seat")[0])
+            lines.append(line)
+            things.append(dice.choices(does, [OFTEN[one] for one in does])[0])
+        words = up[things[-1]]()
+        left = goal - long - len(score.play(age, channel, [words], "seat")[0])
+        if not least <= left <= most:
+            continue
+        lines.append([*blinking(dice, age, left), *words])
+        if len(does) == 2 and channel == "seat" and any(a == b == c for a, b, c in zip(things, things[1:], things[2:])):
+            continue
+        if not rules.faults(score.film(age, channel, lines)):
+            return lines
+    raise RuntimeError(f"{age}.{channel}: no page found; another --seed")
 
 
 def asleep(age: str, seed: int) -> list[list[str]]:
@@ -263,13 +300,17 @@ HEAD = """# {what}
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("age", choices=score.AGES)
-    parser.add_argument("channel", choices=[*sorted(rules.ROTA), "sleep"])
+    parser.add_argument("channel", choices=[*rules.ROTA, *rules.SEATED, "sleep"])
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args(argv)
-    lines = asleep(args.age, args.seed) if args.channel == "sleep" else Composer(args.age, args.channel, args.seed).page()
+    if args.channel in rules.SEATED:
+        lines = sitting(args.age, args.channel, args.seed)
+    else:
+        lines = asleep(args.age, args.seed) if args.channel == "sleep" else Composer(args.age, args.channel, args.seed).page()
     who = {"child": "The child", "middle": "The grown-up", "old": "The older man"}[args.age]
-    what = {"walk": "out walking on a fine day, 20 minutes", "walkTired": "out walking on a tired day, 10 minutes", "sleep": "asleep where he sits, 10 minutes"}[args.channel]
+    what = {"walk": "out walking on a fine day, 20 minutes", "walkTired": "out walking on a tired day, 10 minutes", "seat": "seated by the road, 10 minutes",
+            "seatTired": "seated by the road and sleepy, 10 minutes", "sleep": "asleep where he sits, 10 minutes"}[args.channel]
     text = HEAD.format(what=f"{who}, {what}.", seed=args.seed) + "\n" + "\n".join(", ".join(line) for line in lines) + "\n"
     if args.write:
         score.page(args.age, args.channel).parent.mkdir(exist_ok=True)

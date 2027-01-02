@@ -1,0 +1,6 @@
+# The older man, asleep: a finger wakes him for a moment. He lifts his head, blinks, and sleeps again.
+# Each stretch is an answer or a moment for itself (score.py): a lead-in, what he does, and a calm rest in which the day takes over. "walk *": as many rounds as he
+# needs to stop with the ground at 0; an answer out of the walk comes once for each round of the strip.
+
+# answer: wakes 1
+20, wakeUp, 12, seatBlink, 14, fallAsleep, 45

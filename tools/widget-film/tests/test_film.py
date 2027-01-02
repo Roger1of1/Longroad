@@ -66,6 +66,8 @@ class Films(unittest.TestCase):
             walk = [shot.name for shot in score.library(age).clip("walk").shots]
             for made in check.films(age):
                 for part, other in zip(made.parts, [*made.parts[1:], made.parts[0]]):
+                    if part.at + part.long - 1 in made.ends:
+                        continue
                     last, first = made.shots[part.at + part.long - 1], made.shots[other.at]
                     if "rest" not in (part.kind, other.kind):
                         self.assertNotEqual(last.name, first.name, f"{age}.{made.channel}, {part.name} > {other.name}")
@@ -78,11 +80,34 @@ class Films(unittest.TestCase):
                 score.film("middle", "words", score.phrases(words))
 
 
+class Stretches(unittest.TestCase):
+    """The answers to a finger and the moments of the day."""
+    WAVES = "\n".join(f"# answer: wave {order}\nwalk 3, waveWalk, walk *, stop, 4, sit, 45\n" for order in (1, 2, 3))
+
+    def test_an_answer_out_of_the_walk_comes_once_over_every_place_of_the_ground(self) -> None:
+        for age in score.AGES:
+            foot, made = score.library(age).foot, score.apart(age, "walkAnswers", self.WAVES)
+            self.assertEqual(len({(one.order, one.place) for one in made.stretches}), 3 * foot.strip // foot.round, age)
+            self.assertEqual(rules.faults(made), [], age)
+            for one in made.stretches:
+                self.assertEqual((made.places[one.calm], made.shots[one.calm].name, made.shots[one.act].name, one.act - one.at),
+                                 (0, "seat", "walk.00", 3 * len(foot.takes["walk"])), f"{age}, from {one.place}")
+            self.assertIn(len(made) / 600, score.ROUND, age)
+            self.assertEqual(len(made.ends), len(made.stretches), age)
+
+    def test_what_is_wrong_with_an_answer_is_found(self) -> None:
+        for order, words, told in ((1, "walk 2, waveWalk, walk *, stop, 4, sit, 45", "a lead-in of 2.0 s"), (1, "walk 3, waveWalk, walk *, stop, 4, sit, 20", "ends with seat for 2.0 s"),
+                                   (1, "walk 3, waveWalk, walk *, stop, 45", "ends with stand"), (1, "walk 3, stop, 7, start, walk *, stop, 4, sit, 45", "a bare stop"),
+                                   (5, "walk 3, waveWalk, walk *, stop, 4, sit, 45", "touch 4 is answered over 0 places")):
+            # (The last rest goes on to the end of a minute: so the others stand behind it.)
+            with self.subTest(words=words):
+                self.assertIn(told, "\n".join(rules.faults(score.apart("child", "walkAnswers", f"# answer: wave {order}\n{words}\n{self.WAVES}"))))
+
+
 class Rules(unittest.TestCase):
     def found(self, words: str, channel: str = "walk", age: str = "child") -> str:
         """What the rules say of a made-up page (but for its length)."""
-        posture = "sleep" if channel == "sleep" else "stand"
-        return "\n".join(one for one in rules.faults(score.film(age, channel, score.phrases(words), posture)) if "minutes" not in one)
+        return "\n".join(one for one in rules.faults(score.film(age, channel, score.phrases(words))) if "minutes" not in one)
 
     def test_a_scene_is_read_with_its_cause(self) -> None:
         made = score.film("child", "walk", score.phrases("4, sit, 120, rise, 4, stretch, 5, start, walk 8, dashWalk, walk 25, dashWalk, walk, stop\n5, yawn, 4, start, walk 8, stop"))
@@ -105,6 +130,29 @@ class Rules(unittest.TestCase):
                             ("4, sit, 120, rise, 5, start, walk 2, stop", "he is stopped for")):
             with self.subTest(words=words):
                 self.assertIn(told, self.found(words))
+
+    def test_what_he_does_on_the_seat_is_read_and_judged(self) -> None:
+        words = "250, rise, 3, stretch, 15, sit\n200, seatBlink, 20, rise, 5, start, walk 2, stop, 4, sit\n290, rise, 3, stretch, 15, sit"
+        made = score.film("child", "seat", score.phrases(words))
+        self.assertEqual([does for _, _, does in rules.things(made)], ["stretch", "walk", "stretch"])
+        self.assertEqual(self.found(words, "seat"), "")
+        for other, told in ((words.replace("290", "320"), "32.0 s on the seat"), (words.replace("250", "285").replace("200, seatBlink, 20", "288"), "a beat"),
+                            (words.replace("3, stretch, 15", "15"), "getting up for nothing"), (words.replace("stretch, 15", "stretch, 5"), "nobody can come")):
+            with self.subTest(told=told):
+                self.assertIn(told, self.found(other, "seat"))
+
+    def test_going_to_and_fro_between_two_things_is_found(self) -> None:
+        self.assertTrue(rules.to_and_fro(["dashWalk kneesRest", "sit stretch"] * 4))
+        self.assertTrue(rules.to_and_fro(["dashWalk kneesRest", "dashWalk", "sit stretch", "dashWalk"] * 4))
+        self.assertFalse(rules.to_and_fro(["dashWalk kneesRest", "sit stretch"] * 3))
+        self.assertFalse(rules.to_and_fro(["dashWalk kneesRest", "sit stretch", "dashWalk kneesRest", "sit stretch", "sit"] * 3))
+
+    def test_looks_at_the_film_are_counted(self) -> None:
+        """One look of ten seconds at a minute of plain walking with four seconds of something in it sees it in a fifth of all cases, and a little more."""
+        made = score.Film("child", "walk", shots=[score.library("child").rest("stand")] * 600, parts=[score.Part(0, 560, "walk", "walk"), score.Part(560, 40, "act", "yawn")])
+        self.assertAlmostEqual(rules.glances(made), (100 + 40 - 2 * 10 + 1) / 600)
+        made.parts[1] = score.Part(560, 40, "act", "blinkWalk", walks=True)
+        self.assertEqual(rules.glances(made), 0)
 
     def test_asleep_only_his_head_comes_up(self) -> None:
         self.assertEqual(self.found("700, stir, 900, stir, 800, stir", "sleep"), "")

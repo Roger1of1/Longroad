@@ -1,0 +1,19 @@
+# The older man, the moments of the day, each once: the ways from one film into another that have something to tell.
+# Each stretch is an answer or a moment for itself (score.py): a lead-in, what he does, and a calm rest in which the day takes over. "walk *": as many rounds as he
+# needs to stop with the ground at 0; an answer out of the walk comes once for each round of the strip.
+
+# Morning, after a good night. He stands for a second and a half before he sets off: if the night has made another person of him, that one comes here.
+# moment: up
+20, wakeUp, 22, rise, 15, start, walk 6, stop, 4, sit, 45
+
+# Morning, after a short night.
+# moment: upTired
+20, wakeUp, 22, rise, 4, yawn, 15, start, walk 6, stop, 4, sit, 45
+
+# His energy drops: he gets up to go on, yawns, and sits down again. Then the tired day.
+# moment: tires
+20, rise, 4, yawn, 5, sit, 45
+
+# Bedtime: his head sinks, and stays down.
+# moment: asleep
+20, fallAsleep, 45

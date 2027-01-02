@@ -92,11 +92,12 @@ WORDS = {
     "child on the road": ("child", "stand", "5, start, walk 2, stop, 10"),
     "grown-up on the road": ("middle", "stand", "5, start, walk 5, stop, 10"),
     "grown-up in the morning": ("middle", "sleep", "15, wakeUp, 15, rise, 3, stretch, 4, start, walk 5, stop, 4, sit, 20, fallAsleep"),
+    "child runs": ("child", "stand", "5, start, walk 2, dashWalk, walk, stop, 4, kneesRest, 6, start, walk 2, stop"),
     "older man rests": ("old", "stand", "5, start, walk 6, stop, 3, sit, 25, rise, 3, start, walk 6, stop"),
     "child is tired": ("child", "stand", "5, start, walk 2, stop, 3, yawn, 3, sit, 30, rise"),
     "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),
     "child touched": ("child", "stand", "10, start, walk 8, stop, 4, trick, 15, start, walk 2, stop"),
-    "older man touched": ("old", "stand", "10, start, walk 5, steps 5, waveWalkFrom5, steps 10, walk 7, stop"),
+    "older man touched": ("old", "stand", "10, start, walk 5, waveWalk, walk 8, stop"),
     "older man sits down": ("old", "stand", "10, start, walk 6, stop, 4, sit, 30, rise"),
 }
 
@@ -206,6 +207,7 @@ def first(studio: Studio) -> Chapter:
 DAY = "小人过的，就是你的一天"
 SCENES = (
     ("你睡醒了：\n小人才醒，伸个懒腰出发", ("middle", "steady", "clear", False), "grown-up in the morning", ("sleep", 0, 0), ("walk", 0, 15)),
+    ("小孩精力好：\n跑几步，停下喘口气，再走", ("child", "steady", "clear", False), "child runs", ("dashWalk", 0, -10), ("walk", 2, 6)),
     ("老人走累了：\n扶着拐杖坐下，歇好了再走", ("old", "steady", "cloudy", False), "older man rests", ("stop", 0, -10), ("walk", 1, 10)),
     ("精力低了：\n打个哈欠，坐下歇久一点", ("child", "steady", "rain", False), "child is tired", ("stop", 0, -10), ("seat", 0, 13)),
     ("快到睡觉时间：\n坐着打瞌睡", ("child", "steady", "clear", True), "child before bed", ("seat", 0, 0), ("sleep", 0, 24)),
@@ -225,7 +227,7 @@ def third(studio: Studio) -> Chapter:
 def fourth(studio: Studio) -> Chapter:
     """A finger on the child, who stops and jumps for joy, and on the older man, who waves as he walks on."""
     child = plain(studio.stage("child"), short("child touched"), 92, 197)
-    old = plain(studio.stage("old", weather="cloudy"), short("older man touched"), 86, 163)
+    old = plain(studio.stage("old", weather="cloudy"), short("older man touched"), 79, 163)
     return Chapter("4-touch", [("手指一碰，头上冒出三笔\n两秒左右，小孩停下来，高兴得跳起来", touched(child, "child", 12)),
                                ("碰一碰老人\n老人一边走，一边回头挥挥手", touched(old, "old", 12))])
 

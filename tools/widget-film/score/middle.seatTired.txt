@@ -1,0 +1,20 @@
+# The grown-up, seated by the road and sleepy, 10 minutes.
+# Written by compose.py (seed 1) and open to every change by hand; rules.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+46, blinkSeat, 35, blinkSeat, 41, blinkSeat, 54, blinkSeat, 60, blinkSeat, 31, nodOff
+34, blinkSeat, 54, blinkSeat, 29, blinkSeat, 60, blinkSeat, 43, blinkSeat, 47, blinkSeat, 18, blinkSeat, 33, blinkSeat, 49, nodOff
+56, blinkSeat, 30, blinkSeat, 62, blinkSeat, 42, blinkSeat, 41, blinkSeat, 41, nodOff
+40, blinkSeat, 46, blinkSeat, 30, blinkSeat, 56, blinkSeat, 43, blinkSeat, 43, blinkSeat, 22, rise, 4, yawn, 15, sit
+40, blinkSeat, 40, blinkSeat, 66, blinkSeat, 34, blinkSeat, 34, blinkSeat, 34, blinkSeat, 41, blinkSeat, 31, blinkSeat, 23, rise, 4, yawn, 15, sit
+39, blinkSeat, 26, blinkSeat, 31, blinkSeat, 27, blinkSeat, 41, blinkSeat, 61, blinkSeat, 23, nodOff
+51, blinkSeat, 27, blinkSeat, 30, blinkSeat, 24, blinkSeat, 43, blinkSeat, 39, blinkSeat, 42, blinkSeat, 29, blinkSeat, 49, blinkSeat, 26, nodOff
+46, blinkSeat, 43, blinkSeat, 28, blinkSeat, 39, blinkSeat, 34, blinkSeat, 32, rise, 4, yawn, 15, sit
+68, blinkSeat, 32, blinkSeat, 25, blinkSeat, 26, blinkSeat, 53, blinkSeat, 41, nodOff
+42, blinkSeat, 34, blinkSeat, 24, blinkSeat, 24, blinkSeat, 37, blinkSeat, 40, blinkSeat, 32, blinkSeat, 42, blinkSeat, 27, blinkSeat, 31, nodOff
+61, blinkSeat, 65, blinkSeat, 61, blinkSeat, 53, blinkSeat, 31, blinkSeat, 45, rise, 4, yawn, 15, sit
+61, blinkSeat, 44, blinkSeat, 56, blinkSeat, 24, blinkSeat, 30, blinkSeat, 57, nodOff
+38, blinkSeat, 39, blinkSeat, 36, blinkSeat, 38, blinkSeat, 47, blinkSeat, 34, nodOff
+34, blinkSeat, 23, blinkSeat, 37, blinkSeat, 29, blinkSeat, 37, blinkSeat, 29, blinkSeat, 36, blinkSeat, 25, blinkSeat, 37, blinkSeat, 44, nodOff
+47, blinkSeat, 56, blinkSeat, 21, blinkSeat, 31, blinkSeat, 31, blinkSeat, 51, blinkSeat, 50, blinkSeat, 23, blinkSeat, 25, rise, 4, yawn, 15, sit
+59, blinkSeat, 25, blinkSeat, 32, blinkSeat, 27, blinkSeat, 18, blinkSeat, 42, blinkSeat, 34, blinkSeat, 51, nodOff
