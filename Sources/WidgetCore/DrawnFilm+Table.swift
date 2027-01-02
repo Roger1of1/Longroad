@@ -36,7 +36,7 @@ extension DrawnFilm: Decodable {
 }
 
 extension DrawnFilm.Age: Decodable {
-    private enum CodingKeys: String, CodingKey { case tall, channels, answers, ground, passage }
+    private enum CodingKeys: String, CodingKey { case tall, channels, answers, moments, ground, passage }
 
     public init(from decoder: any Decoder) throws {
         let table = try decoder.container(keyedBy: CodingKeys.self)
@@ -44,6 +44,7 @@ extension DrawnFilm.Age: Decodable {
             tall: try table.decode(Double.self, forKey: .tall),
             channels: try table.decode([String: DrawnFilm.Channel].self, forKey: .channels),
             answers: try table.decodeIfPresent([DrawnFilm.Answer].self, forKey: .answers) ?? [],
+            moments: try table.decodeIfPresent([DrawnFilm.Moment].self, forKey: .moments) ?? [],
             ground: try table.decodeIfPresent(DrawnFilm.Ground.self, forKey: .ground),
             passage: try table.decodeIfPresent(DrawnFilm.Passage.self, forKey: .passage)
         )
@@ -145,20 +146,20 @@ extension DrawnFilm.Ground.Below: Decodable {
 }
 
 extension DrawnFilm.Passage: Decodable {
-    private enum CodingKeys: String, CodingKey { case walkOut, walkOn, walkIn, behind, arrive }
+    private enum CodingKeys: String, CodingKey { case walkOut, walkOn, behind, arrive }
 
     public init(from decoder: any Decoder) throws {
         let table = try decoder.container(keyedBy: CodingKeys.self)
-        var behind: [FigureAgeLevel: Behind] = [:]
-        for (name, one) in try table.decodeIfPresent([String: Behind].self, forKey: .behind) ?? [:] {
+        var behind: [FigureAgeLevel: Pictures] = [:]
+        for (name, one) in try table.decodeIfPresent([String: Pictures].self, forKey: .behind) ?? [:] {
             guard let level = FigureAgeLevel(rawValue: name) else {
                 throw DecodingError.dataCorruptedError(forKey: .behind, in: table, debugDescription: "nobody is \(name)")
             }
             behind[level] = one
         }
         self.init(
-            walkOut: try table.decodeIfPresent(Walk.self, forKey: .walkOut), walkOn: try table.decodeIfPresent(Walk.self, forKey: .walkOn),
-            walkIn: try table.decodeIfPresent(Walk.self, forKey: .walkIn), behind: behind,
+            walkOut: try table.decodeIfPresent(Pictures.self, forKey: .walkOut),
+            walkOn: try table.decodeIfPresent(Pictures.self, forKey: .walkOn), behind: behind,
             arrive: try table.decodeIfPresent(Arrive.self, forKey: .arrive)
         )
     }

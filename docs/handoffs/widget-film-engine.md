@@ -13,7 +13,9 @@ known issue, which ends by itself when the table is there.
 Done:
 
 1. **The table** (`DrawnFilm`, `DrawnFilm+Table`, `DrawnFilm+Problems` in `Sources/WidgetCore`): reads `drawn-film.json` as section 5 of the plan has it, and refuses a table that does not add up, with the reason in words. The tests read the example out of the plan itself, and play a film made up for
-   them (`DrawnFilmMadeUp`: three ages, every channel, every answer at every place of the ground).
+   them (`DrawnFilmMadeUp`: three ages, every channel, every answer at every place of the ground, every moment).
+   **Its second round** (late the same evening, after the film lane had drawn the walk in): the ground takes up the one who comes, over eight or nine tenths, in a channel of its own (`arrive`); the one who stays behind has a list of steps, which has to be the ground's own; the shutter for what is seen once also stays open from one second on, or up
+   to one; and the day's moments (`moments`) are stretches from a rest to a rest, read and refused like the answers. **No day asks for a moment yet** ("The moments" below).
 2. **The lanes** (`DrawnFilmPlace`, `DrawnFilmLane`): a place in a film is a channel and the moment its first picture was due; the twenty lanes and their forty shutters follow from it, and the ground's are the same. The tests write every timer's text as the phone does, read it as the font does, and look at
    every millisecond: on time exactly two lanes show the picture that is due; with every timer up to a tenth of a second late, each change on its own, there is always somebody, in that picture or the one before it. Over the film's seam, over the full hour, to the last tenth of the lanes' hours, in every
    channel of every age.
@@ -33,7 +35,7 @@ Done:
    - **the clips' engine is out** (the commit after it; whoever wants it back reverts that one first, then the switch): `DrawnFigureClips`, `Life`, `Looks`, `Minute`, `Pack`, `Programme`, `TesterPick`, `Timeline` and their views. Its table and fonts (`drawn-clips.json`, `LRDrawn*.ttf`) stay in `Widget/DrawnFigure/`
      until the film's bake takes their place. Still read there by `tools/watercolor-art/render_living_widget.py` and `Tests/SceneRenderingTests/HomeScreenWidgets.swift`, which have to read the film's table then.
 
-Open: the ladder; the change of the person; the simulator's check; the day's moments (`docs/plans/2027-01-01-acts-by-reason.md` on `claude/widget-alive`), which wait for Roger's yes to their film.
+Open: the ladder; the change of the person; the simulator's check; when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md` on `claude/widget-alive`), which waits for Roger's yes to their film.
 
 What the film's bake has to bring, all in one commit: the table and its fonts in `Widget/DrawnFigure/`; the fonts in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, after the notebook's and in one order; and out of all three the clips' (`drawn-clips.json`, `LRDrawn*.ttf`).
 
@@ -51,7 +53,7 @@ Left for the lead: **Home has the same rule to get as the widget, that an age wh
 
 | file | what it is |
 | --- | --- |
-| `DrawnFilm` | the table between the bake and the widget: ages, channels, parts, answers, ground, passage |
+| `DrawnFilm` | the table between the bake and the widget: ages, channels, parts, answers, moments, ground, passage |
 | `DrawnFilm+Table` | how it is read |
 | `DrawnFilm+Problems` | what does not add up in it, in words; empty for a film that can be played |
 | `DrawnFilmPlace` | a place in a film, and the timers of its lanes |
@@ -95,3 +97,14 @@ Left for the lead: **Home has the same rule to get as the widget, that an age wh
 - **In a workout** he answers at a stand if one comes in good time, and not in the run.
 - **A touched timeline** has at most 480 timers and asks for the next one after an hour.
 - **Answered is what is on the screen.** If the app asks for a timeline before the answer has come, it is worked out again.
+
+## The moments
+
+What he does once when something happens in the owner's day (the plan, 3.7). The table has them, and nothing plays them yet.
+
+- **One is an entry like an answer's.** It begins in a rest of the film on the screen that shows its first picture, 0.7 s before the change and 0.7 s after: asleep and seated almost at once, out walking at the next stop, some 30 to 40 s at the most. It ends in a rest of 3 s, where the day's page takes over.
+- **It costs** 120 timers, and the page after it another 120, of the timeline's 800.
+- **Once:** the record has to keep which one was played (its name and the time of what happened), and a timeline made in the middle of it goes on at the same place. Nothing changes inside it (`DrawnFilm.Age.stretches`); a finger is answered when it is over.
+- **Standing still** (Reduce Motion) it is the posture it ends in, and so is its pool of shadow.
+- **How it says something by itself** is worked out from what the widget has: he sleeps from the usual bedtime until the picture of the new day is there (`settledAt`, `figureAgeSetAt`) and gets up then, or by himself two hours after the last known waking (`lastNightUntil` less 20 h), at 9:00 where none is known; a workout is over at
+  `recoveringUntil` less 62 minutes, and its scene is played for half an hour after that; energy drops where one predicted band goes over into a lower one; the hour before bedtime is the page `seatTired`.

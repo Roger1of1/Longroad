@@ -148,12 +148,11 @@ struct DrawnFilmCourse {
 }
 
 extension DrawnFilm.Age {
-    /// Until when the film of `place` shows an answer, or somebody coming, that goes on at `moment`: the day waits for its end. nil: none does.
+    /// Until when the film of `place` shows an answer, a moment or somebody coming that goes on at `moment`: the day waits for its end. nil: none
+    /// does.
     func busy(_ place: DrawnFilmPlace, at moment: Int) -> Int? {
         guard let film = channels[place.channel] else { return nil }
-        var stretches: [Range<Int>] = answers.filter { $0.channel == place.channel }.map { $0.lead..<$0.calm }
-        if let arrive = passage?.arrive, arrive.channel == place.channel { stretches.append(arrive.from..<arrive.calm) }
         let tenth: Int = film.tenth(place.passed(at: moment))
-        return stretches.first { $0.contains(tenth) }.map { moment + $0.upperBound - tenth }
+        return stretches(in: place.channel).first { $0.contains(tenth) }.map { moment + $0.upperBound - tenth }
     }
 }

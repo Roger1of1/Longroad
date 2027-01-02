@@ -20,9 +20,9 @@ struct DrawnFilmShownTests {
         )
     }
 
-    private static func entry(_ age: FigureAgeLevel, _ channel: String, look: DrawnFilmLook = look()) throws -> DrawnFilmEntry {
+    private static func entry(_ age: FigureAgeLevel, _ channel: String, at tenth: Int = 300, look: DrawnFilmLook = look()) throws -> DrawnFilmEntry {
         let playing: DrawnFilm.Channel = try #require(film.channel(age, channel))
-        return DrawnFilmEntry(at: now, age: age, shows: .film(DrawnFilmPlace(channel: channel, of: playing, at: 300, now: now)), look: look)
+        return DrawnFilmEntry(at: now, age: age, shows: .film(DrawnFilmPlace(channel: channel, of: playing, at: tenth, now: now)), look: look)
     }
 
     private static func lanes(_ shown: DrawnFilmShown) -> [DrawnFilmLane] {
@@ -115,13 +115,27 @@ struct DrawnFilmShownTests {
             "run": .run,
         ]
         for (age, film) in Self.film.ages {
-            for (name, channel) in film.channels where !channel.parts.isEmpty {
+            for (name, channel) in film.channels where !channel.parts.isEmpty && name != "moments" {
                 // (The answers out of the walk are as much standing as walking.)
                 #expect(postures[name].map { $0 == channel.posture } ?? !channel.posture.sits, "\(age) \(name): \(channel.posture)")
                 let shown: DrawnFilmShown = try #require(Self.film.shown(try Self.entry(age, name), moves: false))
                 let ground: DrawnFilmShown.Ground = try #require(shown.ground)
                 #expect(Self.still(shown) == channel.stills[channel.posture] && shown.channel == channel, "\(age) \(name)")
                 #expect(shown.sits == channel.posture.sits && ground.lanes.isEmpty && ground.still == ground.tile.full && ground.scale == 3)
+            }
+        }
+    }
+
+    @Test("a moment of the day has the picture and the pool of shadow of the posture it ends in, from its first rest on")
+    func moments() throws {
+        for (age, film) in Self.film.ages {
+            #expect(!film.moments.isEmpty)
+            for moment in film.moments {
+                let entry: DrawnFilmEntry = try Self.entry(age, moment.channel, at: moment.begin)
+                let moves: DrawnFilmShown = try #require(Self.film.shown(entry, moves: true))
+                let stands: DrawnFilmShown = try #require(Self.film.shown(entry, moves: false))
+                #expect(moves.sits == moment.to.sits && stands.sits == moment.to.sits, "\(age) \(moment.name)")
+                #expect(Self.still(stands) == film.channels[moment.channel]?.stills[moment.to], "\(age) \(moment.name)")
             }
         }
     }

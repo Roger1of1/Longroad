@@ -44,11 +44,13 @@ struct DrawnFilmTests {
     func theContract() throws {
         let film: DrawnFilm = try Self.film(Self.example)
         #expect(film.problems == [])
-        #expect(film.pxPerUnit == 0.21 && film.scale == 3 && film.once?.second == 360_000)
+        #expect(film.pxPerUnit == 0.21 && film.scale == 3)
+        let once = DrawnFilm.Once(font: "LRFilmOnce-Regular", file: "LRFilmOnce-Regular.ttf", second: 360_000, from: 720_000, until: 1_440_000)
+        #expect(film.once == once)
         #expect(film.day == DrawnFigureDay(evening: 22, night: 23, morning: 6))
         #expect(film.touch.orders == [[1, 2, 3, 4], [2, 1, 3, 4], [1, 3, 2, 4], [3, 1, 2, 4]] && film.touch.peace == 600)
         let child: DrawnFilm.Age = try #require(film.ages[.child])
-        #expect(child.tall == 1_030 && Set(child.channels.keys) == ["walk", "walkAnswers", "frames"])
+        #expect(child.tall == 1_030 && Set(child.channels.keys) == ["walk", "walkAnswers", "arrive", "moments", "frames"])
 
         let walk: DrawnFilm.Channel = try #require(film.channel(.child, "walk"))
         #expect(walk.face == DrawnFilm.Face(font: "LRFilmChildWalk-Regular", file: "LRFilmChildWalk-Regular.ttf"))
@@ -62,17 +64,21 @@ struct DrawnFilmTests {
         #expect(frames.parts.isEmpty && frames.lanes == 1 && frames.allHours == 800..<801 && frames.part(at: 0) == nil)
 
         #expect(child.answers.map(\.name) == ["waveWalk", "laugh"] && child.answers.map(\.calm) == [103, 283])
+        #expect(child.moments == [
+            DrawnFilm.Moment(name: .up, from: .sleep, channel: "moments", begin: 0, calm: 98, to: .stand),
+            DrawnFilm.Moment(name: .energyDrops, from: .stand, channel: "moments", begin: 128, calm: 230, to: .seat),
+        ])
         let ground: DrawnFilm.Ground = try #require(child.ground)
         #expect(ground.strip == 1_380 && ground.scale == 2 && ground.cut == "A" && ground.full == "B")
         #expect(ground.shutters.map(\.widthPx) == [516, 1_160])
         #expect(Set(ground.fonts.keys) == ["clear", "cloudy", "rain", "night", "pale", "pale-night"])
         #expect(ground.below["clear"] == [.init(row: 136, colour: 0xC9_B183), .init(row: 150, colour: 0xB8_A06F)])
         let passage: DrawnFilm.Passage = try #require(child.passage)
-        #expect(passage.walkOut?.x.count == 32 && passage.walkIn?.x.last == 0 && passage.behind.isEmpty)
-        #expect(passage.arrive == DrawnFilm.Passage.Arrive(channel: "walkAnswers", from: 313, level: 413, calm: 541))
+        #expect(passage.walkOut?.x.count == 32 && passage.walkOut?.road == 575 && passage.walkOn?.road == 230 && passage.behind.isEmpty)
+        #expect(passage.arrive == DrawnFilm.Passage.Arrive(channel: "arrive", from: 0, comes: 91, x: -115, level: 100, calm: 224))
         #expect(film.files == [
-            "LRFilmChildAnswers-Regular.ttf", "LRFilmChildWalk-Regular.ttf", "LRFilmOnce-Regular.ttf", "LRFilmShutter-Regular.ttf",
-            "LRFilmShutterSmall-Regular.ttf", "LRFilmShutterWide-Regular.ttf", "LRGroundChildClear-Regular.ttf",
+            "LRFilmChildAnswers-Regular.ttf", "LRFilmChildMoments-Regular.ttf", "LRFilmChildWalk-Regular.ttf", "LRFilmOnce-Regular.ttf",
+            "LRFilmShutter-Regular.ttf", "LRFilmShutterSmall-Regular.ttf", "LRFilmShutterWide-Regular.ttf", "LRGroundChildClear-Regular.ttf",
             "LRGroundChildCloudy-Regular.ttf", "LRGroundChildNight-Regular.ttf", "LRGroundChildPale-Regular.ttf",
             "LRGroundChildPaleNight-Regular.ttf", "LRGroundChildRain-Regular.ttf",
         ])
@@ -90,10 +96,11 @@ struct DrawnFilmTests {
         #expect(walk.parts[0].ground(at: 5, strip: 1_380) == nil && walk.parts[4].ground(at: 140, strip: 1_380) == 0)
         // An act in the walk begins somewhere, and how the ground goes back inside it is its own affair: the child dashes off.
         #expect([92, 93, 111].map { walk.parts[2].ground(at: $0, strip: 1_380) } == [575, nil, nil])
-        // The one place where a walk begins in the middle of a step: the next one comes level as the ground lies at 0.
-        let answers: DrawnFilm.Channel = try #require(try Self.film(Self.example).channel(.child, "walkAnswers"))
-        let level: DrawnFilm.Part = answers.parts[try #require(answers.part(at: 413))]
-        #expect(level.isSteady && level.step(at: 413) == 5 && level.step(at: 417) == 9 && level.ground(at: 413, strip: 1_380) == 0)
+        // The one place where a walk begins in the middle of a round: the ground has taken up the next one, over nine tenths.
+        let arrive: DrawnFilm.Channel = try #require(try Self.film(Self.example).channel(.child, "arrive"))
+        let parts: [DrawnFilm.Part] = [91, 100, 101].compactMap { arrive.part(at: $0) }.map { arrive.parts[$0] }
+        #expect(parts.map(\.isSteady) == [false, true, true] && parts.map { $0.step(at: $0.at) } == [0, 9, 0])
+        #expect(parts.map { $0.ground(at: $0.at, strip: 1_380) } == [0, 92, 115] && parts[0].ground(at: 95, strip: 1_380) == nil)
         for channel in MadeUpFilm.film.ages.values.flatMap(\.channels.values) where !channel.parts.isEmpty {
             for (index, part) in channel.parts.enumerated() {
                 #expect(channel.part(at: part.at) == index && channel.part(at: part.end - 1) == index)
@@ -106,7 +113,7 @@ struct DrawnFilmTests {
         let film: DrawnFilm = MadeUpFilm.film
         #expect(film.problems == [] && Set(film.ages.keys) == Set(FigureAgeLevel.allCases))
         let everyone: Set<String> = [
-            "walk", "walkTired", "seat", "seatTired", "sleep", "walkAnswers", "seatAnswers", "sleepAnswers", "frames",
+            "walk", "walkTired", "seat", "seatTired", "sleep", "walkAnswers", "seatAnswers", "sleepAnswers", "moments", "arrive", "frames",
         ]
         for (level, age) in film.ages {
             #expect(Set(age.channels.keys) == (level == .old ? everyone : everyone.union(["run"])))
@@ -122,12 +129,15 @@ struct DrawnFilmTests {
                 #expect(Set(places).count == strip / perRound, "\(level) \(order)")
             }
             #expect(walk.parts.contains { $0.takesAChange } && age.passage?.arrive != nil)
+            #expect(Set(age.moments.map(\.name)) == Set(DrawnFilm.Moment.Name.allCases))
+            #expect(Set((age.passage?.behind ?? [:]).keys) == Set(FigureAgeLevel.allCases.filter { $0 < level }))
         }
     }
 
     @Test("a table of another format, version or rate is not this widget's", arguments: [
         ("\"longroad-drawn-film\"", "\"longroad-drawn-clips\""), ("\"version\": 1", "\"version\": 2"), ("\"fps\": 10", "\"fps\": 15"),
         ("\"child\": {\n", "\"uncle\": {\n"), ("\"stand\": \"B\"", "\"float\": \"B\""), ("\"#c9b183\"", "\"sand\""), ("\"is\": \"way\"", "\"is\": \"hop\""),
+        ("\"name\": \"energyDrops\"", "\"name\": \"nodding\""),
     ])
     func another(change: (old: String, new: String)) throws {
         #expect(try Self.refusal(Self.changed(change.old, change.new)) != "")
@@ -143,13 +153,16 @@ struct DrawnFilmTests {
         ("\"hour\": 100, \"hours\": 6", "\"hour\": 99, \"hours\": 6", "its hours are 99..<219, not from 100 to 999."),
         ("\"hour\": 800, \"hours\": 1", "\"hour\": 1000, \"hours\": 1", "its hours are 1000..<1001, not from 100 to 999."),
         ("\"hour\": 740", "\"hour\": 219", "walk and walkAnswers share the hour 219."),
+        ("\"hour\": 780", "\"hour\": 779", "arrive and moments share the hour 779."),
         // The ground: every rest at 0, and no jump under his feet.
         ("{\"at\": 175, \"for\": 425, \"is\": \"rest\", \"name\": \"stand\"}", "{\"at\": 175, \"for\": 425, \"is\": \"rest\", \"name\": \"stand\", \"place\": 230}",
          "walk: the ground at the rest at 175 lies at 230, not at 0."),
         ("\"walks\": true, \"round\": 10, \"place\": 575, \"road\": 460}", "\"walks\": true, \"round\": 10, \"place\": 576, \"road\": 460}",
          "walk: the ground jumps at 92."),
         ("\"place\": 1265", "\"place\": 1380", "walkAnswers: the ground at 30 lies nowhere."),
-        ("\"first\": 5", "\"first\": 4", "the walk at 413 does not end with a whole round."),
+        ("\"first\": 9, \"place\": 92", "\"first\": 8, \"place\": 92", "the walk at 100 begins in the middle of a step."),
+        ("\"at\": 32, \"for\": 60, \"is\": \"walk\", \"round\": 10", "\"at\": 32, \"for\": 60, \"is\": \"walk\", \"round\": 10, \"first\": 5",
+         "the walk at 32 begins in the middle of a step."),
         ("\"round\": 10, \"place\": 575, \"road\": 1380", "\"round\": 7, \"place\": 575, \"road\": 1380", "the walk at 32 does not end with a whole round."),
         // The answers and the coming of the next one.
         ("\"lead\": 0, \"act\": 30", "\"lead\": 10, \"act\": 30", "the answer waveWalk at 30 has only 20 tenths of walk before it."),
@@ -157,8 +170,21 @@ struct DrawnFilmTests {
         ("\"act\": 163, \"calm\": 283", "\"act\": 163, \"calm\": 186", "the answer laugh at 163 ends in no rest in which the day could take over."),
         ("\"order\": 2, \"from\": \"walk\"", "\"order\": 2, \"from\": \"seat\"", "the answer laugh at 163 is for seat and comes out of the walk."),
         ("\"channel\": \"walkAnswers\", \"lead\": 0", "\"channel\": \"frames\", \"lead\": 0", "the answer waveWalk at 30 is in frames, which is no film."),
-        ("\"from\": 313, \"level\": 413", "\"from\": 353, \"level\": 413", "passage: the next one does not come into the film."),
+        ("\"from\": 0, \"comes\": 91", "\"from\": 20, \"comes\": 91", "passage: the next one does not come into the film."),
+        ("\"level\": 100", "\"level\": 99", "passage: the next one does not come into the film."),
+        ("\"name\": \"comes\"", "\"name\": \"strolls\"", "passage: the next one does not come into the film."),
+        ("\"x\": -115", "\"x\": -110", "passage: the next one slides as the ground sets off."),
+        ("\"originPx\": [195, 286]", "\"originPx\": [95, 286]", "passage: the tile does not reach back to where the next one comes."),
         ("\"first\": 64, \"for\": 10", "\"first\": 64, \"for\": 11", "passage: walkOn does not say where each of its pictures stands."),
+        ("\"first\": 64, \"for\": 10, \"road\": 230", "\"first\": 64, \"for\": 10", "passage: walkOn does not go on from the place."),
+        ("\"behind\": {}", "\"behind\": {\"middle\": {\"first\": 84, \"for\": 1, \"x\": [-1]}}", "child: passage: no middle comes up from behind."),
+        // The day's moments.
+        ("\"begin\": 0", "\"begin\": 6", "the moment up at 6 begins in no rest in which an entry could change."),
+        ("\"begin\": 0", "\"begin\": 24", "the moment up at 24 is for sleep and comes out of something else."),
+        ("\"calm\": 98", "\"calm\": 100", "the moment up at 0 ends in no rest in which the day could take over."),
+        ("\"calm\": 230, \"to\": \"seat\"", "\"calm\": 230, \"to\": \"stand\"", "the moment energyDrops at 128 ends in no rest in which the day could take over."),
+        ("\"begin\": 128", "\"begin\": 98", "the moment up at 0 has no rests of its own."),
+        ("\"channel\": \"moments\", \"begin\": 0", "\"channel\": \"frames\", \"begin\": 0", "the moment up at 0 is in frames, which is no film."),
         // What is missing altogether.
         ("\"widthPx\": 170, \"heightPx\": 290", "\"widthPx\": 0, \"heightPx\": 290", "walk: it has no tile."),
         ("\"widthPx\": 170, \"heightPx\": 290", "\"widthPx\": 291, \"heightPx\": 290", "walk: its tile is wider than high, and the shutter does not cover it."),
@@ -169,6 +195,33 @@ struct DrawnFilmTests {
     func refused(change: (old: String, new: String, why: String)) throws {
         let why: String = try Self.refusal(Self.changed(change.old, change.new))
         #expect(why.contains(change.why), "\(change.new): \(why)")
+    }
+
+    @Test("who stays behind stands on the ground that goes with the next one's steps, picture by picture")
+    func behind() throws {
+        let film: DrawnFilm = MadeUpFilm.film
+        let old: DrawnFilm.Age = try #require(film.ages[.old])
+        let passage: DrawnFilm.Passage = try #require(old.passage)
+        /// What is wrong with the film when the older man stays behind the child at `x`.
+        func problems(_ x: [Int]) -> [String] {
+            let stands = DrawnFilm.Passage.Pictures(first: 90, x: x, length: x.count)
+            let other = DrawnFilm.Passage(walkOut: passage.walkOut, walkOn: passage.walkOn, behind: [.child: stands], arrive: passage.arrive)
+            var ages: [FigureAgeLevel: DrawnFilm.Age] = film.ages
+            ages[.old] = DrawnFilm.Age(
+                tall: old.tall, channels: old.channels, answers: old.answers, moments: old.moments, ground: old.ground, passage: other
+            )
+            return DrawnFilm(pxPerUnit: film.pxPerUnit, scale: film.scale, shutter: film.shutter, once: film.once, ages: ages).problems
+        }
+        let right: [Int] = try #require(passage.behind[.child]).x
+        #expect(problems(right) == [] && right.first == -1 && (right.last ?? 0) <= -514)
+        let slides: [String] = ["old: passage: who stays behind the child slides on the ground."]
+        // A pixel too far once the ground runs; forward again while it sets off.
+        var wrong: [Int] = right
+        wrong[20] -= 1
+        #expect(problems(wrong) == slides)
+        wrong = right
+        wrong[3] = 0
+        #expect(problems(wrong) == slides)
     }
 
     @Test("a shared hour is found between any two channels, and the ground needs a table of its own to move over")

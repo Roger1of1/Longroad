@@ -3,8 +3,8 @@ import VitalsCore
 @testable import WidgetCore
 
 /// A film made up for the tests, as complete as the real one and a good deal shorter: three ages with the numbers of their walks, every channel,
-/// the answers to a finger with the ground at every place, the ground itself and the walks out and in. It is written as the bake writes the
-/// table, so it goes through the reader like the real one.
+/// the answers to a finger with the ground at every place, the day's moments, the ground itself and the walks out and in. It is written as the bake
+/// writes the table, so it goes through the reader like the real one.
 enum MadeUpFilm {
 
     /// What makes one age's walk: its round and step, how far it goes as he sets off and stops, and how long these take. Setting off and stopping
@@ -20,8 +20,25 @@ enum MadeUpFilm {
         var perRound: Int { round * step }
         /// Rounds until the ground looks the same again.
         var rounds: Int { strip / perRound }
-        /// The round's picture at which the ground lies at 0 as he walks: a round never begins there.
-        var level: Int { (perRound - start.road % perRound) / step }
+        /// How the ground takes up the one who comes: over how many tenths, and in which picture of the round that one is at the place then, where the
+        /// ground lies as it does there in every film. The bake takes the picture nearest to what the ground has gone by then.
+        var takesUp: (tenths: Int, picture: Int, place: Int) {
+            let tenths: Int = round > 10 ? 8 : 9
+            let gone: Int = step * tenths / 2
+            let places: [Int] = (0..<round).map { (start.road + $0 * step) % perRound }
+            let picture: Int = places.indices.min { abs(places[$0] - gone) < abs(places[$1] - gone) } ?? 0
+            return (tenths, picture, places[picture])
+        }
+        /// Where the one who comes is at the ground's first step, from the place, and in which picture of the round.
+        var comes: (x: Int, picture: Int) {
+            let up = takesUp
+            return (up.place - up.tenths * step, (up.picture + round - up.tenths % round) % round)
+        }
+        /// How far the ground has gone under the one who comes, so many tenths after that; evenly faster until it runs.
+        func gone(after tenths: Int) -> Int {
+            let up = takesUp
+            return tenths < up.tenths ? up.place * tenths * tenths / (up.tenths * up.tenths) : up.place + (tenths - up.tenths) * step
+        }
         /// The fewest rounds between setting off and stopping.
         var least: Int {
             let rest: Int = (start.road + stop.road) / perRound % rounds
@@ -75,12 +92,17 @@ enum MadeUpFilm {
             at += tenths
         }
 
-        /// The next one comes level with the place in the middle of a round, with the ground at 0.
-        mutating func comeLevel() {
-            let tenths: Int = gait.round - gait.level
-            let road: Int = tenths * gait.step
-            add(tenths, "\"is\": \"walk\", \"round\": \(gait.round), \"first\": \(gait.level), \"place\": 0, \"road\": \(road)")
-            place = road
+        /// The ground takes up the next one in the middle of a round, and the rest of that round is walked.
+        mutating func takeUp() {
+            let up = gait.takesUp
+            let round: String = "\"walks\": true, \"round\": \(gait.round), \"first\": \(gait.comes.picture)"
+            add(up.tenths, "\"is\": \"act\", \"name\": \"comes\", \(round), \"place\": 0, \"road\": \(up.place)")
+            place = up.place
+            let left: Int = (gait.round - up.picture) % gait.round
+            guard left > 0 else { return }
+            let road: Int = left * gait.step
+            add(left, "\"is\": \"walk\", \"round\": \(gait.round), \"first\": \(up.picture), \"place\": \(place), \"road\": \(road)")
+            place = (place + road) % gait.strip
         }
 
         mutating func start() {
@@ -185,7 +207,7 @@ enum MadeUpFilm {
     struct Answer { let name: String; let order: Int; let from: String; let channel: String; let lead: Int; let act: Int; let calm: Int }
 
     /// Every answer out of the walk, with the ground at each place of its lead-in, then those out of the stand, the same way.
-    static func walkAnswers(_ gait: Gait) -> (reel: Reel, answers: [Answer], arrive: (from: Int, level: Int, calm: Int)) {
+    static func walkAnswers(_ gait: Gait) -> (reel: Reel, answers: [Answer]) {
         var reel = Reel(gait)
         var answers: [Answer] = []
         let leadIn: Int = 3
@@ -220,15 +242,73 @@ enum MadeUpFilm {
             reel.rest("stand", 30)
             answers.append(Answer(name: name, order: order + 1, from: "stand", channel: "walkAnswers", lead: lead, act: act, calm: calm))
         }
-        let from: Int = reel.at
+        return (reel, answers)
+    }
+
+    struct Arrive { let comes: Int; let level: Int; let calm: Int }
+
+    /// The next one comes: nobody is there, then somebody whom the ground takes up, who walks a while and stops.
+    static func arriving(_ gait: Gait) -> (reel: Reel, arrive: Arrive) {
+        var reel = Reel(gait)
         reel.nobody(100)
-        let level: Int = reel.at
-        reel.comeLevel()
+        let comes: Int = reel.at
+        reel.takeUp()
         reel.walk(gait.rounds)
         reel.walkToAStop()
         let calm: Int = reel.at
         reel.rest("stand", 30)
-        return (reel, answers, (from, level, calm))
+        return (reel, Arrive(comes: comes, level: comes + gait.takesUp.tenths, calm: calm))
+    }
+
+    struct Moment { let name: String; let from: String; let begin: Int; let calm: Int; let to: String }
+
+    /// What happens once in a day, each from a rest to a rest; the one the owner has to come to the Home Screen for first is long, with its scene in
+    /// it three times.
+    static func moments(_ gait: Gait) -> (reel: Reel, moments: [Moment]) {
+        var reel = Reel(gait)
+        var moments: [Moment] = []
+        func moment(_ name: String, from: String, to: String, _ scene: (inout Reel) -> Void) {
+            let begin: Int = reel.at
+            reel.rest(from, 20)
+            scene(&reel)
+            let calm: Int = reel.at
+            reel.rest(to, 35)
+            moments.append(Moment(name: name, from: from, begin: begin, calm: calm, to: to))
+        }
+        func getsUp(_ reel: inout Reel) {
+            reel.way("wake", 12)
+            reel.rest("seat", 8)
+            reel.way("rise", 37)
+        }
+        func sitsDown(_ reel: inout Reel) {
+            reel.act("yawn", 42)
+            reel.rest("stand", 8)
+            reel.way("sit", 32)
+        }
+        moment("up", from: "sleep", to: "stand") { getsUp(&$0); $0.act("stretch", 28) }
+        moment("upShort", from: "sleep", to: "stand") { getsUp(&$0); $0.act("yawn", 42) }
+        moment("workoutOver", from: "stand", to: "stand") {
+            $0.start()
+            $0.walk(gait.least, runs: true)
+            $0.stop()
+            $0.act("handsOnKnees", 50)
+        }
+        moment("energyDrops", from: "stand", to: "seat", sitsDown)
+        moment("energyDrops", from: "seat", to: "seat") { $0.act("seatYawn", 42) }
+        moment("saidGood", from: "stand", to: "stand") {
+            for time in 0..<3 {
+                if time > 0 {
+                    $0.start()
+                    $0.walk(gait.least + 2 * gait.rounds)
+                    $0.stop()
+                }
+                $0.act("joy", 30)
+                $0.rest("stand", 12)
+            }
+            $0.act("blink", 3)
+        }
+        moment("saidTired", from: "stand", to: "seat", sitsDown)
+        return (reel, moments)
     }
 
     /// Answers out of a rest, one after the other.
@@ -257,16 +337,21 @@ enum MadeUpFilm {
         return (reel, minutes)
     }
 
-    private static func channel(_ age: FigureAgeLevel, _ cut: String, hour: Int, hours: Int, minutes: Int, parts: [String], moves: Bool) -> String {
+    /// `back`: how much farther than the others the tile reaches behind him, in pixels.
+    private static func channel(
+        _ age: FigureAgeLevel, _ cut: String, hour: Int, hours: Int, minutes: Int, parts: [String], moves: Bool, back: Int
+    ) -> String {
         let font: String = "LRFilm\(age.rawValue.capitalized)\(cut)-Regular"
         let stills: [String: String] = [
             "Out": "\"walk\": \"A\", \"stand\": \"B\", \"run\": \"C\"",
             "Rest": "\"stand\": \"A\", \"seat\": \"B\", \"sleep\": \"C\"",
             "Answers": "\"walk\": \"A\", \"stand\": \"B\", \"seat\": \"C\", \"sleep\": \"D\"",
+            "Moments": "\"stand\": \"A\", \"seat\": \"B\", \"sleep\": \"C\"", "Comes": "\"walk\": \"A\", \"stand\": \"B\"",
         ]
         return """
         {"font": "\(font)", "file": "\(font).ttf", "stills": {\(stills[cut] ?? "")}, "hour": \(hour), "hours": \(hours), "minutes": \(minutes),
-         "widthPx": 170, "heightPx": 320, "originPx": [80, 316], "tops": {"from": -80, "column": 6, "heights": [0, 10, 280, 290, 120, 0]},
+         "widthPx": \(170 + back), "heightPx": 320, "originPx": [\(80 + back), 316],
+         "tops": {"from": -80, "column": 6, "heights": [0, 10, 280, 290, 120, 0]},
          "moves": \(moves)\(parts.isEmpty ? "" : ", \"parts\": [\(parts.joined(separator: ",\n  "))]")}
         """
     }
@@ -276,8 +361,10 @@ enum MadeUpFilm {
         let standing: [(String, Int)] = [("lookFar", 28), ("stretch", 24), ("scratchHead", 29)]
         let sitting: [(String, Int)] = [("seatLaugh", 21), ("lookUp", 30)]
         var channels: [String] = []
-        func add(_ name: String, _ cut: String, hour: Int, hours: Int, minutes: Int, _ reel: Reel?, moves: Bool) {
-            let made: String = channel(level, cut, hour: hour, hours: hours, minutes: minutes, parts: reel?.parts ?? [], moves: moves)
+        func add(_ name: String, _ cut: String, hour: Int, hours: Int, minutes: Int, _ reel: Reel?, moves: Bool, back: Int = 0) {
+            let made: String = channel(
+                level, cut, hour: hour, hours: hours, minutes: minutes, parts: reel?.parts ?? [], moves: moves, back: back
+            )
             channels.append("\"\(name)\": \(made)")
         }
         add("walk", "Out", hour: 100, hours: 6, minutes: 5, walking(gait, minutes: 5, acts: standing), moves: true)
@@ -296,18 +383,31 @@ enum MadeUpFilm {
         let slept: (Reel, Int) = closed(answersAsleep.reel, resting: "sleep")
         add("sleepAnswers", "Answers", hour: 780, hours: 1, minutes: slept.1, slept.0, moves: false)
         add("frames", "Out", hour: 800, hours: 1, minutes: 60, nil, moves: false)
+        let comes = arriving(gait)
+        let arrived: (Reel, Int) = closed(comes.reel, resting: "stand")
+        add("arrive", "Comes", hour: 820, hours: 1, minutes: arrived.1, arrived.0, moves: true, back: -gait.comes.x)
+        let once = moments(gait)
+        let happened: (Reel, Int) = closed(once.reel, resting: "seat")
+        add("moments", "Moments", hour: 840, hours: 1, minutes: happened.1, happened.0, moves: true)
         let answers: [String] = (answersOut.answers + answersSeated.answers + answersAsleep.answers).map { answer in
             """
             {"name": "\(answer.name)", "order": \(answer.order), "from": "\(answer.from)", "channel": "\(answer.channel)", \
             "lead": \(answer.lead), "act": \(answer.act), "calm": \(answer.calm)}
             """
         }
+        let moments: [String] = once.moments.map { moment in
+            """
+            {"name": "\(moment.name)", "from": "\(moment.from)", "channel": "moments", "begin": \(moment.begin), "calm": \(moment.calm), \
+            "to": "\(moment.to)"}
+            """
+        }
         return """
         {"tall": \(level == .child ? 1_030 : 1_460),
          "channels": {\(channels.joined(separator: ",\n "))},
          "answers": [\(answers.joined(separator: ",\n  "))],
+         "moments": [\(moments.joined(separator: ",\n  "))],
          "ground": \(ground(level, gait)),
-         "passage": \(passage(level, gait, arrive: answersOut.arrive))}
+         "passage": \(passage(level, gait, comes.arrive))}
         """
     }
 
@@ -326,32 +426,33 @@ enum MadeUpFilm {
         """
     }
 
-    /// The walks out and in: evenly gathering speed and losing it.
-    private static func passage(_ level: FigureAgeLevel, _ gait: Gait, arrive: (from: Int, level: Int, calm: Int)) -> String {
+    /// The walk out, evenly faster until he walks; a round of the walk; and he himself as he stands, going back with the ground under each of the
+    /// younger ones.
+    private static func passage(_ level: FigureAgeLevel, _ gait: Gait, _ arrive: Arrive) -> String {
         let out: [Int] = (0..<gait.start.tenths).map { gait.start.road * $0 * $0 / (gait.start.tenths * gait.start.tenths) }
         let on: [Int] = (0..<gait.round).map { gait.step * $0 }
-        let last: Int = gait.stop.tenths
-        let into: [Int] = (0..<last).map { -gait.stop.road * (last - 1 - $0) * (last - 1 - $0) / ((last - 1) * (last - 1)) }
         var first: Int = 0
-        func walk(_ x: [Int]) -> String {
+        func pictures(_ x: [Int], road: Int? = nil) -> String {
             defer { first += 2 * x.count }
-            return "{\"first\": \(first), \"x\": \(x), \"for\": \(x.count)}"
+            return "{\"first\": \(first), \"x\": \(x), \"for\": \(x.count)\(road.map { ", \"road\": \($0)" } ?? "")}"
         }
-        let walks: String = "\"walkOut\": \(walk(out)), \"walkOn\": \(walk(on)), \"walkIn\": \(walk(into))"
-        let younger: [FigureAgeLevel] = FigureAgeLevel.allCases.filter { $0 < level }
-        let behind: [String] = younger.enumerated().map { index, age in
-            "\"\(age.rawValue)\": {\"first\": \(first + 2 * index), \"step\": \(gaits[age]?.step ?? 0)}"
+        let walks: String = "\"walkOut\": \(pictures(out, road: gait.start.road)), \"walkOn\": \(pictures(on, road: gait.perRound))"
+        let behind: [String] = FigureAgeLevel.allCases.filter { $0 < level }.map { next in
+            let back: [Int] = (1...200).map { -(gaits[next]?.gone(after: $0) ?? 0) }
+            // (Until he is out of the widest widget.)
+            let last: Int = back.firstIndex { $0 <= -514 } ?? 0
+            return "\"\(next.rawValue)\": \(pictures(Array(back[...last])))"
         }
         return """
         {\(walks), "behind": {\(behind.joined(separator: ", "))},
-         "arrive": {"channel": "walkAnswers", "from": \(arrive.from), "level": \(arrive.level), "calm": \(arrive.calm)}}
+         "arrive": {"channel": "arrive", "from": 0, "comes": \(arrive.comes), "x": \(gait.comes.x), "level": \(arrive.level), "calm": \(arrive.calm)}}
         """
     }
 
     static let json: String = """
     {"format": "longroad-drawn-film", "version": 1, "fps": 10, "pxPerUnit": 0.21, "scale": 3,
      "shutter": {"font": "LRFilmShutter-Regular", "file": "LRFilmShutter-Regular.ttf"},
-     "once": {"font": "LRFilmOnce-Regular", "file": "LRFilmOnce-Regular.ttf", "second": 360000},
+     "once": {"font": "LRFilmOnce-Regular", "file": "LRFilmOnce-Regular.ttf", "second": 360000, "from": 720000, "until": 1440000},
      "day": {"evening": 22, "night": 23, "morning": 6},
      "touch": {"soonest": 6, "margin": 15, "wait": 40, "peace": 600, "orders": [[1, 2, 3, 4], [2, 1, 3, 4], [1, 3, 2, 4], [3, 1, 2, 4]]},
      "ages": {"child": \(age(.child)), "middle": \(age(.middle)), "old": \(age(.old))}}

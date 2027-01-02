@@ -65,12 +65,13 @@ extension DrawnFilm {
         case .still(let posture): return standing(posture, near: nil)
         case .film(let place):
             guard let film = age.channels[place.channel], !film.parts.isEmpty else { return nil }
-            guard moves else { return standing(film.posture, near: place.channel) }
+            let posture: Posture = age.posture(in: place.channel, at: film.tenth(place.passed(at: entry.at))) ?? .stand
+            guard moves else { return standing(posture, near: place.channel) }
             let lanes: [DrawnFilmLane] = film.lanes(from: place.origin)
             let ground: DrawnFilmShown.Ground? = ground(
                 of: age, under: scene, lanes: film.moves && groundMoves ? lanes : [], moves: groundMoves
             )
-            return DrawnFilmShown(channel: film, play: .lanes(lanes), sits: film.posture.sits, ground: ground)
+            return DrawnFilmShown(channel: film, play: .lanes(lanes), sits: posture.sits, ground: ground)
         }
     }
 
@@ -106,6 +107,7 @@ extension DrawnFilm.Posture {
 
 extension DrawnFilm.Channel {
     /// The posture he is in for most of the film: what stands for it where nothing may move, and what his pool of shadow and his `tops` are of.
+    /// (The day's moments have scenes of every kind in one film: `DrawnFilm.Age.posture`.)
     public var posture: DrawnFilm.Posture {
         var time: [DrawnFilm.Posture: Int] = [:]
         for part in parts {
@@ -126,6 +128,13 @@ extension DrawnFilm.Part {
 }
 
 extension DrawnFilm.Age {
+    /// The posture that stands for the film of `channel` at one of its tenths: the one he is in for most of it, and in a moment of the day the one it
+    /// ends in, which is his until something else happens.
+    func posture(in channel: String, at tenth: Int) -> DrawnFilm.Posture? {
+        let moment: DrawnFilm.Moment? = moments.first { $0.channel == channel && ($0.begin..<$0.calm).contains(tenth) }
+        return moment?.to ?? channels[channel]?.posture
+    }
+
     /// The character that is him standing still in `posture`, and the channel whose font has it: the one he is in, if it does, then those of his
     /// day. nil: neither there is one nor anything like it.
     func still(_ posture: DrawnFilm.Posture, near channel: String?) -> (DrawnFilm.Channel, String)? {
