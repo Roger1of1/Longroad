@@ -57,6 +57,8 @@ def write(made, looks: bool = True) -> dict:
     else:
         info |= {"road": [0] * len(made.pictures), "roadInto": [0] * len(made.pictures), "roadAfter": 0, "roadSum": 0}
     info["source"] = made.source
+    if "lowest" in made.more:                                                     # where he sleeps: the picture that may be held
+        info["lowest"] = made.more["lowest"]
     if made.note:
         info["note"] = made.note
     info["seams"] = measure.seams(made)

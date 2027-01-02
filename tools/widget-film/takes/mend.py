@@ -31,6 +31,7 @@ SMILES = {
     "child.stop": [(21, 0), (25, 1)],
     "child.start": [(29, 1), (33, 0)],
     "child.sit": [(17, 1), (20, 0)],
+    "child.enough": [(54, 0), (58, 1)],
 }
 #: And what it turns into, by clip: picture, its length, its height, and its place beside the walk's (px of the walk's head).
 TURNS = {"child.sit": [(8, 1.0, 1.0, 0.0, 0.0), (17, 0.30, 0.16, 13.5, -4.5)]}
