@@ -348,7 +348,8 @@ struct DataErasureTests {
             $0 = {
                 // 第一次（保留历史）排空的这一刻：设置页又点了删除全部数据。
                 second.withLock { $0 = Task { try await service.perform(.deleteAllData) } }
-                for _ in 0..<200 where rig.tombstone.pending != .deleteAllData {
+                // (Goes on as soon as it is there. A busy machine has taken more than a second to begin the other task: 1 January 2027.)
+                for _ in 0..<4000 where rig.tombstone.pending != .deleteAllData {
                     try? await Task.sleep(for: .milliseconds(5))
                 }
             }

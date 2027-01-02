@@ -39,6 +39,7 @@ on:
       - "tools/widget-sim-check.sh"
       - "tools/widget-sim-check/**"
       - "tools/widget-bake/**"
+      - "tools/widget-film/**"
       - "tools/linux-check/python-tests.sh"
       # The other suites python-tests.sh runs, and the scripts they test
       - "tools/mac-build-lock.sh"

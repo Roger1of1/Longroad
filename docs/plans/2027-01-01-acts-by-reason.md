@@ -51,7 +51,17 @@ So the unit is no longer the gesture ("scratches the head") but the **scene**: c
 
 After a finger the person walks on for two seconds: "I would tap again". On the phone the system holds the picture for most of them; how long is left is to be counted there (`DrawnFilmTouch`, `soonest`).
 
-**The older man's rest was drawn twice.** With the second hand laid on the first ("so little happens that I'd think the picture had got stuck", said the reader of the strips) he stood still for four seconds, and the sleeve before his vest could be taken for a belly. Now he leans: the first pictures of his own sitting-down, held for a second with the lids down, and up again with his look ahead.
+**A third reading** (22:10) was of the three pieces changed since, again by somebody who had been told nothing:
+
+| Scene | Sure | What was said | What was changed for it |
+| --- | --- | --- | --- |
+| the older man stops and leans on his cane | 2, "only just" | "he droops with his eyes closed: is he resting, or unwell?" The one piece this reader would rather not have on the Home Screen | it stays for the low day, lighter: the lids are down for 0.9 s instead of 1.5, and he has looked up again before he straightens. The good day has its own act now, see below |
+| the grown-up jogs, hands on the knees, a hand at the waist | 3 | "stands straight as a post first, and only then folds"; "more than two seconds in which only the face changes" | nothing stands still for more than half a second between the run and the bend, and the breathing at the knees is one breath shorter |
+| the older man, seated, waves back at a finger | 3 | "the smile itself is warm, not creepy" | a blink in the middle of every laugh |
+
+**The older man's rest was drawn four times.** With the second hand laid on the first ("so little happens that I'd think the picture had got stuck", said the reader of the strips) he stood still for four seconds, and the sleeve before his vest could be taken for a belly. Leaning, out of the first pictures of his own sitting-down and with the lids down, he was taken for unwell.
+Leaning with open eyes, he "looks like a hang and gives nothing back" (a fourth reader, 22:42, who saw this and the next one side by side). What was chosen at once: **he takes a deep breath**, the trunk back from the hips, the chin up and the lids down, then forward over the cane, up, and on: "a deep breath of sea air, which he enjoys; peaceful, pleased; not ill or in pain". It is the older man's way
+of getting his breath back, as the others do after a run. The same reader: "the same breath every minute would soon look like clockwork", so it also comes after he has got up, and never twice running.
 
 ## 3. Every day: who it is, and how the day is
 
@@ -61,7 +71,7 @@ Who it is comes from the night, once a morning, as now. The ground is Roger's se
 | --- | --- | --- |
 | **Child** | runs a few steps, and now and then stops after it, **hands on the knees**, gets the breath back, goes on; sits down a moment, gets up, stretches, goes on | yawns, sits down, goes on; runs seldom, and has to get the breath back each time |
 | **Grown-up** | jogs a few steps, now and then stops after it, **hands on the knees**, straightens up with **a hand at the waist**, goes on; sits down a moment, gets up, stretches, goes on | yawns, sits down longer; gets up, a hand at the waist, goes on; jogs seldom, and has to get the breath back each time |
-| **Older man** | stops and **leans over the cane**, lids down for a second, looks ahead, goes on; sits down by the road, gets up with the cane, goes on | the same, and sits longer; a yawn before it |
+| **Older man** | stops, **takes a deep breath**, goes on; sits down by the road, gets up with the cane, now and then a deep breath, goes on | stops and **leans over the cane**, lids down for a moment, looks ahead, goes on; sits longer, a yawn before it |
 
 In ten minutes, counted on the finished pages (`tools/widget-film/score/`; `ROTA` in `tools/widget-film/rules.py` holds the list):
 
@@ -110,7 +120,8 @@ Left out after a critic's look: the goal of the usual steps (nobody knows their 
 | Child and grown-up, hands on the knees | the first half of sitting down, a hold with two or three breaths, the last part of getting up | done |
 | Grown-up, a short jog | the run, joined to the walk as the child's | done |
 | Grown-up, a hand at the waist | the run's near arm on the standing coat | done (`a4fe4f1e`): 2.1 s, at the waist 0.9. At the waist it reads as a breather, on the lower back as an ache |
-| Older man, leaning over the cane | the first pictures of his sitting-down, the knees half bent, the eye of his stand | done (`99713d8e`): 3.7 s, lids down for 1.5. The version with both hands on the crook is out |
+| Older man, a deep breath | his own standing picture, bent at the hips: 5.5 degrees back, then forward over the cane; cane and shoes stay, nothing swells | done: 3.0 s, nothing still for more than 0.3 |
+| Older man, leaning over the cane (low day) | the first pictures of his sitting-down, the knees half bent, the eye of his stand | done (`99713d8e`), made lighter the same night: lids down for 0.9 s. The version with both hands on the crook is out |
 | Older man, his wave standing and seated | December's, with a face that lives: the smile comes, a blink, the smile goes | done (`3ddfd7a3`); Roger on the old one: "笑得很不自然" |
 | The yawn | as it is: 3.6 s (child), 2.6 (grown-up), 2.9 (older man) | left alone. No human yawn measured is as short, but held longer it would show its widest picture longer, whose face is a little askew (Roger, 28 December: not worth the trouble) |
 
