@@ -92,10 +92,10 @@ struct DrawnFilmEntryView: View {
         let parameters: SceneParameters = picture.parameters(canvas: canvas, size: size)
         let coast: SceneCoast? = entry.pick?.leavesOut(.coast) == true ? nil : DrawnFigureCoast.coast
         return ZStack(alignment: .topLeading) {
-            SceneDrawnLightView(parameters: parameters, context: context(.backdrop, film), people: [picture.person], ground: picture.ground)
+            SceneDrawnLightView(parameters: parameters, context: context(.backdrop, film), people: picture.people, ground: picture.ground)
                 .environment(\.sceneFigureBody, WidgetStoreAccess.figureBody(level: film.age))
                 .environment(\.sceneCoast, coast)
-            SceneDrawnLightView(parameters: parameters, context: context(.figure, film), people: [picture.person], ground: nil)
+            SceneDrawnLightView(parameters: parameters, context: context(.figure, film), people: picture.people, ground: nil)
                 .widgetAccentable()
         }
     }

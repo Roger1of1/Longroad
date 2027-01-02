@@ -371,11 +371,11 @@ struct SceneDrawnFigureTests {
         // Somebody further along the road, or before him on it: as far in his own pictures' pixels, his sole on the line.
         for along in [Double(-90), 45] {
             let person = SceneDrawnPerson(motion, along: along)
-            let box: CGRect = SceneDrawnLightView.box(of: person, layout: layout, position: parameters.position, displayScale: 0)
+            let stand: FigurePlacement = SceneDrawnLightView.placement(of: person, layout: layout, position: parameters.position)
+            let box: CGRect = SceneDrawnLightView.box(motion, at: stand, displayScale: 0)
             let away: CGFloat = CGFloat(along) * placed.width / motion.pixelSize.width
             #expect(box.size == placed.size && abs(box.minX - placed.minX - away) < 1e-6, "\(along)")
             #expect(abs(box.minY - placed.minY - layout.figureShear * away) < 1e-6, "\(along)")
-            let stand: FigurePlacement = SceneDrawnLightView.placement(of: person, layout: layout, position: parameters.position)
             #expect(abs(stand.origin.y - layout.groundY(at: stand.origin.x)) < 1e-6, "\(along)")
         }
         // The render: the figure layer alone draws the loop (the moving test picture's green mark, twice as wide as high) with its

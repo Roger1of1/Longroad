@@ -1,4 +1,5 @@
 import Foundation
+import SceneEngine
 import SceneRendering
 import VitalsCore
 
@@ -55,6 +56,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
     public let record: DrawnFilmRecord
 
     /// - `timeline`: the pictures, as this widget shows them (`SceneWidgetTimeline.alone`).
+    /// - `edges`: how far this widget shows a road of that slope round the place where he stands (`DrawnFilm.edges`): so far somebody walks who goes.
     /// - `record`: what the widget gave the system last, if it was this build.
     /// - `touch`: the last touch on the widget of this size.
     /// - `weight`: how much this phone draws (`DrawnFigureReceipt`).
@@ -63,9 +65,9 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// - `age`: how old he looks in a picture, today or last; nil: it does not say it, and he stays who he was. A picture that waits has none.
     /// nil: nobody can be drawn.
     public init?(
-        _ timeline: SceneWidgetTimeline, film: DrawnFilm, calendar: Calendar, language: CopyLanguage, now: Date, build: String,
-        record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil, weight: DrawnFigureWeight = .whole, choice: DrawnFilmMood? = nil,
-        since: Date? = nil, age: (SceneWidgetEntry) -> FigureAgeLevel?
+        _ timeline: SceneWidgetTimeline, film: DrawnFilm, edges: @escaping @Sendable (SlopeTier) -> DrawnFilmEdges, calendar: Calendar,
+        language: CopyLanguage, now: Date, build: String, record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil,
+        weight: DrawnFigureWeight = .whole, choice: DrawnFilmMood? = nil, since: Date? = nil, age: (SceneWidgetEntry) -> FigureAgeLevel?
     ) {
         let start: Int = DrawnFilmLane.tenth(now)
         let last: DrawnFilmRecord? = record.flatMap { $0.build == build ? $0 : nil }
@@ -76,12 +78,12 @@ public struct DrawnFilmLife: Sendable, Equatable {
         )
         let end: Date = now.addingTimeInterval(Self.ahead)
         let wishes: [DrawnFilmWish] = day?.wishes(from: now, until: end) ?? []
-        guard let wish = wishes.first, let first = Self.first(wish, at: start, film: film, last: last?.shown(at: start)) else { return nil }
+        guard let wish = wishes.first, let first = Self.first(wish, at: start, film: film, last: last?.shown(at: start), weight) else { return nil }
         let met: DrawnFilmTouch.Met? = touch.flatMap { Self.answer(to: $0, by: first, film: film, last: last, now: now) }
         let asks: TimeInterval = met != nil || wish.look.scene.placeholder != nil ? Self.apart : Self.renewal
         let course = DrawnFilmCourse(
-            film: film, weight: weight, wishes: wishes, firm: start + Int(Self.apart * 10), near: start + Int((asks + Self.late) * 10),
-            until: start + Int(Self.ahead * 10)
+            film: film, weight: weight, edges: edges, wishes: wishes, firm: start + Int(Self.apart * 10),
+            near: start + Int((asks + Self.late) * 10), until: start + Int(Self.ahead * 10)
         )
         guard let course else { return nil }
         let (entries, leftOut) = course.goesOn(from: Self.begins(first, met), in: Self.room(weight, touched: met != nil))
@@ -115,20 +117,46 @@ public struct DrawnFilmLife: Sendable, Equatable {
     }
 
     /// The entry that is there at once: what the last timeline shows at this moment, film, place and picture, or a beginning.
-    private static func first(_ wish: DrawnFilmWish, at start: Int, film: DrawnFilm, last: DrawnFilmRecord.Shown?) -> DrawnFilmEntry? {
-        if let last, !wish.look.ends(last.scene), let age = film.ages[last.age], let place = goesOn(last, age, wish.mood.doing, at: start) {
-            let look = DrawnFilmLook(scene: last.scene, spoken: wish.look.spoken)
-            return DrawnFilmEntry(at: start, age: last.age, shows: .film(place), look: look)
+    ///
+    /// **Where there is room for one entry only** (`DrawnFigureWeight.oneEntry`) nothing can wait for a rest. Then it is what the day wants now, in the
+    /// day's own picture, and the film on the screen goes on only if that is it. For somebody else the road is empty first: nothing counts in that, so
+    /// it has room beside what comes after it.
+    private static func first(
+        _ wish: DrawnFilmWish, at start: Int, film: DrawnFilm, last: DrawnFilmRecord.Shown?, _ weight: DrawnFigureWeight
+    ) -> DrawnFilmEntry? {
+        let isAlone: Bool = weight == .oneEntry
+        var who: FigureAgeLevel? = film.ages[wish.mood.age] != nil ? wish.mood.age : film.ages.keys.min()
+        if let last, !wish.look.ends(last.scene), let age = film.ages[last.age] {
+            let isAnother: Bool = film.isAnother(wish.mood, than: last.age)
+            if isAlone, isAnother {
+                return DrawnFilmEntry(at: start, age: wish.mood.age, shows: .nobody(until: start + DrawnFilmCourse.empty), look: wish.look)
+            }
+            if let shows = goesOn(last, age, wish.mood.doing, at: start, in: film, weight), !isAlone || isWanted(shows, wish.mood.doing, by: age) {
+                let look: DrawnFilmLook = isAlone ? wish.look : DrawnFilmLook(scene: last.scene, spoken: wish.look.spoken)
+                return DrawnFilmEntry(at: start, age: last.age, shows: shows, look: look)
+            }
+            if isAlone { who = last.age }
         }
-        let who: FigureAgeLevel? = film.ages[wish.mood.age] != nil ? wish.mood.age : film.ages.keys.min()
         guard let who, let age = film.ages[who], let doing = age.film(of: wish.mood.doing),
               let place = DrawnFilmWays(age).beginning(of: doing, at: start)
         else { return nil }
         return DrawnFilmEntry(at: start, age: who, shows: .film(place), look: wish.look)
     }
 
-    /// The film of `last` at the place where it is at `start`; out of a still picture, a film that rests in it. nil: this film cannot.
-    private static func goesOn(_ last: DrawnFilmRecord.Shown, _ age: DrawnFilm.Age, _ doing: DrawnFilmDoing, at start: Int) -> DrawnFilmPlace? {
+    /// Whether the day wants nothing else than what this is, so that it may stand alone; of a change of the person, what comes after it does.
+    private static func isWanted(_ shows: DrawnFilmEntry.Shows, _ doing: DrawnFilmDoing, by age: DrawnFilm.Age) -> Bool {
+        switch shows {
+        case .film(let place): place.channel == age.film(of: doing)?.rawValue
+        case .changes, .nobody: true
+        case .still: false
+        }
+    }
+
+    /// The film of `last` at the place where it is at `start`, or the change of the person as it goes on; out of a picture that stands still, a film
+    /// that rests in it. nil: this film cannot.
+    private static func goesOn(
+        _ last: DrawnFilmRecord.Shown, _ age: DrawnFilm.Age, _ doing: DrawnFilmDoing, at start: Int, in film: DrawnFilm, _ weight: DrawnFigureWeight
+    ) -> DrawnFilmEntry.Shows? {
         switch last.shows {
         case .film(let place):
             guard let playing = age.channels[place.channel], !playing.parts.isEmpty, place.passed(at: start) >= DrawnFilmPlace.begins else { return nil }
@@ -137,16 +165,22 @@ public struct DrawnFilmLife: Sendable, Equatable {
                 return playing.part(at: place.passed(at: start)).flatMap { playing.parts[$0].rest }.flatMap { rests(in: $0, age, doing, at: start) }
             }
             // Lanes with half of their hours behind them make room for younger ones: the system holds the picture now in any case.
-            guard place.ends(playing) - start < playing.life / 2 else { return place }
-            return DrawnFilmPlace(channel: place.channel, of: playing, at: place.passed(at: start), now: start)
+            guard place.ends(playing) - start < playing.life / 2 else { return last.shows }
+            return .film(DrawnFilmPlace(channel: place.channel, of: playing, at: place.passed(at: start), now: start))
         case .still(let posture):
             return rests(in: posture, age, doing, at: start)
+        case .changes(let change):
+            // (Until the next one stands there. And what the phone has not drawn it is not given again.)
+            let stands: Int = film.crossing(change, to: last.age).map { $0.ends - DrawnFilm.Part.quiet } ?? start
+            return weight == .whole && start < stands ? last.shows : rests(in: .stand, age, doing, at: start)
+        case .nobody(let until):
+            return start < until ? last.shows : rests(in: .stand, age, doing, at: start)
         }
     }
 
     /// Where he rests in `posture` and goes on to what the day wants.
-    private static func rests(in posture: DrawnFilm.Posture, _ age: DrawnFilm.Age, _ doing: DrawnFilmDoing, at start: Int) -> DrawnFilmPlace? {
-        age.film(of: doing).flatMap { DrawnFilmWays(age).place(to: .doing($0), from: posture, at: start) }
+    private static func rests(in posture: DrawnFilm.Posture, _ age: DrawnFilm.Age, _ doing: DrawnFilmDoing, at start: Int) -> DrawnFilmEntry.Shows? {
+        age.film(of: doing).flatMap { DrawnFilmWays(age).place(to: .doing($0), from: posture, at: start) }.map { .film($0) }
     }
 
     /// After two hours; after one while the widget waits for the app, and after a touch; sooner than two where the near changes found no room, but not

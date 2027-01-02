@@ -1,4 +1,5 @@
 import Foundation
+import SceneEngine
 import SceneRendering
 import VitalsCore
 
@@ -21,7 +22,11 @@ struct DrawnFilmWish: Sendable, Equatable {
 /// knows what comes next.
 ///
 /// **What is begun is brought to its end.** An answer, or a moment of the day that leads him into sleep, is a stretch of a film in which something else
-/// comes after it: its entry and the one in which the day takes over are in a timeline together, or neither is.
+/// comes after it: its entry and the one in which the day takes over are in a timeline together, or neither is. So are a change of the person and
+/// what the next one does then.
+///
+/// **Nobody turns into somebody else.** Another person comes where the last one stands, and that is an entry of its own (`DrawnFilmChange`). What it is
+/// played with is more than any other entry has, so on a phone that does not draw the whole the road is empty for two seconds instead.
 ///
 /// **What is near comes first, and his evening after it.** Until the next timeline is there, every change has its entry. Should the system be late,
 /// only he himself counts after that, and the night: he sits down, sleeps, and the picture is dark. Room is kept for what is left of these, but
@@ -35,6 +40,8 @@ struct DrawnFilmCourse {
 
     private let film: DrawnFilm
     private let weight: DrawnFigureWeight
+    /// How far the widget shows the road of a day.
+    private let edges: @Sendable (SlopeTier) -> DrawnFilmEdges
     private let wishes: [DrawnFilmWish]
     /// Until when no other timeline can be there, until when every change gets its entry, and until when any does.
     private let firm: Int
@@ -46,11 +53,17 @@ struct DrawnFilmCourse {
     private static let apart = 50
     /// How long before its lanes' hours are over an entry is taken on by another one like it.
     private static let renews = 6_000
+    /// How long nobody is there between two people where their change cannot be played.
+    static let empty = 20
     /// `wishes`: what the day wants, by time, from the first moment on; nil: nothing.
-    init?(film: DrawnFilm, weight: DrawnFigureWeight = .whole, wishes: [DrawnFilmWish], firm: Int, near: Int, until: Int) {
+    init?(
+        film: DrawnFilm, weight: DrawnFigureWeight = .whole, edges: @escaping @Sendable (SlopeTier) -> DrawnFilmEdges, wishes: [DrawnFilmWish],
+        firm: Int, near: Int, until: Int
+    ) {
         guard !wishes.isEmpty else { return nil }
         self.film = film
         self.weight = weight
+        self.edges = edges
         self.wishes = wishes
         self.firm = firm
         self.near = near
@@ -66,23 +79,21 @@ struct DrawnFilmCourse {
         var entries: [DrawnFilmEntry] = first
         if let last = first.last { entries += ends(last, near: near) ?? [] }
         let evening: [(due: Int, timers: Int)] = room.evening > 0 ? self.evening(after: entries) : []
-        var timers: Int = self.timers(of: entries)
         var leftOut: Int?
         while let last = entries.last {
             let near: Int = min(self.near, (leftOut ?? .max) - 1)
             guard let (due, next) = next(after: last, near: near), let end = ends(next, near: near) else { break }
-            let sum: Int = timers + self.timers(of: [next] + end)
+            let sum: Int = timers(of: entries + [next] + end)
             let kept: Int = due <= firm ? 0 : min(evening.reduce(0) { $1.due > due ? $0 + $1.timers : $0 }, room.evening)
             if leftOut == nil, due <= near, sum + kept > room.timers {
                 leftOut = due
                 continue
             }
             guard sum <= room.timers else { break }
-            timers = sum
             entries += [next] + end
         }
         if let last = entries.last, let still = still(after: last) { entries.append(still) }
-        return (entries, leftOut)
+        return (DrawnFilmEntry.inOrder(entries), leftOut)
     }
 
     /// What would come after `first` if he alone counted from now on, and the night: when each of it is due, and how many timers it has.
@@ -96,14 +107,16 @@ struct DrawnFilmCourse {
         return found
     }
 
-    private func timers(of entries: [DrawnFilmEntry]) -> Int { entries.reduce(0) { $0 + film.timers(of: $1, weight) } }
+    private func timers(of entries: [DrawnFilmEntry]) -> Int {
+        DrawnFilmEntry.inOrder(entries).reduce(0) { $0 + film.timers(of: $1, weight) }
+    }
 
     /// The entries that bring to its end what `entry` begins; empty for a film of the day, which goes round by itself. nil: its end lies beyond the
     /// timeline's.
     private func ends(_ entry: DrawnFilmEntry, near: Int) -> [DrawnFilmEntry]? {
         var found: [DrawnFilmEntry] = []
         var last: DrawnFilmEntry = entry
-        while let place = last.place, film.ages[last.age]?.busy(place, at: last.at) != nil {
+        while hasAnEnd(last) {
             guard let (_, next) = next(after: last, near: near) else { return nil }
             found.append(next)
             last = next
@@ -111,12 +124,30 @@ struct DrawnFilmCourse {
         return found
     }
 
+    /// Whether what `entry` begins is over at some moment and does not go round.
+    private func hasAnEnd(_ entry: DrawnFilmEntry) -> Bool {
+        switch entry.shows {
+        case .film(let place): film.ages[entry.age]?.busy(place, at: entry.at) != nil
+        case .changes, .nobody: true
+        case .still: false
+        }
+    }
+
     // MARK: - The next entry
 
     /// The entry after `last`: the next change of the day at the first rest it can wait for, or the same film again before its lanes' hours are
-    /// over; and when it was due. nil: nothing has to come.
+    /// over; where somebody has come, what the day wants from that one; and when it was due. nil: nothing has to come.
     private func next(after last: DrawnFilmEntry, near: Int) -> (due: Int, entry: DrawnFilmEntry)? {
-        guard let place = last.place, let age = film.ages[last.age], let playing = age.channels[place.channel] else { return nil }
+        switch last.shows {
+        case .film(let place): return next(after: last, place, near: near)
+        case .changes(let change): return film.crossing(change, to: last.age).flatMap { stands(last.age, at: $0.ends) }
+        case .nobody(let until): return weight == .oneEntry ? begins(last.age, at: until) : stands(last.age, at: until)
+        case .still: return nil
+        }
+    }
+
+    private func next(after last: DrawnFilmEntry, _ place: DrawnFilmPlace, near: Int) -> (due: Int, entry: DrawnFilmEntry)? {
+        guard let age = film.ages[last.age], let playing = age.channels[place.channel] else { return nil }
         let free: Int = self.free(after: last, place, of: age)
         let due: Int? = ([free] + wishes.map(\.at).filter { $0 > free }).first { calls(at: $0, last, place, near: near) }
         let moment: Int = min(due ?? .max, max(free, place.ends(playing) - Self.renews))
@@ -144,10 +175,7 @@ struct DrawnFilmCourse {
 
     private func goal(_ mood: DrawnFilmMood, of age: FigureAgeLevel) -> DrawnFilmDoing? { film.ages[age]?.film(of: mood.doing) }
 
-    /// Whether somebody of another age is to be there. Nobody is woken for it: asleep he stays who he is until he gets up.
-    private func isAnother(than last: DrawnFilmEntry, _ mood: DrawnFilmMood) -> Bool {
-        mood.age != last.age && film.ages[mood.age] != nil && goal(mood, of: last.age) != .sleep
-    }
+    private func isAnother(than last: DrawnFilmEntry, _ mood: DrawnFilmMood) -> Bool { film.isAnother(mood, than: last.age) }
 
     /// The first step from `last` to what the day wants at `moment`, from then on.
     private func entry(at moment: Int, from last: DrawnFilmEntry, _ place: DrawnFilmPlace) -> DrawnFilmEntry? {
@@ -164,20 +192,32 @@ struct DrawnFilmCourse {
             if let leg, let next = ways.place(in: leg.film, resting: turn.rest.posture, for: leg.aim, at: turn.at) {
                 return shows(.film(next), last.age, at: turn.at)
             }
-            if leg == nil, isAnother, let next = comes(mood, from: turn.rest.posture, at: turn.at) { return next }
+            if leg == nil, isAnother { return changes(from: last.age, to: mood.age, at: turn.at) }
         }
-        // No rest leads there: he does it from the next one on.
+        // No rest leads there: he does it from the next one on, or is gone from there.
         let at: Int = ways.turn(in: place, from: moment)?.at ?? moment
-        let who: FigureAgeLevel = isAnother ? mood.age : last.age
-        guard let doing = self.goal(mood, of: who), let next = self.ways[who]?.beginning(of: doing, at: at) else { return nil }
-        return shows(.film(next), who, at: at)
+        if isAnother { return shows(.nobody(until: at + Self.empty), mood.age, at: at) }
+        return ways.beginning(of: goal, at: at).map { shows(.film($0), last.age, at: at) }
     }
 
-    /// Somebody of another age, standing where the last one stood, on the way to what the day wants.
-    private func comes(_ mood: DrawnFilmMood, from posture: DrawnFilm.Posture, at moment: Int) -> DrawnFilmEntry? {
-        guard let ways = ways[mood.age], let doing = goal(mood, of: mood.age), let place = ways.place(to: .doing(doing), from: posture, at: moment)
-        else { return nil }
-        return shows(.film(place), mood.age, at: moment)
+    /// Somebody of another age comes where the last one stands.
+    private func changes(from one: FigureAgeLevel, to next: FigureAgeLevel, at moment: Int) -> DrawnFilmEntry {
+        let change = DrawnFilmChange(leaves: one, begins: moment, edges: edges(wish(at: moment).look.scene.slope))
+        let isPlayed: Bool = weight == .whole && film.crossing(change, to: next) != nil
+        return shows(isPlayed ? .changes(change) : .nobody(until: moment + Self.empty), next, at: moment)
+    }
+
+    /// Somebody of `age` who has just come, standing, on the way to what the day wants.
+    private func stands(_ age: FigureAgeLevel, at moment: Int) -> (due: Int, entry: DrawnFilmEntry)? {
+        guard moment < until, let ways = ways[age], let doing = goal(wish(at: moment).mood, of: age) else { return nil }
+        let place: DrawnFilmPlace? = ways.place(to: .doing(doing), from: .stand, at: moment) ?? ways.beginning(of: doing, at: moment)
+        return place.map { (moment, shows(.film($0), age, at: moment)) }
+    }
+
+    /// Somebody of `age` in the middle of what the day wants: where that entry is the only one, nothing can come on the way to it.
+    private func begins(_ age: FigureAgeLevel, at moment: Int) -> (due: Int, entry: DrawnFilmEntry)? {
+        guard moment < until, let doing = goal(wish(at: moment).mood, of: age) else { return nil }
+        return ways[age]?.beginning(of: doing, at: moment).map { (moment, shows(.film($0), age, at: moment)) }
     }
 
     private func shows(_ shows: DrawnFilmEntry.Shows, _ age: FigureAgeLevel, at moment: Int) -> DrawnFilmEntry {
@@ -190,6 +230,13 @@ struct DrawnFilmCourse {
         let end: Int = place.ends(playing)
         guard let turn = ways[last.age]?.turn(in: place, from: max(last.at + Self.apart, end - Self.renews)), turn.at < end else { return nil }
         return shows(.still(turn.rest.posture), last.age, at: turn.at)
+    }
+}
+
+extension DrawnFilm {
+    /// Whether the day wants somebody of another age than `age` to be there. Nobody is woken for it: asleep he stays who he is until he gets up.
+    func isAnother(_ mood: DrawnFilmMood, than age: FigureAgeLevel) -> Bool {
+        mood.age != age && ages[mood.age] != nil && ages[age]?.film(of: mood.doing) != .sleep
     }
 }
 
@@ -212,12 +259,22 @@ extension DrawnFilm.Age {
         return moment + stand.at - tenth
     }
 
-    /// Whether the ground goes back in what the film of `place` shows from `moment` on. In an answer or a moment in which nobody walks it does not, and
-    /// its lanes would count for nothing.
-    func walks(_ place: DrawnFilmPlace, at moment: Int) -> Bool {
+    /// Whether the ground goes back in what the film of `place` shows from `moment` on, until `end` if something else comes after it. In an answer or a
+    /// moment in which nobody walks it does not, nor while somebody sits down on the way to something else: its lanes would count for nothing.
+    func walks(_ place: DrawnFilmPlace, at moment: Int, until end: Int? = nil) -> Bool {
         guard let film = channels[place.channel], film.moves else { return false }
         let tenth: Int = film.tenth(place.passed(at: moment))
-        guard let stretch = stretches(in: place.channel).first(where: { $0.contains(tenth) }) else { return true }
-        return film.parts.contains { $0.goesRound && stretch.overlaps($0.tenths) }
+        if let stretch = stretches(in: place.channel).first(where: { $0.contains(tenth) }) {
+            return film.parts.contains { $0.goesRound && stretch.overlaps($0.tenths) }
+        }
+        // (Out of a rest he has to set off first; anywhere else the last of his steps may not be over. And the system may be late with the next one.)
+        guard let end, film.part(at: tenth).map({ film.parts[$0].rest != nil }) == true else { return true }
+        let seen: Range<Int> = tenth..<tenth + min(max(end - moment, 0) + Self.late, film.length)
+        return film.parts.contains { part in
+            part.goesRound && (seen.overlaps(part.tenths) || seen.overlaps(part.at + film.length..<part.end + film.length))
+        }
     }
+
+    /// How late the system may be with an entry without a step over a ground that stands still, in tenths.
+    private static let late = 20
 }

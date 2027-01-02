@@ -91,9 +91,12 @@ extension DrawnFilm.Passage.Pictures {
     var values: Range<Int> { first..<(first + 2 * max(x.count, 0)) }
     /// Whether there is a place on the screen for each of its pictures, a moment at which it is due, and a value for it.
     fileprivate var isWhole: Bool {
-        guard !x.isEmpty, x.count == at.count, at.first == 0, let last = at.last, length > last else { return false }
-        return zip(at, at.dropFirst()).allSatisfy { $0 < $1 } && first >= 0 && values.upperBound <= 3_600
+        guard !x.isEmpty, x.count == at.count, at.first == 0 else { return false }
+        let stand: [Int] = zip(at, at.dropFirst() + [length]).map { $1 - $0 }
+        return stand.allSatisfy { (1...Self.standsAtMost).contains($0) } && first >= 0 && values.upperBound <= 3_600
     }
+    /// How long one of its pictures may stand, in tenths: its shutters are open together for no longer than a second, from a tenth before it is due.
+    static let standsAtMost = 9
     /// Whether he goes forward in it, picture by picture, from a place in the one range to a place in the other.
     fileprivate func leads(from begins: ClosedRange<Int>, to ends: ClosedRange<Int>) -> Bool {
         guard let one = x.first, let last = x.last, begins.contains(one), ends.contains(last) else { return false }

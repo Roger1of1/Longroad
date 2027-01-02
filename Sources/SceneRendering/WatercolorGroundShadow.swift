@@ -96,7 +96,7 @@ struct WatercolorPathShadow: View {
             let middle: CGPoint = WatercolorGroundShadow.anchor(of: pool, placement: placement, layout: layout)
             let length: CGFloat = pool.length * placement.pointsPerUnit
             let fall: CGFloat = layout.figureShear
-            EllipticalGradient(stops: Self.stops(strength: pool.strength))
+            Self.gradient(strength: pool.strength)
                 .frame(width: length, height: pool.depth * placement.pointsPerUnit)
                 .transformEffect(CGAffineTransform(a: 1, b: fall, c: 0, d: 1, tx: 0, ty: -fall * length / 2))
                 .position(middle)
@@ -105,10 +105,12 @@ struct WatercolorPathShadow: View {
         }
     }
 
-    private static func stops(strength: Double) -> [Gradient.Stop] {
-        WatercolorArt.Shadow.pathStops.map { stop in
+    /// The pool itself, in the view it fills: dark in the middle, nothing at the edge.
+    static func gradient(strength: Double) -> EllipticalGradient {
+        let stops: [Gradient.Stop] = WatercolorArt.Shadow.pathStops.map { stop in
             Gradient.Stop(color: WatercolorArt.Shadow.path.color.opacity(stop.opacity * strength), location: stop.location)
         }
+        return EllipticalGradient(stops: stops)
     }
 }
 

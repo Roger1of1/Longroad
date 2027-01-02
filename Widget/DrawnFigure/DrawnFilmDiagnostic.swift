@@ -43,6 +43,8 @@ struct DrawnFilmDiagnostic {
         guard let film = entry.film else { return "" }
         switch film.shows {
         case .still(let posture): return film.age.rawValue + "." + posture.rawValue
+        case .changes(let change): return change.leaves.rawValue + " goes and " + film.age.rawValue + " comes"
+        case .nobody: return "nobody, before " + film.age.rawValue
         case .film(let place):
             let tenth: Int = DrawnFilmTable.film?.channel(film.age, place.channel)?.tenth(place.passed(at: film.at)) ?? 0
             return film.age.rawValue + "." + place.channel + " at \(tenth / 10).\(tenth % 10) s"
@@ -53,7 +55,8 @@ struct DrawnFilmDiagnostic {
     private func state(_ language: CopyLanguage) -> String {
         guard let picture else { return LocalizedCopy(en: "■ painted scene", zhHans: "■ 画的场景").text(language) }
         guard let still = picture.still else {
-            // At the very end of a timeline he waits for the system in one picture.
+            // For a moment nobody is there; and at the very end of a timeline he waits for the system in one picture.
+            guard !picture.people.isEmpty else { return LocalizedCopy(en: "■ an empty road", zhHans: "■ 路上没人").text(language) }
             guard picture.timers > 0 else { return LocalizedCopy(en: "■ waits for the system", zhHans: "■ 在等系统").text(language) }
             return LocalizedCopy(en: "▶ moving", zhHans: "▶ 在动").text(language)
         }

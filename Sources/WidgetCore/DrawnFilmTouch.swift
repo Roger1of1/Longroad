@@ -9,8 +9,8 @@ import VitalsCore
 ///
 /// **In the middle of something he ends it first.** Then the film on the screen goes on, and a second entry brings the answer as soon as he walks
 /// or rests again. His scenes follow each other closely, with rests of three to seven tenths between them, so that second entry takes a short one
-/// too: it is made by then and has only to be put up. Were it to wait for a longer one, a finger could go twelve seconds without an answer; like
-/// this it is five, and for the older man, who gets up slowly, seven.
+/// too: it is made by then and has only to be put up. So a finger waits five seconds at the most for its answer, and for the older man, who gets up
+/// slowly, seven. Only a dash goes on for longer, for eight: the run, and the short stop after it.
 struct DrawnFilmTouch {
 
     // What a phone will tell: how long the system takes from the finger to the picture it draws of the new timeline. All in tenths of a second.
@@ -23,8 +23,9 @@ struct DrawnFilmTouch {
     /// does where the answer's entry only waits for him to rest: a tenth or two into the next scene he looks as he did in the rest.
     static let goesOn = 6
     static let rests = 3
-    /// How long a person waits for an answer. Later it would be for nobody.
-    static let patience = 80
+    /// How long he may go on with what he is doing before he answers: longer than any dash takes, with the catching of breath after it. He is seen to do
+    /// that all the while, so that even such a late answer is one. In a workout, where he runs for a minute, none comes; the strokes have to do.
+    static let patience = 130
 
     /// The entry of an answer: from when on, and the place in its film.
     struct Met: Equatable {

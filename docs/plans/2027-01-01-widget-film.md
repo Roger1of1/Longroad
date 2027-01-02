@@ -64,7 +64,7 @@ At each moment two lanes show the same picture, and every timer may be 100 ms la
 - **A day's change** (another light, another posture, a new timeline that was due) waits for the next rest in the film, at least 1.5 s in which one picture stands, with 0.7 s before and after it. Both entries show that picture and the same ground.
 - **A new timeline that nobody can place** (the app asks for it) goes on with the same film at the same place. Only the system's own hold is left.
 - **A touch**: the answer begins 1.8 to 2.8 s after the finger. Walking, the new entry begins in the lead-in of an answer, in the same step of the walk. In the middle of an act the old film goes on to the act's end and a second entry brings the answer.
-  For that second entry a rest of 3 tenths is enough, which every page has between two scenes: it is made by then and has only to be put up. There is no waiting look with a fixed smile any more.
+  For that second entry a rest of 3 tenths is enough, which every page has between two scenes, and after the short stop of a dash too (`stopShort`, before the hands on the knees or the seat): it is made by then and has only to be put up. There is no waiting look with a fixed smile any more.
 - **Fewer timelines**: a film of twenty minutes repeats by itself for hours, so a timeline holds one entry for each change of the day and the next one is asked for after an hour or more, no longer twice in the first ten minutes.
 
 ### 3.4 The ground
@@ -120,19 +120,21 @@ After both the day's page takes over in the stand at the place, and sits down fi
 
 - **Who stays behind** is the picture of the stand, moved back by the ground's own steps.
 - **The older man comes slowly**, 9.5 px a tenth, so from the left edge he is half a hundred pictures. He has every second one where he is more than 300 px before the place, for there only his front is in the picture, and where he stands already and settles; the one before it stands a tenth longer.
-- **Together** on the medium widget, with single pictures 170 px wide (the real table decides, and the widget's tests count it):
+- **Together** on the medium widget, out of the whole bake of 1 January (the most over its seven sizes and four roads, each picture with its pool of shadow; `DrawnFilmChangeTests` counts it for whatever table there is):
 
   | | timers | layers |
   | --- | --- | --- |
-  | the child comes up from behind, past the grown-up or the older man | 243 | 36 MB |
-  | the grown-up, past the older man | 255 | 40 MB |
-  | the child goes ahead, the grown-up comes | 208 | 19 MB |
-  | the child goes ahead, the older man comes | 253 | 24 MB |
-  | the grown-up goes ahead, the older man comes | 250 | 25 MB |
+  | the child comes up from behind, past the grown-up or the older man | 248 | 34.5 MB |
+  | the grown-up, past the older man | 260 | 36.6 MB |
+  | the child goes ahead, the grown-up comes | 212 | 21.2 MB |
+  | the child goes ahead, the older man comes | 260 | 25.9 MB |
+  | the grown-up goes ahead, the older man comes | 260 | 29.5 MB |
+
+  260 is all there is: no picture more in `walkOut`, `walkIn`, `comeUp` or `behind`.
 
   What is opened once is drawn with two pixels a point, and where the ground goes, it with one and a half in place of two: it is softened along the road in any case, and everybody looks at the person. (With two it would be seven megabytes more. Why not more than 40: section 6.) Were the ground to take up the older one too, the second story would have 320 to 390 timers and 45 to 54 MB.
 - **Where it begins:** in the morning in the stand of 1.5 s with which the person ends getting up (`up`, `upShort`; 3.7), and the rest of that scene is not played. At any other hour in the stand of a seat page; out walking, the person sits down first, as the day's ways have it.
-- **The pool of shadow** lies at the place as long as somebody is there: it goes as the one who leaves sets off, and comes as the next one is there (a shutter that stays shut, or open, from one moment on).
+- **Everybody has their pool of shadow with them**, step by step: the picture and the pool under it are one view, under the picture's own two shutters, so it costs no timer. Only under the one whom the film takes up from behind it is a thing of its own, at the place, with one shutter that opens as that one is there: the film's twenty lanes stay bare.
 - **On a phone that has not drawn the whole** (the lighter weights) nobody walks out or in. Between the two lies an entry with the empty road, for two seconds, in which nothing counts at all.
 
 ### 3.6 The older man

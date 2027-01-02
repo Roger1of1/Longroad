@@ -26,4 +26,14 @@ public enum SceneLivingStand {
         let along: CGFloat = (size.width * CGFloat(share(canvas)) - start) / length
         return min(max(Double(along), 0), 1)
     }
+
+    /// How far a picture of `size` shows the road behind that place and before it, measured along its width in units of the drawn people: who comes
+    /// or goes is in it only there.
+    public static func reach(canvas: SceneCanvas, slope: SlopeTier, size: CGSize) -> (behind: Double, before: Double) {
+        let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope, composition: .living)
+        let unit: CGFloat = layout.figureHeight / CGFloat(SceneTouchPlace.childUnits)
+        guard unit > 0 else { return (0, 0) }
+        let x: CGFloat = layout.groundPoint(at: position(canvas: canvas, slope: slope, size: size)).x
+        return (Double(x / unit), Double((size.width - x) / unit))
+    }
 }

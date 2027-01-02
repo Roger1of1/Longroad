@@ -188,6 +188,67 @@ struct SceneCoastTests {
         }
     }
 
+    @Test(
+        "somebody on the road with a pool of shadow of their own looks as the widget's own person does over the scene's, laid out smaller or not, and is seen only as far as the host's cover lets them be; where nobody is no pool lies",
+        arguments: SlopeTier.allCases
+    )
+    func ownPool(slope: SlopeTier) throws {
+        let coast: SceneCoast = try #require(
+            SceneCoast.load(table: Self.root.appendingPathComponent("Widget/Coast/coast-widget.json"), keepsOneLight: true)
+        )
+        let size = CGSize(width: 364, height: 170)
+        // A red post over the point she stands on, narrower than her pool is long.
+        let made: SceneDrawnFigure.Motion? = SceneDrawnFigure.Motion(
+            pixelSize: CGSize(width: 24, height: 90), pixelsPerUnit: 0.21, originPixel: CGPoint(x: 12, y: 87), tall: 1_200,
+            content: { _ in AnyView(Color(red: 1, green: 0, blue: 0)) }
+        )
+        let post: SceneDrawnFigure.Motion = try #require(made)
+        let position: Double = SceneLivingStand.position(canvas: .systemMedium, slope: slope, size: size)
+        let parameters: SceneParameters = SceneSamples.parameters(slope: slope, position: position, weather: .clear)
+        let context: SceneRenderContext = .widget(.systemMedium, composition: .living)
+        func drawn(_ people: [SceneDrawnPerson]) throws -> Pixels {
+            let view = SceneDrawnLightView(parameters: parameters, context: context, people: people, ground: nil)
+                .frame(width: size.width, height: size.height)
+                .environment(\.sceneCoast, coast)
+            return try Pixels(view, size: size)
+        }
+        let own: Pixels = try drawn([SceneDrawnPerson(post)])
+        let nobody: Pixels = try drawn([])
+        let covered: SceneDrawnPerson.Cover = { person, size in
+            AnyView(person.mask(alignment: .topLeading) { Color.white.frame(width: size.width, height: size.height) })
+        }
+        let layout = PlaceholderLayout(size: size, canvas: .systemMedium, slope: slope, composition: .living)
+        let foot: CGPoint = layout.groundPoint(at: position)
+        let places: [(x: Double, y: Double)] = [-22.0, -14, 0, 14, 22].map { away in
+            (Double(foot.x) + away, Double(layout.groundY(at: foot.x + CGFloat(away))))
+        }
+        func apart(_ one: [Double], _ other: [Double]) -> Double { zip(one, other).map { abs($0 - $1) }.max() ?? 0 }
+        let cases: [(name: String, people: [SceneDrawnPerson])] = [
+            ("her own pool", [SceneDrawnPerson(post, shadow: .own(nil))]),
+            ("laid out at two thirds, under a cover", [SceneDrawnPerson(post, shadow: .own(nil), growth: 1.5, cover: covered)]),
+            ("the pool and the picture apart", [SceneDrawnPerson(shadowOf: nil, cover: covered), SceneDrawnPerson(post, shadow: .none)]),
+        ]
+        for (name, people) in cases {
+            let pixels: Pixels = try drawn(people)
+            for place in places {
+                let difference: Double = apart(pixels.mean(x: place.x, y: place.y), own.mean(x: place.x, y: place.y))
+                #expect(difference <= 4, "\(slope), \(name), at \(place): \(difference) levels from the scene's own")
+            }
+        }
+        let hidden: SceneDrawnPerson.Cover = { person, _ in AnyView(person.mask { EmptyView() }) }
+        let gone: Pixels = try drawn([SceneDrawnPerson(post, shadow: .own(nil), cover: hidden)])
+        for place in places {
+            #expect(apart(gone.mean(x: place.x, y: place.y), nobody.mean(x: place.x, y: place.y)) <= 1, "\(slope): seen under a shut cover")
+        }
+        let beside: (x: Double, y: Double) = places[1]
+        #expect(apart(own.mean(x: beside.x, y: beside.y), nobody.mean(x: beside.x, y: beside.y)) >= 8, "\(slope): no pool under her")
+        // Somebody further along the road has the pool with them.
+        let ahead: Pixels = try drawn([SceneDrawnPerson(post, along: 180, shadow: .own(nil))])
+        let there: (x: Double, y: Double) = (beside.x + 60, Double(layout.groundY(at: CGFloat(beside.x + 60))))
+        #expect(apart(ahead.mean(x: there.x, y: there.y), nobody.mean(x: there.x, y: there.y)) >= 8, "\(slope): she left her pool behind")
+        #expect(apart(ahead.mean(x: beside.x, y: beside.y), nobody.mean(x: beside.x, y: beside.y)) <= 1, "\(slope): a pool where she was")
+    }
+
     @Test("every picture of the coast is decoded at the size its table says, in every light")
     func decodes() throws {
         let coast: SceneCoast = try #require(Self.coast)
