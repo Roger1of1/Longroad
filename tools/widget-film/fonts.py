@@ -204,12 +204,17 @@ def dump(value, deep: int = 0) -> str:
 # ---------------------------------------------------------------------------------------------------------------------------
 # The bake, and into the app
 
+def tall(age: str) -> float:
+    """How high he stands over his ground point (figure units)."""
+    stand = ch.still(age, "stand")
+    return round(-pictures.drawn([stand])[stand.pack, stand.frame].y / cb.PX_PER_UNIT, 1)
+
+
 def bake_age(out: Path, age: str, lights: list[str], only: list[str] | None) -> dict:
     """The fonts of an age, and its part of the table."""
     found, passage = ch.channels(age)
     mine = [channel for name, channel in found.items() if only is None or name in only]
-    stand = ch.still(age, "stand")
-    drawn = pictures.drawn([look for channel in mine for look in channel.looks()] + [stand] + [ch.Look.of(shot) for shot in score.library(age).clip("walk").shots])
+    drawn = pictures.drawn([look for channel in mine for look in channel.looks()] + [ch.Look.of(shot) for shot in score.library(age).clip("walk").shots])
     table = {}
     for font in pictures.cut(mine, drawn):
         name = called("LRFilm", age, font.channels[0].name)
@@ -218,7 +223,7 @@ def bake_age(out: Path, age: str, lights: list[str], only: list[str] | None) -> 
     moving = [channel for channel in mine if channel.lies]
     for light in lights if moving else []:
         ground_font(out / face(called("LRGround", age, light))["file"], age, light, moving)
-    row = {"tall": round(-drawn[stand.pack, stand.frame].y / cb.PX_PER_UNIT, 1), "channels": {channel.name: table[channel.name] for channel in mine}, **stretches(mine)}
+    row = {"tall": tall(age), "channels": {channel.name: table[channel.name] for channel in mine}, **stretches(mine)}
     if moving and lights:
         row["ground"] = ground_table(age, lights)
     if {*pictures.ALONE} - {*ch.NEVER.get(age, ())} <= {channel.name for channel in mine}:

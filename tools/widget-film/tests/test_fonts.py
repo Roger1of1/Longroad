@@ -129,6 +129,11 @@ class Tops(unittest.TestCase):
         self.assertAlmostEqual(high["moments"], high["walk"], delta=phone.BOB)
 
 
+class Tall(unittest.TestCase):
+    def test_the_drawings_off_the_mac_bend_him_as_the_widget_does(self) -> None:
+        self.assertEqual({age: fonts.tall(age) for age in score.AGES}, footing.living.TALL)
+
+
 class Table(unittest.TestCase):
     def holds_the_score(self, age: str, row: dict) -> None:
         """What a table says of an age's films is what the score has now."""
@@ -137,6 +142,7 @@ class Table(unittest.TestCase):
         self.assertEqual({name: one.get("parts", []) for name, one in row["channels"].items()}, {name: fonts.parts(age, channel) for name, channel in found.items()})
         self.assertEqual({key: row[key] for key in ("answers", "moments")}, fonts.stretches(list(found.values())))
         self.assertEqual(row["passage"], passage)
+        self.assertEqual(row["tall"], footing.living.TALL[age])
 
 
 class Changes(unittest.TestCase):

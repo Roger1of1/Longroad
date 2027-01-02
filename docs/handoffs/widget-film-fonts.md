@@ -76,7 +76,7 @@ grown-up, 3.3 to 3.8 for the older man. 63 colours take 40 % off and show it.
 | all six changes of the person, tenth by tenth against `passage.py`, and six tenths of each among those moments | the same; `DIR` has a sheet of each (`old-child.png`: who goes, who comes) | everybody has the right picture at the right place, and the ground lies right, in every tenth. Looked at |
 | room for him, over every picture of every channel, on all four roads and the 14 sizes the two widgets have | the same | whole in the picture everywhere, and at least 13.9 points (of a widget 170 high) from the sky's piece: the child's stretch on the small widget, on the road down. The grown-up 17.8, the older man 16.1. His soles come down to sand, not to the tips of the grass. Until the film `SceneLivingLayoutTests` and `test_clip_bake.py` asked this of the clips' table; the film's `tops` say only where a finger finds him |
 | the widget's own reader (`DrawnFilm` of `927efb8c`) over this table, on Linux, in a scratch package | not in the repository | no problem found; the dates of 1,160 lanes and the place of the ground and of him on every road and both sizes are those of `phone.py` |
-| the tests | `$P -I -B tools/widget-film/tests/test_fonts.py`, less than a minute | 14, none fails; the one for the table in the app waits for it |
+| the tests | `$P -I -B tools/widget-film/tests/test_fonts.py`, less than a minute | 15, none fails; the one for the table in the app waits for it |
 | a whole bake | `fonts.py bake OUT`, 3 to 5 minutes with two ages at once | a second one of the same pages gave the same bytes for all 33 fonts |
 
 `phone.py` reads each lane's texts in the first of its hours at every second, in the others at every 61st. In half of the seconds a lane is open; in the others it already shows the picture before its next one, because its shutters open a tenth early: both are read.
@@ -99,8 +99,8 @@ Not done, and not before the owner's yes: the fonts will be some 35 MB (the clip
 1. `fonts.py bake OUT`, then `phone.py OUT`: "all is as it should be", and no page missing.
 2. `fonts.py install OUT`. It refuses a bake that lacks an age, a light or a channel. It takes `drawn-clips.json` and all `LRDrawn*.ttf` (and a former bake) out of `Widget/DrawnFigure/`, puts `drawn-film.json`, `LRFilm*.ttf` and `LRGround*.ttf` there, and registers these last in `UIAppFonts` of `App/Info.plist` and
    `Widget/Info.plist`, in one order. `project.yml` takes them in by pattern already.
-3. By hand, the readers of the old table:
-   - `tools/watercolor-art/render_living_widget.py`: `TALL`, how high each age stands, from the clips. The film's table says it: `{age: row["tall"] for age, row in table["ages"].items()}`.
+   In a worktree that leaves `Widget/DrawnFigure/LRDrawn*.ttf` out, git still has the clips' fonts afterwards: `git rm --cached --sparse 'Widget/DrawnFigure/LRDrawn*.ttf'` takes them out of the commit too.
+3. By hand, the readers of the old table (`tools/watercolor-art/render_living_widget.py` is none any more: it has `TALL` itself, because the bake draws with it, and `tests/test_fonts.py` holds it against the drawings and the table):
    - `Tests/SceneRenderingTests/HomeScreenWidgets.swift`: `Clips` and `ink` read a clip's `tops`, `widthPx`, `heightPx`, `originPx`. A channel has the same four.
    - `Tests/VitalsCoreTests/BuildVariantGuardTests.swift`: the fixed list of the folder's files names `drawn-clips.json`. Its union with that table's fonts can go too.
    - `tools/widget-bake/tests/test_clip_bake.py`: `test_both_plists_name_the_tables_fonts` opens the old table. Its class `Installed` skips itself.
