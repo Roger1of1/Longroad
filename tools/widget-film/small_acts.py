@@ -22,9 +22,9 @@ picture's road is the walk's own at that step.
 Some acts are of another kind (`OTHERS`). The child runs a few steps: the pictures are the walk's and those of his run, in the walk's
 colours (run_colours.py), joined where the legs and the planted shoe go on; at both joins his arms bend and open over three tenths of a second
 (run_arms.py). He and the grown-up stand bent with a hand on the knee and get their breath back: pictures of their sitting-down, the child's arm
-turned to the knee (hands.py); the breath shows at the mouth, which opens and shuts (mouths.py). The grown-up stands a while with a hand at his waist.
-And he runs a few steps too, with three pictures between his walk and his run on either side (jog.py). The older man leans on his cane and gets his breath
-back (on_his_cane.py).
+turned to the knee (hands.py); the breath shows at the mouth, which opens and shuts (mouths.py). When the grown-up has straightened up from there, a
+hand goes to his waist for a moment. And he runs a few steps too, with three pictures between his walk and his run on either side (jog.py). The older
+man leans on his cane and gets his breath back (on_his_cane.py).
 
     python -I -B tools/widget-film/small_acts.py                      # every pack into tools/widget-bake/drawn-actions/, and acts.json
     python -I -B tools/widget-film/small_acts.py --only old-look-up-walk,child-nod-walk --out DIR      # some of them, somewhere else
@@ -694,12 +694,16 @@ def rested(age: str, name: str, last: int, hold: int, what: str, blink: int = 0,
     return Act(age, name, "stand", (0.0,) * len(steps), "", what, steps=tuple(steps))
 
 
+#: The grown-up's hand at his waist, by the pictures of `hands.WAIST`: up in seven tenths of a second, there for nine, and down in six. When it has come to rest his
+#: eyes are shut for three. It is a moment and no more: nothing else of him moves, and two seconds of that look like a picture that is stuck.
+AT_THE_WAIST = (*range(6), 6, 6, 7, 7, 7, 6, 6, 6, 6, 5, 4, 3, 2, 1)
 #: The last pictures before the hold are close to it: he settles, and sets off as softly. The grown-up's hand lies on his knee in picture 22 of his
 #: sitting-down; lower it would read as squatting.
 OTHERS = [DASH, JOG, rested("child", "kneesRest", 7, 22, "stands bent, a hand on his knee, and gets his breath back"),
           rested("child", "kneesRestUp", 8, 22, "stands bent, a hand on his knee, gets his breath back and looks ahead", blink=8, breaths=(1, 11)),
           rested("middle", "kneesRest", 9, 24, "stands bent, a hand on his knee, and gets his breath back", blink=8, breaths=(1, 12)),
-          rested("middle", "waist", 6, 23, "puts a hand to his waist and stands so for a while", blink=11),
+          Act("middle", "waist", "stand", (0.0,) * (len(AT_THE_WAIST) + 2), "", "puts a hand to his waist for a moment, phew, and lets it fall",
+              steps=(("stand", 0), *(("waist", k) for k in AT_THE_WAIST), ("stand", 0))),
           Act("old", "caneRest", "stand", (0.0,) * (len(on_his_cane.SHOWN) + 5), "", "leans on his cane and gets his breath back",
               steps=(("stand", 0), *(("caneRest", k) for k in on_his_cane.SHOWN), *[("stand", 0)] * 4))]
 ACTS = in_the_walk() + OTHERS + at_rest()
@@ -714,8 +718,8 @@ class Ready(NamedTuple):
 
 
 #: The older man's answers to a finger (old_answers.py: it needs OpenCV, and the clip). The wave in the walk is there from three of its pictures on.
-ANSWERS = [Ready("old", name, f"old-wave-walk-{first}", "walks on, turns his head to us, waves and laughs for joy")
-           for name, first in (("waveWalk", 0), ("waveWalkFrom5", 5), ("waveWalkFrom10", 10))]
+ANSWERS = [*(Ready("old", name, f"old-wave-walk-{first}", "walks on, turns his head to us, waves and laughs for joy")
+             for name, first in (("waveWalk", 0), ("waveWalkFrom5", 5), ("waveWalkFrom10", 10)))]
 #: Mended by hand (mends.py).
 MENDED = [Ready("old", "backStretch", "old-back-stretch-mended", "a hand on his back, straightens up"),
           Ready("child", "nodOff", "child-nod-off-mended", "nods off, and starts awake"),
