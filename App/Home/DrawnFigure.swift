@@ -2,6 +2,7 @@ import SceneEngine
 import SceneRendering
 import Storage
 import SwiftUI
+import UIKit
 import VitalsCore
 import WidgetKit
 
@@ -101,6 +102,14 @@ enum DrawnFigure {
         DrawnFigureClipPreviewRow()
         #else
         EmptyView()
+        #endif
+    }
+
+    /// What the simulator's check asks the widgets to show, among the app's launch arguments (the setting below); nothing in any build but the Internal.
+    @MainActor
+    static func followsTheLaunch() {
+        #if LONGROAD_MOTION_TEST
+        DrawnFigureClipPreviewSetting.shared.followsTheLaunch()
         #endif
     }
 
@@ -520,7 +529,8 @@ private struct DrawnFigureStopwatchStepView: View {
 
 /// What a tester sees him do on the Home Screen, whatever the day (28 November 2026; Roger asked to look at every new drawn loop on his phone):
 /// nil follows the day (the default); somebody who does one thing all the time (`middle.walk`, `old.seatTired`), read from the widget
-/// extension's own table, so that a film that is drawn later is offered with no change here; or his day with one layer left out
+/// extension's own table, so that a film that is drawn later is offered with no change here; one who leaves and another who comes, twelve seconds later
+/// and once (`old.child`); or his day with one layer left out
 /// (`off.ground`), to see on a phone what it costs. Stored in the App Group in the words of WidgetCore's `DrawnFilmPick`, which the app does
 /// not link; the widget reads the same key (`DrawnFilmPickSwitch` in Widget/DrawnFigure/DrawnFilmDiagnostic.swift). Never in a backup (it is
 /// not an `AppPreferences` field); Delete All Data clears it with the App Group's other defaults. Unlike the figure preview it does not
@@ -556,11 +566,24 @@ final class DrawnFigureClipPreviewSetting {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
+    /// What the simulator's check has the widgets show (tools/widget-sim-check.sh; UITests/WidgetSimCheckTests.swift): `-LongroadDrawnFigureClip
+    /// old.child` among the app's launch arguments, or `day` to follow the day again. Picked as the row picks it, once the app is in front: the system
+    /// draws a widget again at once only for an app that is.
+    func followsTheLaunch() {
+        guard let asked = UserDefaults.standard.string(forKey: Self.key) else { return }
+        Task {
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.didBecomeActiveNotification) {
+                choose(asked == "day" ? nil : asked)
+                return
+            }
+        }
+    }
+
     /// The ages, what a day can ask of him and the layers, in the order the row lists them (WidgetCore's `DrawnFilmDoing` and
     /// `DrawnFilmPick.Layer`; DrawnFilmShownTests holds these to them).
     static let ages: [String] = ["child", "middle", "old"]
     static let doings: [String] = ["walk", "walkTired", "seat", "seatTired", "sleep", "run"]
-    static let layers: [String] = ["off.ground", "off.coast", "off.strokes", "off.straightFace"]
+    static let layers: [String] = ["off.ground", "off.coast", "off.strokes", "off.straightFace", "off.people", "off.ink"]
 
     /// From the widget extension's `drawn-film.json` (the app bundles none of its own); empty when it cannot be read.
     static func readPicks() -> [String] {
@@ -569,7 +592,8 @@ final class DrawnFigureClipPreviewSetting {
         return picks(inTable: data)
     }
 
-    /// The films the table has (`ages.<age>.channels.<what he does>`), in the row's order, and the layers.
+    /// The films the table has (`ages.<age>.channels.<what he does>`), in the row's order, whoever can leave for whom (both have a `passage`), and the
+    /// layers.
     static func picks(inTable data: Data) -> [String] {
         let object: [String: Any]? = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         let table: [String: Any] = object?["ages"] as? [String: Any] ?? [:]
@@ -579,7 +603,9 @@ final class DrawnFigureClipPreviewSetting {
             let films: [String: Any] = person["channels"] as? [String: Any] ?? [:]
             found += doings.filter { films[$0] != nil }.map { age + "." + $0 }
         }
-        return found.isEmpty ? [] : found + layers
+        let goers: [String] = ages.filter { (table[$0] as? [String: Any])?["passage"] != nil }
+        let changes: [String] = goers.flatMap { one in goers.filter { $0 != one }.map { one + "." + $0 } }
+        return found.isEmpty ? [] : found + changes + layers
     }
 }
 
@@ -609,13 +635,14 @@ struct DrawnFigureClipPreviewRow: View {
         return Text(verbatim: label)
     }
 
-    /// A pick in words, "Grown-up · Walk" or "No coast": the row's value, and the stopwatch page's line; what has no words of its own by its
-    /// name in the table; nil for a value with no dot.
+    /// A pick in words, "Grown-up · Walk", "Old-timer → Child" or "No coast": the row's value, and the stopwatch page's line; what has no words of its
+    /// own by its name in the table; nil for a value with no dot.
     static func words(_ pick: String) -> String? {
         if let layer = layerWords(pick) { return layer }
         guard let dot = pick.firstIndex(of: ".") else { return nil }
         let age: String = String(pick[..<dot])
         let action: String = String(pick[pick.index(after: dot)...])
+        if let next = ageWords(action) { return (ageWords(age) ?? age) + " → " + next }
         return (ageWords(age) ?? age) + " · " + (doingWords(action) ?? action)
     }
 
@@ -625,6 +652,8 @@ struct DrawnFigureClipPreviewRow: View {
         case "off.coast": String(localized: "settings.widgetClip.noCoast")
         case "off.strokes": String(localized: "settings.widgetClip.noStrokes")
         case "off.straightFace": String(localized: "settings.widgetClip.slanted")
+        case "off.people": String(localized: "settings.widgetClip.noPeople")
+        case "off.ink": String(localized: "settings.widgetClip.noInk")
         default: nil
         }
     }

@@ -1,9 +1,9 @@
 import Foundation
 import VitalsCore
 
-/// What a tester has picked in the Internal build's Settings, "Widget clip (beta)": somebody doing one thing all the time, whatever the day, or a
-/// layer of the picture left out, to see on a phone what it costs. The app writes `rawValue` into the App Group, the widget reads it; nothing there:
-/// the day as it is.
+/// What a tester has picked in the Internal build's Settings, "Widget clip (beta)", and the simulator's check after them
+/// (tools/widget-sim-check.sh): somebody doing one thing all the time, whatever the day; one going and another coming; or a layer of the picture left
+/// out, to see on a phone what it costs. The app writes `rawValue` into the App Group, the widget reads it; nothing there: the day as it is.
 public enum DrawnFilmPick: Sendable, Equatable {
     public enum Layer: String, Sendable, CaseIterable {
         /// The ground stands still under his steps.
@@ -11,10 +11,17 @@ public enum DrawnFilmPick: Sendable, Equatable {
         case coast, strokes
         /// What keeps his face straight on a hill (SceneRendering's `SceneFigureBend`): without it he is slanted from his soles to his hair.
         case straightFace
+        /// Everybody: the road alone, which the check holds its films of somebody against.
+        case people
+        /// The colour of the letters, which have pictures of their own colours in them: clear, and not the system's black. Are they drawn all the
+        /// same, a clear letter is the safer one: should the system ever be without one of the fonts, nobody would see a digit.
+        case ink
     }
 
     /// `middle.walkTired`
     case doing(DrawnFilmMood)
+    /// `old.child`: the old one leaves and the child comes, in a little while and once, and is out walking then.
+    case change(from: FigureAgeLevel, to: FigureAgeLevel)
     /// `off.coast`
     case without(Layer)
 
@@ -27,22 +34,38 @@ public enum DrawnFilmPick: Sendable, Equatable {
             self = .without(layer)
             return
         }
-        guard let age = FigureAgeLevel(rawValue: parts[0]), let doing = DrawnFilmDoing(rawValue: parts[1]) else { return nil }
-        self = .doing(DrawnFilmMood(age: age, doing: doing))
+        guard let age = FigureAgeLevel(rawValue: parts[0]) else { return nil }
+        if let doing = DrawnFilmDoing(rawValue: parts[1]) {
+            self = .doing(DrawnFilmMood(age: age, doing: doing))
+        } else if let next = FigureAgeLevel(rawValue: parts[1]), next != age {
+            self = .change(from: age, to: next)
+        } else {
+            return nil
+        }
     }
 
     public var rawValue: String {
         switch self {
         case .doing(let mood): mood.age.rawValue + "." + mood.doing.rawValue
+        case .change(let one, let next): one.rawValue + "." + next.rawValue
         case .without(let layer): "off." + layer.rawValue
         }
     }
 
     public func leavesOut(_ layer: Layer) -> Bool { self == .without(layer) }
 
-    /// Who does what all the time; nil: the day says it.
+    /// Who does what all the time, and after a change of the person from then on; nil: the day says it.
     public var mood: DrawnFilmMood? {
-        if case .doing(let mood) = self { return mood }
+        switch self {
+        case .doing(let mood): mood
+        case .change(_, let next): DrawnFilmMood(age: next, doing: .walk)
+        case .without: nil
+        }
+    }
+
+    /// Who leaves in it; nil: nobody does.
+    public var leaves: FigureAgeLevel? {
+        if case .change(let one, _) = self { return one }
         return nil
     }
 }

@@ -19461,6 +19461,42 @@
         }
       }
     },
+    "settings.widgetClip.noInk" : {
+      "comment" : "Internal builds only: the widget clip row's pick in which the letters that hold the pictures have a clear colour.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear letters"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字母透明"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.noPeople" : {
+      "comment" : "Internal builds only: the widget clip row's pick that shows the road without anybody.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nobody on the road"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路上没人"
+          }
+        }
+      }
+    },
     "settings.widgetClip.noStrokes" : {
       "extractionState" : "manual",
       "localizations" : {

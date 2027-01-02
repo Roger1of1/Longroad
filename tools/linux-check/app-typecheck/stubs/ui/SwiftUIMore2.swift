@@ -87,6 +87,7 @@ extension ShapeStyle where Self == Color {
     public static var orange: Color { Color("orange") }
     public static var yellow: Color { Color("yellow") }
     public static var gray: Color { Color("gray") }
+    public static var clear: Color { Color("clear") }
     public static var accentColor: Color { Color("accent") }
 }
 extension Color {

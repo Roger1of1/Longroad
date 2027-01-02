@@ -65,7 +65,28 @@ struct DrawnFilmShownTests {
         }
     }
 
-    @Test("a tester's pick is somebody doing one thing, or a layer left out; what another build wrote is the day as it is")
+    @Test("the fonts he cannot do without: his channel's, the shutters' where anything moves, and while the person changes everybody's; the ground's is asked about with it")
+    func fonts() throws {
+        let film: DrawnFilm = Self.film
+        let walking: DrawnFilmEntry = try Self.entry(.old, "walk")
+        let his: String = try #require(film.channel(.old, "walk")).face.font
+        #expect(film.fonts(of: try #require(film.shown(walking, moves: true))) == [his, film.shutter.font].sorted())
+        #expect(film.fonts(of: try #require(film.shown(walking, moves: false))) == [his])
+        let nobody = DrawnFilmEntry(at: Self.now, age: .old, shows: .nobody(until: Self.now + 20), look: Self.look())
+        #expect(film.fonts(of: try #require(film.shown(nobody, moves: true))) == [])
+        // Somebody younger comes up from behind, and the film goes on with them; somebody older comes walking in, in single pictures to the end.
+        let once: String = try #require(film.once).font
+        for (one, next) in [(FigureAgeLevel.old, FigureAgeLevel.child), (.child, .old)] {
+            let change = DrawnFilmChange(leaves: one, begins: Self.now, edges: FilmStory.edges(film)(.care))
+            let entry = DrawnFilmEntry(at: Self.now, age: next, shows: .changes(change), look: Self.look())
+            let shown: DrawnFilmShown = try #require(film.shown(entry, moves: true))
+            let singles: [String] = try [one, next].map { try #require(film.channel($0, "frames")).face.font }
+            let arrives: [String] = one == .old ? [try #require(film.channel(next, "arrive")).face.font, film.shutter.font] : []
+            #expect(film.fonts(of: shown) == Set(singles + arrives + [once]).sorted(), "\(one) then \(next)")
+        }
+    }
+
+    @Test("a tester's pick is somebody doing one thing, one who leaves for another, or a layer left out; what another build wrote is the day as it is")
     func picks() {
         for age in FigureAgeLevel.allCases {
             for doing in DrawnFilmDoing.allCases {
@@ -76,9 +97,16 @@ struct DrawnFilmShownTests {
         }
         for layer in DrawnFilmPick.Layer.allCases {
             let pick = DrawnFilmPick.without(layer)
-            #expect(DrawnFilmPick(rawValue: "off.\(layer.rawValue)") == pick && pick.leavesOut(layer) && pick.mood == nil)
+            #expect(DrawnFilmPick(rawValue: "off.\(layer.rawValue)") == pick && pick.leavesOut(layer) && pick.mood == nil && pick.leaves == nil)
         }
-        let others: [String] = ["", "off", "off.", "off.scenes", "middle", "middle.", "middle.stretch", "uncle.walk", "off.coast.walk", ".walk"]
+        for (one, next) in DrawnFilmChangeTests.pairs {
+            let pick = DrawnFilmPick.change(from: one, to: next)
+            #expect(DrawnFilmPick(rawValue: "\(one.rawValue).\(next.rawValue)") == pick && pick.leaves == one)
+            #expect(DrawnFilmPick(rawValue: pick.rawValue) == pick && pick.mood == DrawnFilmMood(age: next, doing: .walk))
+        }
+        let others: [String] = [
+            "", "off", "off.", "off.scenes", "middle", "middle.", "middle.stretch", "uncle.walk", "off.coast.walk", ".walk", "old.old", "old.uncle",
+        ]
         #expect(others.allSatisfy { DrawnFilmPick(rawValue: $0) == nil })
     }
 

@@ -33,6 +33,9 @@ public struct DrawnFilmLife: Sendable, Equatable {
     static let newFor: TimeInterval = 3_600
     /// A touch older than this is not answered any more: he would wave at nobody.
     static let forgotten: TimeInterval = 30
+    /// How long after a tester has picked it a change of the person begins (tenths of a second): time enough to get from the Settings to the Home
+    /// Screen.
+    static let playsAfter = 120
     /// The timers of all its entries together: the system keeps every one of them drawn, and the widget's process has some 30 MB to make them in
     /// (plan, section 6). Kept for his evening, as much of it as is still to come: the night falls while he walks, he sits by the road and now and then
     /// goes a few steps, his head sinks, he sleeps. A timeline somebody waits for, with the finger still over him, holds less and asks for the next one
@@ -60,25 +63,31 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// - `record`: what the widget gave the system last, if it was this build.
     /// - `touch`: the last touch on the widget of this size.
     /// - `weight`: how much this phone draws (`DrawnFigureReceipt`).
-    /// - `choice`: what a tester has chosen in the Internal build's Settings, or the touch test needs: always this age, doing this.
+    /// - `choice`: what the touch test needs: always this age, doing this.
+    /// - `pick`: what a tester has picked in the Internal build's Settings, which counts for more. A change of the person is played once, by the first
+    ///   timeline that hears of it.
     /// - `since`: when the widget came to the Home Screen, or this build of it; nil: long ago.
     /// - `age`: how old he looks in a picture, today or last; nil: it does not say it, and he stays who he was. A picture that waits has none.
     /// nil: nobody can be drawn.
     public init?(
         _ timeline: SceneWidgetTimeline, film: DrawnFilm, edges: @escaping @Sendable (SlopeTier) -> DrawnFilmEdges, calendar: Calendar,
         language: CopyLanguage, now: Date, build: String, record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil,
-        weight: DrawnFigureWeight = .whole, choice: DrawnFilmMood? = nil, since: Date? = nil, age: (SceneWidgetEntry) -> FigureAgeLevel?
+        weight: DrawnFigureWeight = .whole, choice: DrawnFilmMood? = nil, pick: DrawnFilmPick? = nil, since: Date? = nil,
+        age: (SceneWidgetEntry) -> FigureAgeLevel?
     ) {
         let start: Int = DrawnFilmLane.tenth(now)
         let last: DrawnFilmRecord? = record.flatMap { $0.build == build ? $0 : nil }
         // (Another build's film is not gone on with, but he is who he was.)
         let day = DrawnFilmDay(
             timeline, hours: film.day, calendar: calendar, language: language, newUntil: since?.addingTimeInterval(Self.newFor),
-            last: record?.shown(at: start)?.age, choice: choice, age: age
+            last: record?.shown(at: start)?.age, choice: pick?.mood ?? choice, age: age
         )
         let end: Date = now.addingTimeInterval(Self.ahead)
         let wishes: [DrawnFilmWish] = day?.wishes(from: now, until: end) ?? []
-        guard let wish = wishes.first, let first = Self.first(wish, at: start, film: film, last: last?.shown(at: start), weight) else { return nil }
+        guard let wish = wishes.first else { return nil }
+        let isNew: Bool = pick != nil && last?.pick != pick?.rawValue
+        let shown: DrawnFilmRecord.Shown? = (isNew ? Self.before(pick, wish, at: start, in: film) : nil) ?? last?.shown(at: start)
+        guard let first = Self.first(wish, at: start, film: film, last: shown, weight) else { return nil }
         let met: DrawnFilmTouch.Met? = touch.flatMap { Self.answer(to: $0, by: first, film: film, last: last, now: now) }
         let asks: TimeInterval = met != nil || wish.look.scene.placeholder != nil ? Self.apart : Self.renewal
         let course = DrawnFilmCourse(
@@ -94,7 +103,15 @@ public struct DrawnFilmLife: Sendable, Equatable {
         let answered: DrawnFilmRecord.Answered? = touch.flatMap { touch in
             met.map { DrawnFilmRecord.Answered(touched: DrawnFilmLane.tenth(touch.at), from: $0.at) }
         }
-        self.record = DrawnFilmRecord(build: build, at: start, entries: entries, answered: answered ?? last?.answered)
+        self.record = DrawnFilmRecord(build: build, at: start, entries: entries, answered: answered ?? last?.answered, pick: pick?.rawValue)
+    }
+
+    /// What is on the screen where a tester has picked a change of the person: the one who is to leave, seated by the road and about to get up, whoever
+    /// was there. nil: another pick.
+    private static func before(_ pick: DrawnFilmPick?, _ wish: DrawnFilmWish, at start: Int, in film: DrawnFilm) -> DrawnFilmRecord.Shown? {
+        guard let leaves = pick?.leaves, let place = film.ages[leaves].flatMap({ DrawnFilmWays($0).place(standingAfter: playsAfter, at: start) })
+        else { return nil }
+        return DrawnFilmRecord.Shown(at: start, age: leaves, shows: .film(place), scene: wish.look.scene)
     }
 
     /// His answer to `touch`; nil: it is an old one, or answered already, or he is in the middle of something that lasts.
@@ -219,11 +236,14 @@ public struct DrawnFilmRecord: Codable, Sendable, Equatable {
     public let at: Int
     let shown: [Shown]
     let answered: Answered?
+    /// What a tester had picked for it, in the Internal build; nil in every other.
+    let pick: String?
 
-    init(build: String, at: Int, entries: [DrawnFilmEntry], answered: Answered?) {
+    init(build: String, at: Int, entries: [DrawnFilmEntry], answered: Answered?, pick: String? = nil) {
         self.build = build
         self.at = at
         self.answered = answered
+        self.pick = pick
         self.shown = entries.map { Shown(at: $0.at, age: $0.age, shows: $0.shows, scene: $0.look.scene) }
     }
 
