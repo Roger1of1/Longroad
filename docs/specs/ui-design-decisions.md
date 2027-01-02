@@ -937,7 +937,7 @@
 - **The rules.** What the person does comes from the owner's day. The unit is a small scene: a cause, an act, and on again, with the cause in the same scene just before the act. Joy answers a finger or the owner's own word. Nobody turns, looks or smiles at us unasked. Whoever stops does something one can
   see. Nothing is done for which the picture has no ground (no laces, no stones, no sea at the feet).
 - **How a new act gets in:** the app has a signal or a state that starts it; somebody who was told nothing says what it is and why; Roger has seen it as film.
-- **Ours, until Roger has judged it on the film:** plain walk lasts 28 seconds at the most, about 20 on average, and a scene is several movements joined together.
+- **Ours, until Roger has judged it on the film:** on a good day plain walk lasts 10 seconds on average and never more than 14 (the older man 18, and 22), and a scene is several movements joined together.
 - **The scenes, how they were found and what they stand on:** [plans/2027-01-01-acts-by-reason.md](../plans/2027-01-01-acts-by-reason.md). Not built.
 
 ## 附：美术路线调研（2026-10-07）
