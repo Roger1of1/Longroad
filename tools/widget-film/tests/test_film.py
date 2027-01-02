@@ -103,6 +103,27 @@ class Stretches(unittest.TestCase):
             with self.subTest(words=words):
                 self.assertIn(told, "\n".join(rules.faults(score.apart("child", "walkAnswers", f"# answer: wave {order}\n{words}\n{self.WAVES}"))))
 
+    def test_the_moments_have_the_names_the_widget_reads(self) -> None:
+        """Section 5 of the plan names them, and the widget reads no other; each can begin on the seat, where alone the day finds him while he walks."""
+        names = {"up", "upShort", "workoutOver", "energyDrops", "saidGood", "saidTired", "asleep"}
+        for age in score.AGES:
+            found = score.read(age, "moments").stretches
+            self.assertLessEqual({one.name for one in found}, names, age)
+            for name in {one.name for one in found}:
+                self.assertIn("sleep" if name.startswith("up") else "seat", {one.posture for one in found if one.name == name}, f"{age}, {name}")
+
+    def test_who_runs_longer_runs_the_dashs_own_steps(self) -> None:
+        shelf = score.library("child")
+        dash, steps = shelf.clip("dashWalk"), len(shelf.clip("walk").shots)
+        for word in ("runWalk", "runs"):
+            clip = shelf.clip(word)
+            self.assertEqual({shot.name for shot in clip.shots}, {shot.name for shot in dash.shots}, word)
+            self.assertEqual((len(clip.shots) - len(dash.shots)) % 7, 0, word)
+            self.assertEqual(sum(clip.ground) % shelf.foot.round, 0, f"{word}: the ground lies elsewhere in the walk after it")
+            self.assertEqual(len(clip.shots), len(clip.ground), word)
+            self.assertEqual(steps, 10)
+            self.assertEqual(check.standing("child", [word]), [], word)
+
 
 class Rules(unittest.TestCase):
     def found(self, words: str, channel: str = "walk", age: str = "child") -> str:
@@ -194,6 +215,19 @@ class Passages(unittest.TestCase):
                     own = {road for clip in clips for step, road in zip(clip.shots, clip.ground) if step == shot}
                     strides = {0} if shot.name == after[age][0].name else own
                     self.assertIn(after[age][1] - x + one.speed, strides, f"{age} in {shot.name}")
+
+    def test_the_film_in_which_the_next_one_comes_is_the_passage(self) -> None:
+        """Nobody, and then from the first tenth in which the ground moves on the very pictures, places and speeds of the preview."""
+        for age in score.AGES:
+            made = score.read(age, "arrive")
+            one, come = made.stretches[0], passage.coming(age, 300)
+            first = next(n for n, speed in enumerate(come.speeds) if speed)
+            seen = [(shot.pack, shot.frame, shot.offset + x, place, speed) for shot, x, place, speed in zip(come.shots, come.x, come.places, come.speeds)][first:]
+            seen += [(shot.pack, shot.frame, shot.offset, place, speed) for shot, place, speed in passage.walking_on(come, 3)]
+            shown = [(shot.pack, shot.frame, shot.offset, place, speed) for shot, place, speed in zip(made.shots, made.places, made.speeds)]
+            self.assertEqual(shown[one.act:one.act + len(seen)], seen, age)
+            self.assertEqual(set(made.shots[:one.act]), {score.NOBODY}, age)
+            self.assertNotIn(score.NOBODY, made.shots[one.act:], age)
 
     def test_the_ground_gathers_speed_without_a_jerk(self) -> None:
         for age in score.AGES:

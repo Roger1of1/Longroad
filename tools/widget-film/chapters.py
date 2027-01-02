@@ -93,6 +93,8 @@ WORDS = {
     "grown-up on the road": ("middle", "stand", "5, start, walk 5, stop, 10"),
     "grown-up in the morning": ("middle", "sleep", "15, wakeUp, 15, rise, 3, stretch, 4, start, walk 5, stop, 4, sit, 20, fallAsleep"),
     "child runs": ("child", "stand", "5, start, walk 2, dashWalk, walk, stop, 4, kneesRestUp, 6, start, walk 2, stop"),
+    "grown-up rests": ("middle", "stand", "5, start, walk 5, stop, 4, waist, 3, start, walk 5, stop"),
+    "grown-up after a workout": ("middle", "stand", "5, start, walk 5, stop, 3, kneesRest, 4, start, walk 5, stop"),
     "older man rests": ("old", "stand", "5, start, walk 6, stop, 3, sit, 25, rise, 3, start, walk 6, stop"),
     "child is tired": ("child", "stand", "5, start, walk 2, stop, 3, yawn, 3, sit, 30, rise"),
     "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),
@@ -208,7 +210,9 @@ DAY = "小人过的，就是你的一天"
 SCENES = (
     ("你睡醒了：\n小人才醒，伸个懒腰出发", ("middle", "steady", "clear", False), "grown-up in the morning", ("sleep", 0, 0), ("walk", 0, 15)),
     ("小孩精力好：\n跑几步，停下喘口气，再走", ("child", "steady", "clear", False), "child runs", ("dashWalk", 0, -10), ("walk", 2, 6)),
+    ("大人走累了：\n扶腰歇一下，再走", ("middle", "steady", "clear", False), "grown-up rests", ("stop", 0, -15), ("walk", 1, 12)),
     ("老人走累了：\n扶着拐杖坐下，歇好了再走", ("old", "steady", "cloudy", False), "older man rests", ("stop", 0, -10), ("walk", 1, 10)),
+    ("运动完：\n弯腰扶着膝盖喘口气", ("middle", "steady", "clear", False), "grown-up after a workout", ("stop", 0, -15), ("walk", 1, 8)),
     ("精力低了：\n打个哈欠，坐下歇久一点", ("child", "steady", "rain", False), "child is tired", ("stop", 0, -10), ("seat", 0, 13)),
     ("快到睡觉时间：\n坐着打瞌睡", ("child", "steady", "clear", True), "child before bed", ("seat", 0, 0), ("sleep", 0, 24)),
 )
