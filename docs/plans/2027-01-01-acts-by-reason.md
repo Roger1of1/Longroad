@@ -33,6 +33,22 @@ So the unit is no longer the gesture ("scratches the head") but the **scene**: c
 - **Sitting whenever the owner sits** was proposed by two critics and refused: the app learns of it up to an hour late, and the widget did so until 24 December ("就走一下然后就不动了").
 - **Nothing has to be bought.** What the draft wanted to pay for is in our drawings or can be put together from them.
 
+**The film itself, read cold** (1 January, 20:07). Its first whole version was cut into pictures half a second apart, without a word, for a second agent that had been told nothing. How sure it was of what happens and why, from 0 to 3:
+
+| Scene | Sure | What was changed for it |
+| --- | --- | --- |
+| h, nods off at night | 3 | nothing: "I understand it at whatever moment I look" |
+| f, wakes, rises, stretches, sets off | 3 | nothing |
+| the older man waves back at a finger | 3 | nothing |
+| a, the child runs, hands on the knees | 2 | four seconds of cheerful walking lay between the run and the bend: now straight from the run into the stop. Nobody puffed: two or three breaths at the mouth, and only there |
+| the child jumps for joy at a finger | 2 | the jump came five seconds after the finger: no stand between the stop and the act. The smile stays for a moment after it |
+| d, the older man sits and gets up | 2 | his cane grew to 1.7 times its length while he got up: to be mended |
+| e, yawns, sits down | 2 | nothing |
+| b, the grown-up's hand at the waist | 1 | a jog before it |
+| g, the grown-up bends over | 1 | the same. Without the run it was the worst of all: "a sudden pain" |
+| the child comes from behind, the older man stays | 1 | nothing: a picture without words cannot say that the night was good |
+| the child goes ahead, the older man comes | 0 to 1 | for a second and a half the road was empty: "is it broken?" Both are seen at once now |
+
 ## 3. Every day: who it is, and how the day is
 
 Who it is comes from the night, once a morning, as now. The ground is Roger's sentence of 14 November: "老头走着要坐下来，然后中年人走着走着可能要扶一下腰，或者是休息一下，然后小孩走的话可以活泼一点".
