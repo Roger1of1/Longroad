@@ -6,8 +6,8 @@ composer drafts only for this (`rules.QUIET`), below one of the child's own (sco
     $P -I -B tools/widget-film/pace.py --pools <file> OUT        # OUT/pace.mp4, and the numbers of every page on which he walks
     $P -I -B tools/widget-film/pace.py --numbers                 # the numbers alone
 
-Of each page that stretch is shown which is most like the whole: as many scenes, no two alike if there is such a one, as much to see at a glance. It belongs to the
-preview and not to the repository's films: see chapters.py for `--pools` and the font.
+Of each page that stretch is shown which is most like the whole: it begins and ends as he walks, so that no scene is cut in two, and has as many scenes, no two alike if
+there is such a one, and as much to see at a glance. It belongs to the preview and not to the repository's films: see chapters.py for `--pools` and the font.
 """
 from __future__ import annotations
 
@@ -56,7 +56,9 @@ def typical(made: score.Film) -> int:
         same = len(found) - len(set(found)) + 2 - len({" ".join(rules.acts(does)[1]) for does in found})
         return round(abs(len(found) - many)), max(same, 0), abs(sum(here) / len(here) - seen)
 
-    return min(range(0, len(made), 10), key=unlike)
+    walks = [tenth for part in made.parts if part.kind == "walk" for tenth in range(part.at, part.at + part.long)]
+    there = set(walks)
+    return min((first for first in walks if first % 10 == 0 and (first + LONG) % len(made) in there), key=unlike)
 
 
 def told(name: str, made: score.Film) -> str:

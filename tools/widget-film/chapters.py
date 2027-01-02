@@ -210,10 +210,10 @@ def first(studio: Studio) -> Chapter:
 DAY = "小人过的，就是你的一天"
 SCENES = (
     ("你睡醒了：\n小人才醒，伸个懒腰出发", ("middle", "steady", "clear", False), "grown-up in the morning", ("sleep", 0, 0), ("walk", 0, 1)),
-    ("小孩精力好：\n跑几步，停下喘口气，再走", ("child", "steady", "clear", False), "child runs", ("dashLongWalk", 0, 0), ("start", 1, 15)),
+    ("小孩精力好：\n跑几步，停下喘口气，再走", ("child", "steady", "clear", False), "child runs", ("dashLongWalk", 0, 8), ("start", 1, 15)),
     ("大人精力好：\n小跑一段，扶腰歇一下，再走", ("middle", "steady", "clear", False), "grown-up jogs", ("jogWalk", 0, -4), ("walk", 1, 1)),
     ("老人走累了：\n扶着拐杖坐下，歇好了再走", ("old", "steady", "cloudy", False), "older man rests", ("stop", 0, 6), ("start", 1, 19)),
-    ("运动完：\n弯腰扶着膝盖喘口气", ("middle", "steady", "clear", False), "grown-up after a workout", ("jogLongWalk", 0, 5), ("walk", 1, 1)),
+    ("运动完：\n弯腰扶着膝盖喘口气", ("middle", "steady", "clear", False), "grown-up after a workout", ("jogLongWalk", 0, 12), ("walk", 1, 1)),
     ("精力低了：\n打个哈欠，坐下歇久一点", ("child", "steady", "rain", False), "child is tired", ("stop", 0, 0), ("seat", 0, 13)),
     ("快到睡觉时间：\n坐着打瞌睡", ("child", "steady", "clear", True), "child before bed", ("seat", 0, 0), ("sleep", 0, 24)),
 )
