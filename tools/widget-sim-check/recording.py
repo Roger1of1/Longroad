@@ -11,7 +11,7 @@ is known.
 The movie's clock is not the Mac's to a tenth: simctl says when it begins, and the rest is found by sliding one over the other until the picture changes where
 somebody walks and is still where they rest (`fit`).
 
-What is judged:
+What is judged (HOLD says which of it fails the check; the rest is said in the same words and fails nothing):
 - WALKS: out walking the picture changes at every tenth. It stood still where it did not for more than STOOD tenths while the other widget went on; where
   nothing on the screen did, the Mac held its breath, which is said and no fault of the widget's. One or two short ones are said, more or longer are a fault.
 - GROUND: between two pictures two tenths apart the strip has gone back as far as the table says (`shift`), to within a third.
@@ -27,7 +27,8 @@ How long the picture stands after a touch is said too: that is the system's.
     recording.py quiet TABLE                         for how many seconds the second touch is answered
     recording.py arguments RUN TABLE READ            what read-recording is asked for: READS, a word a line, the movie's name first
     recording.py judge RUN TABLE                     the lines of the report, and RUN/recording.json, recording-changes.png, recording-medium.png and
-                                                     recording-entries.png; exit 3 on a fault, 0 without one, also where there was nothing to judge
+                                                     recording-entries.png; exit 3 on a fault that holds (HOLD), 0 without one, also where there
+                                                     was nothing to judge
 """
 from __future__ import annotations
 
@@ -51,9 +52,16 @@ AGES = ("child", "middle", "old")
 #: The pair with the most memory to draw (the plan, section 6), for the medium size.
 HEAVIEST = "old.middle"
 
+#: The faults that fail the check, and so keep the package on the Mac until a mend is pushed. The others are said and hold nothing, because the limits below
+#: were guessed on Linux: when they were written this tool had never read a real movie. Three short stops in a minute may be a busy Mac; a sky that gets
+#: darker between the picture of the empty road and the change of the person may look like a third one; a movie may have lost pictures. Nobody should wait an
+#: hour for that. These two cannot be mistaken. After the first real run, its sheets looked at, this is to be tightened (the lead, 2 January 2027).
+HOLD = ("digits", "stands")
+
 SLIDES = 20.0           # the movie's clock is off by at most this (tenths of a second)
 STOOD = 3.5             # longer than this without another picture, and somebody out walking stood still: three tenths and a picture of the screen
 LONG = 10.0             # one stand of a second is a fault by itself
+STANDS_STILL = 30.0     # one of three seconds in the minute's movie is not a stop but somebody who does not walk ("stands", which holds)
 FEW = 2                 # so many shorter ones are said only: a simulator is no phone
 GROUND = (0.67, 1.33)   # of the way the table says
 ROUND = 4.5             # so many tenths before and after an entry's change nothing may be seen; the engine keeps 7 (`Rest.open`)
@@ -489,12 +497,19 @@ class Judge:
     def __init__(self, run: Run):
         self.run = run
         self.found: dict = {"reads": {}, "entries": [], "changes": [], "notes": []}
+        #: What is wrong, in words, and which of it fails the check.
         self.faults: list[str] = []
+        self.holding: list[str] = []
         #: What the sheets show: a row of pictures, and how large they are.
         self.tiles: dict[str, list[tuple[int, int, list[bytes]]]] = {"entries": [], "changes": [], "medium": []}
         self.walked: list[str] = []
         self.black = 0
         self.looked = False
+
+    def fault(self, kind: str, words: str) -> None:
+        self.faults.append(words)
+        if kind in HOLD:
+            self.holding.append(words)
 
     def read(self, name: str) -> tuple[dict[str, Clip], dict[str, list[float]]] | None:
         """What was read of a movie: each widget's pictures, and when the others changed."""
@@ -531,7 +546,7 @@ class Judge:
             self.found["entries"].append({key: value for key, value in one.items() if key != "shown"} | {"where": where})
             self.tiles["entries"].append((clip.wide, clip.high, [clip.pictures[clip.at(one["at"] + step) or 0] for step in (-4, -2, 0.5, 2, 4)]))
             if one["seen"]:
-                self.faults.append(f"{where}: one sees {one['from']} give way to {one['to']} ({one['most']} points change, {one['pictures']} picture(s))")
+                self.fault("entry", f"{where}: one sees {one['from']} give way to {one['to']} ({one['most']} points change, {one['pictures']} picture(s))")
 
     def minute(self) -> None:
         seen = self.read("minute")
@@ -549,9 +564,10 @@ class Judge:
             self.walked.append(f"{tag} {len(clip.times)} pictures, {len(lengths)} stop(s) in {walks:.0f} s of walking"
                                + (f", the ground goes back {goes['share']:.2f} of its way" if goes["share"] is not None else ""))
             if len(lengths) > FEW or (lengths and lengths[0] > LONG):
-                self.faults.append(f"{tag} stands still out walking {len(lengths)} time(s), {lengths[0] / 10:.1f} s at the longest")
+                self.fault("stands" if lengths[0] >= STANDS_STILL else "stops",
+                           f"{tag} stands still out walking {len(lengths)} time(s), {lengths[0] / 10:.1f} s at the longest")
             if goes["share"] is not None and goes["pairs"] >= 6 and not GROUND[0] <= goes["share"] <= GROUND[1]:
-                self.faults.append(f"under {tag} the ground goes back {goes['share']:.2f} of the way it should")
+                self.fault("ground", f"under {tag} the ground goes back {goes['share']:.2f} of the way it should")
             if len(still["held"]) > FEW:
                 self.found["notes"].append(f"nothing on the screen changed {len(still['held'])} times while {tag} was walking: the Mac was busy")
             self.takes_over(tag, clip, spans, windows)
@@ -609,13 +625,13 @@ class Judge:
             numbers = [clip.at(moment) for moment in range(entry.at - 4, until + 10, 6)]
             tiles.append((clip.wide, clip.high, [clip.pictures[number] for number in numbers if number is not None]))
             if one["empty"]:
-                self.faults.append(f"{where}: the road is empty for a moment ({one['least']} points of somebody, {min(one['before'], one['after'])} stand there)")
+                self.fault("empty", f"{where}: the road is empty for a moment ({one['least']} points of somebody, {min(one['before'], one['after'])} stand there)")
             if one["crowd"]:
-                self.faults.append(f"{where}: more than the two of them are there ({one['most']} points, {one['before'] + one['after']} together)")
+                self.fault("crowd", f"{where}: more than the two of them are there ({one['most']} points, {one['before'] + one['after']} together)")
             if one["stood"] and (len(one["stood"]) > FEW or one["stood"][0] > LONG):
-                self.faults.append(f"{where}: they stand still on the way for {one['stood'][0] / 10:.1f} s")
+                self.fault("stops", f"{where}: they stand still on the way for {one['stood'][0] / 10:.1f} s")
             if one["shades"] and not (SHADE < one["shades"][0] < CROWD and one["shades"][1] < CROWD):
-                self.faults.append(f"{where}: the road at their feet is {one['shades'][0]:.2f} times as dark as where one of them stands: a shadow goes with each")
+                self.fault("shadows", f"{where}: the road at their feet is {one['shades'][0]:.2f} times as dark as where one of them stands: a shadow goes with each")
             self.takes_over(where, clip, own, [(entry.at - 20, until + 35)])
         self.look(clip)
         self.letters(last("off.ink"), next((last(one.pick) for one in filmed if "." in one.pick and one.pick.split(".")[1] not in (*AGES, "people", "ink")), None), road, clip)
@@ -637,8 +653,8 @@ class Judge:
         self.scenes("scenes-small", "prototype")
         self.scenes("scenes-medium", "medium")
         if self.black >= DIGITS:
-            self.faults.append(f"black letters in a picture ({self.black} points): a timer without its font writes digits")
-        self.found["black"], self.found["faults"] = self.black, self.faults
+            self.fault("digits", f"black letters in a picture ({self.black} points): a timer without its font writes digits")
+        self.found["black"], self.found["faults"], self.found["holding"] = self.black, self.faults, self.holding
         lines = []
         if not self.found["reads"]:
             return ["FILM NOT JUDGED: no recording could be read"]
@@ -646,10 +662,10 @@ class Judge:
         changes = self.found["changes"]
         said = [*self.walked, f"{len(self.found['entries'])} change(s) of an entry, {len(seen) or 'none'} to be seen",
                 f"{len(changes)} change(s) of the person", "no digits" if self.looked and self.black < DIGITS else "digits"]
-        lines.append(("FILM NOT OK: " + "; ".join(self.faults[:6]) + (f"; and {len(self.faults) - 6} more" if len(self.faults) > 6 else "")) if self.faults
-                     else "FILM OK: " + "; ".join(said))
-        if self.faults:
-            lines.append("FILM, for the rest: " + "; ".join(said))
+        for head, some in (("FILM NOT OK", self.holding), ("FILM NOT OK (said, holds nothing yet)", [one for one in self.faults if one not in self.holding])):
+            if some:
+                lines.append(f"{head}: " + "; ".join(some[:6]) + (f"; and {len(some) - 6} more" if len(some) > 6 else ""))
+        lines.append(("FILM, for the rest: " if lines else "FILM OK: ") + "; ".join(said))
         if changes:
             lines.append("PEOPLE: " + "; ".join(
                 f"{one['where']} {one['seconds']:.1f} s, {one['least'] / max(min(one['before'], one['after']), 1):.2f} of one of them at the least and "
@@ -696,7 +712,7 @@ def main() -> int:
         print("\n".join(judge.report()))
         judge.sheets()
         (given.run / "recording.json").write_text(json.dumps(judge.found, indent=1) + "\n")
-        return 3 if judge.faults else 0
+        return 3 if judge.holding else 0
     return 0
 
 

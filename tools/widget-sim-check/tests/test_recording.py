@@ -191,20 +191,34 @@ class Judged(unittest.TestCase):
         self.assertEqual((self.folder / "recording-entries.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
 
     def test_who_stands_still_out_walking(self):
-        # The child walks from its tenth 400 to 570: 40 to 210 of the run.
-        for gaps, said, fault in (
-            (((60, 64),), 1, False),
-            (((60, 64), (90, 95)), 2, False),
-            (((60, 64), (90, 95), (150, 154)), 3, True),
-            (((90, 103),), 1, True),
-            (((60, 62), (70, 72), (80, 82), (90, 92)), 0, False),
+        # The child walks from its tenth 400 to 570: 40 to 210 of the run. Three seconds in one piece fail the check, whatever is shorter is said.
+        said, holds = "FILM NOT OK (said, holds nothing yet): prototype ", "FILM NOT OK: prototype "
+        for gaps, stops, verdict in (
+            (((60, 64),), 1, "FILM OK: "),
+            (((60, 64), (90, 95)), 2, "FILM OK: "),
+            (((60, 64), (90, 95), (150, 154)), 3, said),
+            (((90, 103),), 1, said),
+            (((90, 118), (130, 158)), 2, said),
+            (((90, 123),), 1, holds),
+            (((60, 62), (70, 72), (80, 82), (90, 92)), 0, "FILM OK: "),
         ):
             with self.subTest(gaps=gaps):
                 judge, lines = self.minute(without(*gaps))
-                stops = judge.found["reads"]["minute"]["walks"]["prototype"]["alone"]
-                self.assertEqual(len(stops), said, stops)
-                self.assertEqual(any("stands still out walking" in one for one in judge.faults), fault, lines[0])
-                self.assertEqual(lines[0].startswith("FILM NOT OK: "), fault, lines[0])
+                found = judge.found["reads"]["minute"]["walks"]["prototype"]["alone"]
+                self.assertEqual(len(found), stops, found)
+                self.assertTrue(lines[0].startswith(verdict), lines[0])
+                self.assertEqual((len(judge.faults), len(judge.holding)), {said: (1, 0), holds: (1, 1)}.get(verdict, (0, 0)), lines[0])
+
+    def test_what_fails_the_check_comes_before_what_is_said(self):
+        still, edge = picture([]), LINE * SIDE * 3
+
+        def wrong(tag: str, shown: list) -> list:
+            return [(t, one[:edge] + still[edge:]) for t, one in shown] if tag == "touch-test" else without((90, 123))(tag, shown)
+        judge, lines = self.minute(wrong)
+        self.assertEqual([line.split(": ")[0] for line in lines], ["FILM NOT OK", "FILM NOT OK (said, holds nothing yet)", "FILM, for the rest"])
+        self.assertIn("prototype stands still out walking 1 time(s), 3.", lines[0])
+        self.assertTrue(lines[1].endswith("under touch-test the ground goes back 0.00 of the way it should"), lines[1])
+        self.assertEqual((len(judge.found["faults"]), len(judge.found["holding"])), (2, 1))
 
     def test_a_mac_that_holds_its_breath_is_no_fault(self):
         judge, lines = self.minute(without((60, 66), (90, 97), (150, 156), of=("prototype", "touch-test")))
@@ -219,11 +233,11 @@ class Judged(unittest.TestCase):
         def wrong(tag: str, shown: list) -> list:
             return [(tenth, one[:edge] + still[edge:] if tag == "prototype" else one) for tenth, one in shown]
         judge, _ = self.minute(wrong)
-        self.assertEqual(judge.faults, ["under prototype the ground goes back 0.00 of the way it should"])
+        self.assertEqual((judge.faults, judge.holding), (["under prototype the ground goes back 0.00 of the way it should"], []))
 
     def test_a_widget_that_never_moves(self):
         judge, _ = self.minute(lambda tag, shown: shown[:1] if tag == "prototype" else shown)
-        self.assertEqual(len(judge.faults), 1)
+        self.assertEqual((len(judge.faults), judge.holding), (1, judge.faults))
         self.assertTrue(judge.faults[0].startswith("prototype stands still out walking 1 time(s), 1"), judge.faults)
 
     def test_an_entry_one_sees(self):
@@ -231,13 +245,14 @@ class Judged(unittest.TestCase):
         for what, instead in (("a flash", {20: flash}), ("another picture", {tenth: picture([("child", 61, 2)], 1201) for tenth in range(20, 40)})):
             with self.subTest(what=what):
                 judge, _ = self.minute(lambda tag, shown: [(t, instead.get(t - T0, one) if tag == "prototype" else one) for t, one in shown])
-                self.assertEqual(len(judge.faults), 1, judge.faults)
+                self.assertEqual((len(judge.faults), judge.holding), (1, []), judge.faults)
                 self.assertIn("prototype: one sees child film walk give way to child film walk", judge.faults[0])
 
     def test_a_digit(self):
         ink = picture([("child", 61, 3)], 300, black=True)
         judge, lines = self.minute(lambda tag, shown: [(t, ink if (tag, t) == ("prototype", T0 + 100) else one) for t, one in shown])
         self.assertEqual(judge.faults, ["black letters in a picture (180 points): a timer without its font writes digits"])
+        self.assertEqual(judge.holding, judge.faults)
         self.assertTrue(lines[1].endswith("; digits"), lines[1])
 
     def test_nothing_to_judge(self):
@@ -303,6 +318,7 @@ class Judged(unittest.TestCase):
             with self.subTest(what=what):
                 judge, _ = self.people(wrong)
                 self.assertTrue(any(one.startswith(said) for one in judge.faults), judge.faults)
+                self.assertEqual(judge.holding, [])
 
     def test_a_change_the_widget_never_showed_is_said_and_not_judged(self):
         judge, lines = self.people(shown_as="NOT SHOWN: no pick")
@@ -322,11 +338,15 @@ class Judged(unittest.TestCase):
         return subprocess.run([sys.executable, "-I", str(TOOL / "recording.py"), *words], capture_output=True, text=True, timeout=120)
 
     def test_what_the_script_asks_it(self):
-        self.minute(without((90, 103)))
-        done = self.run_tool("judge", "RUN", "TABLE")
-        self.assertEqual(done.returncode, 3, done.stderr)
-        self.assertTrue(done.stdout.startswith("FILM NOT OK: prototype stands still out walking 1 time(s), 1."), done.stdout)
-        self.assertEqual(len(json.loads((self.folder / "recording.json").read_text())["faults"]), 1)
+        for gap, status, said in (((90, 103), 0, "FILM NOT OK (said, holds nothing yet): prototype stands still out walking 1 time(s), 1."),
+                                  ((90, 123), 3, "FILM NOT OK: prototype stands still out walking 1 time(s), 3.")):
+            with self.subTest(gap=gap):
+                self.minute(without(gap))
+                done = self.run_tool("judge", "RUN", "TABLE")
+                self.assertEqual(done.returncode, status, done.stderr)
+                self.assertTrue(done.stdout.startswith(said), done.stdout)
+                found = json.loads((self.folder / "recording.json").read_text())
+                self.assertEqual((len(found["faults"]), len(found["holding"])), (1, 1 if status else 0))
         self.minute()
         self.assertEqual(self.run_tool("judge", "RUN", "TABLE").returncode, 0)
 

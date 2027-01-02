@@ -57,8 +57,10 @@
 # peak is within its budget (23 November 2026; not measured, when no process was found, is said and does not fail), and each
 # filmed widget's first seconds settle on a picture with no grey box, no sky without its figure once the gallery has gone, and
 # never go back (26 November 2026; not filmed, by a UI test of before that day, is said and does not fail), and the three touches
-# did what they should (not tried, with --skip-test, is said and does not fail), and the movies show no fault of the film (recording.py says
-# which there are; a movie that could not be made or read is said and does not fail). (Both, since 29 December 2026: for three days the drawn
+# did what they should (not tried, with --skip-test, is said and does not fail), and the movies show neither of the two faults of the film that
+# cannot be mistaken: digits, and somebody who stands still out walking for three seconds (`HOLD` in recording.py; every other fault is said,
+# "FILM NOT OK (said, holds nothing yet)", until real movies have set its limits; a movie that could not be made or read is said and does not
+# fail). (Both, since 29 December 2026: for three days the drawn
 # widget itself only had to be there, because he sat and waited in it, and it did not move on Roger's phone either.) It is the last line
 # the check itself says; the report's two lines (the next paragraph) follow it on the terminal.
 #
@@ -77,7 +79,7 @@
 #   --interval S  the least seconds from one screenshot's start to the next (default 1.3; a screenshot itself takes about 0.3)
 #   --report-only exit 0 whatever the verdict (a step that fails still exits 1)
 #   --keep-bmp    keep the screenshots as BMP too (to run analyze.py on them again by hand), and every movie with what was read of it (without it
-#                 a check that passed keeps the minute's movie alone)
+#                 a check that passed keeps the minute's movie alone, and all three where the film is NOT OK)
 # Environment: WIDGET_SIM_OUT (the run's folder; default "/Volumes/Longroad Build/close-out-logs/widget-sim-<date>-<time>-<commit>"
 #   when that volume can be had, else ~/longroad-close-out-logs/...),
 # WIDGET_SIM_MINUTE (how long the first movie is, in seconds; default 62),
@@ -661,9 +663,12 @@ if [ "${MOVIES}" = 1 ]; then
   fi
 fi
 if [ -s "${OUT}/recording.txt" ]; then cat "${OUT}/recording.txt" >>"${OUT}/report.txt"; else echo "${film_line}" >>"${OUT}/report.txt"; fi
+# A film that is NOT OK is there to be looked at, whether that fails the check or not.
+film_to_look_at=0
+case "${film_line}" in "FILM NOT OK"*) film_to_look_at=1 ;; esac
 if [ "${KEEP_BMP}" = 0 ]; then
   rm -f "${OUT}"/film-*.rgb "${OUT}/read-recording"
-  [ "${analyzed}" = 3 ] || rm -f "${OUT}/recording-touches.mov" "${OUT}/recording-scenes.mov"
+  [ "${analyzed}" = 3 ] || [ "${film_to_look_at}" = 1 ] || rm -f "${OUT}/recording-touches.mov" "${OUT}/recording-scenes.mov"
 fi
 
 # ---- 5. The widget extension's memory -------------------------------------------------------------------------------------
@@ -732,6 +737,8 @@ leave_the_evidence() {
 if [ "${analyzed}" = 3 ]; then
   leave_the_evidence report.txt first-frames.json memory.json memory-regions.txt timeline-archives.txt ui-test-steps.log touches.log \
     scenes.log recording.json widget-log.txt || true
+elif [ "${film_to_look_at}" = 1 ]; then
+  leave_the_evidence report.txt timeline-archives.txt recording.json scenes.log widget-log.txt || true
 else
   leave_the_evidence report.txt timeline-archives.txt recording.json || true
 fi

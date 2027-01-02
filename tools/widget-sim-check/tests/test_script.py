@@ -13,8 +13,8 @@ test): three that hold are said with their times and with the control that took 
 and so does a second test that ends before it could touch, each after the film has been judged. Since 28 December 2026 also his picture
 taken apart under the control (a third): the ways of it in which he answered, the app opened or nothing came of the touch, in one line
 which fails nothing, and what the system said meanwhile, cut to the touches. Since 2 January 2027 also the movies (its own tests are in
-test_recording.py, whose made-up runs are read here instead of a movie): recorded round each step, ended, read, judged and said; a fault of the film
-fails with 3; what cannot be recorded, compiled or read fails nothing.
+test_recording.py, whose made-up runs are read here instead of a movie): recorded round each step, ended, read, judged and said; somebody who stands
+still out walking for three seconds fails with 3, a shorter stop is said and keeps the movies; what cannot be recorded, compiled or read fails nothing.
 
     python3 -I tools/widget-sim-check/tests/test_script.py
 """
@@ -412,15 +412,29 @@ class Script(unittest.TestCase):
         self.assertEqual(sorted(path.name for path in (out / "evidence").iterdir()),
                          ["recording-entries.jpg", "recording.json", "report.txt", "sheet-prototype.jpg", "timeline-archives.txt"])
 
-    def test_a_film_that_stalls_fails_with_3(self):
+    def test_a_film_that_stops_is_said_and_fails_nothing_yet(self):
         self.frames(FILM)
         self.film_minute(gaps=((60, 64), (90, 103)))
         done, out = self.run_script(movies=True)
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        said = "FILM NOT OK (said, holds nothing yet): prototype stands still out walking 2 time(s), 1."
+        self.assertIn(f"VERDICT {said}", done.stdout)
+        self.assertIn(said, (out / "report.txt").read_text())
+        self.assertIn("CHECK PASSED", done.stdout.strip().splitlines()[-1])
+        self.assertEqual(sorted(path.name for path in out.glob("recording-*.mov")), ["recording-minute.mov", "recording-scenes.mov", "recording-touches.mov"], "to look at")
+        self.assertEqual(sorted(path.name for path in (out / "evidence").iterdir()),
+                         ["recording-entries.jpg", "recording.json", "report.txt", "scenes.txt", "sheet-prototype.jpg", "timeline-archives.txt", "widget-log.txt"])
+
+    def test_a_film_that_stands_still_fails_with_3(self):
+        self.frames(FILM)
+        self.film_minute(gaps=((60, 64), (90, 123)))
+        done, out = self.run_script(movies=True)
         self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
-        self.assertIn("VERDICT FILM NOT OK: prototype stands still out walking 2 time(s), 1.", done.stdout)
+        self.assertIn("VERDICT FILM NOT OK: prototype stands still out walking 2 time(s), 3.", done.stdout)
         self.assertIn("CHECK FAILED: the movies show a fault of the film", done.stdout.strip().splitlines()[-1])
         self.assertTrue((out / "recording-scenes.mov").exists(), "to look at")
-        self.assertIn("recording.json", [path.name for path in (out / "evidence").iterdir()])
+        evidence = {path.name for path in (out / "evidence").iterdir()}
+        self.assertTrue({"recording.json", "recording-entries.jpg"} <= evidence, evidence)
         self.assert_cleaned_up(out)
 
     def test_movies_that_cannot_be_made_or_read_fail_nothing(self):

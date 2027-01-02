@@ -9,6 +9,8 @@ SceneRenderingTests.FigureStripTests/noHolesAcrossTheWalk()   no renderer
 SceneRenderingTests.FigureStripTests/walkDraws()   no renderer
 SceneRenderingTests.PlaceholderFootingTests/feetRestOnGround(canvas:)   no renderer
 SceneRenderingTests.SceneCoastTests/drawn(_:)   no renderer
+SceneRenderingTests.SceneCoastTests/movingGround(slope:)   no renderer
+SceneRenderingTests.SceneCoastTests/ownPool(slope:)   no renderer
 SceneRenderingTests.SceneCoastTests/road()   no renderer
 SceneRenderingTests.SceneCoastTests/widget(_:)   no renderer
 SceneRenderingTests.SceneDrawnFigureTests/hillTintIsTheWashsMean()   a picture file's pixels are not decoded
