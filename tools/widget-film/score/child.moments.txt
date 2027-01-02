@@ -28,10 +28,10 @@
 # The owner says: I feel good. It is said in the app and seen on the Home Screen, perhaps a minute later: so he shows it at once, after half a minute and after one and
 # a half, and in between he lives as on a fine day.
 # moment: saidGood
-20, rise, 5, trick, 6, start, walk 5, blinkWalk, walk 2, dashWalk, walk 4, blinkWalkOther, walk 3, stopShort, trick, 6, start, walk 6, dashLongWalk, stopShort, kneesRestUp, 5, start, walk 3, blinkWalk, walk 4, dashWalk, walk, dashWalk, walk 3, blinkWalkOther, walk 4, stopShort, trick, 6, start, walk 3, blinkWalk, walk 6, dashWalk, stopShort, 1, sit, 40, seatBlink, 76, rise, 4, stretch, 5, start, walk 4, blinkWalk, walk 3, stop, 4, sit, 45
+20, rise, 5, trick, start, walk 5, blinkWalk, walk 2, dashWalk, walk 4, blinkWalkOther, walk 3, stopShort, trick, start, walk 6, dashLongWalk, stopShort, kneesRestUp, 5, start, walk 3, blinkWalk, walk 4, dashWalk, walk, dashWalk, walk 3, blinkWalkOther, walk 4, stopShort, trick, start, walk 3, blinkWalk, walk 6, dashWalk, stopShort, 1, sit, 40, seatBlink, 76, rise, 4, stretch, 5, start, walk 4, blinkWalk, walk 3, stop, 4, sit, 45
 
 # moment: saidGood
-40, trick, 6, start, walk 5, blinkWalk, walk 2, dashWalk, walk 4, blinkWalkOther, walk 3, stopShort, trick, 6, start, walk 6, dashLongWalk, stopShort, kneesRestUp, 5, start, walk 3, blinkWalk, walk 4, dashWalk, walk, dashWalk, walk 3, blinkWalkOther, walk 4, stopShort, trick, 6, start, walk 3, blinkWalk, walk 6, dashWalk, stopShort, 1, sit, 40, seatBlink, 76, rise, 4, stretch, 5, start, walk 4, blinkWalk, walk 3, stop, 4, sit, 45
+40, trick, start, walk 5, blinkWalk, walk 2, dashWalk, walk 4, blinkWalkOther, walk 3, stopShort, trick, start, walk 6, dashLongWalk, stopShort, kneesRestUp, 5, start, walk 3, blinkWalk, walk 4, dashWalk, walk, dashWalk, walk 3, blinkWalkOther, walk 4, stopShort, trick, start, walk 3, blinkWalk, walk 6, dashWalk, stopShort, 1, sit, 40, seatBlink, 76, rise, 4, stretch, 5, start, walk 4, blinkWalk, walk 3, stop, 4, sit, 45
 
 # The owner says: I feel tired. At once and after a minute and a half he yawns and sits down, and on the seat he nods off now and then.
 # moment: saidTired
