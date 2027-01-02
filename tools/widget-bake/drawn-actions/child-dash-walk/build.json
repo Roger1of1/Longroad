@@ -4,7 +4,7 @@
  "from": "W",
  "to": "W",
  "what": "runs a few steps, and walks on",
- "source": "drawn-frames/walk and drawn-ages/child-run4-2s: his own pictures, those of the run in the walk's colours (run_colours.py)",
+ "source": "drawn-frames/walk and drawn-ages/child-run4-2s: his own pictures, those of the run in the walk's colours (run_colours.py), at the joins the arms, the coat and the scarf's tail between the two (run_arms.py)",
  "made": "tools/widget-film/small_acts.py",
  "frames": 31,
  "fps": 10,
