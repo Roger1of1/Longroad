@@ -442,8 +442,8 @@ class SmallActs(unittest.TestCase):
 
     def test_bent_to_his_knee_he_stands_where_he_stood(self):
         """His hand goes to his knee and back: his shoes stay where they are, he goes down and comes to rest with ease, straightens up by the same
-        way, and the picture that is held is held for two to three seconds, but for a blink."""
-        for pack in ("child-knees-rest", "child-knees-rest-up", "middle-knees-rest"):
+        way, and is bent for a second and a half to two; only with his head down, which the film does not show, for longer."""
+        for pack, least, most in (("child-knees-rest", 20, 30), ("child-knees-rest-up", 15, 18), ("middle-knees-rest", 15, 18)):
             with self.subTest(pack):
                 folder = sa.PACKS / pack
                 build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
@@ -455,7 +455,7 @@ class SmallActs(unittest.TestCase):
                     shoes.append((int(sole[0]), int(sole[-1])))
                 self.assertLessEqual(int(np.ptp(np.array(shoes), axis=0).max()), 3, "his shoes")
                 lowest = max(set(take), key=take.count)
-                self.assertTrue(20 <= sum(top[i] == top[lowest] for i in take) <= 30)
+                self.assertTrue(least <= sum(top[i] == top[lowest] for i in take) <= most)
                 down = np.diff([top[i] for i in take[:take.index(lowest) + 1]])
                 self.assertEqual([top[i] for i in take], [top[i] for i in take[::-1]])
                 self.assertGreaterEqual(int(down[1:].min()), 1, "down all the way")
@@ -463,8 +463,8 @@ class SmallActs(unittest.TestCase):
                 self.assertLessEqual(int(down[-1]), 4, "he settles")
 
     def test_out_of_breath_only_his_mouth_moves(self):
-        """While he stands bent he breathes twice: the mouth opens, and opens wider, for half a second, and is shut as long; the rest of him stands
-        still, but for a blink with the mouth shut."""
+        """While he stands bent he breathes once: the mouth opens, and opens wider, for half a second; the rest of him stands still, but for a blink with the mouth
+        shut, and never for longer than half a second. At the end he looks ahead."""
         mouths_ = {"child": (84, -439, 101, -419), "middle": (116, -485, 136, -465)}
         eyes = {"child": (30, -476, 96, -403), "middle": (122, -512, 150, -488)}           # the child's, with the cheek he has with his eyes shut
         for age, pack in (("child", "child-knees-rest-up"), ("middle", "middle-knees-rest")):
@@ -477,10 +477,10 @@ class SmallActs(unittest.TestCase):
                 breath = [little, wide, wide, wide, little]
                 while_bent = take[take.index(held):len(take) - take[::-1].index(held)]
                 self.assertEqual(set(while_bent), {held, little, wide, blink})
-                starts = [i for i in range(len(while_bent) - 4) if while_bent[i:i + 5] == breath]
-                self.assertEqual(len(starts), 2)
-                self.assertEqual(sum(k in (little, wide) for k in while_bent), 10)
-                self.assertTrue(5 <= starts[1] - starts[0] - 5 <= 7 and len(while_bent) - starts[1] - 5 >= 5, "the mouth is shut as long")
+                self.assertEqual(while_bent[1:6], breath)
+                runs = [(k, len(list(same))) for k, same in itertools.groupby(while_bent[6:])]
+                self.assertEqual([k for k, _ in runs], [held, blink, held])
+                self.assertTrue(runs[1][1] == 2 and 3 <= runs[0][1] <= 5 and 4 <= runs[2][1] <= 5, runs)
                 dark = []
                 for picture, (left, top, right, bottom) in ((little, mouths_[age]), (wide, mouths_[age]), (blink, eyes[age])):
                     rows, columns = np.nonzero((pictures[picture] != pictures[held]).any(axis=2))

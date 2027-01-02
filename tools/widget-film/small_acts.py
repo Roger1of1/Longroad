@@ -698,10 +698,11 @@ def rested(age: str, name: str, last: int, hold: int, what: str, blink: int = 0,
 #: eyes are shut for three. It is a moment and no more: nothing else of him moves, and two seconds of that look like a picture that is stuck.
 AT_THE_WAIST = (*range(6), 6, 6, 7, 7, 7, 6, 6, 6, 6, 5, 4, 3, 2, 1)
 #: The last pictures before the hold are close to it: he settles, and sets off as softly. The grown-up's hand lies on his knee in picture 22 of his
-#: sitting-down; lower it would read as squatting.
+#: sitting-down; lower it would read as squatting. One breath and a blink, a second and three quarters in all: with two breaths one reader saw "over two seconds in
+#: which only the face changes".
 OTHERS = [DASH, JOG, rested("child", "kneesRest", 7, 22, "stands bent, a hand on his knee, and gets his breath back"),
-          rested("child", "kneesRestUp", 8, 22, "stands bent, a hand on his knee, gets his breath back and looks ahead", blink=8, breaths=(1, 11)),
-          rested("middle", "kneesRest", 9, 24, "stands bent, a hand on his knee, and gets his breath back", blink=8, breaths=(1, 12)),
+          rested("child", "kneesRestUp", 8, 15, "stands bent, a hand on his knee, gets his breath back and looks ahead", blink=9, breaths=(1,)),
+          rested("middle", "kneesRest", 9, 17, "stands bent, a hand on his knee, and gets his breath back", blink=10, breaths=(1,)),
           Act("middle", "waist", "stand", (0.0,) * (len(AT_THE_WAIST) + 2), "", "puts a hand to his waist for a moment, phew, and lets it fall",
               steps=(("stand", 0), *(("waist", k) for k in AT_THE_WAIST), ("stand", 0))),
           Act("old", "caneRest", "stand", (0.0,) * (len(on_his_cane.SHOWN) + 2), "", "leans on his cane and gets his breath back",
