@@ -95,10 +95,11 @@ def dozing(sunk: int) -> dict[str, tuple[str, str, list[int]]]:
     return {"fallAsleep": ("seat", "sleep", sinks), "wakeUp": ("sleep", "seat", sinks[::-1]), "stir": ("sleep", "sleep", stirs)}
 
 
-#: Clips that are another one with some of its pictures again and again: which, those pictures (from, and up to but without), how many times more, and how
-#: many rounds of his walk the ground goes meanwhile, so that it lies in the walk again as before. After a workout the child runs his dash (`dashWalk`) with six more times two
-#: steps; he goes 315 px in them and the ground 320, 0.7 px a tenth more than his shoes.
-LONGER = {"child.runWalk": ("dashWalk", 14, 21, 6, 8)}
+#: Clips that are another one with two steps of it again and again: which, their first picture, how far the ground goes after each, and how many times more. The child
+#: runs his dash (`dashWalk`) with these two steps six more times after a workout (`runWalk`), and 57 more times while one goes on (`runs`, three quarters of a
+#: minute). In the dash he goes 315 px in them, 45 a tenth; here the ground goes 320, so that three times make four rounds of his walk and it lies in the walk
+#: again as before. The two tenths without the pixel more are those in which his shoe slides back the most on a hill.
+LONGER = {"child.runWalk": ("dashWalk", 14, (46, 45, 46, 46, 46, 45, 46), 6), "child.runs": ("dashWalk", 14, (46, 45, 46, 46, 46, 45, 46), 57)}
 #: Ways that go the pictures of another one back. In the child's own drawings of getting up the shoes slide 9 points over the ground and jump 6 at the end; while
 #: he sits down they stand still. Backwards he draws his legs in, pushes himself up with his hands and stands where he stood.
 BACKWARDS = {"child.rise": "sit"}
@@ -251,11 +252,10 @@ class Library:
             nods = self.clip("nodOff").shots
             return Clip(word, "way" if word in WAYS else "act", start, end, (self.rest(start), *(nods[k] for k in pictures)), (0,) * (len(pictures) + 1), self.rest(end))
         if f"{self.age}.{word}" in LONGER:
-            other, a, b, times, rounds = LONGER[f"{self.age}.{word}"]
-            short, more, road = self.clip(other), (b - a) * times, rounds * self.foot.round
-            ground = [(k + 1) * road // more - k * road // more for k in range(more)]
-            return replace(short, name=word, shots=(*short.shots[:a], *short.shots[a:b] * times, *short.shots[a:]),
-                           ground=(*short.ground[:a], *ground, *short.ground[a:]))
+            other, first, ground, times = LONGER[f"{self.age}.{word}"]
+            short, then = self.clip(other), first + len(ground)
+            return replace(short, name=word, shots=(*short.shots[:first], *short.shots[first:then] * times, *short.shots[first:]),
+                           ground=(*short.ground[:first], *ground * times, *short.ground[first:]))
         if f"{self.age}.{word}" in BACKWARDS:
             other = self.clip(BACKWARDS[f"{self.age}.{word}"])
             return Clip(word, other.kind, other.end, other.start, (other.last, *reversed(other.shots[1:])), tuple(reversed(other.ground)), other.shots[0])

@@ -92,7 +92,7 @@ WORDS = {
     "child on the road": ("child", "stand", "5, start, walk 2, stop, 10"),
     "grown-up on the road": ("middle", "stand", "5, start, walk 5, stop, 10"),
     "grown-up in the morning": ("middle", "sleep", "15, wakeUp, 15, rise, 3, stretch, 4, start, walk 5, stop, 4, sit, 20, fallAsleep"),
-    "child runs": ("child", "stand", "5, start, walk 2, dashWalk, walk, stop, 4, kneesRest, 6, start, walk 2, stop"),
+    "child runs": ("child", "stand", "5, start, walk 2, dashWalk, walk, stop, 4, kneesRestUp, 6, start, walk 2, stop"),
     "older man rests": ("old", "stand", "5, start, walk 6, stop, 3, sit, 25, rise, 3, start, walk 6, stop"),
     "child is tired": ("child", "stand", "5, start, walk 2, stop, 3, yawn, 3, sit, 30, rise"),
     "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),

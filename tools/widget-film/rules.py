@@ -27,12 +27,12 @@ RUNS = ("dashWalk", "jogWalk")
 #: two later.
 ROTA = {
     "walk": {
-        "child": {"dashWalk": 12, "dashWalk kneesRest": 4, "sit stretch": 3, "sit": 1},
+        "child": {"dashWalk": 12, "dashWalk kneesRestUp": 4, "sit stretch": 3, "sit": 1},
         "middle": {"jogWalk": 6, "jogWalk waist": 5, "sit stretch": 4, "sit": 1},
         "old": {"caneRest sit": 2, "sit caneRest": 2, "caneRest sit caneRest": 1, "sit": 1, "caneRest": 3},
     },
     "walkTired": {
-        "child": {"yawn sit": 3, "sit": 3, "yawn": 2, "dashWalk kneesRest": 3},
+        "child": {"yawn sit": 3, "sit": 3, "yawn": 2, "dashWalk kneesRestUp": 3},
         "middle": {"yawn sit": 3, "sit waist": 3, "waist": 3, "yawn": 2},
         "old": {"caneRest sit": 3, "sit": 2, "yawn sit": 2, "caneRest": 2},
     },
@@ -252,7 +252,7 @@ def _apart(made: score.Film, who: str) -> list[str]:
                 wrong.append(f"{name}: he stands for {part.long / 10:.1f} s")
             if part.name == "start" and then.kind == "walk" and then.long > PAGES.plain:
                 wrong.append(f"{name}: {then.long / 10:.1f} s of plain walk")
-            if then.name == "kneesRest" and not any(other.name in (*RUNS, "runWalk") and part.at - other.at < SOON for other in parts):
+            if then.name.startswith("kneesRest") and not any(other.name in (*RUNS, "runWalk") and part.at - other.at < SOON for other in parts):
                 wrong.append(f"{name}: he holds his knee at {score.at(then.at)}, and has not run")
         does = [part.name for part in parts if part.name == "stop" or part.name == "sit" or part.kind == "act"]
         if any(a == "stop" and b == "stop" for a, b in zip(does, [*does[1:], "stop"])):
@@ -291,18 +291,23 @@ def stopped(made: score.Film) -> float:
     return sum(scene.stopped for scene in scenes(made)) / len(made)
 
 
-def glances(made: score.Film, long: int = 100, seen: int = 10) -> float:
-    """Of all looks at the film that last `long` tenths, the share in which one sees something else than plain walking for `seen` tenths at the least."""
+def looks(made: score.Film, long: int = 100, seen: int = 10) -> list[bool]:
+    """For a look at the film from each tenth on that lasts `long` tenths: whether one sees something else than plain walking for `seen` tenths at the least."""
     something = [0] * len(made)
     for part in made.parts:
         if part.kind != "walk" and not (part.walks and score.small(part.name)):
             something[part.at:part.at + part.long] = [1] * part.long
     now = sum(something[:long])
-    found = 0
+    found = []
     for n in range(len(made)):
-        found += now >= seen
+        found.append(now >= seen)
         now += something[(n + long) % len(made)] - something[n]
-    return found / len(made)
+    return found
+
+
+def glances(made: score.Film) -> float:
+    """The share of these looks."""
+    return sum(looks(made)) / len(made)
 
 
 def doors(made: score.Film) -> int:

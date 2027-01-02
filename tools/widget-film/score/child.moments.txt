@@ -13,10 +13,10 @@
 
 # A workout is over. The last of the run, a stop, his hand on his knee.
 # moment: workoutOver
-20, rise, 5, start, walk, runWalk, walk 2, stop, 4, kneesRest, 5, start, walk *, stop, 4, sit, 45
+20, rise, 5, start, walk, runWalk, walk 2, stop, 4, kneesRestUp, 5, start, walk *, stop, 4, sit, 45
 
 # moment: workoutOver
-20, start, walk, runWalk, walk 2, stop, 4, kneesRest, 5, start, walk *, stop, 4, sit, 45
+20, start, walk, runWalk, walk 2, stop, 4, kneesRestUp, 5, start, walk *, stop, 4, sit, 45
 
 # The owner's energy drops. Then the tired day. Where he sits he gets up to go on, yawns, and sits down again.
 # moment: energyDrops
@@ -28,10 +28,10 @@
 # The owner says: I feel good. It is said in the app and seen on the Home Screen, perhaps a minute later: so he shows it at once, after half a minute and after one and
 # a half, and in between he lives as on a fine day.
 # moment: saidGood
-20, rise, 5, trick, 6, start, walk 5, blinkWalk, walk 2, dashWalk, walk 4, blinkWalkOther, walk 2, stop, 4, trick, 6, start, walk 4, dashWalk, walk 5, stop, 4, kneesRest, 5, start, walk 6, blinkWalk, walk 8, blinkWalkOther, walk 10, stop, 4, trick, 6, start, walk 5, dashWalk, walk 4, stop, 4, sit, 40, seatBlink, 76, rise, 4, stretch, 5, start, walk 4, blinkWalk, walk 3, stop, 4, sit, 45
+20, rise, 5, trick, 6, start, walk 5, blinkWalk, walk 2, dashWalk, walk 4, blinkWalkOther, walk 2, stop, 4, trick, 6, start, walk 4, dashWalk, walk 5, stop, 4, kneesRestUp, 5, start, walk 6, blinkWalk, walk 8, blinkWalkOther, walk 10, stop, 4, trick, 6, start, walk 5, dashWalk, walk 4, stop, 4, sit, 40, seatBlink, 76, rise, 4, stretch, 5, start, walk 4, blinkWalk, walk 3, stop, 4, sit, 45
 
 # moment: saidGood
-40, trick, 6, start, walk 5, blinkWalk, walk 2, dashWalk, walk 4, blinkWalkOther, walk 2, stop, 4, trick, 6, start, walk 4, dashWalk, walk 5, stop, 4, kneesRest, 5, start, walk 6, blinkWalk, walk 8, blinkWalkOther, walk 10, stop, 4, trick, 6, start, walk 5, dashWalk, walk 4, stop, 4, sit, 40, seatBlink, 76, rise, 4, stretch, 5, start, walk 4, blinkWalk, walk 3, stop, 4, sit, 45
+40, trick, 6, start, walk 5, blinkWalk, walk 2, dashWalk, walk 4, blinkWalkOther, walk 2, stop, 4, trick, 6, start, walk 4, dashWalk, walk 5, stop, 4, kneesRestUp, 5, start, walk 6, blinkWalk, walk 8, blinkWalkOther, walk 10, stop, 4, trick, 6, start, walk 5, dashWalk, walk 4, stop, 4, sit, 40, seatBlink, 76, rise, 4, stretch, 5, start, walk 4, blinkWalk, walk 3, stop, 4, sit, 45
 
 # The owner says: I feel tired. At once and after a minute and a half he yawns and sits down, and on the seat he nods off now and then.
 # moment: saidTired
