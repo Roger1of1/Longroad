@@ -218,8 +218,8 @@ class SmallActs(unittest.TestCase):
                 self.assertTrue((was[:down - 430] == now[:down - 430]).all(), "his face and the top of his head")
 
     def test_they_blink_once_as_they_laugh_at_us(self):
-        """In each of the six waves the eyes are shut for two tenths, one after the other, between 1.3 and 1.6 s. No iris is left, a line is there instead, and nothing
-        but the eyes is new."""
+        """In each of the six waves the eyes are shut for two tenths, one after the other, between 1.3 and 1.6 s. No iris is left, a line is there instead, no end of an
+        open lash stands beside it, and nothing but the eyes is new."""
         for name, tenths in blink.OPEN.items():
             first, second = sorted(tenths)
             self.assertTrue(13 <= first and second == first + 1 <= 15, tenths)
@@ -238,6 +238,8 @@ class SmallActs(unittest.TestCase):
                         self.assertTrue(dark[0] > 40 and dark[1] < 25, f"the iris: {dark}")
                         lines = (now[..., 0] < 130) & here & (np.abs(y - down - ey - 3) < 8)
                         self.assertGreater(int(lines.sum()), 12, "the line of the lid")
+                        kept = (now[..., 0] < 130) & (was == now).all(axis=2) & (np.hypot(x - left - ex, y - down - ey) < 11)
+                        self.assertEqual(int(kept.sum()), 0, "ink of the open eye")
                     self.assertTrue((was == now)[away].all(), "beside his eyes")
                     self.assertTrue((was[..., 3] == now[..., 3]).all(), "his outline")
 
