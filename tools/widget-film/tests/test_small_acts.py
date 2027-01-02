@@ -21,9 +21,9 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import small_acts as sa  # noqa: E402
-import both_hands  # noqa: E402
 import mends  # noqa: E402
 import mouths  # noqa: E402
+import on_his_cane  # noqa: E402
 import run_arms  # noqa: E402
 import run_colours  # noqa: E402
 import old_answers  # noqa: E402  (its tools need OpenCV; its tables do not)
@@ -449,39 +449,43 @@ class SmallActs(unittest.TestCase):
             self.assertTrue(np.allclose(road, walk.road * (act.frames // walk.frames), atol=0.06))
         self.packs(check)
 
-    def test_he_rests_with_both_hands_on_his_cane(self):
-        """The older man: from his near hand's wrist down he, his cane and his shoes are to the pixel as he stands; the other hand comes forward, lies down with
-        ease and goes back the same way; his shoulders sink once, and he grows no wider; his lids are down only while his head is."""
+    def test_the_older_man_leans_on_his_cane(self):
+        """He goes forward and down over his hand with open eyes, comes to rest softly, his lids down for a second, and straightens up as softly, his look rising
+        with his head. His cane, its foot and his shoes stay where they are, and his vest grows no wider."""
         folder = sa.PACKS / "old-cane-rest"
         build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
         take, (x, y) = build["take"], (int(v) for v in build["originPx"])
         pictures = [np.asarray(Image.open(folder / f"frame-{i:03d}.webp").convert("RGBA")).astype(int) for i in range(max(take) + 1)]
-        stands, lies = pictures[0], 6
-        self.assertEqual(take[:lies + 1], list(range(lies + 1)))
-        self.assertEqual(take[-lies:], take[lies - 1::-1], "the hand goes as it came")
-        self.assertTrue(40 <= len(take) - 1 <= 60)
-        self.assertLessEqual(max(len(list(same)) for _, same in itertools.groupby(take)), 11)
+        leans = [None, *on_his_cane.LEANING]
+        rests = [pictures[i] for i in take if leans[i] and leans[i].number == 18]
+        self.assertTrue(30 <= len(take) - 1 <= 40 and 15 <= len(rests) <= 20)
+        self.assertTrue(all((picture[y - 335:] == rests[0][y - 335:]).all() for picture in rests), "from his hand down nothing stirs while he rests")
+
+        def middle(picture, rows, left, right):
+            cover = picture[y + rows[0]:y + rows[1], x + left:x + right, 3].sum(axis=0)
+            return float((cover * np.arange(left, right)).sum() / cover.sum())
 
         def vest(picture, row):
             r, g, b, cover = (picture[y + row, :, c] for c in range(4))
             there = np.flatnonzero((cover > 250) & (r > 200) & (g > 140) & (b < 110))
             return int(there[-1] - there[0])
-        arm, top = [], []
-        for i, picture in enumerate(pictures):
-            other = (picture != stands).any(axis=2)
-            self.assertFalse(other[y - 324:][stands[y - 324:, :, 3] == 255].any(), f"picture {i}: his hand, his cane or his legs")
-            self.assertFalse(other[y - 270:].any(), f"picture {i}")
-            self.assertLessEqual(max(vest(picture, row) - vest(stands, row) for row in range(-480, -330, 10)), 1, f"picture {i}: he swells")
-            solid = picture[..., 3] > 128
-            arm.append(int(np.flatnonzero(solid[y - 340]).max()) - x)
-            top.append(int(np.flatnonzero(solid.any(axis=1))[0]) - y)
-        came, sank = np.diff(arm[1:lies + 1]), np.diff(top[lies:lies + 8])
-        self.assertTrue(0 < came[0] <= 15 and came[1] <= 15 and list(came[1:]) == sorted(came[1:], reverse=True) and 0 <= came[-1] <= 1, came)
-        self.assertEqual(len(set(top[:lies + 1])), 1)
-        self.assertTrue(sank.min() >= 0 and sank.max() <= 2 and 7 <= sank.sum() <= 10, sank)
-        for i in set(take) - {0}:
-            rest = both_hands.RESTING[i - 1]
-            self.assertTrue(rest.lids == "open" or rest.up <= -4)
+        head = []
+        for i in take:
+            for rows, left, right in (((-250, -200), 92, 130), ((-40, 0), 92, 130), ((-12, 0), -50, 60)):
+                self.assertLess(abs(middle(pictures[i], rows, left, right) - middle(pictures[0], rows, left, right)), 1.2, f"picture {i}: the cane, its foot, the shoe")
+            self.assertLessEqual(max(vest(pictures[i], row) - vest(pictures[0], row) for row in range(-470, -400, 10)), 1, f"picture {i}: he swells")
+            solid = pictures[i][..., 3] > 128
+            self.assertEqual(int(np.flatnonzero(solid.any(axis=1))[-1]) - y, -1, "on the ground")
+            top = int(np.flatnonzero(solid.sum(axis=1) > 12)[0])
+            head.append(int(np.flatnonzero(solid[top + 45])[0]))
+        down = [k for k, i in enumerate(take) if i and leans[i].lids == "shut"]
+        self.assertEqual(down, list(range(down[0], down[0] + 10)))
+        there, back = np.diff(head[:down[0] + 2]), -np.diff(head[down[-1]:])
+        self.assertTrue(50 <= there.sum() <= 65 and back.sum() == there.sum() and not np.diff(head[down[1]:down[-1]]).any(), head)
+        for way in (there, back[back.cumsum() < back.sum()]):
+            self.assertTrue(way.min() >= 0 and way.max() <= 12 and way[0] <= 6 and np.abs(np.diff(way)).max() <= 6, way)
+        self.assertTrue(there[-1] <= 1 and back[0] <= 1)
+        self.assertEqual([name for name, _ in itertools.groupby(leans[i].lids if i else "open" for i in take)], ["open", "half", "shut", "half", "open"])
 
     def test_the_table_is_the_scripts_and_its_rows_are_clips(self):
         text = sa.TABLE.read_text(encoding="utf-8")
