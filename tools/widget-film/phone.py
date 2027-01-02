@@ -789,6 +789,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--pictures", type=Path)
     parser.add_argument("--jobs", type=int, default=2, help="how many ages at once")
     args = parser.parse_args(argv)
+    if ground_bake.Shaper.library() is None:
+        parser.error("this machine has no HarfBuzz to read the fonts with")
     said = check(args.out, args.moments, args.pictures, args.jobs)
     print("\n".join(said) or "all is as it should be")
     return 1 if said else 0
