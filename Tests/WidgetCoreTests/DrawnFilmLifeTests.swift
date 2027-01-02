@@ -93,6 +93,40 @@ struct DrawnFilmLifeTests {
         }
     }
 
+    @Test("asked for just before something was due, the next timeline brings that as it was, whatever the app has to say by then: whichever of the two is on the screen, it shows the same", arguments: FilmUnderTest.all, [DrawnFigureWeight.whole, .stillGround])
+    func justBefore(played: FilmUnderTest, weight: DrawnFigureWeight) throws {
+        let film: DrawnFilm = played.film
+        var kinds: Set<String> = []
+        for seed in 1...6 {
+            let story = Story.made(up: UInt64(seed), days: 1)
+            let now: Date = Fixture.at(hour: 7 + 2.3 * Double(seed))
+            let life = try Self.life(story.timeline(at: now), now: now, weight: weight, film: film)
+            for due in life.entries.dropFirst() {
+                for tenths in [1, 5, 9, 16, 23, 30] {
+                    let then: Date = DrawnFilmLane.date(due.at - tenths)
+                    // (Another road and another sky than any the day has had.)
+                    let news: SceneWidgetEntry = Story.picture(age: due.age, weather: .rain, slope: .go, at: then)
+                    let after = try Self.life(
+                        SceneWidgetTimeline(entries: [news], policy: .atEnd), now: then, record: life.record, weight: weight, film: film
+                    )
+                    let what = "seed \(seed), \(tenths) tenths before \(due.at): \(FilmTrouble.told(life.entries)), then \(FilmTrouble.told(after.entries))"
+                    #expect(FilmTrouble.between(life.entries, after.entries, in: film) == [], "\(what)")
+                    #expect(FilmTrouble.of(after.entries, in: film, weight: weight) == [], "\(what)")
+                    // It comes when it was to come, or a little sooner out of the same rest. (A last picture that stands still is no longer the last.)
+                    let taken: DrawnFilmEntry = try #require(after.entries.last { $0.at <= due.at })
+                    if case .still = due.shows { kinds.insert("still") } else {
+                        #expect(taken.shows == due.shows && taken.age == due.age, "\(what)")
+                        kinds.insert(taken.at == due.at ? "then" : "at once")
+                    }
+                    #expect(taken.look.scene == due.look.scene, "\(what)")
+                    // And what the app has to say comes after it.
+                    #expect(after.entries.contains { $0.look.scene.slope == .go && $0.at >= due.at + 50 }, "\(what)")
+                }
+            }
+        }
+        #expect(kinds == ["still", "then", "at once"])
+    }
+
     /// A day as the app draws it ahead: the half hours of the dusk, rain from ten past six on, and the picture that waits from four on.
     private static func aWholeDay(_ age: FigureAgeLevel, from now: Date) -> [SceneWidgetEntry] {
         let hours: [Double] = [17, 17.5, 18, 18 + 1.0 / 6, 18.5, 19, 19.5, 20]
@@ -330,8 +364,9 @@ struct DrawnFilmLifeTests {
             #expect(FilmTrouble.of(life.entries, in: Self.film) == [], "\(tenths): \(FilmTrouble.told(life.entries))")
             #expect(FilmTrouble.between(nightly.entries, life.entries, in: Self.film) == [], "\(tenths)")
             let comes: DrawnFilmEntry = try #require(life.entries.first { $0.age == .child })
-            // (He stands there for a second and a half, seven tenths before the change and seven after it.)
-            let inTime: Bool = wakes.at + tenths <= stands + 8
+            // (He stands there for a second and a half, seven tenths before the change and seven after it. Nobody comes in the first five seconds of a
+            // timeline, in which the system may still have the last one on the screen.)
+            let inTime: Bool = wakes.at + tenths <= stands - 50
             #expect(inTime ? (stands + 7...stands + 8).contains(comes.at) : comes.at > stands + 200 && comes.at < stands + 6_000, "\(tenths): \(comes.at - stands)")
         }
     }
@@ -413,7 +448,7 @@ struct DrawnFilmLifeTests {
             let isLeast: Bool = weight == .oneEntry
             #expect(life.answers == 1 && channels.contains { $0?.hasSuffix("Answers") == true }, "\(weight)")
             #expect(life.entries.dropLast().contains { $0.look.scene.weather == .rain } != isLeast, "\(weight): \(channels)")
-            #expect(channels.last == .some(nil) && channels.dropLast().last == "walk" && life.entries.count <= (isLeast ? 4 : 5), "\(weight): \(channels)")
+            #expect(channels.last == .some(nil) && channels.dropLast().last == "walk" && life.entries.count <= (isLeast ? 4 : 6), "\(weight): \(channels)")
         }
     }
 

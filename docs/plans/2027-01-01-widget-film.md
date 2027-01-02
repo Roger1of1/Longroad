@@ -62,9 +62,11 @@ At each moment two lanes show the same picture, and every timer may be 100 ms la
 ### 3.3 Entries change where nothing moves
 
 - **A day's change** (another light, another posture, a new timeline that was due) waits for the next rest in the film, at least 1.5 s in which one picture stands, with 0.7 s before and after it. Both entries show that picture and the same ground.
-- **A new timeline that nobody can place** (the app asks for it) goes on with the same film at the same place. Only the system's own hold is left.
+  Where another film takes over while he sits or sleeps, both rest on for three seconds after it, for a system that is late with the entry (review of 2 January 2027); the day waits for a seat that is long enough.
+- **A new timeline that nobody can place** (the app asks for it) goes on with the same film at the same place. Only the system's own hold is left. What the last timeline has due within the next three seconds goes into the new one as it was, because until then either of them may be on the screen.
 - **A touch**: the answer begins 1.8 to 2.8 s after the finger. Walking, the new entry begins in the lead-in of an answer, in the same step of the walk. In the middle of an act the old film goes on to the act's end and a second entry brings the answer.
   For that second entry a rest of 3 tenths is enough, which every page has between two scenes, and after the short stop of a dash too (`stopShort`, before the hands on the knees or the seat): it is made by then and has only to be put up. There is no waiting look with a fixed smile any more.
+  An answer takes over at once only where the film on the screen still shows the same picture 1.8 s after the finger: until then the old timeline may be there, and a cut would be seen by somebody who is looking closely. Half of all fingers wait two to two and a half seconds, nine of ten no more than six.
 - **Fewer timelines**: a film of twenty minutes repeats by itself for hours, so a timeline holds one entry for each change of the day and the next one is asked for after an hour or more, no longer twice in the first ten minutes.
 
 ### 3.4 The ground

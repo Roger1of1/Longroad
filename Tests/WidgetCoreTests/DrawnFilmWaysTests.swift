@@ -15,12 +15,19 @@ struct DrawnFilmWaysTests {
     }
 
     /// Whether the picture stands for so long before `tenth` and after it, over the ground that is the same at every rest.
-    private static func isQuiet(_ channel: DrawnFilm.Channel, _ tenth: Int) -> DrawnFilm.Posture? {
+    private static func isQuiet(_ channel: DrawnFilm.Channel, _ tenth: Int, before: Int = 7, after: Int = 7) -> DrawnFilm.Posture? {
         guard let index = channel.part(at: tenth) else { return nil }
         let part: DrawnFilm.Part = channel.parts[index]
         let inside: Int = channel.tenth(tenth) - part.at
-        guard let rest = part.rest, part.place == 0, inside >= 7, part.length - inside >= 7 else { return nil }
+        guard let rest = part.rest, part.place == 0, inside >= before, part.length - inside >= after else { return nil }
         return rest
+    }
+
+    /// Whether he comes into a film at a rest in `posture` that lasts long enough for a late system: three seconds more where he sits or sleeps. A stand, and
+    /// the rest in which a moment of the day begins, are shorter, and he comes in at their beginning.
+    private static func isEntered(_ film: DrawnFilm.Channel, _ tenth: Int, in posture: DrawnFilm.Posture, isOfTheDay: Bool) -> Bool {
+        let length: Int = film.part(at: tenth).map { film.parts[$0].length } ?? 0
+        return isQuiet(film, tenth, before: 2, after: isOfTheDay && posture != .stand ? 30 : min(30, length - 2)) == posture
     }
 
     @Test("the next turn in a film is the first tenth at which the picture has stood for seven tenths and will for seven more, from every tenth of every film", arguments: FigureAgeLevel.allCases)
@@ -40,9 +47,9 @@ struct DrawnFilmWaysTests {
         }
     }
 
-    @Test("from everything he can do to everything else, from every answer and every moment: through two other films at the most, each change in one picture that stands in both, and none later than the film's doors are apart", arguments: FigureAgeLevel.allCases)
-    func ways(age: FigureAgeLevel) throws {
-        let him: DrawnFilm.Age = try #require(Self.film.ages[age])
+    @Test("from everything he can do to everything else, from every answer and every moment: through two other films at the most, each change in one picture that stands in both, for three seconds more where he sits or sleeps, and none later than six minutes", arguments: FilmUnderTest.all, FigureAgeLevel.allCases)
+    func ways(played: FilmUnderTest, age: FigureAgeLevel) throws {
+        let him: DrawnFilm.Age = try #require(played.film.ages[age])
         let ways = DrawnFilmWays(him)
         for (from, channel) in him.channels where !channel.parts.isEmpty {
             for doing in DrawnFilmDoing.allCases {
@@ -57,23 +64,29 @@ struct DrawnFilmWaysTests {
                         let free: Int = him.busy(place, at: moment) ?? moment
                         let (turn, next) = try #require(ways.next(from: place, after: free, to: .doing(goal)), "\(what)")
                         let leg: DrawnFilmWays.Leg = try #require(next, "\(what)")
-                        #expect(turn.at >= free && turn.at - free <= 1_800 + 7, "\(what): \(turn.at - free) tenths")
+                        #expect(turn.at >= free && turn.at - free <= 3_600, "\(what): \(turn.at - free) tenths")
                         let here: DrawnFilm.Channel = try #require(him.channels[place.channel])
                         #expect(Self.isQuiet(here, place.passed(at: turn.at)) == turn.rest.posture, "\(what)")
+                        // (The rest an answer or a moment ends in is taken as it is.)
+                        let isLong: Bool = him.channels[place.channel]?.parts.contains { $0.rest == turn.rest.posture && $0.place == 0 && $0.length >= 37 } ?? false
+                        if isLong, turn.rest.posture != .stand, DrawnFilmDoing(rawValue: place.channel) != nil {
+                            #expect(Self.isQuiet(here, place.passed(at: turn.at), after: 30) != nil, "\(what)")
+                        }
                         place = try #require(ways.place(in: leg.film, resting: turn.rest.posture, for: leg.aim, at: turn.at), "\(what)")
                         let there: DrawnFilm.Channel = try #require(him.channels[place.channel])
-                        #expect(there.part(at: place.passed(at: turn.at)).map { there.parts[$0].rest } == turn.rest.posture, "\(what)")
-                        #expect(Self.isQuiet(there, place.passed(at: turn.at)) != nil && place.passed(at: turn.at) >= 10, "\(what)")
+                        let isOfTheDay: Bool = DrawnFilmDoing(rawValue: place.channel) != nil
+                        #expect(Self.isEntered(there, place.passed(at: turn.at), in: turn.rest.posture, isOfTheDay: isOfTheDay), "\(what)")
+                        #expect(place.passed(at: turn.at) >= 10, "\(what)")
                         moment = turn.at
                         turns += 1
                     }
                     #expect(place.channel == goal.rawValue && turns <= 3, "\(what): \(turns) turns")
-                    // And there he does it soon: he gets up and sets off, or sits or sleeps already.
+                    // And there he does it soon: he gets up and sets off, or sits or sleeps already. (The older man goes a few steps before he sits down.)
                     let film: DrawnFilm.Channel = try #require(him.channels[goal.rawValue])
-                    let soon: Bool = (0...160).contains { ahead in
+                    let soon: Int? = (0...600).first { ahead in
                         film.part(at: place.passed(at: moment + ahead)).map { goal.isDone(in: film.parts[$0]) } ?? false
                     }
-                    #expect(soon, "\(what)")
+                    #expect(soon ?? 600 <= 300, "\(what): \(soon ?? 600) tenths")
                 }
             }
         }

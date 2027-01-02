@@ -56,7 +56,9 @@ extension DrawnFilm.Age {
 /// (docs/plans/2027-01-01-widget-film.md, 3.3 and 5).
 ///
 /// **An entry changes in a rest.** The system holds the picture at every change, for some tenths of a second and sometimes longer. Where one
-/// picture stands for `DrawnFilm.Part.quiet` tenths before and after, nobody sees it.
+/// picture stands for `DrawnFilm.Part.quiet` tenths before and after, nobody sees it. And the system may be late with an entry, so where he sits or
+/// sleeps both films rest on for three seconds more (`restsOn`): before the review of 2 January 2027 it was one, and with a later entry he had got up
+/// already when it sat him down again.
 ///
 /// **A way leads through the films themselves.** Where two of them rest in the same picture the one may go over into the other. Out walking he sits
 /// down now and then, so he comes to the seat by staying seated in the seat's film; in that one he stands now and then, and out of the stand he sets
@@ -137,8 +139,13 @@ struct DrawnFilmWays: Sendable {
     private static let entryCosts = 600
     /// How much longer than the shortest a way may take, so that he does not take the same one every time.
     private static let slack = 50
-    /// How long he still rests when another film takes over.
-    private static let restsOn = 10
+    /// How long he still rests when another film takes over, in the one as in the other. The day can wait for a seat in which he does. (A stand is never so
+    /// long, for nobody stands about for nothing; it is taken as early as it can be.)
+    static let restsOn = 30
+    /// Another film comes into a rest so long after it has begun: past the last picture of what led to it, which one of the lanes still shows at first.
+    private static let settled = 2
+    /// How long somebody rests whom nobody has seen yet, before he does something.
+    private static let waits = 10
 
     private let films: [String: DrawnFilm.Channel]
     /// By channel, in the film's order.
@@ -222,19 +229,31 @@ struct DrawnFilmWays: Sendable {
 
     // MARK: - Where an entry may change
 
-    /// The first turn in the film of `place` from `moment` on, in `posture` if one is asked for; nil: there is none in it.
-    func turn(in place: DrawnFilmPlace, from moment: Int, posture: Posture? = nil) -> Turn? {
+    /// The first turn in the film of `place` from `moment` on, in `posture` if one is asked for, after which he rests for `long` tenths more; nil: there
+    /// is none in it.
+    func turn(in place: DrawnFilmPlace, from moment: Int, posture: Posture? = nil, resting long: Int = DrawnFilm.Part.quiet) -> Turn? {
         guard let film = films[place.channel], film.length > 0 else { return nil }
-        let rests: [Rest] = (rests[place.channel] ?? []).filter { posture == nil || $0.posture == posture }
+        let rests: [Rest] = (rests[place.channel] ?? []).filter { rest in
+            (posture == nil || rest.posture == posture) && rest.end - long >= rest.open.lowerBound
+        }
         guard let first = rests.first else { return nil }
         let passed: Int = place.passed(at: moment)
         let tenth: Int = film.tenth(passed)
         /// The moment at which this round of the film began.
         let round: Int = moment - tenth
-        if let rest = rests.first(where: { $0.open.upperBound >= tenth }) {
+        if let rest = rests.first(where: { $0.end - long >= tenth }) {
             return Turn(at: round + max(rest.open.lowerBound, tenth), rest: rest)
         }
         return Turn(at: round + film.length + first.open.lowerBound, rest: first)
+    }
+
+    /// The first turn in the film of `place` from `moment` on after which he rests for three seconds more, whenever the entry comes; where he does so
+    /// nowhere, the first there is. (Out of an answer and out of a moment of the day that is the one in any case: after the rest in which it ends its film
+    /// goes on with another one.)
+    func calm(in place: DrawnFilmPlace, from moment: Int, posture: Posture) -> Turn? {
+        let isOfTheDay: Bool = DrawnFilmDoing(rawValue: place.channel) != nil
+        let long: Turn? = isOfTheDay ? turn(in: place, from: moment, posture: posture, resting: Self.restsOn) : nil
+        return long ?? turn(in: place, from: moment, posture: posture)
     }
 
     // MARK: - His way
@@ -279,7 +298,7 @@ struct DrawnFilmWays: Sendable {
         var best: (turn: Turn, leg: Leg?)?
         var least: Int = .max
         for posture in postures {
-            guard let turn = turn(in: place, from: moment, posture: posture) else { continue }
+            guard let turn = calm(in: place, from: moment, posture: posture) else { continue }
             let leg: Leg? = aim == .posture(posture) ? nil : legs[posture]
             guard leg != nil || aim == .posture(posture) else { continue }
             let cost: Int = turn.at - moment + (leg?.cost ?? 0)
@@ -291,11 +310,14 @@ struct DrawnFilmWays: Sendable {
         return best
     }
 
-    /// The place in `film` at which he rests in `posture` at `moment` and goes on to `aim` soon: another one at another hour of the day.
+    /// The place in `film` at which he rests in `posture` at `moment` and goes on to `aim` soon: another one at another hour of the day, and one in which
+    /// he rests long enough for a late system before any other.
     func place(in film: Film, resting posture: Posture, for aim: Aim, at moment: Int) -> DrawnFilmPlace? {
         let door = Door(film: film, from: posture, aim: aim)
         guard let channel = channels[film], let playing = films[channel], let all = doors[door], let least = least[door] else { return nil }
-        let good: [Entrance] = all.filter { $0.wait <= least + Self.slack }
+        let soon: [Entrance] = all.filter { $0.wait <= least + Self.slack }
+        let long: [Entrance] = soon.filter { $0.rest.end - Self.restsOn >= $0.rest.at + Self.settled }
+        let good: [Entrance] = long.isEmpty ? soon : long
         let hour: Int = playing.tenth(moment)
         guard let entrance = good.first(where: { $0.rest.at >= hour }) ?? good.first else { return nil }
         return place(in: channel, of: playing, resting: entrance.rest, at: moment)
@@ -317,8 +339,10 @@ struct DrawnFilmWays: Sendable {
         return nil
     }
 
-    private func place(in channel: String, of film: DrawnFilm.Channel, resting rest: Rest, at moment: Int) -> DrawnFilmPlace {
-        DrawnFilmPlace(channel: channel, of: film, at: max(rest.open.lowerBound, rest.end - Self.restsOn), now: moment)
+    private func place(
+        in channel: String, of film: DrawnFilm.Channel, resting rest: Rest, for long: Int = restsOn, at moment: Int
+    ) -> DrawnFilmPlace {
+        DrawnFilmPlace(channel: channel, of: film, at: max(rest.at + Self.settled, rest.end - long), now: moment)
     }
 
     /// Where the film of `doing` begins for somebody who has seen nothing of him yet: he is under way, or about to do something; another place at
@@ -329,7 +353,7 @@ struct DrawnFilmWays: Sendable {
         let hour: Int = film.tenth(moment)
         func after<Found>(_ all: [Found], _ at: (Found) -> Int) -> Found? { all.first { at($0) >= hour } ?? all.first }
         let home: [Rest] = (rests[channel] ?? []).filter { $0.posture == doing.rest }
-        if let rest = after(home, { $0.at }) { return place(in: channel, of: film, resting: rest, at: moment) }
+        if let rest = after(home, { $0.at }) { return place(in: channel, of: film, resting: rest, for: Self.waits, at: moment) }
         let under: DrawnFilm.Part = after(film.parts.filter { doing.isDone(in: $0) }, { $0.at }) ?? first
         return DrawnFilmPlace(channel: channel, of: film, at: under.at, now: moment)
     }
