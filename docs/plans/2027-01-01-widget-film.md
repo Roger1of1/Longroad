@@ -100,7 +100,7 @@ Energy makes the person younger or older in the course of a day. Nobody is ever 
 Each tenth of such a walk is a lane of its own, opened once, with a plain offset along the road: 30 texts a second, small tiles. Seated or asleep, the person first gets up as the day's ways already have it. Budget: 260 texts and 40 MB for an entry that lasts less than 20 seconds.
 
 - **From the left edge to his place** it is 146 pt on the medium widget: 20 tenths for the child, 44 for the older man, 132 texts. With the next one's own lanes, the ground's and the still strip that is 253.
-- **The next one never breaks step.** The twenty lanes of the next one's film and of the ground are there from the first moment of the entry, and show nobody and nothing until the next one is level: the film has a stretch for it (`arrive`). Level with the place he is in the
+- **The next one never breaks step.** The twenty lanes of the next one's film and of the ground are there from the first moment of the entry, and show nobody over a ground that rests until the next one is level: the film has a stretch for it (`arrive`). Level with the place he is in the
   middle of a step, because the ground lies at 0 then and a round of the walk never begins there (the child's rounds begin at 115 and every 230 px on, so he comes level in the round's picture 5).
 - **Who comes to sit** (in the evening) walks in, stops at the place (`walkIn`) and stands; there the day's film takes over, and sits down.
 - **Who stays behind** is the picture of the stand, moved back by the steps of the one who goes on.
@@ -241,7 +241,9 @@ The example is a whole table that adds up, with films of one minute and one age;
   - `act` with `walks`: in the walk, its rounds in step with it. `act` without: on the spot.
   - `way`: from one posture to another.
   - `rest`: one picture all the time, its `name` the posture (`stand`, `seat`, `sleep`); a blink is an act. An entry changes only in a rest of at least 15 with the ground at 0.
-  - `nobody`: nobody is in the picture, and the lanes of the ground show nothing.
+  - **Doors.** The day comes into a film and leaves it only through such rests. So each time he stands between getting up and sitting down in `seat` and `seatTired`, one rest there is at least 15 long; the same for each time he sits with his eyes open in `sleep`, and for
+    the stand at which `run` begins and ends.
+  - `nobody`: nobody is in the picture, and the ground lies at 0: its lanes show the strip whole, as at every rest (the strip under them is cut, so without them the bank would be gone).
 - **The ground's place.** Where he walks it is, at the part's tenth i, `place + ⌊(2 · road · i + for) / (2 · for)⌋`, modulo `strip`, and the next stretch of walk goes on where it ends. At every rest it is 0, but in a rest inside an answer, which then says its `place`.
 - **Answers.** `lead`: from where he walks (or rests) steadily; `act`: where the answer begins, at least three rounds (or 20 tenths of rest) after it, because it begins 1.8 s after the finger or up to a round of his walk later (2.8 s, the older man's 3.3); `calm`: the rest of at least 30 where the day takes over. `order` is the place in a row of touches, as in `life.json` today. Several answers with the
   same `from` and `order` are the same answer with the ground at different places; the widget takes the one whose ground fits.
