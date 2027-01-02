@@ -1,0 +1,10 @@
+{
+ "action": "middle-seat-wave-mended",
+ "made": "tools/widget-film/mends.py",
+ "mended": [1, 2, 3, 4, 22, 23, 24, 25, 26, 27, 28, 29],
+ "source": "drawn-actions/middle-seat-wave, his nape round and his collar as red as where he sits (nape.py)",
+ "fps": 10,
+ "canvas": [444, 504],
+ "pxPerUnit": 0.48,
+ "originPx": [221, 497]
+}

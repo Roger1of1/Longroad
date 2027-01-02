@@ -6,6 +6,8 @@ the drawings"). The packs they are in stay as they are; each mended one has a na
   third hand, in 11 to 20 a pale wedge. The air behind him is there instead, and the lines round it stay as they were drawn.
 - `drawn-actions/middle-stretch-mended`: while both the grown-up's hands lay behind his head a bit of his far sleeve stood out between his forelock, his brow and
   his nose, as if something stuck to his face. In pictures 10 to 18 there is air; before and after them his elbow goes past his face as it was drawn.
+- `drawn-actions/middle-seat-wave-mended`: in the grown-up's seated wave the hair at his nape ended in a straight column with a corner wherever he looks ahead, and
+  his collar was duller there. It is round, and its own red, as where he sits (nape.py).
 - `drawn-ages/old-walk-v4b-mended`: the walk's picture 30, in which a grey-violet rest of the trousers stood beside the cane above the shoe.
   It has the number, the canvas and the ground point of the picture it stands in for.
 - `drawn-actions/child-nod-off-mended`: where he nods off, the clip's head and shoulders were laid on the still body along a row, which cut off the
@@ -50,6 +52,7 @@ import cane  # noqa: E402
 import hands  # noqa: E402
 import knee  # noqa: E402
 import mouths  # noqa: E402
+import nape as seated_nape  # noqa: E402
 import run_arms  # noqa: E402
 import small_acts as sa  # noqa: E402
 from drawing import dense, followed  # noqa: E402
@@ -177,6 +180,24 @@ def arms_behind_his_head() -> dict[str, bytes]:
     note = {"action": "middle-stretch-mended", "made": "tools/widget-film/mends.py", "mended": list(HANDS_BEHIND),
             "source": f"{hands.STRETCHES}, pictures {min(HANDS_BEHIND)} to {max(HANDS_BEHIND)} without the bit of his far sleeve before his brow",
             **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx") if key in build}}
+    return files | {"build.json": written(note)}
+
+
+# MARK: - His seated wave
+
+SEAT_WAVE = "drawn-actions/middle-seat-wave"
+
+
+def round_nape() -> dict[str, bytes]:
+    """The files of middle-seat-wave-mended: the pictures in which his hair ended in a corner."""
+    source, files = sa.BAKE / SEAT_WAVE, {}
+    build = json.loads((source / "build.json").read_text(encoding="utf-8"))
+    read = lambda k: np.asarray(Image.open(sa.life.frame_file(source, k)).convert("RGBA"))
+    for k in seated_nape.NAPE:
+        files[f"frame-{k:03d}.webp"] = sa.encoded(seated_nape.rounded(read(k), read(0), k, build["originPx"]), exactly=True)
+    note = {"action": "middle-seat-wave-mended", "made": "tools/widget-film/mends.py", "mended": list(seated_nape.NAPE),
+            "source": f"{SEAT_WAVE}, his nape round and his collar as red as where he sits (nape.py)",
+            **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx")}}
     return files | {"build.json": written(note)}
 
 
@@ -491,7 +512,8 @@ def written(build: dict) -> bytes:
     return ("{\n" + ",\n".join(f" {json.dumps(key)}: {json.dumps(value)}" for key, value in build.items()) + "\n}\n").encode()
 
 
-MENDED = {"drawn-actions/old-back-stretch-mended": back_stretch, f"{hands.STRETCHES}-mended": arms_behind_his_head, "drawn-ages/old-walk-v4b-mended": walk_picture,
+MENDED = {"drawn-actions/old-back-stretch-mended": back_stretch, f"{hands.STRETCHES}-mended": arms_behind_his_head, f"{SEAT_WAVE}-mended": round_nape,
+          "drawn-ages/old-walk-v4b-mended": walk_picture,
           "drawn-actions/child-nod-off-mended": child_nod_off, "drawn-actions/old-nod-off-mended": old_nod_off,
           f"{hands.MIDDLE_BENDS}-mended": sitting_eye, f"{RISES}-mended": getting_up, f"{STOPS}-mended": stays_till_he_stands,
           **{f"drawn-actions/{name}-mended": partial(smiles_on, name) for name in JOYS}}
