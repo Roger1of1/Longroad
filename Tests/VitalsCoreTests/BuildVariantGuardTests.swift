@@ -220,7 +220,7 @@ struct BuildVariantGuardTests {
 
         let expected: Set<String> = Set(Self.internalOnlyFiles).union([
             "Widget/LongroadWidgetBundle.swift", "Widget/WidgetStoreAccess.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift",
-            "Widget/DrawnFigure/DrawnFigureTimelineProvider.swift", "App/Home/DrawnFigure.swift",
+            "Widget/DrawnFigure/DrawnFigureRecords.swift", "Widget/DrawnFigure/DrawnFigureTimelineProvider.swift", "App/Home/DrawnFigure.swift",
         ])
         let readers: [String] = try Self.readers(of: Self.motionTestFlag)
         #expect(Set(readers) == expected, "\(readers)")
@@ -469,7 +469,7 @@ struct BuildVariantGuardTests {
             ]),
             (testerTokens, [
                 "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift",
-                "Widget/DrawnFigure/DrawnFigureTimelineProvider.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift",
+                "Widget/DrawnFigure/DrawnFigureRecords.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift",
                 "Widget/LongroadWidgetBundle.swift", "App/Home/DrawnFigure.swift",
             ]),
         ] {
@@ -490,7 +490,7 @@ struct BuildVariantGuardTests {
         let app = try source("App/Home/DrawnFigure.swift")
         for (path, name) in [
             ("Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "static let fileName = \"drawn-figure-stopwatch.json\""),
-            ("Widget/DrawnFigure/DrawnFigureTimelineProvider.swift", "static let prefix = \"drawn-figure-life.\""),
+            ("Widget/DrawnFigure/DrawnFigureRecords.swift", "static let prefix = \"drawn-figure-life.\""),
         ] {
             let writer = try source(path)
             #expect(writer.contains(name) && app.contains(name), "the widget and the app name the file alike: \(name)")
@@ -511,8 +511,9 @@ struct BuildVariantGuardTests {
             .filter { !$0.hasPrefix(".") && !$0.hasPrefix(Self.drawnFontPrefix) }.sorted()
         #expect(files == [
             "DrawnFigureCoast.swift", "DrawnFigureDiagnostic.swift", "DrawnFigureLooksView.swift", "DrawnFigureMinuteView.swift",
-            "DrawnFigurePicture.swift", "DrawnFigureStopwatchLog.swift", "DrawnFigureTimelineProvider.swift", "DrawnFigureTouch.swift",
-            "DrawnFigureWidget.swift", "PROVENANCE.md", "TouchTestWidget.swift", "WidgetAnimation-MIT.txt", "drawn-clips.json",
+            "DrawnFigurePicture.swift", "DrawnFigureRecords.swift", "DrawnFigureStopwatchLog.swift", "DrawnFigureTimelineProvider.swift",
+            "DrawnFigureTouch.swift", "DrawnFigureWidget.swift", "PROVENANCE.md", "TouchTestWidget.swift", "WidgetAnimation-MIT.txt",
+            "drawn-clips.json",
         ])
         // The notice the timer-font technique asks for in every copy goes into the widget's bundle, as the letters' OFL texts do (a .txt is a
         // resource by xcodegen's rule), word for word as it came with the example.

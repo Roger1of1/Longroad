@@ -218,7 +218,7 @@ enum DrawnFigureStopwatchFile {
 }
 
 /// What each drawn widget gave the system last, beside the stopwatch (`DrawnFigureRecords` in
-/// Widget/DrawnFigure/DrawnFigureTimelineProvider.swift, the same names): how old he looked and what he did, so that the widget's next
+/// Widget/DrawnFigure/DrawnFigureRecords.swift, the same names): how old he looked and what he did, so that the widget's next
 /// timeline goes on where he is; and what became of that timeline (`DrawnFigureReceipt`). The app removes them, and lists the second kind in the
 /// diagnostics report (`AppEnvironment.diagnosticsReport`).
 enum DrawnFigureRecordFiles {

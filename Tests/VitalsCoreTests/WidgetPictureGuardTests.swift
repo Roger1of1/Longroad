@@ -105,7 +105,7 @@ struct WidgetPictureGuardTests {
     @Test("No word stands on the drawn widget: the only texts in its files are his pictures and what VoiceOver says")
     func noWordIsDrawn() throws {
         let files = try RepositorySources.swiftFiles(in: ["Widget/DrawnFigure"])
-        #expect(files.count == 10)
+        #expect(files.count == 11)
         for file in files {
             let texts: [String] = try Self.code(file.path).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { $0.contains(/\b(Text|Label)\(/) }
