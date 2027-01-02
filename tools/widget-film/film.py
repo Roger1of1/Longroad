@@ -103,7 +103,7 @@ class Stage:
     def picture(self, place: int, speed: int, people: list[tuple[str, score.Shot, float]], strip_of: str | None = None) -> Image.Image:
         """One moment: the ground at `place`, running at `speed` px a tenth, and the people, the last in front: whose picture, which, and how far along
         the road from the place he always stands at (px)."""
-        made = self.still.copy()
+        made, people = self.still.copy(), [one for one in people if one[1] != score.NOBODY]
         self.lay_ground(made, strip_of or self.age, place, speed)
         for age, _, x in people:
             self.lay_pool(made, age, x)

@@ -42,6 +42,8 @@ SEATS = {"walk": {"child": (100, 180), "middle": (100, 180), "old": (120, 220)},
          "walkTired": {"child": (160, 280), "middle": (160, 280), "old": (180, 300)}}
 #: So long he rests between two things on the spot: whoever stops does something at once.
 QUICK = (3, 8)
+#: Out of breath is who began to run no longer ago than so.
+SOON = 150
 
 
 @dataclass(frozen=True)
@@ -77,8 +79,9 @@ STANDS = 2400
 STIRS, NO_RHYTHM = (600, 1200), 50
 #: An answer to a finger, or a moment of the day: so many rounds of his walk or so long a rest before it, in which the system takes the entry up, and so
 #: long a rest behind it, in which the day takes over. So many touches of a row, at least, have an answer of their own out of each posture; the last
-#: one answers those that come after it, too.
+#: one answers those that come after it, too. Before the next person comes nobody is there for a while, and then walks plainly for so long at the least.
 LEAD, CALM = (3, 20), 30
+NOBODY, COMES = 80, 80
 TOUCHES = {"walk": 3, "stand": 3, "seat": 3, "sleep": 1}
 
 
@@ -238,8 +241,10 @@ def _apart(made: score.Film, who: str) -> list[str]:
     for n, one in enumerate(made.stretches):
         name, end = f"{who}, {one.name} at {score.at(one.at)}", made.stretches[n + 1].at if n + 1 < len(made.stretches) else len(made)
         parts = [part for part in made.parts if one.at <= part.at < end]
-        if one.act - one.at < (LEAD[0] * steps if one.posture == "walk" else LEAD[1]):
+        if one.act - one.at < {"walk": LEAD[0] * steps, "nobody": NOBODY}.get(one.posture, LEAD[1]):
             wrong.append(f"{name}: a lead-in of {(one.act - one.at) / 10:.1f} s")
+        if one.posture == "nobody" and sum(part.long for part in parts if part.kind == "walk") < COMES:
+            wrong.append(f"{name}: less than {COMES / 10:.0f} s of walk")
         if parts[-1].kind != "rest" or parts[-1].name not in ("seat", "sleep") or parts[-1].long < CALM or parts[-1].place:
             wrong.append(f"{name}: ends with {parts[-1].name} for {parts[-1].long / 10:.1f} s, the ground at {parts[-1].place}")
         for part, then in zip(parts, parts[1:]):
@@ -247,6 +252,8 @@ def _apart(made: score.Film, who: str) -> list[str]:
                 wrong.append(f"{name}: he stands for {part.long / 10:.1f} s")
             if part.name == "start" and then.kind == "walk" and then.long > PAGES.plain:
                 wrong.append(f"{name}: {then.long / 10:.1f} s of plain walk")
+            if then.name == "kneesRest" and not any(other.name in (*RUNS, "runWalk") and part.at - other.at < SOON for other in parts):
+                wrong.append(f"{name}: he holds his knee at {score.at(then.at)}, and has not run")
         does = [part.name for part in parts if part.name == "stop" or part.name == "sit" or part.kind == "act"]
         if any(a == "stop" and b == "stop" for a, b in zip(does, [*does[1:], "stop"])):
             wrong.append(f"{name}: a bare stop")

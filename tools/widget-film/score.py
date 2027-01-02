@@ -21,7 +21,11 @@ each is a stretch for itself, from a lead-in to a calm rest in which the day tak
     walk 3, waveWalk, walk *, stop, 4, sit, 45          20, wakeUp, 22, rise, 3, stretch, 15, start, ...
 
 The number is the touch of a row it answers. An answer out of the walk comes once for each round of the strip, with the ground at another place, and `walk *`
-is as many rounds as he then needs until he stops with the ground at 0. `Film.stretches` has them all. The last calm rest goes on to the end of a minute.
+is as many rounds as he then needs until he stops with the ground at 0, two at the least; `walk 8+`: eight at the least. `Film.stretches` has them all. The last
+calm rest goes on to the end of a minute.
+
+The next person comes (`# arrive`) in a stretch of that kind too: `nobody 90`, nobody is in the picture for nine seconds; `comes`, the last tenths before the
+place, in which the ground gathers speed under the one who comes (passage.py); then the walk goes on in the middle of a round, and `steps` ends it.
 
 Everything else follows from that: `film()` gives the picture of each tenth by a name that stays (`walk.09`, `lookFar.07`, `stand`), how far it lies
 beside his place, the ground's place under it, and the parts of section 5. An act begins and ends in the very picture its neighbours show, so its first
@@ -36,7 +40,7 @@ import argparse
 import json
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property, lru_cache
 from pathlib import Path
 
@@ -54,10 +58,12 @@ FPS = 10
 #: The film's length by channel, in minutes (section 4); and the channels whose lines are stretches for themselves, as long as they need. A font's table
 #: can have a film begin again after so many minutes, and after no others.
 MINUTES = {"walk": 20, "walkTired": 10, "seat": 10, "seatTired": 10, "sleep": 10, "run": 1}
-APART = ("walkAnswers", "seatAnswers", "sleepAnswers", "moments")
+APART = ("walkAnswers", "seatAnswers", "sleepAnswers", "moments", "arrive")
 ROUND = (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60)
 #: The remark before a stretch.
-MARK = re.compile(r"^# (?:answer: (?P<name>\w+) (?P<order>\d)|moment: (?P<moment>\w+))$", re.MULTILINE)
+MARK = re.compile(r"^# (?:answer: (?P<name>\w+) (?P<order>\d)|moment: (?P<moment>\w+)|(?P<arrive>arrive))$", re.MULTILINE)
+#: As many rounds as it takes, and how many at the least.
+ROUNDS = re.compile(r"\*|(\d+)\+")
 #: The words that take him from one posture to another: life.py's, and the slow ways into sleep and out of it.
 WAYS = (*life.WAYS, "fallAsleep", "wakeUp")
 #: The ground does not move while he sits down and gets up, so where the drawings slide on it, the picture goes the other way (px, for each picture of the
@@ -89,6 +95,10 @@ def dozing(sunk: int) -> dict[str, tuple[str, str, list[int]]]:
     return {"fallAsleep": ("seat", "sleep", sinks), "wakeUp": ("sleep", "seat", sinks[::-1]), "stir": ("sleep", "sleep", stirs)}
 
 
+#: Clips that are another one with some of its pictures again and again: which, those pictures (from, and up to but without), how many times more, and how
+#: many rounds of his walk the ground goes meanwhile, so that it lies in the walk again as before. After a workout the child runs his dash (`dashWalk`) with six more times two
+#: steps; he goes 315 px in them and the ground 320, 0.7 px a tenth more than his shoes.
+LONGER = {"child.runWalk": ("dashWalk", 14, 21, 6, 8)}
 #: Ways that go the pictures of another one back. In the child's own drawings of getting up the shoes slide 9 points over the ground and jump 6 at the end; while
 #: he sits down they stand still. Backwards he draws his legs in, pushes himself up with his hands and stands where he stood.
 BACKWARDS = {"child.rise": "sit"}
@@ -108,6 +118,10 @@ class Shot:
         return life.Picture(self.pack, self.frame)
 
 
+#: The picture of a tenth in which nobody is there: it has no drawing.
+NOBODY = Shot("nobody", "", "")
+
+
 @dataclass(frozen=True)
 class Clip:
     """One clip: the picture of each of its tenths and how far the ground goes back after each. `last`: the picture it ends in, the next
@@ -124,7 +138,7 @@ class Clip:
 
     @property
     def walks(self) -> bool:
-        return self.start == self.end == "walk"
+        return self.end == "walk" and self.start in ("walk", "nobody")
 
 
 @dataclass
@@ -193,7 +207,8 @@ class Library:
         return self.foot.offsets()
 
     def has(self, word: str) -> bool:
-        return word in ("walk", "stop", "start") or word in self.dozing or f"{self.age}.{word}" in self.clips
+        return (word in ("walk", "stop", "start", "comes") or word in self.dozing or f"{self.age}.{word}" in LONGER
+                or f"{self.age}.{word}" in self.clips)
 
     @lru_cache(None)
     def rest(self, posture: str) -> Shot:
@@ -229,10 +244,18 @@ class Library:
                 return Clip(word, "walk", "walk", "walk", tuple(shots), tuple(step.ground for step in take), shots[0])
             start, end = ("walk", "stand") if word == "stop" else ("stand", "walk")
             return Clip(word, "way", start, end, tuple(shots[:-1]), tuple(step.ground for step in take[:-1]), shots[-1])
+        if word == "comes":
+            return self.comes()
         if word in self.dozing:
             start, end, pictures = self.dozing[word]
             nods = self.clip("nodOff").shots
             return Clip(word, "way" if word in WAYS else "act", start, end, (self.rest(start), *(nods[k] for k in pictures)), (0,) * (len(pictures) + 1), self.rest(end))
+        if f"{self.age}.{word}" in LONGER:
+            other, a, b, times, rounds = LONGER[f"{self.age}.{word}"]
+            short, more, road = self.clip(other), (b - a) * times, rounds * self.foot.round
+            ground = [(k + 1) * road // more - k * road // more for k in range(more)]
+            return replace(short, name=word, shots=(*short.shots[:a], *short.shots[a:b] * times, *short.shots[a:]),
+                           ground=(*short.ground[:a], *ground, *short.ground[a:]))
         if f"{self.age}.{word}" in BACKWARDS:
             other = self.clip(BACKWARDS[f"{self.age}.{word}"])
             return Clip(word, other.kind, other.end, other.start, (other.last, *reversed(other.shots[1:])), tuple(reversed(other.ground)), other.shots[0])
@@ -254,6 +277,17 @@ class Library:
         ground = own.get("ground") or [walk[(first + k) % len(walk)].ground if walks else 0 for k in pictures]
         return Clip(word, "way" if word in WAYS else "act", row.start, row.end, tuple(shots), (*[0] * len(through), *ground), ends, first, "ground" in own)
 
+    def comes(self) -> Clip:
+        """The tenths in which the ground gathers speed under somebody who walks in, and the picture of his walk in which he is at his place."""
+        import passage                                                     # it stands on this module
+
+        walk, come = self.clip("walk").shots, passage.coming(self.age, 300)
+        long = passage.GATHER[self.age]
+        shots = tuple(Shot(f"comes.{k:02d}", shot.pack, shot.frame, shot.offset + x) for k, (shot, x) in enumerate(zip(come.shots[-long:], come.x[-long:])))
+        if any(come.speeds[:-long]):
+            raise ValueError(f"{self.age}: the ground moves before he comes")
+        return Clip("comes", "act", "nobody", "walk", shots, come.speeds[-long:], walk[come.step], (come.step - long) % len(walk), True)
+
 
 @lru_cache(None)
 def library(age: str) -> Library:
@@ -272,7 +306,7 @@ def phrases(text: str) -> list[list[str]]:
 def begins(age: str, words: list[str]) -> str:
     """The posture a page or a line begins in: the one its first clip begins in."""
     clip = next(word.partition(" ")[0] for word in words if not word.isdigit())
-    return "walk" if clip == "steps" else library(age).clip(clip).start
+    return {"steps": "walk", "nobody": "nobody"}.get(clip) or library(age).clip(clip).start
 
 
 def play(age: str, channel: str, lines: list[list[str]], posture: str, place: int = 0) -> tuple[Film, str, int, int]:
@@ -282,7 +316,7 @@ def play(age: str, channel: str, lines: list[list[str]], posture: str, place: in
 
     def part(kind: str, name: str, long: int, **more) -> None:
         last = made.parts[-1] if made.parts else None
-        if last and kind == last.kind == "walk" and last.name == name:
+        if last and kind == last.kind == "walk" and last.name == name and (more["first"] or not last.first):
             last.long += long                                          # one stretch of walk, however many words it took
             last.road = (last.road or 0) + more["road"]
             return
@@ -299,6 +333,12 @@ def play(age: str, channel: str, lines: list[list[str]], posture: str, place: in
                 made.shots += [shot] * int(head)
                 made.places += [place] * int(head)
                 made.speeds += [0] * int(head)
+                continue
+            if head == "nobody" == posture:
+                part("nobody", "nobody", int(count))
+                made.shots += [NOBODY] * int(count)
+                made.places += [0] * int(count)
+                made.speeds += [0] * int(count)
                 continue
             if head != "steps" and not shelf.has(head):
                 raise ValueError(f"{age}.{channel}: there is no {head}")
@@ -320,6 +360,8 @@ def play(age: str, channel: str, lines: list[list[str]], posture: str, place: in
                 made.places.append(place)
                 made.speeds.append(speed)
                 place = (place + speed) % shelf.foot.strip
+            if clip.start == "nobody":
+                phase = (clip.first + n) % len(shelf.clip("walk").shots)
             posture = clip.end
     return made, posture, phase, place
 
@@ -339,14 +381,15 @@ def apart(age: str, channel: str, text: str) -> Film:
     around = foot.strip // foot.round
     marks = list(MARK.finditer(text))
     for mark, then in zip(marks, [*marks[1:], None]):
-        name, order = mark["name"] or mark["moment"], int(mark["order"] or 0)
+        name, order = mark["name"] or mark["moment"] or mark["arrive"], int(mark["order"] or 0)
         words = [word for line in phrases(text[mark.end():then.start() if then else None]) for word in line]
         posture, places = begins(age, words), [0]
+        least = max([2, *(int(found[1]) for word in words if (found := ROUNDS.search(word)) and found[1])])
         if posture == "walk":
             places = [(sum(library(age).clip("start").ground) + k * foot.round) % foot.strip for k in range(around)]
         for place in places:
-            for rounds in range(2, 2 + around):
-                made, _, _, ends = play(age, channel, [[word.replace("*", str(rounds)) for word in words]], posture, place)
+            for rounds in range(least, least + around):
+                made, _, _, ends = play(age, channel, [[ROUNDS.sub(str(rounds), word) for word in words]], posture, place)
                 if ends == 0:
                     break
             else:

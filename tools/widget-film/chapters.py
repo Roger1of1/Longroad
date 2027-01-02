@@ -236,7 +236,7 @@ def changes(stage: film.Stage, gather: int | None = None) -> tuple[list[passage.
     """The two changes of the person: the child comes up from behind, and the child goes ahead."""
     edges = passage.room(film.STANDS[stage.family], stage.size[0] / stage.k)
     return (passage.before("old", 1) + passage.passes("old", "child", edges, 10, 3, gather),
-            passage.before("child", 1) + passage.follows("child", "old", edges, 10, 4, 2, gather))
+            passage.before("child", 1) + passage.follows("child", "old", edges, 10, rounds=2, gather=gather))
 
 
 def fifth(studio: Studio) -> Chapter:
