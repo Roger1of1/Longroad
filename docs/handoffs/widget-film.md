@@ -5,9 +5,9 @@ feet, and the film that shows it before anything is built. Branch `claude/widget
 
 ## State
 
-**1 January 2027, 23:01. The film (three minutes, six chapters) is with Roger since 21:11, and every page is there, the older man's two walking pages too.** The unit of what the person does is a scene, with its cause just before it; the livelier pace, B below, is the pace of all pages.
+**1 January 2027, 23:04. The film (three minutes, six chapters) is with Roger since 21:11, and every page is there, the older man's two walking pages too.** The unit of what the person does is a scene, with its cause just before it; the livelier pace, B below, is the pace of all pages.
 Since the film was drawn a second reader has seen it without words, and the pages have changed after that: no picture stands still for a second where he stands for something, a run's stop is followed by three tenths in which a finger finds him, the hand at the grown-up's waist comes out of the knees and never by itself,
-the older man draws a breath of sea air on his good day and leans on his cane on a low one, and all seats in the walk are shorter. What of this Roger has not seen yet is in a clip of five short takes, `chapters.py --clip morning`. The film itself stays as it is until Roger asks for a change; drawn again it would show the new scenes. From which commit the fonts are baked is the lead's word.
+the older man draws a breath of sea air on his good day and leans on his cane on a low one, and all seats in the walk are shorter. What of this Roger has not seen yet is in a clip of five short takes, `chapters.py --clip morning`. The film itself stays as it is until Roger asks for a change; drawn again it would show the new scenes. The fonts' second bake is made from 6e2c14ec.
 
 Done:
 
