@@ -18,7 +18,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (1 January 2027, about 15:40, Seattle)
+## Current state (1 January 2027, about 18:00, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
@@ -41,7 +41,8 @@
   whole. **The answer is one continuous film for each age, over a road that goes with the steps:**
   [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md), branch `claude/widget-film`. Roger sees it as a video first; nothing goes into the branch in front
   before the yes. Asked of Roger the same afternoon: a recording of the phone's screen (no answer yet), and whether to buy about 24 new actions for at most 20 dollars: "先不花钱，你把想法写出来，再找我批准" (about 16:24: no money yet, write the idea out, then ask), so
-  the idea is in [plans/2027-01-01-new-acts-proposal.md](plans/2027-01-01-new-acts-proposal.md) and **nothing is generated before a yes to a stated sum**.
+  a list of 24 acts was written; Roger threw it out at 16:50 as made up. In its place: [plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md)
+  (D-UI-36), small scenes with their cause in them, all from drawings we have. Roger sees them as film. **Nothing is generated before a yes to a stated sum.**
   With Return in the terminal the Mac begins the full round (package tests with the slow ones, the four builds, the UI tests) on what is on the branch then; it has not
   reported one so far. No merge, into the work branch or into `main`, before that is green and Roger says yes.
 - **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
@@ -283,6 +284,18 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## Acts with a reason, and why the older man became a child (1 January 2027, 16:50 to about 18:00, Seattle; branch `claude/widget-alive`)
+
+- **Roger threw out the list of 24 acts** ("凭空捏造", about 16:50): no motive, no regard to our widget or to the evidence; think it through, discuss it with other agents, look at good designs on the market. It had been written without looking at the drawings or at Roger's own
+  rulings of 14 and 23 November.
+- **The new design** ([plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md), D-UI-36): three agents on the market, the body and our own drawings and signals; a first draft that all three were asked to break, and did; twelve acts shown without a word to a fourth. An act is
+  understood when its cause stands just before it in the same scene. Nothing has to be bought and nothing new stored. Not built; Roger sees it as film first.
+- **The sudden child.** Whenever a day has no age yet, the widget draws the child (`DrawnFigureLife.level(at:)`, `age(shown) ?? .child`): from the moment a newer night is in the store until it is scored, from twenty hours after waking, and on a day without the watch. Very likely what Roger
+  saw on 1 January as "突然从老人变成小孩"; not proven, for want of the phone's report. On `claude/widget-film-swift` (`e96db85b`) an unknown age changes nobody. **The scene Home has the same rule and still has to get the mend** (`SceneFigureBody.resolved(level: nil)`).
+- **The plan said one thing wrong:** the person is not made younger or older by energy during the day, only by the night, once a morning ([widget-film.md](plans/2027-01-01-widget-film.md), 3.5, corrected).
+- **Where the lanes are:** the film `claude/widget-film` (`97a61842`, six chapters, the second to be made anew with the new scenes), the acts `claude/widget-film-acts` (`e88289b1`, the child's run joined to his walk), the engine `claude/widget-film-swift` (`e96db85b`). None of it has run on a
+  Mac or a phone.
 
 ## The widget moves on the phone, and what is wrong with how it moves (1 January 2027, 14:43 to about 15:40, Seattle; branch `claude/widget-film`)
 

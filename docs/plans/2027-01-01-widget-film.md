@@ -13,7 +13,7 @@ Beta 1.0.0 (2932.2) on the phone, 1 January 2027, about 14:50:
 | --- | --- | --- |
 | It walks, and stalls twice while walking; a switch stalls and then cuts | One film for each age on the same twenty lanes; a change of entry only where nothing moves | 3.1 to 3.3 |
 | The road stands still: he marches on the spot | The ground goes back with his steps and stops when he stops | 3.4 |
-| Too little happens | Something every 5 to 12 seconds | 4 |
+| Too little happens | Small scenes with a cause, after 28 seconds of plain walk at the most (D-UI-36) | 4 |
 | The older man turns his head and smiles: uncanny | The older man never turns to us by himself, and no fixed smile waits for an answer | 3.6 |
 | The older man is suddenly a child | The change is played: one comes up from behind, the other stays behind or goes ahead | 3.5 |
 | The touch and its answer are good | They stay, and the answer comes sooner | 3.3 |
@@ -77,11 +77,11 @@ The proof of 26 December ([coast-widget.md](../handoffs/coast-widget.md), "The g
 
 ### 3.5 The change of the person
 
-Energy makes the person younger or older in the course of a day. Nobody is ever swapped on the spot. Two short scenes, both with the drawings there are:
+The night makes the person younger or older, once a morning (the age is fixed for the day; energy in the day changes what the person does, not who it is). A day whose age is not known yet changes nobody: the person of the last known day stays. Until 1 January 2027 the widget drew the child then, which is very likely the sudden child Roger saw. Nobody is ever swapped on the spot. Two short scenes, both with the drawings there are:
 
-- **Somebody younger comes up from behind** (more energy than before). The one who is there stops. The next one walks in from the left over the still ground, comes level, and from that moment the picture goes with the next one: the ground begins to go back, and the one who stands on it stays behind and is
+- **Somebody younger comes up from behind** (a good night). The one who is there stops. The next one walks in from the left over the still ground, comes level, and from that moment the picture goes with the next one: the ground begins to go back, and the one who stands on it stays behind and is
   out of the picture at the left edge in one or two seconds. The next one never breaks step.
-- **The younger one goes ahead** (less energy). The child sets off and walks out at the right edge; the ground stands still, because we stay. For about a second nobody is there (the entry changes then). The older one walks in from the left at their own pace, and from their place on the ground goes with them.
+- **The younger one goes ahead** (a poor night). The child sets off and walks out at the right edge; the ground stands still, because we stay. For about a second nobody is there (the entry changes then). The older one walks in from the left at their own pace, and from their place on the ground goes with them.
 
 Each tenth of such a walk is a lane of its own, opened once, with a plain offset along the road: 30 texts a second, small tiles. Seated or asleep, the person first gets up as the day's ways already have it. Budget: 260 texts and 40 MB for an entry that lasts less than 20 seconds.
 
@@ -90,11 +90,11 @@ Each tenth of such a walk is a lane of its own, opened once, with a plain offset
 - **Out of the day:** the head that turns to us in the walk (`glance`), standing (`turnToUs` with `standLaugh`) and seated (`seatTurnToUs` and its company). The turned head is a flat front face on a body in profile, it comes within a tenth of a second and its smile does not move.
 - **Stay as answers to a finger:** the wave, the bow, the raised finger, the start. There his hand gives the turn a reason, and Roger likes the touch.
 - **Come in its place:** he looks up at the sky, looks down at the road, nods; all in profile, his own head turned a little in its plane, with the scarf over the seam. And what he has in profile already: looks far, strokes his chin, straightens his back, nods off, yawns on a tired day.
-- The child and the grown-up keep their glance: it was looked at picture by picture on 1 January and is natural, the arm swings with it. At most once in 45 seconds.
+- **All of the two lines above is overtaken by D-UI-36** (the evening of 1 January): the looks up and down, the nods, the hand over the eyes, the stroked chin, the straightened back and the glances of the child and the grown-up are out. What takes their place: [acts by reason](2027-01-01-acts-by-reason.md).
 
 ## 4. The film: what the person does
 
-Rules that `score.py` keeps and checks:
+**What there is to see is decided in [acts by reason](2027-01-01-acts-by-reason.md)** (D-UI-36, the evening of 1 January): scenes with a cause, how often each comes, the day's moments, what is out. Rules 1 to 3 and the second column of the table below are the plan of that afternoon and give way to it; rules 4 to 6 and the channels stay. Rules that `score.py` keeps and checks:
 
 1. From the start of one act to the start of the next 5 to 12 s, walking or seated. Asleep 8 to 25 s.
 2. Out walking, a stop after every 14 to 26 s (the older man 18 to 30), and never more than 9 s on the spot. A stop has one act, sometimes two; 0.8 to 1.5 s of rest before an act and after it. Every second or third stop has a rest of at least 3 s for a change of entry.
