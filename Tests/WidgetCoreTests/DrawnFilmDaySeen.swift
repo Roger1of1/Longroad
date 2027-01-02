@@ -117,6 +117,8 @@ enum FilmTrouble {
                 let isLeft: Bool = after.map { $0.age != entry.age && $0.place == nil && goes < ends } ?? false
                 let isEnded: Bool = after?.place != nil && goes < ends + rest
                 if !isEnded, !isLeft { found.append("\(entry.at): what he begins in \(place.channel) has no end") }
+                // However late the system is with what comes after it, for thirteen seconds he only rests on: nobody has touched him again.
+                if isEnded, ends + rest - goes < 130 { found.append("\(entry.at): in \(ends + rest - goes) tenths he begins it anew") }
             }
             let isEven: Bool = index == 0 || place.passed(at: entry.at) < 10 + channel.length
             if !isEven { found.append("\(entry.at): lanes older than they need to be") }

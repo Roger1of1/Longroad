@@ -152,7 +152,7 @@ What the person does once, when something happens in the owner's day (the owner 
 
 - **It begins where an entry may change:** in a rest of the film on the screen that shows the moment's first picture, 0.7 s of it before the change and 0.7 s after. Asleep and seated that is almost at once; out walking on the next seat, which comes within three minutes (section 5, "Doors"). The day's changes are known
   ahead and can wait. (A stand of 1.5 s on the way with nothing in it would come sooner, and be a bare stop: D-UI-36 has none.)
-- **It ends on the seat** (`asleep` in sleep), in a rest of 3 s or more, and there the day's page takes over, as after an answer. Nobody stands for three seconds and does nothing.
+- **It ends on the seat** (`asleep` in sleep), in a rest of 15 s or more, and there the day's page takes over within the first second, as after an answer. Nobody stands for three seconds and does nothing.
 - **It costs one entry more:** 120 timers where somebody walks in it, 60 where nobody does, and the page after it its own.
 - **It is played once.** The widget keeps which one it has played. A timeline made in the middle of it goes on at the same place. What comes too late is not made up for: each counts only for a while (half an hour after a workout), and then only its page is there.
 - **The owner says how they feel** (`saidGood`, `saidTired`) in the app, so the app is in front of the widget when its new timeline comes, and nobody sees the change: this moment alone waits for no rest. It begins at once, standing, whatever the person did before. Until the owner is back on the Home Screen some seconds
@@ -182,7 +182,7 @@ Rules that `score.py` keeps and checks:
 | `seatTired` | 10 | with nodding off and yawns |
 | `sleep` | 10 | asleep: the head has sunk; every minute or two, never in a rhythm, it comes up a little and sinks again. Nobody wakes in it: the person comes to sleep through `asleep` and leaves it through `up`, `upShort` or a finger (3.7) |
 | `run` | 1 | a workout (the child and the grown-up; the older man walks): a stand of 1.5 s or more, sets off, a round or two of the walk, the run for three quarters of a minute, the walk, a stop, and a hand on the knee until the breath is back. Afterwards everybody sits |
-| `walkAnswers`, `seatAnswers`, `sleepAnswers` | 6, 4, 2, or as many as they need | every answer to a finger, each with a lead-in of at least three rounds of steady walk (or 2 s of rest) and ordinary life behind it up to a rest of 3 s on the seat (asleep: asleep), where the day takes over; the answers out of the walk once for each place of the ground (3.4) |
+| `walkAnswers`, `seatAnswers`, `sleepAnswers` | 6, 4, 2, or as many as they need | every answer to a finger, each with a lead-in of at least three rounds of steady walk (or 2 s of rest) and ordinary life behind it up to a rest of 15 s on the seat (asleep: asleep), where the day takes over; the answers out of the walk once for each place of the ground (3.4) |
 | `moments` | as many as they need | what is done once when something happens in the owner's day (3.7) |
 | `arrive` | 1 | the next one comes up from behind (the child and the grown-up; 3.5): nobody is there, then the next one where the ground has nearly taken them up, some eight seconds of walk, a stop, and a stand in which the day takes over |
 | `frames` | - | the single pictures of the walks out and in, and of the one who stays behind (3.5) |
@@ -232,7 +232,7 @@ Rules that `score.py` keeps and checks:
         "walkAnswers": {
           "font": "LRFilmChildAnswers-Regular", "file": "LRFilmChildAnswers-Regular.ttf",
           "stills": {"walk": "A", "stand": "B", "seat": "C"},
-          "hour": 740, "hours": 1, "minutes": 1,
+          "hour": 740, "hours": 1, "minutes": 2,
           "widthPx": 230, "heightPx": 300, "originPx": [124, 296], "tops": {"from": -84, "column": 6, "heights": [0, 120, 210, 120, 0]},
           "moves": true,
           "parts": [
@@ -242,18 +242,18 @@ Rules that `score.py` keeps and checks:
             {"at": 80, "for": 23, "is": "way", "name": "stop"},
             {"at": 103, "for": 4, "is": "rest", "name": "stand"},
             {"at": 107, "for": 30, "is": "way", "name": "sit"},
-            {"at": 137, "for": 45, "is": "rest", "name": "seat"},
+            {"at": 137, "for": 150, "is": "rest", "name": "seat"},
 
-            {"at": 182, "for": 30, "is": "walk", "round": 10, "place": 842, "road": 720},
-            {"at": 212, "for": 23, "is": "way", "name": "stop"},
-            {"at": 235, "for": 4, "is": "rest", "name": "stand", "place": 480},
-            {"at": 239, "for": 34, "is": "act", "name": "laugh"},
-            {"at": 273, "for": 7, "is": "rest", "name": "stand", "place": 480},
-            {"at": 280, "for": 32, "is": "way", "name": "start"},
-            {"at": 312, "for": 23, "is": "way", "name": "stop"},
-            {"at": 335, "for": 4, "is": "rest", "name": "stand"},
-            {"at": 339, "for": 30, "is": "way", "name": "sit"},
-            {"at": 369, "for": 231, "is": "rest", "name": "seat"}
+            {"at": 287, "for": 30, "is": "walk", "round": 10, "place": 842, "road": 720},
+            {"at": 317, "for": 23, "is": "way", "name": "stop"},
+            {"at": 340, "for": 4, "is": "rest", "name": "stand", "place": 480},
+            {"at": 344, "for": 34, "is": "act", "name": "laugh"},
+            {"at": 378, "for": 7, "is": "rest", "name": "stand", "place": 480},
+            {"at": 385, "for": 32, "is": "way", "name": "start"},
+            {"at": 417, "for": 23, "is": "way", "name": "stop"},
+            {"at": 440, "for": 4, "is": "rest", "name": "stand"},
+            {"at": 444, "for": 30, "is": "way", "name": "sit"},
+            {"at": 474, "for": 726, "is": "rest", "name": "seat"}
           ]
         },
         "arrive": {
@@ -290,11 +290,11 @@ Rules that `score.py` keeps and checks:
             {"at": 194, "for": 23, "is": "way", "name": "stop"},
             {"at": 217, "for": 4, "is": "rest", "name": "stand"},
             {"at": 221, "for": 30, "is": "way", "name": "sit"},
-            {"at": 251, "for": 45, "is": "rest", "name": "seat"},
+            {"at": 251, "for": 150, "is": "rest", "name": "seat"},
 
-            {"at": 296, "for": 20, "is": "rest", "name": "seat"},
-            {"at": 316, "for": 24, "is": "way", "name": "fallAsleep"},
-            {"at": 340, "for": 260, "is": "rest", "name": "sleep"}
+            {"at": 401, "for": 20, "is": "rest", "name": "seat"},
+            {"at": 421, "for": 24, "is": "way", "name": "fallAsleep"},
+            {"at": 445, "for": 155, "is": "rest", "name": "sleep"}
           ]
         },
         "frames": {
@@ -305,11 +305,11 @@ Rules that `score.py` keeps and checks:
       },
       "answers": [
         {"name": "wave", "order": 1, "from": "walk", "channel": "walkAnswers", "lead": 0, "act": 30, "calm": 137},
-        {"name": "laugh", "order": 2, "from": "walk", "channel": "walkAnswers", "lead": 182, "act": 212, "calm": 369}
+        {"name": "laugh", "order": 2, "from": "walk", "channel": "walkAnswers", "lead": 287, "act": 317, "calm": 474}
       ],
       "moments": [
         {"name": "up", "from": "sleep", "channel": "moments", "begin": 0, "calm": 251, "to": "seat"},
-        {"name": "asleep", "from": "seat", "channel": "moments", "begin": 296, "calm": 340, "to": "sleep"}
+        {"name": "asleep", "from": "seat", "channel": "moments", "begin": 401, "calm": 445, "to": "sleep"}
       ],
       "ground": {
         "strip": 1440, "widthPx": 1160, "heightPx": 144, "originPx": [0, 40], "scale": 2, "stills": {"cut": "A", "full": "B"},
@@ -363,9 +363,9 @@ The example is a whole table that adds up, with films of one minute and one age;
   - `nobody`: nobody is in the picture, and the ground lies at 0: its lanes show the strip whole, as at every rest (the strip under them is cut, so without them the bank would be gone). Only `arrive` has such a part.
 - **The ground's place.** In a `walk` it is, at the part's tenth i, `place + ⌊(2 · road · i + for) / (2 · for)⌋`, modulo `strip`; an act that walks begins at its `place`. The next stretch, walk or act, goes on where the last one ends: at `place + road`, modulo `strip`. At every rest it is 0, but in a rest inside an answer or a moment, which then says its `place`. Where a walk begins in the middle of a round the formula is true
   of its first tenth and its end: between them the steps are the round's own.
-- **Answers.** `lead`: from where he walks (or rests) steadily; `act`: where the answer begins, at least three rounds (or 20 tenths of rest) after it, because it begins 1.8 s after the finger or up to a round of his walk later (2.8 s, the older man's 3.3); `calm`: the rest of at least 30 where the day takes over. `order` is the place in a row of touches, as in `life.json` today. Several answers with the
+- **Answers.** `lead`: from where he walks (or rests) steadily; `act`: where the answer begins, at least three rounds (or 20 tenths of rest) after it, because it begins 1.8 s after the finger or up to a round of his walk later (2.8 s, the older man's 3.3); `calm`: the rest of at least 150 where the day takes over. It does in the first second of it; fifteen are there because the system may be late, and in the next part of the film the person would answer once more though nobody has touched them. `order` is the place in a row of touches, as in `life.json` today. Several answers with the
   same `from` and `order` are the same answer with the ground at different places; the widget takes the one whose ground fits.
-- **Moments** (3.7) are answers without a finger, a row each, and one for each posture the person can be found in. `begin`: in a rest in the posture `from`, the ground at 0, with 15 tenths of it or more still to come; `calm`: as in an answer, a rest of 30 or more with the ground at 0, in the posture `to`, where the day takes over. What lies between is one
+- **Moments** (3.7) are answers without a finger, a row each, and one for each posture the person can be found in. `begin`: in a rest in the posture `from`, the ground at 0, with 15 tenths of it or more still to come; `calm`: as in an answer, a rest of 150 or more with the ground at 0, in the posture `to`, where the day takes over. What lies between is one
   piece, and nothing of the day changes in it. Each has rests of its own: what the one ends in is not what the next one begins in, though they may follow each other. `name` says when it is played, and no other is read:
 
   | name | when | from | to |
@@ -394,7 +394,7 @@ The example is a whole table that adds up, with films of one minute and one age;
   - `comeUp` (child, grown-up): comes from the left while the ground rests, then while it gathers speed. Its last picture is the first one the film shows (`film`), 20 to 30 px before the place: both are there for a moment, the same picture at the same place.
   - `behind`, by the age of the next one, each younger than the one who stays: `{"child": {"first": 84, "for": 24, "x": [-1, -5, -11, -19, -30, -43, -59, -77, -98, -122, …]}}`. All of it is the stand, and `x` is the ground's own way under the next one: its first picture is due a tenth after `comes`.
   - `arrive` (the ages that have `comeUp`): in `channel` nobody is in the picture from `from` on, for 80 tenths or more, the ground at 0. At `comes` the ground begins to gather speed, under an act that walks, with the name `comes`; in its tenths before `film` the font still shows nobody, from `film` on the next one. At `level` the next one is at the place and the ground runs at the
-    walk's own pace: 8 s or more of plain walk, in which the one who stays behind goes out of the picture. `calm`: a rest of 30 or more, in the stand, where the day takes over.
+    walk's own pace: 8 s or more of plain walk, in which the one who stays behind goes out of the picture. `calm`: a rest of 150 or more, in the stand, where the day takes over.
 - **`once`** is a shutter like the other one, a square as high as the tile, that is full in the one second `second` and in no other second up to `from`, full from the second `from` on for fifty hours or more, full for the fifty hours before the second `until`, and empty from `until` on. (So with these numbers: full at 100:00:00 and
   from 200:00:00 to 399:59:59.)
 

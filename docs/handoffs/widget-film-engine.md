@@ -48,7 +48,7 @@ Done:
 
 8. **The simulator's check** watches the film (`tools/widget-sim-check`): "What the simulator's check looks at" below. The widget logs every entry it gives the system, and shows what a day seldom has on demand. The recorder, the reader and the judge are tested on Linux, on made-up movies; no real one has been read yet, because there is no Mac here.
 
-**The tests play the baked film as soon as there is one:** the day, the touch and the change of the person run on the made-up film and on `Widget/DrawnFigure/drawn-film.json`, or on the table that `LONGROAD_DRAWN_FILM` names (`DrawnFilmBaked.swift`). On the whole bake of 1 January all of it passes but one thing: the older man's `walk` and `walkTired` are not drawn yet.
+**The tests play the baked film as soon as there is one:** the day, the touch and the change of the person run on the made-up film and on `Widget/DrawnFigure/drawn-film.json`, or on the table that `LONGROAD_DRAWN_FILM` names (`DrawnFilmBaked.swift`). On the whole bake of the same night (`4673c91b`, 23:34) all of it passes.
 
 **What the review found** (2 January 2027, after midnight; a fresh reader of steps 1 to 7). Masks, dates, budgets and doors were sound. What was not has mostly to do with a system that is late, and that is where the stutter was seen. Done so far:
 
@@ -64,7 +64,10 @@ Done:
 - **A new widget begins with a short timeline** (finding 1): "The ladder" below. And the one after a timeline that was not drawn comes in five minutes, not in two hours.
 - **Before the first unlock after a restart** (finding 9) neither the store nor the widget's own files can be read, and a child may stand where the older man was. The next timeline is asked for after a minute then, not after thirty.
 
-Open: finding 4 (the calm rests of 15 s: together with the bake that has them); when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md`).
+- **Nobody answers twice** (finding 4). An answer, a moment and a coming end in a rest of fifteen seconds and not three (`DrawnFilm.Answer.calmAtLeast`). The day's page takes over in the first second of it as before; if the system brings that entry late, he only rests on. After 3.8 s he had answered once more, and nobody had touched him.
+  **A table of before the film lane's `6e2c14ec` is refused since then.**
+
+All nine findings are worked in (the seventh was the film lane's). Open: when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md`).
 
 What the film's bake has to bring, all in one commit: the table and its fonts in `Widget/DrawnFigure/`; the fonts in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, after the notebook's and in one order; and out of all three the clips' (`drawn-clips.json`, `LRDrawn*.ttf`).
 
@@ -166,7 +169,7 @@ How much a timeline holds. In each step he is in the film of his day and moves.
 
 What he does once when something happens in the owner's day (the plan, 3.7). The table has them. **Two are played already, as the ways into sleep and out of it** (`asleep`, `up`); what calls for the others is not built yet.
 
-- **One is an entry like an answer's.** It begins in a rest of the film on the screen that shows its first picture, 0.7 s before the change and 0.7 s after: asleep and seated almost at once, out walking at the next seat, three minutes at the most. It ends in a rest of 3 s, where the day's page takes over.
+- **One is an entry like an answer's.** It begins in a rest of the film on the screen that shows its first picture, 0.7 s before the change and 0.7 s after: asleep and seated almost at once, out walking at the next seat, three minutes at the most. It ends in a rest of 15 s, in whose first second the day's page takes over.
 - **It costs** 120 timers where he walks in it, 60 where he only gets up and sits down again or sinks his head, and the page after it its own.
 - **Once:** the record has to keep which one was played (its name and the time of what happened), and a timeline made in the middle of it goes on at the same place. Nothing changes inside it (`DrawnFilm.Age.stretches`); a finger is answered when it is over.
 - **Standing still** (Reduce Motion) it is the posture it ends in.

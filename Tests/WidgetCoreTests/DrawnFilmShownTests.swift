@@ -42,7 +42,8 @@ struct DrawnFilmShownTests {
     func walking() throws {
         for (age, film) in Self.film.ages {
             for name in ["walk", "walkTired", "walkAnswers"] {
-                let entry: DrawnFilmEntry = try Self.entry(age, name)
+                // (In the lead-in of the first answer, and somewhere on his way.)
+                let entry: DrawnFilmEntry = try Self.entry(age, name, at: name == "walkAnswers" ? 12 : 300)
                 let shown: DrawnFilmShown = try #require(Self.film.shown(entry, moves: true))
                 let ground: DrawnFilmShown.Ground = try #require(shown.ground)
                 let playing: DrawnFilm.Channel = try #require(Self.channel(shown))

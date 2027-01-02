@@ -63,10 +63,10 @@ struct DrawnFilmTests {
         let frames: DrawnFilm.Channel = try #require(film.channel(.child, "frames"))
         #expect(frames.parts.isEmpty && frames.lanes == 1 && frames.allHours == 800..<801 && frames.part(at: 0) == nil)
 
-        #expect(child.answers.map(\.name) == ["wave", "laugh"] && child.answers.map(\.calm) == [137, 369])
+        #expect(child.answers.map(\.name) == ["wave", "laugh"] && child.answers.map(\.calm) == [137, 474])
         #expect(child.moments == [
             DrawnFilm.Moment(name: .up, from: .sleep, channel: "moments", begin: 0, calm: 251, to: .seat),
-            DrawnFilm.Moment(name: .asleep, from: .seat, channel: "moments", begin: 296, calm: 340, to: .sleep),
+            DrawnFilm.Moment(name: .asleep, from: .seat, channel: "moments", begin: 401, calm: 445, to: .sleep),
         ])
         #expect(child.moments.map { child.stand(in: $0)?.at } == [127, nil])
         let ground: DrawnFilm.Ground = try #require(child.ground)
@@ -175,9 +175,12 @@ struct DrawnFilmTests {
          "the walk at 67 does not end with a whole round."),
         // The answers and the coming of the next one.
         ("\"lead\": 0, \"act\": 30", "\"lead\": 10, \"act\": 30", "the answer wave at 30 has only 20 tenths of walk before it."),
-        ("\"lead\": 182", "\"lead\": 180", "the answer laugh at 212 does not begin where its lead-in ends."),
-        ("\"act\": 212, \"calm\": 369", "\"act\": 212, \"calm\": 335", "the answer laugh at 212 ends in no rest in which the day could take over."),
-        ("\"order\": 2, \"from\": \"walk\"", "\"order\": 2, \"from\": \"seat\"", "the answer laugh at 212 is for seat and comes out of the walk."),
+        ("\"lead\": 287", "\"lead\": 285", "the answer laugh at 317 does not begin where its lead-in ends."),
+        ("\"act\": 317, \"calm\": 474", "\"act\": 317, \"calm\": 440", "the answer laugh at 317 ends in no rest in which the day could take over."),
+        ("{\"at\": 137, \"for\": 150, \"is\": \"rest\", \"name\": \"seat\"}",
+         "{\"at\": 137, \"for\": 146, \"is\": \"rest\", \"name\": \"seat\"}, {\"at\": 283, \"for\": 4, \"is\": \"act\", \"name\": \"seatBlink\"}",
+         "the answer wave at 30 ends in no rest in which the day could take over."),
+        ("\"order\": 2, \"from\": \"walk\"", "\"order\": 2, \"from\": \"seat\"", "the answer laugh at 317 is for seat and comes out of the walk."),
         ("\"channel\": \"walkAnswers\", \"lead\": 0", "\"channel\": \"frames\", \"lead\": 0", "the answer wave at 30 is in frames, which is no film."),
         ("\"from\": 0, \"comes\": 91", "\"from\": 20, \"comes\": 91", "passage: the next one does not come into the film."),
         ("\"level\": 100", "\"level\": 99", "passage: the next one does not come into the film."),
@@ -202,9 +205,9 @@ struct DrawnFilmTests {
         ("\"begin\": 0", "\"begin\": 6", "the moment up at 6 begins in no rest in which an entry could change."),
         ("\"begin\": 0", "\"begin\": 24", "the moment up at 24 is for sleep and comes out of something else."),
         ("\"calm\": 251", "\"calm\": 250", "the moment up at 0 ends in no rest in which the day could take over."),
-        ("\"calm\": 340, \"to\": \"sleep\"", "\"calm\": 340, \"to\": \"seat\"", "the moment asleep at 296 leads from seat to seat."),
-        ("\"begin\": 296", "\"begin\": 251", "the moment up at 0 has no rests of its own."),
-        ("\"name\": \"asleep\", \"from\": \"seat\"", "\"name\": \"up\", \"from\": \"seat\"", "the moment up at 296 leads from seat to sleep."),
+        ("\"calm\": 445, \"to\": \"sleep\"", "\"calm\": 445, \"to\": \"seat\"", "the moment asleep at 401 leads from seat to seat."),
+        ("\"begin\": 401", "\"begin\": 251", "the moment up at 0 has no rests of its own."),
+        ("\"name\": \"asleep\", \"from\": \"seat\"", "\"name\": \"up\", \"from\": \"seat\"", "the moment up at 401 leads from seat to sleep."),
         ("{\"at\": 127, \"for\": 15, \"is\": \"rest\"", "{\"at\": 127, \"for\": 15, \"is\": \"act\"", "the moment up at 0 has no stand in which another one could come."),
         ("\"channel\": \"moments\", \"begin\": 0", "\"channel\": \"frames\", \"begin\": 0", "the moment up at 0 is in frames, which is no film."),
         // What is missing altogether.
@@ -212,7 +215,7 @@ struct DrawnFilmTests {
         ("\"widthPx\": 220, \"heightPx\": 290", "\"widthPx\": 291, \"heightPx\": 290", "walk: its tile is wider than high, and the shutter does not cover it."),
         ("\"font\": \"LRFilmChildAnswers-Regular\"", "\"font\": \"\"", "walkAnswers: it has no font."),
         ("\"cut\": \"A\"", "\"cut\": \"\"", "ground: the strip that stands still is one character."),
-        ("\"name\": \"stand\", \"place\": 480", "\"name\": \"kneel\", \"place\": 480", "nobody rests as kneel, at 235."),
+        ("\"name\": \"stand\", \"place\": 480", "\"name\": \"kneel\", \"place\": 480", "nobody rests as kneel, at 340."),
     ])
     func refused(change: (old: String, new: String, why: String)) throws {
         let why: String = try Self.refusal(Self.changed(change.old, change.new))
