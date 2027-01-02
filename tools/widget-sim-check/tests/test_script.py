@@ -12,7 +12,9 @@ variable pointing into it when it cannot stops the check before anything starts.
 test): three that hold are said with their times and with the control that took each (the widget's log), one that does not fails with 3,
 and so does a second test that ends before it could touch, each after the film has been judged. Since 28 December 2026 also his picture
 taken apart under the control (a third): the ways of it in which he answered, the app opened or nothing came of the touch, in one line
-which fails nothing, and what the system said meanwhile, cut to the touches.
+which fails nothing, and what the system said meanwhile, cut to the touches. Since 2 January 2027 also the movies (its own tests are in
+test_recording.py, whose made-up runs are read here instead of a movie): recorded round each step, ended, read, judged and said; somebody who stands
+still out walking for three seconds fails with 3, a shorter stop is said and keeps the movies; what cannot be recorded, compiled or read fails nothing.
 
     python3 -I tools/widget-sim-check/tests/test_script.py
 """
@@ -31,8 +33,10 @@ HERE = Path(__file__).resolve().parent
 TOOL = HERE.parent
 ROOT = TOOL.parent.parent
 sys.path.insert(0, str(TOOL))
+sys.path.insert(0, str(HERE))
 import analyze  # noqa: E402
 import film  # noqa: E402
+import test_recording as made_up  # noqa: E402
 
 
 class FakeRun:
@@ -144,18 +148,20 @@ def home_screen(motion: tuple, prototype: tuple):
 STUBS = {
     "uname": "#!/bin/sh\necho Darwin\n",
     "open": "#!/bin/sh\nexit 0\n",
-    "sleep": "#!/bin/sh\nexit 0\n",          # the script's settling pauses; film.py's own waits are Python's
+    # The script's settling pauses; film.py's own waits are Python's. Of the movies' it is a real one, if a short one.
+    "sleep": '#!/bin/sh\n[ "$1" != 0.5 ] || exec "$REAL_SLEEP" 0.1\nexit 0\n',
     "sips": '#!/bin/bash\n# sips <options> IN --out OUT\ncp "${@:$#-2:1}" "${@:$#}"\n',
     # The widget extension's memory (memory.py): a LongroadWidget process of the fake simulator when ps.txt says so.
     "ps": '#!/bin/sh\n[ ! -f "$FAKE_STATE/ps.txt" ] || cat "$FAKE_STATE/ps.txt"\n',
     "vmmap": '#!/bin/sh\necho "vmmap $*" >> "$FAKE_STATE/vmmap.log"\ncat "$FAKE_STATE/vmmap.txt"\n',
     # The result bundle, when the fake UI test kept attachments (the first seconds' screenshots, FAKE_STATE/attachments).
-    # The second UI test, the touches, says what touches.txt says and ends with touches-status.
+    # The second UI test, the touches, says what touches.txt says and ends with touches-status; the third says what it was asked for.
     "xcodebuild": ('#!/bin/sh\necho "$*" >> "$FAKE_STATE/xcodebuild.log"\n'
                    'prev=""\nfor a in "$@"; do\n'
                    '  [ "$prev" != -resultBundlePath ] || [ ! -d "$FAKE_STATE/attachments" ] || mkdir -p "$a"\n'
                    '  prev=$a\ndone\n'
-                   'case "$*" in *testTouchHim*) cat "$FAKE_STATE/touches.txt"; exit "$(cat "$FAKE_STATE/touches-status")" ;; esac\n'
+                   'case "$*" in *testTouchHim*) cat "$FAKE_STATE/touches.txt"; exit "$(cat "$FAKE_STATE/touches-status")" ;;\n'
+                   '  *testFilmTheScenes*) echo "[widget-sim] asked for $TEST_RUNNER_LONGROAD_WIDGET_SCENES"; exit 0 ;;\nesac\n'
                    'cat "$FAKE_STATE/ui-steps.txt"\n'
                    'exit "$(cat "$FAKE_STATE/xcodebuild-status")"\n'),
     "xcrun": r'''#!/bin/bash
@@ -167,8 +173,17 @@ case "$1 $2" in
     [ "$4 $5" != "defaults read" ] || printf '(\n    en\n)\n'
     [ "$4 $5" != "log show" ] || [ ! -f "$FAKE_STATE/widget-log.txt" ] || cat "$FAKE_STATE/widget-log.txt"
     ;;
+  "--sdk macosx")
+    [ ! -f "$FAKE_STATE/no-compiler" ] || exit 1
+    cp "$FAKE_STATE/read-recording" "${@:$#}"
+    ;;
   "simctl io")
-    if [ "$5" = --type=bmp ]; then
+    if [ "$4" = recordVideo ]; then
+      [ ! -f "$FAKE_STATE/no-movie" ] || { echo "Unable to record"; exit 1; }
+      trap 'echo "a movie" > "${@:$#}"; echo "ended ${@:$#}" >> "$FAKE_STATE/xcrun.log"; exit 0' INT
+      echo "Recording started"
+      while :; do "$REAL_SLEEP" 0.05; done
+    elif [ "$5" = --type=bmp ]; then
       n=$(cat "$FAKE_STATE/count" 2>/dev/null || echo 0)
       echo $((n + 1)) > "$FAKE_STATE/count"
       [ ! -f "$FAKE_STATE/hang-$n" ] || exec "$REAL_SLEEP" 30
@@ -183,6 +198,15 @@ esac
 exit 0
 ''',
 }
+
+
+# In the place of read-recording: the made-up pictures of a movie (test_recording.py), and when that movie began.
+READER = r'''#!/bin/bash
+name=${2##*/film-}
+[ -d "$FAKE_STATE/movie-$name" ] || { echo "read-recording: $1 has no pictures" >&2; exit 1; }
+cp "$FAKE_STATE/movie-$name"/film-* "$FAKE_STATE/movie-$name"/*.mov.json "$(dirname "$2")"
+echo "240 pictures in 24 s"
+'''
 
 
 # The first seconds after Add Widget (26 November 2026): the new widget fills the screen in edit mode (FIRST_RECT, points), so
@@ -222,7 +246,7 @@ class Script(unittest.TestCase):
         repo = self.tmp / "repo"
         (repo / "tools" / "widget-sim-check").mkdir(parents=True)
         shutil.copy(ROOT / "tools" / "widget-sim-check.sh", repo / "tools")
-        for name in ("analyze.py", "film.py", "memory.py", "first_frames.py"):
+        for name in ("analyze.py", "film.py", "memory.py", "first_frames.py", "record.py", "recording.py", "read-recording.swift"):
             shutil.copy(TOOL / name, repo / "tools" / "widget-sim-check")
         (repo / "tools" / "generate-project.sh").write_text("#!/bin/sh\nexit 0\n")
         (repo / "tools" / "generate-project.sh").chmod(0o755)
@@ -253,6 +277,8 @@ class Script(unittest.TestCase):
         for name, body in STUBS.items():
             (bin_dir / name).write_text(body)
             (bin_dir / name).chmod(0o755)
+        (self.state / "read-recording").write_text(READER)
+        (self.state / "read-recording").chmod(0o755)
         devices = {"devices": {"iOS-26-2": [{"name": "Longroad Widget Check", "udid": "FAKE-UDID", "state": "Booted",
                                               "isAvailable": True}]}, "devicetypes": [], "runtimes": []}
         (self.state / "devices.json").write_text(json.dumps(devices))
@@ -264,7 +290,7 @@ class Script(unittest.TestCase):
         self.volume = self.tmp / "Volumes" / "Longroad Build"
         self.env = dict(inherited, PATH=f"{bin_dir}:{os.environ['PATH']}", FAKE_STATE=str(self.state),
                         REAL_SLEEP=shutil.which("sleep"), WIDGET_SIM_OUT=str(self.tmp / "out"),
-                        LONGROAD_BUILD_VOLUME=str(self.volume))
+                        LONGROAD_BUILD_VOLUME=str(self.volume), WIDGET_SIM_MINUTE="0.2")
 
     def ui_steps(self, scale: float, found=("touch-test", "prototype"), first: bool = False):
         lines = ["[widget-sim] step 01: home", f"[widget-sim] SCREEN {SCREEN_PT} {SCREEN_PT} {scale} 300 300"]
@@ -308,8 +334,8 @@ class Script(unittest.TestCase):
             path.write_bytes(self.pictures[pair])
         shutil.copy(self.state / "frames" / f"{len(motion) - 1}.bmp", self.state / "frames" / "last.bmp")
 
-    def run_script(self, *options, shots: int = len(FILM)):
-        command = ["bash", str(self.script), "--no-erase", "--shots", str(shots), "--interval", "0.1", *options]
+    def run_script(self, *options, shots: int = len(FILM), movies: bool = False):
+        command = ["bash", str(self.script), "--no-erase", "--shots", str(shots), "--interval", "0.1", *([] if movies else ["--skip-movies"]), *options]
         done = subprocess.run(command, env=self.env, capture_output=True, text=True, timeout=300)
         return done, self.tmp / "out"
 
@@ -352,6 +378,77 @@ class Script(unittest.TestCase):
         order = done.stdout
         self.assertLess(order.index("== 3. "), order.index("== 3c. "))
         self.assertLess(order.index("== 3c. "), order.index("== 4. "))
+
+    def film_minute(self, gaps: tuple = ()):
+        """Twenty-four seconds of the made-up film for the minute's movie, these of its tenths never shown, and the widgets' log of them."""
+        (self.tmp / "repo" / "Widget" / "DrawnFigure" / "drawn-film.json").write_text(json.dumps({"scale": 3, **made_up.film()}))
+        folder = self.state / "movie-minute"
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir()
+        made = made_up.Made(folder)
+        made_up.a_minute(made, made_up.without(*gaps))
+        (folder / "ui-test-steps.log").unlink()
+        (self.state / "widget-log.txt").write_text("\n".join(made.log) + "\n")
+
+    def test_the_movies_are_recorded_read_judged_and_said(self):
+        self.frames(FILM)
+        self.film_minute()
+        done, out = self.run_script(movies=True)
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("VERDICT FILM OK: prototype ", done.stdout)
+        self.assertIn("touches: nothing to read", done.stdout)
+        self.assertIn("FILM OK: prototype ", (out / "report.txt").read_text())
+        log = (self.state / "xcrun.log").read_text().splitlines()
+        self.assertEqual([line for line in log if "recordVideo" in line or line.startswith("ended ")], [line for name in ("minute", "touches", "scenes") for line in (
+            f"simctl io FAKE-UDID recordVideo --codec h264 --force {out}/recording-{name}.mov", f"ended {out}/recording-{name}.mov")],
+            "each is ended before the next begins")
+        # The third UI test is asked for every pair, then for the heaviest in the medium size; the second is told how long to look away.
+        self.assertIn("asked for off.people:6 child.middle:23 ", (out / "scenes.log").read_text())
+        calls = (self.state / "xcodebuild.log").read_text().splitlines()
+        self.assertEqual([call.split("WidgetSimCheckTests/")[1].split()[0] for call in calls],
+                         ["testPlaceTheDrawnFigureWidgets", "testTouchHim", "testFilmTheScenes"])
+        self.assertEqual(sorted(path.name for path in out.glob("recording-*.mov")), ["recording-minute.mov"], "the others are large, and the check passed")
+        self.assertEqual(list(out.glob("film-*.rgb")), [])
+        self.assertEqual(sorted(path.name for path in (out / "evidence").iterdir()),
+                         ["recording-entries.jpg", "recording.json", "report.txt", "sheet-prototype.jpg", "timeline-archives.txt"])
+
+    def test_a_film_that_stops_is_said_and_fails_nothing_yet(self):
+        self.frames(FILM)
+        self.film_minute(gaps=((60, 64), (90, 103)))
+        done, out = self.run_script(movies=True)
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        said = "FILM NOT OK (said, holds nothing yet): prototype stands still out walking 2 time(s), 1."
+        self.assertIn(f"VERDICT {said}", done.stdout)
+        self.assertIn(said, (out / "report.txt").read_text())
+        self.assertIn("CHECK PASSED", done.stdout.strip().splitlines()[-1])
+        self.assertEqual(sorted(path.name for path in out.glob("recording-*.mov")), ["recording-minute.mov", "recording-scenes.mov", "recording-touches.mov"], "to look at")
+        self.assertEqual(sorted(path.name for path in (out / "evidence").iterdir()),
+                         ["recording-entries.jpg", "recording.json", "report.txt", "scenes.txt", "sheet-prototype.jpg", "timeline-archives.txt", "widget-log.txt"])
+
+    def test_a_film_that_stands_still_fails_with_3(self):
+        self.frames(FILM)
+        self.film_minute(gaps=((60, 64), (90, 123)))
+        done, out = self.run_script(movies=True)
+        self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("VERDICT FILM NOT OK: prototype stands still out walking 2 time(s), 3.", done.stdout)
+        self.assertIn("CHECK FAILED: the movies show a fault of the film", done.stdout.strip().splitlines()[-1])
+        self.assertTrue((out / "recording-scenes.mov").exists(), "to look at")
+        evidence = {path.name for path in (out / "evidence").iterdir()}
+        self.assertTrue({"recording.json", "recording-entries.jpg"} <= evidence, evidence)
+        self.assert_cleaned_up(out)
+
+    def test_movies_that_cannot_be_made_or_read_fail_nothing(self):
+        self.frames(FILM)
+        self.film_minute()
+        for missing, said in (("no-movie", "VERDICT FILM NOT JUDGED: no recording could be read"), ("no-compiler", "VERDICT FILM NOT JUDGED: the movies could not be read")):
+            with self.subTest(missing=missing):
+                (self.state / missing).write_text("")
+                done, out = self.run_script(movies=True)
+                self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+                self.assertIn(said, done.stdout)
+                (self.state / missing).unlink()
+                (self.state / "count").unlink()
+                shutil.rmtree(out)
 
     def test_two_taps_at_once_are_said_and_fail_nothing(self):
         self.frames(FILM)
@@ -400,7 +497,7 @@ class Script(unittest.TestCase):
         done, out = self.run_script()
         self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
         left = sorted(path.name for path in (out / "evidence").iterdir())
-        self.assertEqual(len([name for name in left if name.startswith("widget_sim_touch_him")]), 10, "the pictures of the touches, ten at most")
+        self.assertEqual(len([name for name in left if name.startswith("widget_sim_touch_him")]), 6, "the pictures of the touches, six at most")
         self.assertEqual([name for name in left if not name.startswith("widget_sim_touch")], [
             "first-frames.json", "first-prototype.jpg", "first-touch-test.jpg", "memory-regions.txt", "memory.json", "report.txt",
             "sheet-prototype.jpg", "sheet-touch-test.jpg", "timeline-archives.txt", "touches.txt",
@@ -502,6 +599,7 @@ class Script(unittest.TestCase):
         self.assertEqual(done.returncode, 3, done.stderr[-2000:])
         self.assertFalse((self.state / "xcodebuild.log").exists())
         self.assertIn("VERDICT TOUCHES NOT TRIED (--skip-test)", done.stdout)
+        self.assertIn("VERDICT FILM NOT JUDGED (--skip-movies)", done.stdout)
         (self.state / "count").unlink()
         self.env["WIDGET_SIM_OUT"] = str(self.tmp / "out-skip-report-only")
         done, _ = self.run_script("--skip-test", "--report-only", shots=6)

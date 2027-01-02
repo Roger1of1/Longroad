@@ -10,8 +10,11 @@ import XCTest
 /// simulator has had no night, so its Hillside Walker is out walking and waits for his first day. tools/widget-sim-check.sh runs
 /// it on the Internal configuration (the `Longroad Widget Check` scheme: Internal alone registers the test, `LONGROAD_MOTION_TEST`) and
 /// then films the Home Screen with `xcrun simctl io screenshot` to count how many different pictures each widget shows; `testTouchHim`
-/// touches him afterwards. In that build the Home Screen gallery has one page named "Hillside Walker" per size, the drawn widget's: the
-/// painted scene's widget keeps only its Lock Screen sizes there (`SceneWidget.families`).
+/// touches him afterwards, and `testFilmTheScenes` has the drawn widget show what a day seldom has. In that build the Home Screen gallery has one page
+/// named "Hillside Walker" per size, the drawn widget's: the painted scene's widget keeps only its Lock Screen sizes there (`SceneWidget.families`).
+///
+/// While the last two run the script records the screen as a movie (tools/widget-sim-check/record.py). Every look at SpringBoard's tree holds the Home
+/// Screen still for a moment, so where the movie counts they look away.
 ///
 /// Skipped unless the script asks for it (`TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1`, which reaches the test as
 /// `LONGROAD_WIDGET_SIM_CHECK`): the close-out's UI tests run in Debug, which has neither widget, and must leave the simulator's
@@ -52,6 +55,12 @@ final class WidgetSimCheckTests: XCTestCase {
     static let firstInterval: TimeInterval = 0.25
     /// How long a picture stands before it is touched again: a touch while the system brings another one may go through to the app.
     static let rest: TimeInterval = 1.6
+    /// What the app's launch argument names, and what the picture's label says of it ("picked: old.child"): the Internal build's pick of a clip
+    /// (`DrawnFigureClipPreviewSetting`, `DrawnFilmDiagnostic`). `day`: the day as it is.
+    static let pick = "-LongroadDrawnFigureClip"
+    static let picked = "picked: "
+    /// A medium widget is at least this wide, a small one never is.
+    static let mediumWidth: CGFloat = 250
 
     /// One element of a SpringBoard snapshot.
     struct Seen {
@@ -99,6 +108,9 @@ final class WidgetSimCheckTests: XCTestCase {
     /// first moments after a touch on him are filmed (attachments `widget_sim_touch_<what>_<nn>_<ms>ms`): the three pencil strokes stand over
     /// his head before the new timeline is there, and only a picture tells that.
     ///
+    /// Once he answers the second one nobody looks for `LONGROAD_WIDGET_QUIET` seconds (a line `QUIET`): in the movie he goes through with it, sits down,
+    /// and his day takes over in the seat.
+    ///
     /// Last, and for information, two taps at once, as an impatient finger has them: a line `TWICE ...` with what came of them.
     @MainActor
     func testTouchHim() throws {
@@ -133,6 +145,7 @@ final class WidgetSimCheckTests: XCTestCase {
                 failed.append(what)
             }
         }
+        if failed.isEmpty, let seconds = TimeInterval(asked("LONGROAD_WIDGET_QUIET")) { lookAway(for: seconds) { log("QUIET \($0) \($1)") } }
         if !opensTheApp(app, touching: point(Self.beside), named: "beside", from: springboard) { failed.append("beside") }
         if failed.isEmpty { log("TWICE \(whatTwoTaps(at: point(Self.him), bring: app, from: springboard))") }
         if !failed.isEmpty {
@@ -140,12 +153,74 @@ final class WidgetSimCheckTests: XCTestCase {
         }
     }
 
+    /// What a day seldom has, on demand and one after another (2 January 2027, D-UI-35): one leaves and another comes, each for each; whoever is in the
+    /// largest font; the road with nobody on it, and letters of a clear colour. The script says what and for how long (`LONGROAD_WIDGET_SCENES`,
+    /// "off.people:6 old.child:32 / old.middle:35", from tools/widget-sim-check/recording.py): first on the small widget the first test placed, after the
+    /// stroke on a medium one, which is placed here and then reported with the others (`RECT medium`).
+    ///
+    /// The app is launched with each as its argument, once more each time, and the Home Screen is left alone. What is seen there is the movie's to say.
+    /// Here a line says when it was (milliseconds since 1970) and whether the widget showed it: `SCENE <tag> <pick> <from> <until> ok`, or what it
+    /// showed.
+    @MainActor
+    func testFilmTheScenes() throws {
+        try skipUnlessAsked()
+        continueAfterFailure = false
+        defer { attachTranscript() }
+
+        let app = XCUIApplication()
+        let springboard = XCUIApplication(bundleIdentifier: Self.springboardIdentifier)
+        var tag = "prototype"
+        for scene in asked("LONGROAD_WIDGET_SCENES").split(separator: " ") {
+            let words: [Substring] = scene.split(separator: ":")
+            if let pick = words.first, words.count == 2, let seconds = TimeInterval(words[1]) {
+                show(String(pick), with: app)
+                // (The app shrinks away.)
+                Thread.sleep(forTimeInterval: 0.8)
+                lookAway(for: seconds) { from, until in
+                    let labels: [String] = seen(springboard).map(\.label).filter { $0.contains(Self.picked) }
+                    let isThere: Bool = labels.contains { $0.contains(Self.picked + pick) }
+                    log("SCENE \(tag) \(pick) \(from) \(until) \(isThere ? "ok" : "NOT SHOWN: \(labels.first ?? "no pick")")")
+                }
+            } else if let last = Self.widgets.last {
+                try enterEditMode(springboard)
+                try openGallery(springboard)
+                try addWidget(named: last.name, tag: "medium", in: springboard, isMedium: true)
+                leaveEditMode(springboard)
+                waitUntil { self.widgetWords(springboard) > Self.widgets.count }
+                snap("placed-the-medium")
+                reportRectangles(springboard)
+                tag = "medium"
+            }
+        }
+        show("day", with: app)
+    }
+
+    /// Has the widgets show `pick`, and the Home Screen.
+    @MainActor
+    private func show(_ pick: String, with app: XCUIApplication) {
+        app.launchArguments = [Self.pick, pick]
+        app.launch()
+        XCUIDevice.shared.press(.home)
+    }
+
+    /// Leaves the Home Screen alone for so many seconds; `then` is told from when to when (milliseconds since 1970).
+    @MainActor
+    private func lookAway(for seconds: TimeInterval, _ then: @MainActor (Int, Int) -> Void) {
+        let from = Date()
+        Thread.sleep(forTimeInterval: seconds)
+        then(Self.milliseconds(from), Self.milliseconds(Date()))
+    }
+
+    private static func milliseconds(_ date: Date) -> Int { Int((date.timeIntervalSince1970 * 1000).rounded()) }
+
     // MARK: - Steps
 
+    /// What the script asks for under this name (`TEST_RUNNER_<name>` to xcodebuild).
+    private func asked(_ name: String) -> String { ProcessInfo.processInfo.environment[name] ?? "" }
+
     private func skipUnlessAsked() throws {
-        let environment: [String: String] = ProcessInfo.processInfo.environment
         try XCTSkipUnless(
-            environment["LONGROAD_WIDGET_SIM_CHECK"] == "1",
+            asked("LONGROAD_WIDGET_SIM_CHECK") == "1",
             "tools/widget-sim-check.sh runs this on the Internal configuration (TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1)"
         )
     }
@@ -288,10 +363,10 @@ final class WidgetSimCheckTests: XCTestCase {
         log(opened ? "opened Longroad's widgets" : "tapped Longroad's row; none of its widgets' names shows yet")
     }
 
-    /// Swipes through Longroad's widgets until `name` is the page on screen (its first page is its small size), then Add Widget, and films the
-    /// first seconds after it.
+    /// Swipes through Longroad's widgets until `name` is the page on screen (its first page is its small size, the next one its medium), then Add Widget,
+    /// and films the first seconds after it (of a small one).
     @MainActor
-    private func addWidget(named name: String, tag: String, in springboard: XCUIApplication) throws {
+    private func addWidget(named name: String, tag: String, in springboard: XCUIApplication, isMedium: Bool = false) throws {
         let screen: CGRect = springboard.frame
         // The page of `name` is on screen when its title sits in the middle third (a swipe's page settles within the wait).
         let centred: @MainActor () -> Bool = {
@@ -307,6 +382,11 @@ final class WidgetSimCheckTests: XCTestCase {
             }
             turnPage(springboard)
         }
+        if found, isMedium {
+            turnPage(springboard)
+            Thread.sleep(forTimeInterval: 1)
+            found = waitUntil(3, centred)
+        }
         guard found else {
             throw stop("Longroad's widgets have no page named \"\(name)\" (is this the Internal build?)", springboard)
         }
@@ -315,7 +395,7 @@ final class WidgetSimCheckTests: XCTestCase {
             throw stop("the page of \"\(name)\" has no Add Widget button", springboard)
         }
         tap(add, in: springboard)
-        filmFirstSeconds(tag: tag, in: springboard)
+        if !isMedium { filmFirstSeconds(tag: tag, in: springboard) }
         // Added when the gallery has closed: the page's title is gone.
         if !waitUntil(Self.timeout, { self.find(springboard, labels: [name], types: [.staticText]) == nil }) {
             log("the page of \"\(name)\" still shows \(Int(Self.timeout)) s after Add Widget")
@@ -407,6 +487,7 @@ final class WidgetSimCheckTests: XCTestCase {
     @MainActor
     private func answer(_ row: Int, toTouchAt point: CGPoint, named name: String, in springboard: XCUIApplication) -> Int? {
         let touched = Date()
+        log("TOUCH \(name) \(Self.milliseconds(touched))")
         touch(point, in: springboard)
         func milliseconds() -> Int { Int((Date().timeIntervalSince(touched) * 1000).rounded()) }
         for number in 0..<4 {
@@ -485,7 +566,8 @@ final class WidgetSimCheckTests: XCTestCase {
     /// Where each widget landed, as `[widget-sim] RECT <tag> x y w h` (points), found by its picture's accessibility label, which has the
     /// tester's ▶ or ■ and begins, for the touch test, with what its made-up morning says.
     /// The rectangle is the smallest element of at least 100 points round it; `unknown` when none is found (the script
-    /// then reports the regions that move by itself). Every large element and every such label is logged too.
+    /// then reports the regions that move by itself). A medium widget, where there is one, is `medium`. Every large element and every such label is
+    /// logged too.
     @MainActor
     private func reportRectangles(_ springboard: XCUIApplication) {
         let screen: CGRect = springboard.frame
@@ -508,9 +590,13 @@ final class WidgetSimCheckTests: XCTestCase {
                 log("WORDS \(describe(frame)) \(element.label.prefix(120))")
             }
         }
+        let wide = words.first { $0.icon.map { $0.width >= Self.mediumWidth } == true }
+        if let home = wide?.icon { log("RECT medium \(describe(picture(in: home, of: elements)))") }
         for widget in Self.widgets {
             let isTest: Bool = widget.tag == "touch-test"
-            let match = words.first { $0.seen.label.hasPrefix(Self.touchTestLabel) == isTest }
+            let match = words.first { one in
+                one.seen.label.hasPrefix(Self.touchTestLabel) == isTest && one.icon.map { $0.width >= Self.mediumWidth } != true
+            }
             guard let match else {
                 log("RECT \(widget.tag) unknown")
                 continue

@@ -8,17 +8,23 @@ finds one widget only because the painted scene's widget offers no Home Screen s
 (`SceneWidget.families`), which is checked here too. What the UI test finds the two pictures by, and the answer to a
 touch, are what DrawnFilmDiagnostic writes; the sentence the touch test's label begins with is held to the widget's own words by
 Tests/WidgetCoreTests/WidgetFactsTests.swift (`theTouchTestsMorning`), and the places it touches to his by
-Tests/SceneRenderingTests/SceneTouchPlaceTests.swift (`theSimulatorsTouches`). On Linux, before a Mac round.
+Tests/SceneRenderingTests/SceneTouchPlaceTests.swift (`theSimulatorsTouches`). Since 2 January 2027 also what the movies need: the third UI test
+picks by the launch argument and finds its pick by the words the widget and the app have for it, and recording.py knows the widgets, the lines of their
+log and the engine's few numbers. On Linux, before a Mac round.
 
     python3 -I tools/widget-sim-check/tests/test_names.py
 """
 from __future__ import annotations
 
 import re
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools" / "widget-sim-check"))
+import recording  # noqa: E402
+
 UI_TEST = ROOT / "UITests" / "WidgetSimCheckTests.swift"
 WIDGET_COPY = ROOT / "Sources" / "WidgetCore" / "WidgetCopy.swift"
 TOUCH_TEST = ROOT / "Widget" / "DrawnFigure" / "TouchTestWidget.swift"
@@ -26,6 +32,9 @@ DRAWN_WIDGET = ROOT / "Widget" / "DrawnFigure" / "DrawnFigureWidget.swift"
 SCENE_WIDGET = ROOT / "Widget" / "SceneWidget.swift"
 DIAGNOSTIC = ROOT / "Widget" / "DrawnFigure" / "DrawnFilmDiagnostic.swift"
 SCRIPT = ROOT / "tools" / "widget-sim-check.sh"
+APP_ROW = ROOT / "App" / "Home" / "DrawnFigure.swift"
+ENGINE = ROOT / "Sources" / "WidgetCore"
+LINES_TEST = ROOT / "Tests" / "WidgetCoreTests" / "DrawnFilmLifeTests.swift"
 
 
 def ui_test_widgets() -> list[tuple[str, str]]:
@@ -96,6 +105,39 @@ class Names(unittest.TestCase):
             self.assertIn(f'en: "{word} ', diagnostic)
         answers = re.search(r'static let answers = "([^"]+)"', ui_test).group(1)
         self.assertIn(f'en: "{answers}\\(row)"', diagnostic)
+        picked = re.search(r'static let picked = "([^"]+)"', ui_test).group(1)
+        self.assertIn(f'en: "{picked}\\(pick.rawValue)"', diagnostic)
+
+    def test_the_third_ui_tests_pick(self):
+        ui_test = UI_TEST.read_text()
+        key = re.search(r'static let key = "(LongroadDrawnFigureClip)"', DIAGNOSTIC.read_text()).group(1)
+        self.assertIn(f'static let pick = "-{key}"', ui_test)
+        app = APP_ROW.read_text()
+        self.assertIn(f'static let key = "{key}"', app)
+        self.assertIn("UserDefaults.standard.string(forKey: Self.key)", app)
+        # Everybody for everybody, and both layers it leaves out.
+        self.assertEqual(re.search(r'static let ages: \[String\] = \[(.*?)\]', app).group(1), ", ".join(f'"{age}"' for age in recording.AGES))
+        layers = re.search(r"static let layers: \[String\] = \[(.*?)\]", app).group(1)
+        for layer in ("off.people", "off.ink"):
+            self.assertIn(f'"{layer}"', layers)
+        self.assertIn("run_ui_test testFilmTheScenes ", SCRIPT.read_text())
+        for name in ("LONGROAD_WIDGET_SCENES", "LONGROAD_WIDGET_QUIET"):
+            self.assertIn(f'asked("{name}")', ui_test)
+            self.assertIn(f"export TEST_RUNNER_{name}\n", SCRIPT.read_text())
+
+    def test_what_the_judge_of_the_movies_knows(self):
+        kinds = [re.search(r'static let kind = "([^"]+)"', source.read_text()).group(1) for source in (DRAWN_WIDGET, TOUCH_TEST)]
+        self.assertEqual(recording.WIDGETS, {"prototype": kinds[0] + ".small", "touch-test": kinds[1] + ".small", "medium": kinds[0] + ".medium"})
+        self.assertIn('logger.notice("entry \\(widget.full, privacy: .public) \\(line, privacy: .public)")', DIAGNOSTIC.read_text())
+        # The very lines the engine's own test expects of it.
+        lines = re.search(r"DrawnFilmEntry\.lines\(entries\) == \[\n(.*?)\n        \]\)", LINES_TEST.read_text(), re.S).group(1)
+        said = re.findall(r'"([^"]+)"', lines)
+        given = recording.timelines("\n".join(f"x] entry {kinds[0]}.small {line}" for line in said))[kinds[0] + ".small"]
+        self.assertEqual([[entry.shows for entry in one] for one in given], [["film", "change", "still", "nobody"]])
+        self.assertEqual([entry.same for entry in given[0]], [False, True, False, True])
+        numbers = {name: re.search(rf"static let {name} = (\d+)\n", (ENGINE / file).read_text()).group(1)
+                   for name, file in (("playsAfter", "DrawnFilmLife.swift"), ("rests", "DrawnFilmChange.swift"), ("quiet", "DrawnFilm+Problems.swift"))}
+        self.assertEqual(numbers, {"playsAfter": f"{recording.LEAD * 10:.0f}", "rests": str(recording.RESTS), "quiet": str(recording.QUIET)})
 
 
 if __name__ == "__main__":

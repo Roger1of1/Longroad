@@ -5,7 +5,8 @@ Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widg
 
 ## State
 
-**1 January 2027, late evening. Steps 1 to 7 of 8 are done: the widget plays from the film, plays the change of the person, gives less to a phone that does not draw it, and the clips' engine is out of the repository. Everything has been played on the whole bake of that evening too, which is not in the repository.**
+**1 January 2027, 11 pm. All eight steps are done: the widget plays from the film, plays the change of the person, gives less to a phone that does not draw it, the clips' engine is out of the repository, and the simulator's check watches the film in movies. Everything has been played on the whole bake of that evening too, which is not in the
+repository. What comes next are the findings of a fresh review of steps 1 to 7.**
 
 **There is no film in the repository yet.** `Widget/DrawnFigure/drawn-film.json` and its fonts (`LRFilm*.ttf`, `LRGround*.ttf`) come from the film lane. Until then a build of this branch shows the painted widget with its words, `tools/check-release-harness.sh` fails every shipping build, and `BuildVariantGuardTests.drawnFigureFonts` has a
 known issue, which ends by itself when the table is there.
@@ -45,9 +46,11 @@ Done:
 7. **The change of the person** (`DrawnFilmChange`; in SceneRendering 3.50.0 `SceneDrawnPerson`, `SceneDrawnPersonBox`): one entry in which one goes and another comes (the plan, 3.5). "The change of the person" below. The tests read its texts and shutters as a phone does, millisecond by millisecond, on time and late, for all six pairs; count its timers
    and its memory on every widget and road; and play days in which it happens, with timelines asked for in the middle of it.
 
+8. **The simulator's check** watches the film (`tools/widget-sim-check`): "What the simulator's check looks at" below. The widget logs every entry it gives the system, and shows what a day seldom has on demand. The recorder, the reader and the judge are tested on Linux, on made-up movies; no real one has been read yet, because there is no Mac here.
+
 **The tests play the baked film as soon as there is one:** the day, the touch and the change of the person run on the made-up film and on `Widget/DrawnFigure/drawn-film.json`, or on the table that `LONGROAD_DRAWN_FILM` names (`DrawnFilmBaked.swift`). On the whole bake of 1 January all of it passes but one thing: the older man's `walk` and `walkTired` are not drawn yet.
 
-Open: the simulator's check; when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md`).
+Open: the findings of the review; when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md`).
 
 What the film's bake has to bring, all in one commit: the table and its fonts in `Widget/DrawnFigure/`; the fonts in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, after the notebook's and in one order; and out of all three the clips' (`drawn-clips.json`, `LRDrawn*.ttf`).
 
@@ -120,7 +123,7 @@ Once a morning at the most, in the stand before he sets off or at the next one. 
 - **Only what the widget shows is made into texts** (`DrawnFilmEdges`). On the whole bake: 260 timers and 36.6 MB at the most.
 - **Never more than one entry of it, and no touch in it.** A finger gets its three strokes. 0.7 s after the one who came stands there, the day's page takes over, and sits down first.
 - **In a lighter weight, or with a film without the lists,** nobody walks in or out: an empty road for two seconds, in which nothing counts, then the next one stands there.
-- **New to a phone:** a timer's text and a soft pool together under two shutters. So far a shutter has always covered one text alone. And a hundred texts that are seen once, for a tenth of a second each. The simulator's check has to look at both.
+- **New to a phone:** a timer's text and a soft pool together under two shutters. So far a shutter has always covered one text alone. And a hundred texts that are seen once, for a tenth of a second each. The simulator's check plays all six pairs on demand and looks at both.
 
 **Nothing of it is animated by the system.** WidgetKit animates what differs between one entry and the next: what is new comes up softly, and what lies elsewhere moves there. The films' pictures are cut to different sizes, so their views lie a little apart though the person stands in one place; without `changesAtOnce` (SceneRendering) somebody who sits still could slide
 for a third of a second wherever a film takes over from another.
@@ -156,4 +159,26 @@ What he does once when something happens in the owner's day (the plan, 3.7). The
 
 - **The light of a morning nobody asks in.** A timeline ends after 24 hours at the latest, and he stands still then in the light and the sky of its last entry. If the system brings no new one for longer than that (it has been seen to take hours, never a day), the morning may still be dark.
 - **Digits.** Before he is drawn the widget's own process looks whether each of the entry's fonts is registered, and shows a still picture or the painted scene instead. The system draws the timers in a process of its own. If that one lacked a font it would write the timer's digits in a stand-in, and nobody would notice but the person who looks.
-  The simulator's check is to look for it with the largest font (step 8).
+  The simulator's check looks for it, with the largest font there is too, and tries the letters in a clear colour (below).
+
+## What the simulator's check looks at
+
+`tools/widget-sim-check.sh` runs on the Mac before a package is archived. It places the two widgets, takes its screenshots, reads the memory and tries the touches as before. Since 2 January 2027 it also records the simulator's screen (`simctl io recordVideo`) and reads the movies with the Mac's own tools. That is some nine minutes more: 24 to 26 in
+all, by estimate. `--skip-movies` leaves them out.
+
+| movie | what is on it |
+| --- | --- |
+| `recording-minute.mov` | a minute of the Home Screen: the drawn widget, whoever walks there, and the touch test's older man |
+| `recording-touches.mov` | the touches; after the second answer nobody looks for some forty seconds, until the day has taken over in the seat |
+| `recording-scenes.mov` | what a day seldom has: the six changes of the person on the small widget and the heaviest one (`old.middle`) on a medium one; whoever is in the largest font, with three digits of hours; the road with nobody on it; letters of a clear colour |
+
+- **How it knows what ought to be there.** The widget logs each entry it gives the system (`DrawnFilmEntry.lines`: "3 17988012345 same old film seat 17988000000"). With the film's table that says for every tenth of a second who walks, rests or acts, and how far the ground goes back. The movie's clock is set by the walk itself: every tenth of it
+  has another picture, a rest has none.
+- **What fails the check** (exit 3): only what cannot be mistaken. These are black letters, which are the digits of a timer without its font, and somebody who stands still out walking for three seconds in one piece in the minute's movie while the other widget goes on (`HOLD` in `recording.py`).
+- **"FILM NOT OK (said, holds nothing yet)":** every other fault. Somebody stands still out walking for more than a second, or three times for more than 0.35 s; the ground does not go back as far as it should, to a third; one sees an entry change; in a change of the person there is an empty road, a third person, or shadows that do not go with them. The limits
+  of these were guessed on Linux, and a wrong guess would keep the package on the Mac for an hour. **After the first real run, look at the sheets and tighten `HOLD`.** Whatever the verdict, the three sheets and `recording.json` go into the report's commit; where the film is NOT OK the widget's log goes with them, and all three movies stay on the Mac.
+- **Said, and no fault:** one or two short stands (a simulator is no phone); times at which nothing on the whole screen changed (the Mac was busy); how long the picture stood after a touch; whether letters of a clear colour show their pictures. **If they do,** every text of ours can have a clear colour (`DrawnFilmEntryView`, one line), and a stand-in font
+  could never be seen. If they do not, all stays as it is.
+- **To look at:** `recording-changes.png`, `recording-medium.png` (each change of the person, a picture every 0.6 s) and `recording-entries.png` (what stood there 0.4 and 0.2 s before an entry's change and after it); they go into the report's commit.
+- **On demand by hand:** the same picks are in the Internal build's Settings, "Widget clip (beta)": with `old.child` the one who is there leaves and the other comes, twelve seconds after the tap and once. On a phone without a day the gallery's clear day is the picture round them.
+- **Not tried:** all of it was written without a Mac. The recorder ran against a stand-in for `simctl`, the reader against a stand-in for AVFoundation, the judge on movies put together from the film lane's drawn pictures, with each fault built in once. A movie that cannot be made, compiled or read is said and fails nothing.

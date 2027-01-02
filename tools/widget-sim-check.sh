@@ -40,6 +40,14 @@
 #      go into touches.log, its pictures into touches/ (the pencil strokes over his head are in the first after a touch), and the
 #      widget's log says which of the two controls on him took each. What two taps at once came to, and one more memory reading
 #      after them all, are said and not judged;
+#   7. (2 January 2027, D-UI-35) the film, by movies of the screen (tools/widget-sim-check/record.py: `simctl io recordVideo`): a minute of the Home
+#      Screen as it is; the touches, and the second answer to its end; and what a day seldom has, which a third UI test, `testFilmTheScenes`, has the
+#      widget show on demand: one leaves and another comes, each for each on the small widget and the heaviest pair on a medium one; the largest font;
+#      the road with nobody on it; letters of a clear colour. tools/widget-sim-check/read-recording.swift, compiled here, reads the movies with the
+#      Mac's own AVFoundation, and tools/widget-sim-check/recording.py holds them to the widgets' log and the film's table: does anybody stand still out
+#      walking, does the ground go back under them, does one see an entry change, is there ever an empty road or a third person, is there a digit. Its
+#      sheets show every change of the person (recording-changes.png, recording-medium.png) and the moments round an entry's change
+#      (recording-entries.png). The movies cost some nine minutes of the check; --skip-movies leaves them out;
 # Each step is logged and the simulator's screen kept after it; a step that fails stops the run with what it saw. The long
 # commands are stopped after a time limit, and on every exit the status bar's override is cleared and the screenshots are made
 # PNG (as BMP they take about 600 MB) (review B-25, 20 November 2026).
@@ -49,7 +57,10 @@
 # peak is within its budget (23 November 2026; not measured, when no process was found, is said and does not fail), and each
 # filmed widget's first seconds settle on a picture with no grey box, no sky without its figure once the gallery has gone, and
 # never go back (26 November 2026; not filmed, by a UI test of before that day, is said and does not fail), and the three touches
-# did what they should (not tried, with --skip-test, is said and does not fail). (Both, since 29 December 2026: for three days the drawn
+# did what they should (not tried, with --skip-test, is said and does not fail), and the movies show neither of the two faults of the film that
+# cannot be mistaken: digits, and somebody who stands still out walking for three seconds (`HOLD` in recording.py; every other fault is said,
+# "FILM NOT OK (said, holds nothing yet)", until real movies have set its limits; a movie that could not be made or read is said and does not
+# fail). (Both, since 29 December 2026: for three days the drawn
 # widget itself only had to be there, because he sat and waited in it, and it did not move on Roger's phone either.) It is the last line
 # the check itself says; the report's two lines (the next paragraph) follow it on the terminal.
 #
@@ -58,17 +69,20 @@
 # check pushed nothing, and its verdicts of 17 and 18 December 2026 (both passed) were unknown to the cloud session until Roger
 # pasted them a day later. The report never changes the check's exit status; LONGROAD_NO_REPORT=1 turns it off.
 #
-# Usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S] [--report-only] [--keep-bmp]
+# Usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--skip-movies] [--shots N] [--interval S] [--report-only] [--keep-bmp]
 #   --no-erase    keep the simulator's Home Screen as it is (by default it is erased first)
 #   --skip-test   do not build or run the UI test: only film the Home Screen as it is now (widgets already placed, e.g. by
 #                 hand); without rectangles, analyze.py reports the regions that change, and the verdict fails (no widget
 #                 judged): use it with --report-only
+#   --skip-movies no movies of the screen, and no third UI test
 #   --shots N     the number of screenshots (default 48)
 #   --interval S  the least seconds from one screenshot's start to the next (default 1.3; a screenshot itself takes about 0.3)
 #   --report-only exit 0 whatever the verdict (a step that fails still exits 1)
-#   --keep-bmp    keep the screenshots as BMP too (to run analyze.py on them again by hand)
+#   --keep-bmp    keep the screenshots as BMP too (to run analyze.py on them again by hand), and every movie with what was read of it (without it
+#                 a check that passed keeps the minute's movie alone, and all three where the film is NOT OK)
 # Environment: WIDGET_SIM_OUT (the run's folder; default "/Volumes/Longroad Build/close-out-logs/widget-sim-<date>-<time>-<commit>"
 #   when that volume can be had, else ~/longroad-close-out-logs/...),
+# WIDGET_SIM_MINUTE (how long the first movie is, in seconds; default 62),
 # LONGROAD_DERIVED_DATA (as tools/mac-close-out.sh: default "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that
 #   volume can be had, else ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut), WIDGET_SIM_MIN_FREE_MB (the room needed on
 #   the Mac's own disk, default 4096; tools/mac-disk-room.sh), LONGROAD_BUILD_LOCK (the lock that keeps one Longroad build at a
@@ -111,6 +125,7 @@ trap 'status=$?; trap - EXIT; report_outcome "${status}"; exit "${status}"' EXIT
 
 ERASE=1
 RUN_TEST=1
+MOVIES=1
 SHOTS=48
 INTERVAL=1.3
 REPORT_ONLY=0
@@ -118,11 +133,12 @@ KEEP_BMP=0
 # The drawn widgets the UI test places, by the tags it reports their rectangles under (UITests/WidgetSimCheckTests.swift's
 # `widgets`; tools/widget-sim-check/tests/test_names.py keeps the two lists, and the gallery names, in step).
 WIDGETS="touch-test prototype"
-USAGE="usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S] [--report-only] [--keep-bmp]"
+USAGE="usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--skip-movies] [--shots N] [--interval S] [--report-only] [--keep-bmp]"
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-erase) ERASE=0 ;;
     --skip-test) RUN_TEST=0 ;;
+    --skip-movies) MOVIES=0 ;;
     --report-only) REPORT_ONLY=1 ;;
     --keep-bmp) KEEP_BMP=1 ;;
     --shots | --interval)
@@ -263,6 +279,7 @@ keep_screen() {
 cleanup() {
   local status=$? bmp
   trap - EXIT
+  record_stop
   if [ -n "${UDID}" ]; then
     with_timeout 60 xcrun simctl status_bar "${UDID}" clear >/dev/null 2>&1 || true
   fi
@@ -291,6 +308,30 @@ die() {
 
 step() {
   say "== $*"
+}
+
+# Records the simulator's screen into recording-$1.mov, for $2 seconds or until `record_stop` (tools/widget-sim-check/record.py), and comes back when it
+# records. A movie that cannot be made is said, and the check goes on without it.
+RECORDER=""
+record_start() {
+  local said="${OUT}/recording-$1.txt" waited=0
+  [ "${MOVIES}" = 1 ] || return 0
+  : >"${said}"
+  python3 -I tools/widget-sim-check/record.py "${UDID}" "${OUT}/recording-$1.mov" --seconds "${2:-1800}" >"${said}" 2>&1 &
+  RECORDER=$!
+  while [ "${waited}" -lt 40 ] && [ ! -s "${said}" ]; do
+    sleep 0.5
+    waited=$((waited + 1))
+  done
+}
+
+# Ends the movie, unless it has ended by itself ($1: wait for that), and waits until it is written.
+record_stop() {
+  local recorder=${RECORDER}
+  [ -n "${recorder}" ] || return 0
+  RECORDER=""
+  [ -n "${1:-}" ] || kill -TERM "${recorder}" 2>/dev/null || true
+  wait "${recorder}" || say "  (no movie: see ${OUT}/recording-*.txt)"
 }
 
 # One reading of the widget extension's memory (tools/widget-sim-check/memory.py) into memory-samples.jsonl, labelled $1; a
@@ -449,6 +490,13 @@ python3 -I tools/widget-sim-check/film.py "${UDID}" "${OUT}/shots" --shots "${SH
   || die "fewer than two screenshots (xcrun simctl io screenshot --type=bmp; see ${OUT}/shots/times.json)"
 memory_sample after-filming
 
+# ---- 3a. A minute as a movie ----------------------------------------------------------------------------------------------
+if [ "${MOVIES}" = 1 ]; then
+  step "3a. a minute of the Home Screen as a movie"
+  record_start minute "${WIDGET_SIM_MINUTE:-62}"
+  record_stop wait
+fi
+
 # ---- 3b. Renders forced for the memory reading ----------------------------------------------------------------------------
 if [ "${MEMORY_ROUNDS}" -gt 0 ]; then
   step "3b. ${MEMORY_ROUNDS} renders forced (the appearance dark, then light), the widget extension's memory after each"
@@ -482,7 +530,14 @@ touch_memory=""
 touch_status=0
 if [ "${RUN_TEST}" = 1 ]; then
   step "3c. the touch test: he answers a touch, and the next one, and a touch beside him opens the app"
+  if [ "${MOVIES}" = 1 ]; then
+    # For how long the second answer is left alone (the film's table says), so that the movie has it to its end and the day that follows.
+    TEST_RUNNER_LONGROAD_WIDGET_QUIET=$(python3 -I tools/widget-sim-check/recording.py quiet Widget/DrawnFigure/drawn-film.json 2>>"${LOG}" || true)
+    export TEST_RUNNER_LONGROAD_WIDGET_QUIET
+  fi
+  record_start touches
   run_ui_test testTouchHim xcodebuild-touches.log touches.log widget-touches.xcresult touches || touch_status=$?
+  record_stop
   keep_screen after-touches
   touch_memory=$(with_timeout 120 python3 -I tools/widget-sim-check/memory.py sample "${UDID}" "${OUT}/memory-touches.jsonl" \
     after-the-touches 2>&1 || true)
@@ -498,6 +553,24 @@ if [ "${RUN_TEST}" = 1 ]; then
   # For information: what two taps at once came to.
   twice=$(sed -n 's/^\[widget-sim\] TWICE //p' "${OUT}/touches.log" | tail -1 || true)
   [ -z "${twice}" ] || touch_line="${touch_line}; two taps at once: ${twice}"
+fi
+
+# ---- 3d. What a day seldom has --------------------------------------------------------------------------------------------
+if [ "${RUN_TEST}" = 1 ] && [ "${MOVIES}" = 1 ]; then
+  step "3d. on demand: one leaves and another comes, the largest font, the road alone, clear letters"
+  TEST_RUNNER_LONGROAD_WIDGET_SCENES=$(python3 -I tools/widget-sim-check/recording.py scenes Widget/DrawnFigure/drawn-film.json Widget/DrawnFigure \
+    2>>"${LOG}" || true)
+  if [ -n "${TEST_RUNNER_LONGROAD_WIDGET_SCENES}" ]; then
+    export TEST_RUNNER_LONGROAD_WIDGET_SCENES
+    say "  ${TEST_RUNNER_LONGROAD_WIDGET_SCENES}"
+    record_start scenes
+    run_ui_test testFilmTheScenes xcodebuild-scenes.log scenes.log widget-scenes.xcresult scenes \
+      || say "  (the third UI test did not get through: see xcodebuild-scenes.log; what it filmed is judged)"
+    record_stop
+    keep_screen after-the-scenes
+  else
+    say "  (what to show could not be worked out from the film's table: see ${LOG})"
+  fi
 fi
 
 # ---- 4. Count the pictures ------------------------------------------------------------------------------------------------
@@ -558,6 +631,46 @@ if [ -n "${UDID}" ]; then
     2>/dev/null | grep -i -E 'archiv|render|image|memory|size|fail|error' | cut -c1-260 | awk 'NR <= 250' >"${OUT}/widget-system-log.txt" || true
 fi
 
+# ---- 4c. The movies -------------------------------------------------------------------------------------------------------
+# Each widget's different pictures out of every movie, one pixel a point (read-recording.swift), then held to the widgets' log and the film's table.
+film_line="FILM NOT JUDGED (--skip-movies)"
+if [ "${MOVIES}" = 1 ]; then
+  step "4c. the movies: does anybody stand still out walking, does the ground go with them, does one see an entry change"
+  film_status=0
+  if with_timeout 300 xcrun --sdk macosx swiftc -O tools/widget-sim-check/read-recording.swift -o "${OUT}/read-recording" >>"${LOG}" 2>&1; then
+    for read in minute touches scenes-small scenes-medium; do
+      set --
+      while IFS= read -r word; do
+        [ -z "${word}" ] || set -- "$@" "${word}"
+      done <<<"$(python3 -I tools/widget-sim-check/recording.py arguments "${OUT}" Widget/DrawnFigure/drawn-film.json "${read}" 2>>"${LOG}" || true)"
+      if [ $# = 0 ]; then
+        say "  (${read}: nothing to read)"
+        continue
+      fi
+      with_timeout 900 "${OUT}/read-recording" "$@" 2>&1 | sed "s/^/  ${read}: /" | tee -a "${LOG}" || say "  (${read}: the movie could not be read)"
+    done
+    python3 -I tools/widget-sim-check/recording.py judge "${OUT}" Widget/DrawnFigure/drawn-film.json >"${OUT}/recording.txt" 2>>"${LOG}" \
+      || film_status=$?
+  else
+    say "  (read-recording.swift did not compile: see ${LOG})"
+  fi
+  film_line=$(grep -m 1 -E '^FILM (OK|NOT OK|NOT JUDGED)' "${OUT}/recording.txt" 2>/dev/null || true)
+  [ -n "${film_line}" ] || film_line="FILM NOT JUDGED: the movies could not be read (see ${LOG})"
+  [ ! -s "${OUT}/recording.txt" ] || sed 's/^/  /' "${OUT}/recording.txt" | tee -a "${LOG}"
+  if [ "${film_status}" = 3 ]; then
+    analyzed=3
+    echo "CHECK FAILED: the movies show a fault of the film (${OUT}/recording.json, recording-*.png)" >>"${OUT}/report.txt"
+  fi
+fi
+if [ -s "${OUT}/recording.txt" ]; then cat "${OUT}/recording.txt" >>"${OUT}/report.txt"; else echo "${film_line}" >>"${OUT}/report.txt"; fi
+# A film that is NOT OK is there to be looked at, whether that fails the check or not.
+film_to_look_at=0
+case "${film_line}" in "FILM NOT OK"*) film_to_look_at=1 ;; esac
+if [ "${KEEP_BMP}" = 0 ]; then
+  rm -f "${OUT}"/film-*.rgb "${OUT}/read-recording"
+  [ "${analyzed}" = 3 ] || [ "${film_to_look_at}" = 1 ] || rm -f "${OUT}/recording-touches.mov" "${OUT}/recording-scenes.mov"
+fi
+
 # ---- 5. The widget extension's memory -------------------------------------------------------------------------------------
 step "5. the widget extension's memory (peak, steady, growth across the renders) against its budget"
 memory_status=0
@@ -612,16 +725,22 @@ leave_the_evidence() {
     done
   done
   for picture in "${OUT}"/touches/widget_sim_touch_*.png; do
-    [ -f "${picture}" ] && [ "${count}" -lt 10 ] || continue
+    [ -f "${picture}" ] && [ "${count}" -lt 6 ] || continue
     count=$((count + 1))
     sips -s format jpeg -s formatOptions 70 -Z 1400 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true
+  done
+  for picture in "${OUT}"/recording-*.png; do
+    [ -f "${picture}" ] || continue
+    sips -s format jpeg -s formatOptions 70 "${picture}" --out "${evidence}/$(basename "${picture}" .png).jpg" >/dev/null 2>&1 || true
   done
 }
 if [ "${analyzed}" = 3 ]; then
   leave_the_evidence report.txt first-frames.json memory.json memory-regions.txt timeline-archives.txt ui-test-steps.log touches.log \
-    widget-log.txt || true
+    scenes.log recording.json widget-log.txt || true
+elif [ "${film_to_look_at}" = 1 ]; then
+  leave_the_evidence report.txt timeline-archives.txt recording.json scenes.log widget-log.txt || true
 else
-  leave_the_evidence report.txt timeline-archives.txt || true
+  leave_the_evidence report.txt timeline-archives.txt recording.json || true
 fi
 
 say "VERDICT ${touch_test}"
@@ -630,6 +749,7 @@ say "VERDICT ${first_line}"
 say "VERDICT ${memory_line}"
 say "VERDICT ${given_line}"
 say "VERDICT ${touch_line}"
+say "VERDICT ${film_line}"
 say "${verdict}"
 REPORT_WHAT=$(printf '%s' "${verdict}" | cut -c1-400)
 if [ "${analyzed}" = 3 ]; then
