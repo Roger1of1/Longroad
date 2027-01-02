@@ -54,13 +54,11 @@ morning: after a good night the younger one comes up from behind and the older o
 **How the picture takes up the next one.** If the ground ran at once when he comes to his place, he would stand still on the screen from one tenth to the next. So it gathers speed under him while he still comes forward: 1, 4, 6, 8, 11, 13, 16, 18, 21 px a tenth, then 24, for the child. He comes level
 in a picture of his round at which the ground lies just where his day has it:
 
-| | child | grown-up | older man |
-| --- | --- | --- | --- |
-| level in the walk's picture (of 10, 10, 15, from 0) | 9 | 1 | 8 |
-| the ground's place then | 98 px | 97 px | 37 px |
-| the ground gathers speed over | 9 tenths | 9 | 8 |
-
-This differs from section 5 of the plan as it stands, which begins the next one's walk at picture 0 with the ground at 0: `place` and `first` take these numbers, the ground moves in the last tenths of `nobody`, and the one left behind needs a list of steps (`behind`) in place of one.
+| | child | grown-up |
+| --- | --- | --- |
+| level in the walk's picture (of 10, from 0) | 9 | 1 |
+| the ground's place then | 98 px | 97 px |
+| the ground gathers speed over | 9 tenths | 9 |
 
 **Sitting down and getting up.** The ground rests meanwhile, and the drawings slid on it: the older man's shoes 3 points at the end of getting up, the grown-up's 3 all through it. Now the picture goes the other way by as much (`SITS`). In the child's own drawings of getting up the shoes go 9 points and jump 6 at the end; the
 child gets up through the pictures of sitting down, backwards (`BACKWARDS`), and the shoes stand to a pixel. The grown-up's getting up began with a leg that came 10 points nearer in a tenth, because the picture between is a double exposure; now he draws the leg in through five pictures of the sitting down (`LEADS_IN`).
@@ -106,8 +104,9 @@ Each moment has a row out of the seat, because while he walks the day finds him 
 
 The sleeping page has no waking in it any more, so the day comes into it only through `asleep` and out of it only through `up`, `upShort` or a finger.
 
-**The next person comes** (`arrive`): nobody for nine seconds, then the tenths in which the ground gathers speed under the one who walks in (`comes`, out of passage.py, the same pictures, places and speeds), the rest of that round, at least eight seconds of plain walk, and the seat. In the film nobody is seen for a second and a half where
-the younger one has gone ahead: there the phone changes the entry.
+**The change of the person** (`passage.py`, the plan's 3.5 and the table's `passage`). Somebody younger comes up from behind over the ground that rests, and it gathers speed under them (`passes`). Or the younger one goes ahead: the older one's first tenth in the picture comes seven tenths before the last of the younger one, over the same resting
+ground, and he stops at the place, stands for 1.5 s and sits down (`follows`; until this evening the road was empty for a second and a half). `passage.table(age)` has each way as the table wants it (`walkOut`, `comeUp`, `walkIn`, `behind`: pictures, places, and when each is due), from or to beyond the widest widget, and `passage.arrives(age)` the times of the
+page `arrive` (the child and the grown-up): nobody for nine seconds, the tenths in which the ground gathers speed (`comes`; the film shows who comes from 28 and 29 px before the place on), the rest of that round, at least eight seconds of plain walk, a stop, and three seconds of stand.
 
 **Asleep his head has sunk.** With the head up and the eyes shut he looked awake all night, because nobody sees lids at a widget's size. He sleeps in a picture of nodding off, held (`SUNK`: the child's 11, the grown-up's 10, the older man's 13); falling asleep is that clip up to it in 2.1 to 2.7 s, waking up the same backwards, and every minute
 or two, never in a rhythm, the head comes up by four pictures and sinks again (`stir`). Nothing else moves, no breathing.

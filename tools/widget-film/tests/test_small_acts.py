@@ -114,9 +114,10 @@ class SmallActs(unittest.TestCase):
         self.ready(sa.ANSWERS, check)
 
     def test_a_mend_changes_what_it_mends_and_nothing_else(self):
-        #: Where he nods off: his scarf and the coat's lines, his chin and his nape; where he sits down: his eye (x0, y0, x1, y1).
+        #: Where he nods off: his scarf and the coat's lines, his chin and his nape; where he sits down: his eye; where he gets up: what is above his
+        #: hand, and his brow and nose (x0, y0, x1, y1).
         places = {"drawn-actions/child-nod-off-mended": (0, 198, 364, 296), "drawn-actions/old-nod-off-mended": (74, 90, 186, 224),
-                  "drawn-ages/trans-middle-sit-mended": (274, 66, 297, 86)}
+                  "drawn-ages/trans-middle-sit-mended": (274, 66, 297, 86), "drawn-ages/trans-old-rise-mended": (246, 0, 439, 444)}
         for name, made in mends.MENDED.items():
             source = sa.BAKE / name.removesuffix("-mended")
             files = made()
@@ -140,6 +141,21 @@ class SmallActs(unittest.TestCase):
                     away = np.abs(was * (was[..., 3:] > 0) - now * (now[..., 3:] > 0))
                     away[max(top - 4, 0):bottom + 4, max(left - 4, 0):right + 4] = 0
                     self.assertLessEqual(int(away[..., 3].max()), 60, "his outline elsewhere")
+
+    def test_his_cane_has_one_length_while_he_gets_up(self):
+        """From its foot to what is farthest from it, above his knees and before his face: as long as on the ground, and at the end of it his hand."""
+        pack = sa.BAKE / mends.RISES
+        x, y = (round(v) for v in json.loads((pack / "build.json").read_text(encoding="utf-8"))["originPx"])
+        for k, foot in {48: (-9, -56), 54: (10, -42), 57: (33, -19), 60: (63, -31), 63: (92, -53), 66: (96, -54), 69: (101, -43),
+                        72: (103, -27), 78: (104, -1), 84: (105, 0), 87: (105, 0), 90: (106, 0), 93: (107, 0)}.items():
+            with self.subTest(k):
+                mended = life.frame_file(pack.with_name(pack.name + "-mended"), k)
+                self.assertEqual(mended is not None, 54 <= k <= 93)
+                solid = np.asarray(Image.open(mended or life.frame_file(pack, k)).convert("RGBA"))[..., 3] > 128
+                face = 84 if k > 90 else 66
+                rows, columns = np.nonzero(solid[:y - 130, x + face:])
+                long = float(np.hypot(columns + face - foot[0], rows - y - foot[1]).max())
+                self.assertTrue(262 <= long <= 308, f"{long:.0f} px")
 
     def test_where_the_child_nods_off_he_is_whole(self):
         """No step in the back of his sleeve where the clip's shoulders meet the still body, and the tip of his scarf comes to a point."""

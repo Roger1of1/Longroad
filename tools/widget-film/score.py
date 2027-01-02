@@ -25,8 +25,9 @@ The number is the touch of a row it answers. An answer out of the walk comes onc
 is as many rounds as he then needs until he stops with the ground at 0, two at the least; `walk 8+`: eight at the least. `Film.stretches` has them all. The last
 calm rest goes on to the end of a minute.
 
-The next person comes (`# arrive`) in a stretch of that kind too: `nobody 90`, nobody is in the picture for nine seconds; `comes`, the last tenths before the
-place, in which the ground gathers speed under the one who comes (passage.py); then the walk goes on in the middle of a round, and `steps` ends it.
+The next person comes up from behind (`# arrive`) in a stretch of that kind too: `nobody 90`, nobody is in the picture for nine seconds; `comes`, the last tenths before the
+place, in which the ground gathers speed under the one who comes, whom one sees from the tenth on in which he is near it (passage.py); then the walk goes on in the
+middle of a round, and `steps` ends it.
 
 Everything else follows from that: `film()` gives the picture of each tenth by a name that stays (`walk.09`, `lookFar.07`, `stand`), how far it lies
 beside his place, the ground's place under it, and the parts of section 5. An act begins and ends in the very picture its neighbours show, so its first
@@ -295,12 +296,15 @@ class Library:
         return Clip(word, "way" if word in WAYS else "act", row.start, row.end, tuple(shots), (*[0] * len(through), *ground), ends, first, "ground" in own)
 
     def comes(self) -> Clip:
-        """The tenths in which the ground gathers speed under somebody who walks in, and the picture of his walk in which he is at his place."""
+        """The tenths in which the ground gathers speed under somebody who walks in, and the picture of his walk in which he is at his place. Until he is near it the
+        pictures that are opened once show him (`comeUp`), and here is nobody."""
         import passage                                                     # it stands on this module
 
-        walk, come = self.clip("walk").shots, passage.coming(self.age, 300)
+        walk, come = self.clip("walk").shots, passage.coming(self.age, passage.AWAY[0])
         long = passage.GATHER[self.age]
-        shots = tuple(Shot(f"comes.{k:02d}", shot.pack, shot.frame, shot.offset + x) for k, (shot, x) in enumerate(zip(come.shots[-long:], come.x[-long:])))
+        unseen = passage.near(self.age) - (len(come.shots) - long)
+        shots = tuple(NOBODY if k < unseen else Shot(f"comes.{k:02d}", shot.pack, shot.frame, shot.offset + x)
+                      for k, (shot, x) in enumerate(zip(come.shots[-long:], come.x[-long:])))
         if any(come.speeds[:-long]):
             raise ValueError(f"{self.age}: the ground moves before he comes")
         return Clip("comes", "act", "nobody", "walk", shots, come.speeds[-long:], walk[come.step], (come.step - long) % len(walk), True)

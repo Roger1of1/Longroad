@@ -89,9 +89,11 @@ STANDS = 2400
 STIRS, NO_RHYTHM = (600, 1200), 50
 #: An answer to a finger, or a moment of the day: so many rounds of his walk or so long a rest before it, in which the system takes the entry up, and so
 #: long a rest behind it, in which the day takes over. So many touches of a row, at least, have an answer of their own out of each posture; the last
-#: one answers those that come after it, too. Before the next person comes nobody is there for a while, and then walks plainly for so long at the least.
+#: one answers those that come after it, too. Before the next person comes nobody is there for a while, and then walks plainly for so long at the least, and stops: the day
+#: goes on in that stand, and anywhere else in a seat or asleep, because nobody stands for three seconds and does nothing.
 LEAD, CALM = (3, 20), 30
 NOBODY, COMES = 80, 80
+ENDS = {"arrive": ("stand",)}
 TOUCHES = {"walk": 3, "stand": 3, "seat": 3, "sleep": 1}
 
 
@@ -323,17 +325,17 @@ def _apart(made: score.Film, who: str) -> list[str]:
             wrong.append(f"{name}: a lead-in of {(one.act - one.at) / 10:.1f} s")
         if one.posture == "nobody" and sum(part.long for part in parts if part.kind == "walk") < COMES:
             wrong.append(f"{name}: less than {COMES / 10:.0f} s of walk")
-        if parts[-1].kind != "rest" or parts[-1].name not in ("seat", "sleep") or parts[-1].long < CALM or parts[-1].place:
+        if parts[-1].kind != "rest" or parts[-1].name not in ENDS.get(made.channel, ("seat", "sleep")) or parts[-1].long < CALM or parts[-1].place:
             wrong.append(f"{name}: ends with {parts[-1].name} for {parts[-1].long / 10:.1f} s, the ground at {parts[-1].place}")
         plain = 0
         for part in parts:
-            if part.kind == "rest" and part.name == "stand" and part.at > one.act and part.long > max(QUICK[1], DOOR):
+            if part.kind == "rest" and part.name == "stand" and part.at > one.act and part.long > max(QUICK[1], DOOR) and (part.at != one.calm or made.channel not in ENDS):
                 wrong.append(f"{name}: he stands for {part.long / 10:.1f} s")
             plain = plain + part.long if part.kind == "walk" or part.walks and score.small(part.name) else 0
             if plain > SLOW.plain[1]:
                 wrong.append(f"{name}: {plain / 10:.1f} s of plain walk")
         does = ["stop" if part.name in STOPS else part.name for part in parts if part.name in STOPS or part.name == "sit" or part.kind == "act"]
-        if any(a == "stop" and b == "stop" for a, b in zip(does, [*does[1:], "stop"])):
+        if any(a == "stop" and b == "stop" for a, b in zip(does, [*does[1:], "the day" if made.channel in ENDS else "stop"])):
             wrong.append(f"{name}: a bare stop")
     given = Counter((one.posture, one.order) for one in {(one.posture, one.order, one.place): one for one in made.stretches if one.order}.values())
     for posture in {posture for posture, _ in given}:

@@ -70,7 +70,7 @@ class Films(unittest.TestCase):
                     if part.at + part.long - 1 in made.ends:
                         continue
                     last, first = made.shots[part.at + part.long - 1], made.shots[other.at]
-                    if "rest" not in (part.kind, other.kind):
+                    if "rest" not in (part.kind, other.kind) and first != score.NOBODY:
                         self.assertNotEqual(last.name, first.name, f"{age}.{made.channel}, {part.name} > {other.name}")
                     if part.kind == other.kind == "walk" or part.kind == "walk" and other.walks:
                         self.assertEqual(walk[(walk.index(last.name) + 1) % len(walk)], first.name, f"{age}.{made.channel}, {part.name} > {other.name}")
@@ -270,18 +270,39 @@ class Passages(unittest.TestCase):
                     self.assertEqual({one.speed for one in made}, {0})
                     self.assertEqual(made[-1].people, ((comes, score.library(comes).rest("stand"), 0),))
 
-    def test_the_film_in_which_the_next_one_comes_is_the_passage(self) -> None:
-        """Nobody, and then from the first tenth in which the ground moves on the very pictures, places and speeds of the preview."""
-        for age in score.AGES:
-            made = score.read(age, "arrive")
-            one, come = made.stretches[0], passage.coming(age, 300)
+    def test_the_table_and_the_film_in_which_somebody_comes_up_are_the_passage(self) -> None:
+        """Pictures opened once until somebody is near the place, and from that very picture on the film of his own: together the pictures, places and speeds of the preview."""
+        for age in score.AGES[:-1]:
+            made, told, up = score.read(age, "arrive"), passage.arrives(age), passage.table(age)["comeUp"]
+            come = passage.coming(age, passage.AWAY[0])
             first = next(n for n, speed in enumerate(come.speeds) if speed)
-            seen = [(shot.pack, shot.frame, shot.offset + x, place, speed) for shot, x, place, speed in zip(come.shots, come.x, come.places, come.speeds)][first:]
-            seen += [(shot.pack, shot.frame, shot.offset, place, speed) for shot, place, speed in passage.walking_on(come, 3)]
-            shown = [(shot.pack, shot.frame, shot.offset, place, speed) for shot, place, speed in zip(made.shots, made.places, made.speeds)]
-            self.assertEqual(shown[one.act:one.act + len(seen)], seen, age)
-            self.assertEqual(set(made.shots[:one.act]), {score.NOBODY}, age)
-            self.assertNotIn(score.NOBODY, made.shots[one.act:], age)
+            whole = [*zip(come.shots, come.x, come.places, come.speeds), *((shot, 0, place, speed) for shot, place, speed in passage.walking_on(come, 3))]
+            self.assertEqual([*zip(made.places, made.speeds)][told["comes"]:][:len(whole) - first], [(place, speed) for _, _, place, speed in whole[first:]], age)
+            self.assertEqual([*zip(up.shots, up.x)], [(shot, x) for shot, x, _, _ in whole[:up.long]], age)
+            seen = [(shot.pack, shot.frame, shot.offset + x) for shot, x, _, _ in whole[up.long - 1:]]
+            self.assertEqual([(shot.pack, shot.frame, shot.offset) for shot in made.shots[told["film"]:][:len(seen)]], seen, age)
+            self.assertEqual(told["film"] - told["comes"], up.long - 1 - first, age)
+            self.assertEqual(set(made.shots[:told["film"]]), {score.NOBODY}, age)
+            self.assertNotIn(score.NOBODY, made.shots[told["film"]:], age)
+            self.assertTrue(20 <= -up.x[-1] <= 30 and up.x[0] <= -460, age)
+
+    def test_the_ways_of_the_table_are_those_of_the_preview(self) -> None:
+        """Who walks out, in, or is left behind stands at every tenth where the preview has him, in the same picture, or, where pictures are spared, the one before."""
+        wide = (passage.AWAY[0] + 40, passage.AWAY[1] + 40)
+        for goes, comes in (("child", "middle"), ("child", "old"), ("middle", "old")):
+            made, out, way = passage.follows(goes, comes, wide, rest=0), passage.table(goes)["walkOut"], passage.table(comes)["walkIn"]
+            went = [(shot, x) for one in made for age, shot, x in one.people if age == goes]
+            self.assertEqual([*zip(out.shots, out.x)], went[2:2 + out.long], goes)
+            self.assertGreaterEqual(out.x[-1], passage.AWAY[1])
+            came = [(shot, x) for one in made for age, shot, x in one.people if age == comes and shot != score.library(comes).rest("stand")]
+            self.assertEqual([*zip(way.shots, way.x)], [came[len(came) - way.long + at] for at in way.at], comes)
+            self.assertEqual((way.x[-1], max(b - a for a, b in zip(way.at, way.at[1:]))), (0, 2 if comes == "old" else 1))
+        for stays, comes in (("middle", "child"), ("old", "child"), ("old", "middle")):
+            made, way = passage.passes(stays, comes, wide, rest=0), passage.table(stays)["behind"][comes]
+            sets_off = next(n for n, one in enumerate(made) if one.speed)
+            behind = [next(x for age, _, x in one.people if age == stays) for one in made[sets_off + 1:sets_off + 1 + way.long]]
+            self.assertEqual([*way.x], behind, f"{stays}, {comes}")
+            self.assertEqual({*way.shots}, {score.library(stays).rest("stand")})
 
     def test_the_ground_gathers_speed_without_a_jerk(self) -> None:
         for age in score.AGES:
