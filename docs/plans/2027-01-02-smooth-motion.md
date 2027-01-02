@@ -19,7 +19,7 @@ fonts before Roger has seen the film as a video and said yes, and no new take is
 - **Only what is drawn whole:** the loops and ways at thirty a second (walk, run, stop, set off, sit down, get up) and the takes at thirty: the wave out walking, the child's jump, the
   grown-up's dance, the older man's bow, both stretches after getting up, laughing, "enough", yawning, nodding off.
 - **Out, until a whole take of it exists:** hands on the knees, a hand at the waist, the breath of sea air, leaning on the cane, the waves standing and seated, falling asleep and waking
-  up as they were put together. Eighteen takes would bring them back whole (at most $12, asked of Roger on 2 January at 01:25).
+  up as they were put together. Eighteen takes would bring them back whole (at most $12, asked of Roger on 2 January at 01:25); their words and their order lie ready: [whole-acts-2027-01-02](../specs/ui-mocks/whole-acts-2027-01-02/README.md).
 - **Fewer acts, all of them silky, rather than more of them.** The scenes, their causes and the rules of D-UI-36 stay.
 - **The clock of the table stays in tenths** (parts, rests, answers, moments), and every tenth has three pictures of the person and three places of the ground. The engine's rules for
   entries, fingers and the day's moments do not change.
