@@ -12,6 +12,9 @@ the drawings"). The packs they are in stay as they are; each mended one has a na
   of the rest's hair stood out behind his nape.
 - `drawn-ages/trans-middle-sit-mended`: picture 3 of the grown-up's sitting-down had his open eye and his shut one over each other; it is shut. It
   has the number, the canvas and the ground point of the picture it stands in for.
+- `drawn-ages/trans-old-rise-mended`: while the older man gets up his cane grew to half as long again, over his head, and sank back through his
+  hand. In the pictures here it keeps the length it has on the ground and under his hand (cane.py); they too have the number, the canvas and the
+  ground point of those they stand in for.
 
     python -I -B tools/widget-film/mends.py             # all, into tools/widget-bake
     python -I -B tools/widget-film/mends.py --check     # the files there are exactly these
@@ -33,8 +36,12 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import cane  # noqa: E402
 import hands  # noqa: E402
 import small_acts as sa  # noqa: E402
+
+#: The older man's getting-up.
+RISES = "drawn-ages/trans-old-rise"
 
 # MARK: - The third hand
 
@@ -188,6 +195,24 @@ def sitting_eye() -> dict[str, bytes]:
             "source": f"{hands.MIDDLE_BENDS}, picture {k} with his eye shut (the open eye and the shut one were over each other)",
             **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx") if key in build}}
     return {f"frame-{k:03d}.png": out.getvalue(), "build.json": written(note)}
+
+
+# MARK: - A cane of one length
+
+def getting_up() -> dict[str, bytes]:
+    """The files of trans-old-rise-mended: the pictures in which the cane was longer (cane.py)."""
+    source, files = sa.BAKE / RISES, {}
+    build = json.loads((source / "build.json").read_text(encoding="utf-8"))
+    ground = tuple(v + sa.ROOM for v in build["originPx"])
+    for k in cane.HELD:
+        picture = cane.of_one_length(k, lambda i: sa.read(sa.life.frame_file(source, i)), ground)[sa.ROOM:-sa.ROOM, sa.ROOM:-sa.ROOM]
+        out = io.BytesIO()
+        Image.fromarray(picture, "RGBA").save(out, "PNG", optimize=True)
+        files[f"frame-{k:03d}.png"] = out.getvalue()
+    note = {"action": "trans-old-rise-mended", "made": "tools/widget-film/mends.py", "mended": list(cane.HELD), "canePx": cane.LONG,
+            "source": f"{RISES}, the pictures in which the cane was longer than on the ground and under his hand",
+            **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx") if key in build}}
+    return files | {"build.json": written(note)}
 
 
 # MARK: - Where he nods off
@@ -387,7 +412,7 @@ def written(build: dict) -> bytes:
 
 MENDED = {"drawn-actions/old-back-stretch-mended": back_stretch, "drawn-ages/old-walk-v4b-mended": walk_picture,
           "drawn-actions/child-nod-off-mended": child_nod_off, "drawn-actions/old-nod-off-mended": old_nod_off,
-          f"{hands.MIDDLE_BENDS}-mended": sitting_eye}
+          f"{hands.MIDDLE_BENDS}-mended": sitting_eye, f"{RISES}-mended": getting_up}
 
 
 def main() -> int:
