@@ -1,0 +1,10 @@
+{
+ "action": "child-look-seat-laugh-mended",
+ "made": "tools/widget-film/mends.py",
+ "more": [22, 23, 24],
+ "source": "drawn-frames/seated, as he is at the end of child-look-seat-laugh, with his smile (mouths.py); the numbers go on from that pack's",
+ "fps": 10,
+ "canvas": [471, 414],
+ "pxPerUnit": 0.48,
+ "originPx": [281, 406]
+}

@@ -721,6 +721,32 @@ MENDED = [Ready("old", "backStretch", "old-back-stretch-mended", "a hand on his 
           Ready("old", "nodOff", "old-nod-off-mended", "nods off, and starts awake")]
 
 
+
+class Taken(NamedTuple):
+    """A clip of pictures there are, in an order of its own: `take` is which one each tenth of a second shows. It stands in for life.json's clip of the same name, if
+    there is one. A number that `pack` does not have is a picture in the folder <pack>-mended (mends.py)."""
+    age: str
+    name: str
+    pack: str
+    take: tuple[int, ...]
+    what: str
+    begins: str = "stand"
+    ends: str = "stand"
+
+
+def smiling_on(last: int, tenths: int) -> tuple[int, ...]:
+    """The pictures of an act but its `last`, the rest; then him smiling on for so many tenths of a second, the two of a blink in which the smile goes, and the rest."""
+    return (*range(last), *[last + 1] * tenths, last + 2, last + 3, last)
+
+
+#: The child's answers that are a joy: his smile stays on his face a while. Before, it was gone within a tenth of a second.
+TAKEN = [Taken("child", "trick", "child-trick", smiling_on(33, 5), "jumps for joy, both arms up, twice, and smiles on"),
+         Taken("child", "waveStand", "child-wave-stand", smiling_on(30, 5), "waves, standing, and smiles on"),
+         Taken("child", "standLaugh", "child-stand-laugh", smiling_on(19, 5), "laughs, looks on along the road and smiles", "faceStand"),
+         Taken("child", "seatWave", "child-seat-wave", smiling_on(30, 10), "waves, seated, and smiles on", "seat", "seat"),
+         Taken("child", "lookSeatLaugh", "child-look-seat-laugh", smiling_on(21, 10), "laughs, looks on along the road and smiles", "faceSeat", "seat")]
+
+
 # MARK: - The packs
 
 #: The letters of the postures in a build.json.
@@ -833,14 +859,22 @@ def row_of_ready(clip: Ready) -> dict:
             "take": build["take"], "what": clip.what, **({"first": build["first"]} if "first" in build else {})}
 
 
+def row_of_taken(clip: Taken) -> dict:
+    """The clip's row."""
+    frames = len(clip.take) - 1
+    return {"kind": "act", "age": clip.age, "name": clip.name, "from": clip.begins, "to": clip.ends, "frames": frames, "road": [0.0] * frames,
+            "pack": f"{life.ACTIONS}/{clip.pack}", "take": list(clip.take), "what": clip.what}
+
+
 def acts_table() -> str:
     """acts.json."""
-    clips = [(act, row_of(act)) for act in ACTS] + [(clip, row_of_ready(clip)) for clip in ANSWERS + MENDED]
+    clips = [(act, row_of(act)) for act in ACTS] + [(clip, row_of_ready(clip)) for clip in ANSWERS + MENDED] + [(clip, row_of_taken(clip)) for clip in TAKEN]
     rows = ",\n".join(f"  {json.dumps(f'{clip.age}.{clip.name}')}: {json.dumps(row)}" for clip, row in clips)
     note = ("The small acts made from the drawings there are (tools/widget-film/small_acts.py), the older man's answers with a face that lives "
             "(old_answers.py) and what is mended (mends.py): the rows are clips as in tools/widget-bake/drawn-minutes/life.json, and a clip stands "
             "in for the one of its name there. A pack under tools/widget-bake holds each picture once and take says which one each tenth of a second shows, the "
-            "first and the last the neighbour's own. Written by the script; change it there.")
+            "first and the last the neighbour's own; a picture that has been mended, or comes on top of a pack's own, is in the folder <pack>-mended under its "
+            "number. Written by the script; change it there.")
     return ("{\n" + f' "format": "longroad-small-acts", "version": 1, "fps": {FPS},\n "note": {json.dumps(note)},\n "clips": {{\n{rows}\n }}\n' + "}\n")
 
 

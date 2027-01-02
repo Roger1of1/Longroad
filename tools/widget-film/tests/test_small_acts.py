@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import small_acts as sa  # noqa: E402
 import mends  # noqa: E402
+import mouths  # noqa: E402
 import run_arms  # noqa: E402
 import run_colours  # noqa: E402
 import old_answers  # noqa: E402  (its tools need OpenCV; its tables do not)
@@ -117,7 +118,8 @@ class SmallActs(unittest.TestCase):
         #: Where he nods off: his scarf and the coat's lines, his chin and his nape; where he sits down: his eye; where he gets up: what is above his
         #: hand, and his brow and nose (x0, y0, x1, y1).
         places = {"drawn-actions/child-nod-off-mended": (0, 198, 364, 296), "drawn-actions/old-nod-off-mended": (74, 90, 186, 224),
-                  "drawn-ages/trans-middle-sit-mended": (274, 66, 297, 86), "drawn-ages/trans-old-rise-mended": (246, 0, 439, 444)}
+                  "drawn-ages/trans-middle-sit-mended": (274, 66, 297, 86), "drawn-ages/trans-old-rise-mended": (246, 0, 439, 444),
+                  f"{mends.STOPS}-mended": (190, 220, 270, 270)}
         for name, made in mends.MENDED.items():
             source = sa.BAKE / name.removesuffix("-mended")
             files = made()
@@ -128,6 +130,8 @@ class SmallActs(unittest.TestCase):
                     self.assertEqual((sa.BAKE / name / file).read_bytes(), data, file)
                     if not file.startswith("frame-"):
                         continue
+                    if not life.frame_file(source, int(Path(file).stem[6:])):
+                        continue                                                    # a picture on top of the pack's own
                     if int(Path(file).stem[6:]) not in build["mended"]:
                         self.assertEqual(data, (source / file).read_bytes(), file)
                         continue
@@ -141,6 +145,37 @@ class SmallActs(unittest.TestCase):
                     away = np.abs(was * (was[..., 3:] > 0) - now * (now[..., 3:] > 0))
                     away[max(top - 4, 0):bottom + 4, max(left - 4, 0):right + 4] = 0
                     self.assertLessEqual(int(away[..., 3].max()), 60, "his outline elsewhere")
+
+    def test_the_childs_smile_grows_and_goes(self):
+        """In his stop and his setting-off nothing but the line of his mouth is new, and it is there, as large as it should be, till he blinks and from his first
+        step on. After a joy he smiles on for a second at the most, as he is at rest but for his eyes and his mouth, and it goes while he blinks."""
+        def ink(picture, other):
+            rows, columns = np.nonzero((picture != other).any(axis=2))
+            dark = (picture[rows, columns, :3].astype(int).sum(axis=1) < 200) & (picture[rows, columns, 3] > 250)
+            return int(columns.max() - columns.min()), int(rows.max() - rows.min()), int(dark.sum())
+        large = {1: (7, 11, 2, 6), 2: (11, 15, 3, 7), 3: (14, 18, 5, 9)}                   # the line's width and height in px
+        for k, (much, *_) in mends.SMILES.items():
+            with self.subTest(k):
+                was, now = (np.asarray(Image.open(life.frame_file(sa.BAKE / folder, k)).convert("RGBA")) for folder in (mends.STOPS, f"{mends.STOPS}-mended"))
+                wide, high, dark = ink(now * (now[..., 3:] > 0), was * (was[..., 3:] > 0))
+                self.assertTrue(large[much][0] <= wide <= large[much][1] and large[much][2] <= high <= large[much][3], (wide, high))
+                self.assertGreater(dark, (0, 5, 15, 25)[much])
+        self.assertEqual([much for much, *_ in mends.SMILES.values()], [3] * 8 + [2, 1] + [1, 2] + [3] * 13)
+        for clip in sa.TAKEN:
+            if clip.pack not in mends.JOYS:
+                continue
+            with self.subTest(clip.pack):
+                last = clip.take[-1]
+                held = clip.take.count(last + 1)
+                self.assertEqual(clip.take, (*range(last), *[last + 1] * held, last + 2, last + 3, last))
+                self.assertLessEqual(held, 10)
+                pictures = [np.asarray(Image.open(sa.drawn(life.Picture(f"{life.ACTIONS}/{clip.pack}", k))).convert("RGBA")) for k in range(last, last + 4)]
+                rest, build = pictures[0] * (pictures[0][..., 3:] > 0), sa.ground(f"{life.ACTIONS}/{clip.pack}")
+                head = mouths.turned([(41 - mouths.NECK[0], -500 - mouths.NECK[1])], *((mends.SEATED[0], np.add(mouths.NECK, mends.SEATED[1:])) if clip.ends == "seat" else
+                                                                                       (0, mouths.NECK)))[0] + np.array(build["originPx"])
+                for picture, most in zip(pictures[1:], (12, 45, 45)):                        # his eye is 40 px above his mouth
+                    rows, columns = np.nonzero((picture != rest).any(axis=2))
+                    self.assertTrue(head[1] - most <= rows.min() and rows.max() <= head[1] + 8 and head[0] - 40 <= columns.min() and columns.max() <= head[0] + 14)
 
     def test_his_cane_has_one_length_while_he_gets_up(self):
         """From its foot to what is farthest from it, above his knees and before his face: as long as on the ground, and at the end of it his hand."""
@@ -420,13 +455,13 @@ class SmallActs(unittest.TestCase):
         whole = json.loads(life.LIFE.read_text(encoding="utf-8"))
         for name, row in table["clips"].items():
             with self.subTest(name):
-                if name not in {f"{answer.age}.{answer.name}" for answer in sa.ANSWERS + sa.MENDED}:     # they stand in for the ones there
+                if name not in {f"{clip.age}.{clip.name}" for clip in sa.ANSWERS + sa.MENDED + sa.TAKEN}:     # they stand in for the ones there
                     self.assertNotIn(name, whole["clips"], "life.json has a clip of that name")
                 # A rest of the film stands in for life.json's rest of its posture.
                 self.assertEqual(life.check_row(name if row["kind"] == "act" else f"{row['age']}.{row['from']}", row, whole), [])
                 self.assertEqual(name, f"{row['age']}.{row['name']}")
                 for k in row["take"]:
-                    self.assertIsNotNone(life.frame_file(sa.BAKE / row["pack"], k))
+                    self.assertIsNotNone(sa.drawn(life.Picture(row["pack"], k)))
 
     def test_a_pack_is_made_again_bit_for_bit(self):
         for age in life.AGES:
