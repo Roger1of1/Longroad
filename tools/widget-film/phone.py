@@ -304,11 +304,14 @@ def changes(bake: Bake, age: str) -> list[str]:
 
 
 def goes_ahead(bake: Bake, goes: str, comes: str, made: list[passage.Moment], edges: tuple[int, int]):
-    """(tenth of the story, who is there, the ground's place) from the first picture of who goes on. (A picture or two before it, in which he has hardly moved, are left out.)"""
+    """(tenth of the story, who is there, the ground's place) from the first picture of who goes on (a picture or two before it, in which he has hardly moved, are left out), without the
+    tenths in which the one who comes has no picture of his own: there the one before still stands."""
     out, into = bake.ages[goes]["passage"]["walkOut"], bake.ages[comes]["passage"]["walkIn"]
     begins, stops = next(n for n, one in enumerate(made) if one.people[0][2] == out["x"][0]), len(made) - passage.waits(comes)
+    between = {*range(into["for"])} - {*into.get("at", range(into["for"]))}
     for n in range(begins, len(made)):
-        yield n, single(goes, out, n - begins, edges) + (single(comes, into, n - stops + into["for"], edges) if n < stops else [ch.still(comes, "stand")]), 0
+        if (tenth := n - stops + into["for"]) not in between:
+            yield n, single(goes, out, n - begins, edges) + (single(comes, into, tenth, edges) if n < stops else [ch.still(comes, "stand")]), 0
 
 
 def comes_up(bake: Bake, stays: str, comes: str, made: list[passage.Moment], edges: tuple[int, int]):

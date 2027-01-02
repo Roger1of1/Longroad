@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -25,8 +26,6 @@ NEVER = {"old": ("run", "arrive")}
 LANES = 20
 #: Every hour has three digits, 100 to 999, so that no minute is ever taken for one.
 FIRST_HOUR = 100
-#: So far behind the place, and before it, somebody is out of the widest widget (px, section 5).
-BEHIND, BEFORE = 460, 940
 
 
 @dataclass(frozen=True)
@@ -92,9 +91,10 @@ class Channel:
         return [row[(10 * v + tenth if v % 2 == turn else 10 * (v + 1) + tenth - 1) % len(row)] for v in range(3600)]
 
 
-def lie(age: str, place: int, speed: int) -> Lie:
-    """The ground as film.py draws it: the slower the sharper, and sharp at a rest."""
-    return Lie(strip.reach(age, speed) if speed else 0, place)
+@lru_cache(None)
+def over(age: str, speed: int) -> float:
+    """How far the ground is blurred as film.py draws it: the slower the sharper, and sharp at a rest."""
+    return strip.reach(age, speed) if speed else 0
 
 
 def still(age: str, posture: str) -> Look:
@@ -105,7 +105,7 @@ def still(age: str, posture: str) -> Look:
 def of_page(age: str, name: str) -> Channel:
     """A channel out of its page of the score."""
     made, time = score.read(age, name), {}
-    lies = [lie(age, place, speed) for place, speed in zip(made.places, made.speeds)] if any(made.speeds) else []
+    lies = [Lie(over(age, speed), place) for place, speed in zip(made.places, made.speeds)] if any(made.speeds) else []
     for part in made.parts:
         posture = "walk" if part.kind == "walk" or part.walks else part.name if part.kind == "rest" else None
         if posture:
@@ -114,48 +114,21 @@ def of_page(age: str, name: str) -> Channel:
     return Channel(name, [Look.of(shot) for shot in made.shots], stills, lies, made.parts, made.stretches)
 
 
-def arrives(age: str) -> dict:
-    """What the table says of the page on which the next person comes up from behind: when the ground begins to go, when the font shows the one who comes, when he is at the
-    place, and when the day takes over."""
-    page, stretch = score.read(age, "arrive"), score.read(age, "arrive").stretches[0]
-    comes = next(part for part in page.parts if part.name == "comes")
-    film = next(at for at in range(comes.at, len(page)) if page.shots[at] != score.NOBODY)
-    return {"channel": "arrive", "from": stretch.at, "comes": comes.at, "film": film, "level": comes.at + comes.long, "calm": stretch.calm}
-
-
 def frames(age: str) -> tuple[Channel, dict]:
-    """The single pictures, and what the table says of them: an age's ways out and in, each whole, and the stand on a ground that goes. (The stand itself too: so who waits for the next one
-    is drawn from this small font.)"""
-    made, told, stand = Channel("frames", [], {"stand": still(age, "stand")}), {}, (score.library(age).rest("stand"), 0)
-    younger, older = (score.AGES[:score.AGES.index(age)], score.AGES[score.AGES.index(age) + 1:])
+    """The single pictures, and what the table says of them and of the page `arrive`. (The stand itself is there too: so who waits for the next one is drawn from this small font.)"""
+    made, stand = Channel("frames", [], {"stand": still(age, "stand")}), score.library(age).rest("stand")
 
-    def add(way: list[tuple[score.Shot, int]], before: tuple[score.Shot, int] | None = None) -> dict:
-        """A way, tenth by tenth: [(drawing, px along the road)], and who is there `before` it. What stands for several tenths is one picture."""
-        at, first = [n for n, one in enumerate(way) if not n or one != way[n - 1]], len(made.shows)
-        for shot, x in (way[n] for n in at):
-            made.shows += [Look.of(before[0], before[1] - x) if before else None, Look.of(shot)]
-            before = (shot, x)
-        return {"first": first, "for": len(way)} | ({"at": at} if len(at) < len(way) else {}) | {"x": [way[n][1] for n in at]}
+    def add(way: passage.Way, before: score.Shot | None = None) -> dict:
+        """One way after the others; `before`: who stands at the place until its first picture."""
+        first, x = len(made.shows), 0
+        for shot, along in zip(way.shots, way.x):
+            made.shows += [Look.of(before, x - along) if before else None, Look.of(shot)]
+            before, x = shot, along
+        return {"first": first, "for": way.long} | ({"at": [*way.at]} if len(way.at) < way.long else {}) | {"x": [*way.x]}
 
-    if older:
-        way = passage.going(age, 400)
-        # (He stands until he has moved, and in the last picture he is gone.)
-        begins, ends = (next(n for n, (_, x) in enumerate(way) if x > far) for far in (1, BEFORE))
-        told["walkOut"] = add(way[begins:ends + 1], stand)
-    if younger:
-        way = passage.walking_in(age, 2 * BEHIND)
-        told["walkIn"] = add(way[max(n for n, (_, x) in enumerate(way) if x < -BEHIND):])
-    if older:
-        come, film = passage.coming(age, BEHIND), arrives(age)
-        begins = next(n for n, speed in enumerate(come.speeds) if speed)
-        told["comeUp"] = add([*zip(come.shots, come.x)][:begins + film["film"] - film["comes"] + 1])
-        told["arrive"] = film
-    for other in younger:
-        page, x = score.read(other, "arrive"), [0]
-        while x[-1] > -BEHIND:
-            x.append(x[-1] - page.speeds[arrives(other)["comes"] + len(x) - 1])
-        told.setdefault("behind", {})[other] = add([(stand[0], one) for one in x[1:]], stand)
-    return made, told
+    told = {name: {other: add(one, stand) for other, one in way.items()} if name == "behind" else add(way, stand if name == "walkOut" else None)
+            for name, way in passage.table(age).items()}
+    return made, told | ({"arrive": passage.arrives(age)} if "comeUp" in told else {})
 
 
 def channels(age: str) -> tuple[dict[str, Channel], dict]:

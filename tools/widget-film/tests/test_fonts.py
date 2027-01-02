@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for the film's fonts (tools/widget-film/fonts.py and what it stands on, phone.py): a font reads a whole timer, the strip's pieces make up every place of it,
 channels share fonts as their weight asks; a small bake of the child in one light is read back as the film, and what is wrong in one is found; and a bake
-goes into a copy of the app. Needs numpy, Pillow, fontTools (the environment of tools/widget-bake/bake.sh) and HarfBuzz; about half a minute.
+goes into a copy of the app. Needs numpy, Pillow, fontTools (the environment of tools/widget-bake/bake.sh) and HarfBuzz; less than a minute.
 
     python -I -B tools/widget-film/tests/test_fonts.py
 """

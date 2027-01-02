@@ -80,7 +80,8 @@ def pictures(age: str, light: str, degrees: list[float]) -> Strip:
             first = round(a / PIXEL)
             part = numbers[:, first:first + int(np.ceil((b - a) / PIXEL)) + 1]
             made[over].append(letters.Picture(ground_bake.numbered(part, palette), 0, 0, part.shape[1] * PIXEL, strip.HEIGHT))
-    numbers, palette = ground_bake.in_colours(ground_bake.hard(np.clip(strip.sharp(age, light)[:, :strip.SAME], 0, 1)))
+    # (`sharp` keeps what it has made by the very words it was asked with: the same as in `_running`.)
+    numbers, palette = ground_bake.in_colours(ground_bake.hard(np.clip(strip.sharp(age, light, 1, False)[:, :strip.SAME], 0, 1)))
     low = numbers.copy()
     low[:int(np.ceil(solid * PIXEL)) + MARGIN] = 0
     low[ground_bake.AWAY[0] - MARGIN:] = 0                                   # below that the strip itself goes over into what stands still under it

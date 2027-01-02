@@ -110,7 +110,7 @@ def build(path: Path, em: int, blank: int, widths: dict[str, int], steps: list[l
     name = path.name.removesuffix("-Regular.ttf")
     builder.setupNameTable({"familyName": name, "styleName": "Regular", "psName": f"{name}-Regular", "fullName": f"{name} Regular", "version": "1.0"})
     builder.setupOS2(sTypoAscender=em, sTypoDescender=0, sTypoLineGap=0, usWinAscent=em, usWinDescent=0)
-    builder.setupPost(keepGlyphNames=False)
+    builder.setupPost(keepGlyphNames=False, isFixedPitch=int({*widths.values()} == {blank}))
     _substitute(builder.font, steps, spread or {})
     if pictures:
         table = builder.font["SVG "] = table_S_V_G_()
