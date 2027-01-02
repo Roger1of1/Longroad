@@ -1,0 +1,6 @@
+# The child comes up from behind, where the night has made a younger person: nobody is in the picture (pictures that are opened once show who comes), then the ground takes
+# up the one who walks in, in the middle of a round, and the film shows him from shortly before the place on (passage.py). The one who stayed behind goes out of the
+# picture on the same ground. Eight seconds of plain walk at the least, a stop, and a stand in which the day goes on.
+
+# arrive
+nobody 90, comes, steps 1, walk 8+, stop, 150

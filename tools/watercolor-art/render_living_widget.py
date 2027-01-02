@@ -66,9 +66,9 @@ HIDDEN, SEA, WATER, LEAST_AIR = 0.01, 0.3, 4.0, 1.0
 # `sheet`: who walks on each road, and where on it.
 WHO = dict(go=("child", 0.42), steady=("middle", 0.42), care=("middle", 0.34), recover=("old", 0.32))
 WALLPAPER = (0xD9, 0xE1, 0xE8)
-# How high each age stands, in figure units (the standing clip's highest column, in the table of the clips the widget played until 1 January 2027).
-CLIPS = json.loads((ROOT / "Widget" / "DrawnFigure" / "drawn-clips.json").read_text())
-TALL = {age: max(CLIPS["clips"][f"{age}.stand"]["tops"]["heights"]) / CLIPS["pxPerUnit"] for age in ("child", "middle", "old")}
+# How high each age stands, in figure units: `tall` in the widget's table. Written here and not read there, because the tool that writes the table draws with
+# this file too (tools/widget-film/fonts.py, whose tests hold the two together).
+TALL = dict(child=1252.4, middle=1457.1, old=1400.0)
 
 
 def bend(fall: float, tall: float | None, foot: tuple[float, float], scale: float = 1, origin: tuple[float, float] | None = None) -> tuple:

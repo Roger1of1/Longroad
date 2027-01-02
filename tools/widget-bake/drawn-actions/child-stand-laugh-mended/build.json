@@ -1,0 +1,10 @@
+{
+ "action": "child-stand-laugh-mended",
+ "made": "tools/widget-film/mends.py",
+ "more": [20, 21, 22],
+ "source": "drawn-frames/stand, as he is at the end of child-stand-laugh, with his smile (mouths.py); the numbers go on from that pack's",
+ "fps": 10,
+ "canvas": [194, 618],
+ "pxPerUnit": 0.48,
+ "originPx": [124, 610]
+}

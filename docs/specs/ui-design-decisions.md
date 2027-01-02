@@ -928,7 +928,7 @@
 - **The rules.** The ground goes back with the steps and stops with them. Something happens every 5 to 12 seconds (our wording; replaced the same evening by D-UI-36). Nothing is swapped while it moves. Nobody is ever exchanged on the spot: one person comes, the other stays behind or goes ahead. An age that is not known changes nobody, on
   Home and on every widget (SceneEngine 3.16.0, `SceneParameters.drawnFigureAge`). The older man turns to us only to answer a finger.
 - **Stays:** the touch and its answer, and the look of it all.
-- **How:** [plans/2027-01-01-widget-film.md](../plans/2027-01-01-widget-film.md). Roger sees the film before it goes into the app.
+- **How:** [plans/2027-01-01-widget-film.md](../plans/2027-01-01-widget-film.md). **Roger's yes to the film,** 2 January 2027, 00:48: "可以放进小组件" (it may go into the widget). In the app since then (SceneRendering 3.50.0), not before.
 
 ## D-UI-36 Every act has a reason one can see (1 January 2027)
 
@@ -937,8 +937,9 @@
 - **The rules.** What the person does comes from the owner's day. The unit is a small scene: a cause, an act, and on again, with the cause in the same scene just before the act. Joy answers a finger or the owner's own word. Nobody turns, looks or smiles at us unasked. Whoever stops does something one can
   see. Nothing is done for which the picture has no ground (no laces, no stones, no sea at the feet).
 - **How a new act gets in:** the app has a signal or a state that starts it; somebody who was told nothing says what it is and why; Roger has seen it as film.
-- **Ours, until Roger has judged it on the film:** plain walk lasts 28 seconds at the most, about 20 on average, and a scene is several movements joined together.
-- **The scenes, how they were found and what they stand on:** [plans/2027-01-01-acts-by-reason.md](../plans/2027-01-01-acts-by-reason.md). Not built.
+- **Not good enough yet: how it moves.** Roger, a minute after the yes: "就是动作搞这么僵硬诡异有点不像你的风格，我以为会完全丝滑仿真像真的动漫一样" (stiff and uncanny; expected fully silky and lifelike, like real anime). The scenes stay; their motion is made anew ([progress.md](../progress.md), the entry of 2 January 2027).
+- **Ours, seen by Roger on the film:** on a good day plain walk lasts 10 seconds on average and never more than 14 (the older man 18, and 22), and a scene is several movements joined together.
+- **The scenes, how they were found and what they stand on:** [plans/2027-01-01-acts-by-reason.md](../plans/2027-01-01-acts-by-reason.md). **Roger's yes,** 2 January 2027, 00:48: "可以放进小组件" (it may go into the widget). In every build since then (D-UI-34).
 
 ## 附：美术路线调研（2026-10-07）
 

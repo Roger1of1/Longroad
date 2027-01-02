@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """What the bakes of timer fonts share (18 November 2026, D-UI-21): where the drawn frames lie and how they are read (`cycle_sources`), a
 frame made a tile with a binary, dithered alpha (`resample`, `dither_alpha`), a font that shows a picture by the timer's seconds
-(`build_sequence_font`, `pack_sequence`), the checks of a tile's border and of its dither, the pinned tools (`environment`) and the
-Info.plists that register the fonts (`registered`).
+(`build_sequence_font`, `pack_sequence`), the checks of a tile's border and of its dither, and the pinned tools (`environment`).
 
-clip_bake.py bakes the clips of the widget in which he lives with it, ground_bake.py and ground_film.py the moving ground that was tried,
-and blue_noise.py makes the dither's matrix. A module: it has no command. Until 26 December 2026 it was the bake of the widget before that
-one, its loops, sequences, ages and minutes (docs/handoffs/widget-animation.md).
+clip_bake.py baked the clips of the widget in which he lives with it until the film of tools/widget-film, which draws with both;
+ground_bake.py and ground_film.py the moving ground that was tried, and blue_noise.py makes the dither's matrix. A module: it has no command.
+Until 26 December 2026 it was the bake of the widget before that one, its loops, sequences, ages and minutes
+(docs/handoffs/widget-animation.md).
 """
 from __future__ import annotations
 
@@ -44,7 +44,6 @@ FPS = 30
 LOOP_SECONDS = 2
 PREFIX = "LRDrawn"
 WIDGET = ROOT / "Widget" / "DrawnFigure"
-APP = ROOT / "App"
 # The tiles are scaled down by area averaging (Pillow's BOX filter, on premultiplied alpha): no negative lobes, so no ringing
 # round the ink on the sky and compositing commutes with the scaling. It reaches one output pixel round each: room for it
 # inside the tile's clear border.
@@ -518,19 +517,3 @@ def input_digest(paths: list[Path]) -> str:
     for path in paths:
         digest.update(hashlib.sha256(Path(path).read_bytes()).digest())
     return digest.hexdigest()[:16]
-
-
-# MARK: - Install
-
-FONTS_KEY = re.compile(r"(?m)^(?P<indent>[ \t]*)<key>UIAppFonts</key>\n(?P=indent)<array>\n(?P<fonts>(?:.*\n)*?)(?P=indent)</array>$")
-
-
-def registered(text: str, files: list[str]) -> str:
-    """An Info.plist's `text` (Widget/Info.plist's or App/Info.plist's) with `files` as the drawn widget's fonts, last in UIAppFonts. The
-    rest stays as it is written, comments and the other fonts too."""
-    found = FONTS_KEY.search(text)
-    if found is None:
-        raise ValueError("the Info.plist has no UIAppFonts")
-    others = [line for line in found["fonts"].splitlines(keepends=True) if f"<string>{PREFIX}" not in line]
-    ours = [f"{found['indent']}\t<string>{name}</string>\n" for name in files]
-    return text[:found.start("fonts")] + "".join(others + ours) + text[found.end("fonts"):]

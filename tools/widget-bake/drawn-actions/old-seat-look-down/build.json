@@ -1,0 +1,20 @@
+{
+ "action": "old-seat-look-down",
+ "age": "old",
+ "from": "T",
+ "to": "T",
+ "what": "looks down for a while where he sits",
+ "source": "drawn-ages/rest-old-seat: his own pictures there, the head turned in its plane behind the collar",
+ "made": "tools/widget-film/small_acts.py",
+ "frames": 31,
+ "fps": 10,
+ "seconds": 3.0,
+ "take": [0, 1, 2, 3, 4, 5, 5, 5, 5, 5, 5, 6, 7, 6, 5, 5, 5, 5, 5, 5, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0],
+ "headUpDeg": [0.0, -1.6, -3.8, -5.8, -7.2, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -8.0, -7.2, -5.8, -3.8, -1.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "lids": "...........-=-.................",
+ "footTravelPxPerFrame": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "pxPerUnit": 0.48,
+ "canvas": [424, 460],
+ "originPx": [211.0, 452.0],
+ "play": "each picture is there once: show them in the order of take; the first is the picture the neighbour shows next, the last the neighbour's first: play all but the last, then go on"
+}

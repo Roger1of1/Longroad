@@ -5,11 +5,11 @@ Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widg
 
 ## State
 
-**2 January 2027, after midnight. All eight steps are done: the widget plays from the film, plays the change of the person, gives less to a phone that does not draw it, the clips' engine is out of the repository, and the simulator's check watches the film in movies. The findings of a fresh review are worked in ("What the review found", below).
-Now the day's moments come in, a commit each, so that each can be taken out again alone ("The moments"): getting up and the owner's answer are there. Everything has been played on the whole bake of 1 January too, which is not in the repository.**
+**2 January 2027, 1:30 am. All eight steps are done: the widget plays from the film, plays the change of the person, gives less to a phone that does not draw it, the clips' engine is out of the repository, and the simulator's check watches the film in movies. The findings of a fresh review are worked in ("What the review found", below),
+and the day's moments are there, a commit each ("The moments"): getting up, the owner's answer, the workout, the energy that drops. Everything has been played on the whole bake of 1 January too, which is the one in the repository.**
 
-**There is no film in the repository yet.** `Widget/DrawnFigure/drawn-film.json` and its fonts (`LRFilm*.ttf`, `LRGround*.ttf`) come from the film lane. Until then a build of this branch shows the painted widget with its words, `tools/check-release-harness.sh` fails every shipping build, and `BuildVariantGuardTests.drawnFigureFonts` has a
-known issue, which ends by itself when the table is there.
+**The film is in the repository since Roger's yes** (2 January 2027, 00:48: "可以放进小组件", it may go into the widget): `Widget/DrawnFigure/drawn-film.json` and its 33 fonts (`LRFilm*.ttf`, `LRGround*.ttf`), in place of the clips' table and their 244. A build without them would show the painted widget with its words, and
+`tools/check-release-harness.sh` fails every shipping build that has not got them.
 
 Done:
 
@@ -38,8 +38,8 @@ Done:
    - the widget's own files (`Widget/DrawnFigure/DrawnFilm*.swift`): the lanes' view, the entry's, the timeline provider, the tester's line. Type-checked in the widget's four configurations against the stub SDKs, and held to the phone's laws by `WidgetPictureGuardTests`;
    - **the switch** (`19e057ae`, one commit, so that it can be reverted alone): the widget and the Internal build's touch test play from the film. The touch test's medium size is the drawn widget too, its ways of showing a look at the finger (`TouchKind`) are gone. "Widget clip (beta)" offers
      every film of every age and the layers that can be left out (the ground's movement, the coast, the strokes, the straight face). The release harness, the simulator's check and the guards ask for the film's table and fonts;
-   - **the clips' engine is out** (the commit after it; whoever wants it back reverts that one first, then the switch): `DrawnFigureClips`, `Life`, `Looks`, `Minute`, `Pack`, `Programme`, `TesterPick`, `Timeline` and their views. Its table and fonts (`drawn-clips.json`, `LRDrawn*.ttf`) stay in `Widget/DrawnFigure/`
-     until the film's bake takes their place. Still read there by `tools/watercolor-art/render_living_widget.py` and `Tests/SceneRenderingTests/HomeScreenWidgets.swift`, which have to read the film's table then.
+   - **the clips' engine is out** (the commit after it; whoever wants it back reverts that one first, then the switch): `DrawnFigureClips`, `Life`, `Looks`, `Minute`, `Pack`, `Programme`, `TesterPick`, `Timeline` and their views. Its table and fonts (`drawn-clips.json`, `LRDrawn*.ttf`) went out of `Widget/DrawnFigure/`
+     when the film's bake took their place ([widget-film-fonts.md](widget-film-fonts.md), "Into the app").
 
 6. **The ladder** (`DrawnFigureWeight`, `DrawnFigureReceipt` in SceneRendering): "The ladder" below. Tried on every kind of phone, one that draws all, two, one or none of the three, and one whose process ends now and then for another reason.
 
@@ -71,7 +71,7 @@ Done:
 
 All nine findings are worked in (the seventh was the film lane's).
 
-What the film's bake has to bring, all in one commit: the table and its fonts in `Widget/DrawnFigure/`; the fonts in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, after the notebook's and in one order; and out of all three the clips' (`drawn-clips.json`, `LRDrawn*.ttf`).
+What the film's bake brought, all in one commit: the table and its fonts in `Widget/DrawnFigure/`; the fonts in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, after the notebook's and in one order; and out of all three the clips' (`drawn-clips.json`, `LRDrawn*.ttf`).
 
 What only a Mac or a phone can say: everything that is drawn. Nothing has been drawn yet.
 
@@ -137,6 +137,19 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 - **In the morning a finger wakes him** ("His night", above). The last touch is kept for the answer anyway; the timelines after it read it too, and find him up.
 - **A touched timeline** has at most 600 timers (360 over a still ground), his evening in it as in every other, no entry for other words alone, and asks for the next one after an hour.
 - **Answered is what is on the screen.** If the app asks for a timeline before the answer has come, it is worked out again.
+
+## A lane that is shut
+
+Every lane of the film shows another picture each time it opens, and it takes that picture 0.9 s before, **while it is shut**. Only one build on a phone has ever done the same: 1975.2 (20 November 2026), whose sequences used each lane for other pictures every two seconds. It
+flickered badly ("MVP闪的很严重"), and the explanation written down then ([history](../history/progress-2026-11-06-to-2026-11-20.md), "Every frame change was two timers meeting", the second point) is that a picture timer that is covered up whole is not drawn again and opens on what it
+drew last, two seconds old. Every build since has kept to lanes whose font had only two neighbouring pictures, so nothing since has tried it again. For the film it would be a picture 1.9 s old beside the right one, ten times a second, in every act, in the older man's walk (whose round is not a whole second)
+and in the ground; the plain walk of the child and of the grown-up, which repeats every second, would not show it. Found on 2 January 2027 by reading, before a phone had run the film.
+
+**What is done against it:** a shutter that is shut is not empty. It leaves a speck open in its upper left corner (`PIN` and `GROUND_PIN` in `tools/widget-film/fonts.py`: 1.6 % of his tile's height either way, one pixel high over the ground), and every picture is empty there, which `phone.py` proves for all of them. So
+no lane is ever covered up whole, and nothing more is seen than before. It costs no timer, no layer and no Swift; four fonts of a few KB changed.
+
+**What is not known:** whether that explanation was right, and whether a speck is enough. The simulator draws every timer in step and never showed the flicker of 1975.2, so only a phone can say. If acts flicker on a phone and the child's plain walk does not, it is this; the way out is then a font whose lanes show one picture from the
+closing on (two lanes more a tenth, or relay lanes as in November).
 
 ## The change of the person
 

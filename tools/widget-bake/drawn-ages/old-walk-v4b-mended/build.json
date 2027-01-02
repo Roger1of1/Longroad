@@ -1,0 +1,10 @@
+{
+ "action": "old-walk-v4b-mended",
+ "made": "tools/widget-film/mends.py",
+ "mended": [30],
+ "source": "drawn-ages/old-walk-v4b, picture 30 without the grey rest beside the cane above the shoe",
+ "fps": 30,
+ "canvas": [327, 693],
+ "pxPerUnit": 0.48,
+ "originPx": [153.0, 684.0]
+}

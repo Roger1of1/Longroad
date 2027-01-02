@@ -1,0 +1,11 @@
+{
+ "action": "middle-wave-walk-mended",
+ "made": "tools/widget-film/mends.py",
+ "mended": [13, 14],
+ "blink": "the shut eyes of drawn-actions/middle-trick, picture 8 (blink.py)",
+ "source": "drawn-actions/middle-wave-walk",
+ "fps": 10,
+ "canvas": [367, 720],
+ "pxPerUnit": 0.48,
+ "originPx": [150, 712]
+}

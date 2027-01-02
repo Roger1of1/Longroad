@@ -18,17 +18,17 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (1 January 2027, about 18:00, Seattle)
+## Current state (2 January 2027, 01:20, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
   [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md).
   - **Home is only the picture:** the person walks along a coast that moves with his steps; a touch on the road, the sky or the person opens a
     page in plain words, with every number behind "See the numbers". The first launch is a sample day.
-  - **The Home Screen widget is a picture without a word in which somebody lives.** A touch on him brings three pencil strokes at once; a second or
-    two later he looks at you and answers, not the same way twice running. Forty-three new actions since 28 December (244 fonts, 29.85 of the
-    30 MB allowed;
-    [handoffs/living-widget.md](handoffs/living-widget.md), [handoffs/living-actions.md](handoffs/living-actions.md)).
+  - **The Home Screen widget is a picture without a word in which somebody lives.** A touch on him brings three pencil strokes at once; two to five
+    seconds later he answers, not the same way twice running. Since 2 January 2027 he plays one long film for each age, over a road that goes with his steps
+    ([handoffs/widget-film.md](handoffs/widget-film.md), [handoffs/widget-film-fonts.md](handoffs/widget-film-fonts.md),
+    [handoffs/widget-film-engine.md](handoffs/widget-film-engine.md); the widget and its touch: [handoffs/living-widget.md](handoffs/living-widget.md)).
   - One name per reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes.
   - **The official version is the test version plus the purchase** (Roger's rule of 28 December, D-UI-34): in this branch since before dawn on 29
     December, so the App Store build has all of the above. Checked on Linux; the first full round after the Beta is the first time a Mac builds it.
@@ -39,10 +39,9 @@
   (the widget can move now). What is wrong, in Roger's order: it stalls twice while it walks, and a switch stalls and then cuts; the road stands still, so he marches on the
   spot; too little happens; the older man's turned head and smile are uncanny; the older man is suddenly a child. The touch and its answer are good, and so is the new app on the
   whole. **The answer is one continuous film for each age, over a road that goes with the steps:**
-  [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md), branch `claude/widget-film`. Roger sees it as a video first; nothing goes into the branch in front
-  before the yes. Asked of Roger the same afternoon: a recording of the phone's screen (no answer yet), and whether to buy about 24 new actions for at most 20 dollars: "先不花钱，你把想法写出来，再找我批准" (about 16:24: no money yet, write the idea out, then ask), so
-  a list of 24 acts was written; Roger threw it out at 16:50 as made up. In its place: [plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md)
-  (D-UI-36), small scenes with their cause in them, all from drawings we have. Roger sees them as film. **Nothing is generated before a yes to a stated sum.**
+  [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md) (D-UI-35), and what the person does comes in small scenes with their cause in them: [plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md) (D-UI-36).
+  **Roger saw it as film and said yes on 2 January at 00:48 ("可以放进小组件"). It is in this branch since then,** 33 fonts of 32.8 MB in place of 244, green in every check Linux can run; **no Mac and no phone has run it yet.** A new package is asked for with it (`Mac: new package`, its tests after the archive). The next one brings the
+  day's moments (`claude/widget-film-swift`: getting up when the owner does, the answer to what the owner says in the app, after a workout, the drop of energy). No money was spent, and **nothing is generated before a yes to a stated sum** (Roger, 1 January: "先不花钱，你把想法写出来，再找我批准").
   With Return in the terminal the Mac begins the full round (package tests with the slow ones, the four builds, the UI tests) on what is on the branch then; it has not
   reported one so far. No merge, into the work branch or into `main`, before that is green and Roger says yes.
 - **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
@@ -60,10 +59,10 @@
   for the T7), `claude/v4-motion`, `claude/old-redesign`, `claude/relaxed-curie-o7ykir` and `codex/recommended-coastal-walk` (studies), the
   drawn frames' earlier lanes (`claude/drawn-frames-*`, `claude/v3-frames-*`, `claude/v3-figure-frames*`) and two `-wip` safety copies of 10
   November. The lanes `claude/clear-*`, `claude/coast-*`, `claude/quiet-home`, `claude/soft-sky`, `claude/living-widget`,
-  `claude/living-actions-in`, `claude/instant-answer`, `claude/widget-mends`, `claude/launch-papers-26`, `claude/release-is-beta` and
+  `claude/living-actions-in`, `claude/instant-answer`, `claude/widget-mends`, `claude/widget-film`, `claude/widget-film-acts`, `claude/widget-film-fonts`, `claude/launch-papers-26`, `claude/release-is-beta` and
   `claude/v4-integration` are wholly
   in the branch in front.
-- **Versions** on the branch in front: ModelEngine 2.19.0, AgeEngine 3.8.0, SceneEngine 3.16.0, SceneRendering 3.47.0, Insights 1.4.0,
+- **Versions** on the branch in front: ModelEngine 2.19.0, AgeEngine 3.8.0, SceneEngine 3.16.0, SceneRendering 3.50.0, Insights 1.4.0,
   FocusSession 3.3.0, Experiment 1.3.0 (`rhythm-2x2-v2`), ActionEngine 1.2.0. What each step changed: [CHANGELOG.md](../CHANGELOG.md). The work
   branch is at AgeEngine 3.7.0, SceneEngine 3.14.0, SceneRendering 3.38.0, FocusSession 3.2.0 and Experiment 1.2.0.
 - **Checks:**
@@ -285,7 +284,20 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Acts with a reason, and why the older man became a child (1 January 2027, 16:50 to about 18:00, Seattle; branch `claude/widget-alive`)
+## Roger's yes, and the film goes into the widget (2 January 2027, 00:45 to 00:52, Seattle; branch `claude/widget-alive`)
+
+- **Roger saw the clip of what had changed since the film** (00:47) **and said yes** (00:48: "可以放进小组件", it may go into the widget), to the question whether the acts of the film may go into the Home Screen widget and a new test package be made. Before it, at 00:45: "达到上限了自己检查，解锁了继续跑" (when the usage limit is reached look by yourself, go on once
+  it is lifted): a scheduled task looks every hour.
+- **In the branch since then:** the table `drawn-film.json` and 33 fonts (32.8 MB) in place of the clips' table and their 244 fonts; the engine with the review's nine findings worked in (`claude/widget-film-swift` at `02051aca`); the lanes' tools and papers. What was joined is what had passed on Linux just before (the entry below), and
+  two small commits of the engine's lane after it, with their own tests; all of it runs there once more on this very state.
+- **Not in it yet:** the day's moments. He still gets up at six whatever the owner does, and does not answer what the owner says in the app. Two of the four pieces are built; they come with the next package. New beside what the film shows: a finger in the morning wakes the sleeper, who gets up, stretches and sets off.
+- **Roger, a minute after the yes:** "就是动作搞这么僵硬诡异有点不像你的风格，我以为会完全丝滑仿真像真的动漫一样" (the acts are this stiff and uncanny, which is not like you; I had expected it fully silky and lifelike, like real anime). True, and answered so: the widget shows ten pictures a second, and the new acts were bent out of old drawings because no money is
+  spent. **This package is for the stutter, the road and the change of the person; the next work is the motion itself:** which stretches are stiffest, what can be made smooth without money (more pictures a second where the drawings are there, easing, what follows a movement: scarf, hair, cane), what has to be drawn anew, and what that costs, for Roger's yes.
+- **A fault of November's that the film could have brought back, mended before a phone ran it (01:20).** A lane of the film takes its next picture while it is shut, as only build 1975.2 did, which flickered badly; the explanation of that time is that a timer that is covered up whole is not drawn again. A shut
+  shutter leaves a speck open now, where no picture has anything ([handoffs/widget-film-engine.md](handoffs/widget-film-engine.md), "A lane that is shut"). Four small fonts; no Swift, no table. All proofs of the fonts pass on them. The package is asked for once more with it.
+- **What a Mac and a phone have to show,** in the order to look: [handoffs/widget-film-fonts.md](handoffs/widget-film-fonts.md), "New to the phone". On the Mac only digits on the screen, and somebody who stands still for three seconds out walking, can hold the package; everything else the movies find is said.
+
+## Acts with a reason, and why the older man became a child (1 January 2027, 16:50, to 2 January, 00:13, Seattle; branch `claude/widget-alive`)
 
 - **Roger threw out the list of 24 acts** ("凭空捏造", about 16:50): no motive, no regard to our widget or to the evidence; think it through, discuss it with other agents, look at good designs on the market. It had been written without looking at the drawings or at Roger's own
   rulings of 14 and 23 November.
@@ -300,9 +312,31 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **Checked on Linux for the person who is kept:** the whole suite (4,054 tests, none red), the seven Mac-only packages' tests (the 18 known gaps and nothing new), the types of the app, the widget and the UI tests in every build, the release needles. Not yet run on a Mac.
 - **The film's first whole version, read cold** (20:07): a second agent that had been told nothing was sure of the night, the morning and the older man's wave, less so of the runs, and took the empty road between two people for a fault ([plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md),
   section 2, with what is changed for each). And the livelier of the two paces had a beat (26 of its 53 gaps 15 to 17 s long, because the child has three things to do on a fine day): his run gets three lengths, as children's own runs have.
-- **Where the lanes are** (20:01): the film `claude/widget-film` (`0de67f9c`: the pages of the child's walks, the seats, the answers and the moments; chapter 2 made anew as one day), the acts `claude/widget-film-acts` (`91b081ac`: nodding off whole, hands on the knees, the child's
-  with the head up, the grown-up's hand at the waist), the engine `claude/widget-film-swift` (`7c777f68`: the widget plays from the film's table and gives less to a phone that does not draw it, the clips' engine is out of that branch; still to come the change of the person and the simulator's
-  check), the film as fonts `claude/widget-film-fonts` (`134993e7`: weighed, about 41 MB in some 32 files with 127 colours an age; nothing of it goes into the app before Roger's yes). None of it has run on a Mac or a phone.
+- **The film for Roger** (third whole version, 180 s, sent at 21:11 with one uncut minute of the child's page): the road goes with the steps; the owner's day in seven scenes; uphill and downhill; a finger on the child and on the older man; both ways of changing the person; the wide widget. Since
+  the cold reading: the grown-up jogs before he bends or puts a hand to his waist, both breathe at the mouth, the cane keeps its length, a run goes straight into the stop (1.3 s to the bend, was 2.4), the jump comes 3.6 s after the finger (was 4.7), and after a bad night the child goes ahead while the
+  older man already comes, stops and sits down, with no empty road between them. Looked through at one picture a second, and at ten a second wherever two clips meet: no jump inside a scene.
+- **How often something happens** (the livelier pace, which all pages have now): on a good day of the child or the grown-up 27 scenes in ten minutes, plain walking for 6 to 14 s in between, a seat of at most 12 s (child) or 15 s (grown-up); nine of ten looks of ten seconds see more than plain walking.
+- **Told to Roger with it:** it has not run on a phone; "got up and stretches" is not shown by itself, because the morning shows the same movements; two small things follow as a short clip on 2 January (the child's smile that stays after the jump, the older man resting a moment with both hands on his cane); no
+  money was spent.
+- **The film as sent, read cold by a second stranger** (21:33): everything understood but the grown-up's hand at the waist ("a shop dummy") and, as before, who it is that comes and goes. So the hand is short now and comes only as he straightens up from his knees or has got up; the older man leans over his cane (slower,
+  the knees half bent, the lids down for a second and a half) instead of standing with both hands on it; his waves at rest have a smile that comes, blinks and goes; two stains in December's drawings are gone. A short clip shows it to Roger on the morning of 2 January.
+- **The pages are finished** (`claude/widget-film`, `4673c91b`, 23:30). Seats on good days are shorter than in the film as sent (child 9 to 12 s, grown-up 11 to 15, older man 8 to 11), nobody stands like a post at a stop for more than half a second, and after every run there are three tenths in which a finger finds the person. In ten minutes of a good
+  day 27 scenes (the older man 15 to 16), on a low day 15 to 17. The older man never draws a deep breath within 50 seconds of the last one; the first page that had it repeated one in 31. Answers out of a rest begin half a second after the system's wait at the latest (the older man woken at night did not stir for 1.4 s). The numbers stand in
+  the design page, section 3.
+- **The clip for Roger's morning** (43.7 s, five takes: the smile after the jump, the deep breath, the low day's rest on the cane, the hand at the waist after the knees, the seated wave), looked through at five pictures a second: nothing jumps. It goes to Roger at about 9:00 on 2 January, with the question again.
+- **Read cold a third and a fourth time** (22:10 and 22:42). The older man's leaning with his lids down was taken for unwell, and leaning with open eyes for a picture that hangs. On a good day he now takes a deep breath ("of sea air, which he enjoys"), out of his own standing picture bent at the hips; the leaning, lighter, is for the low day
+  alone. After a run nobody stands "like a post" any more before he bends. The design page, section 2, has every reading.
+- **A fresh reviewer read the engine** (22:20) and found its masks, dates, budgets and doors sound; its nine findings are nearly all about a system that is late, which is where Roger saw the stutter: an answer that begins before the new timeline is on the screen is a cut in a quarter of cases; an entry that brings another film may be only a second
+  late; after a touch his evening can be missing. All nine are decided and being built on `claude/widget-film-swift`, two of them in the pages on `claude/widget-film`.
+- **The four lanes joined in a local trial** (fonts installed there, never pushed), so that after a yes only the commit and the package are left. Checked there, with the pages of 22:00: the types of everything in every build, SIL and release needles (no error, no warning); the whole Linux suite (4,075 tests, none red); the seven Mac-only packages
+  (2,884 tests: the 20 known gaps, two new tests that need the renderer Linux has not, and one that waited a second too short for another task on a busy machine, mended here with its neighbour: `DataErasureTests`, `ErasureDrainTests`). It all runs once more on the final pages.
+- **The film as fonts is finished** (23:56, `claude/widget-film-fonts`, `f8abd79b`): 33 fonts of 32.8 MB, the largest 4.45 (the limits: 45 files, 45 MB, 5.24 MB a file); 3,766,946 texts, none wrong; an entry plays from at most 5.0 MB of them. One script does the whole bake in six minutes.
+- **The review's nine findings are worked in** (`claude/widget-film-swift`, `dd8f38b2` to `02051aca`, read line by line): no answer begins before the new timeline can be on the screen, and none cuts off an act that has begun; what was due just then is taken along into the new timeline; every entry that brings another film has three seconds for a late system, but
+  for a stand; after a touch the evening is there; the next person stands in the very entry in which the road is empty; a new widget or build begins with a short timeline and asks again after five minutes until one is drawn to its end; nobody answers twice; and nothing asks for timelines all day long where none is ever said to be drawn.
+- **All of it joined once more in the local trial and checked** (23:43 to 00:13, the pages and fonts as they are now, the engine at `afbf2c4b`): the types of the app, the widget and the tests in every build, SIL and release needles: no error and no warning. The whole Linux suite: 4,086 tests, one red, a guard that
+  found the app's own defaults read for a launch argument (mended in `02051aca`). The seven Mac-only packages: 2,895 tests, the 22 known gaps and nothing new.
+- **Where the lanes are** (00:13): the acts (`claude/widget-film-acts`, `bd0986ac`), the pages (`claude/widget-film`, `4673c91b`) and the fonts are finished. The engine's lane builds the day's moments (getting up, after a workout, the drop of energy, the owner's own word), each whole by itself; the package can go without them. The simulator's check
+  watches the film in movies and only says what it finds until real movies have set its limits (digits, and somebody who stands still for three seconds out walking, do fail it). Nothing of it goes into the app before Roger's yes, and none of it has run on a Mac or a phone.
 
 ## The widget moves on the phone, and what is wrong with how it moves (1 January 2027, 14:43 to about 15:40, Seattle; branch `claude/widget-film`)
 

@@ -1,0 +1,10 @@
+{
+ "action": "trans-middle-sit-mended",
+ "made": "tools/widget-film/mends.py",
+ "mended": [3],
+ "source": "drawn-ages/trans-middle-sit, picture 3 with his eye shut (the open eye and the shut one were over each other)",
+ "fps": 30,
+ "canvas": [454, 718],
+ "pxPerUnit": 0.48,
+ "originPx": [230.0, 708.0]
+}

@@ -32,7 +32,7 @@ widget can and cannot hold on a phone: [widget-animation.md](widget-animation.md
   the dunes begin 168 units over that line, the path 61, the grass with its painted tufts 18 (a unit is 0.365 pt on a widget 170 pt high). On a level road the grass is the lowest 6 to 8 per cent of the picture. On the other roads the bay stays level and
   the rest leans, as on Home.
 - **Each piece is a picture (or the colours that run on under it) under one transform**: no blend, no mask, no opacity, no group, and nothing over the clip (`SceneDrawnLightCoast`; `WidgetPictureGuardTests`).
-- **So the grass is behind him**, where Home has it before his feet. Where the lowest of his soles comes there is sand and not the tip of a blade (`tools/widget-bake/tests/test_clip_bake.py`, every clip).
+- **So the grass is behind him**, where Home has it before his feet. Where the lowest of his soles comes there is sand and not the tip of a blade (`tools/widget-film/phone.py`, whatever he does; before the film `test_clip_bake.py`, every clip).
 - **Every still is the same picture** (Reduce Motion, Always-On in colour, the first second, "Moving widget" off, `LONGROAD_STILL_WIDGET`): they are drawn by the same view, so nothing switches when he sets
   off.
 - **One light.** The day's art until the middle of dusk, then the night's, as the light picture's art has turned since 4 December. The evening's glow is a blend, so the widget has none. The widget draws anew

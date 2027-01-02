@@ -1,0 +1,19 @@
+# The grown-up, seated by the road, 10 minutes.
+# Written by compose.py (seed 1) and open to every change by hand; rules.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+32, blinkSeat, 37, blinkSeat, 44, blinkSeat, 36, blinkSeat, 22, blinkSeat, 35, blinkSeat, 41, rise, 3, stretch, 15, sit
+54, blinkSeat, 30, blinkSeat, 31, blinkSeat, 52, blinkSeat, 44, blinkSeat, 28, rise, 5, start, walk 12, stop, 4, sit
+54, blinkSeat, 29, blinkSeat, 61, blinkSeat, 36, blinkSeat, 43, rise, 3, stretch, 15, sit
+61, blinkSeat, 38, blinkSeat, 50, blinkSeat, 41, blinkSeat, 28, rise, 5, start, walk 5, stop, 4, sit
+29, blinkSeat, 38, blinkSeat, 28, blinkSeat, 31, blinkSeat, 51, blinkSeat, 30, blinkSeat, 49, rise, 5, start, walk 12, stop, 4, sit
+67, blinkSeat, 48, blinkSeat, 27, blinkSeat, 45, rise, 3, stretch, 15, sit
+49, blinkSeat, 29, blinkSeat, 28, blinkSeat, 26, blinkSeat, 49, blinkSeat, 36, rise, 5, start, walk 12, stop, 4, sit
+33, blinkSeat, 29, blinkSeat, 50, blinkSeat, 39, blinkSeat, 40, blinkSeat, 34, rise, 3, stretch, 15, sit
+49, blinkSeat, 23, blinkSeat, 48, blinkSeat, 54, blinkSeat, 73, blinkSeat, 23, rise, 3, stretch, 15, sit
+61, blinkSeat, 67, blinkSeat, 58, rise, 5, start, walk 5, stop, 4, sit
+23, blinkSeat, 39, blinkSeat, 20, blinkSeat, 42, blinkSeat, 52, blinkSeat, 23, blinkSeat, 45, rise, 3, stretch, 15, sit
+46, blinkSeat, 28, blinkSeat, 45, blinkSeat, 30, blinkSeat, 57, rise, 5, start, walk 12, stop, 4, sit
+37, blinkSeat, 28, blinkSeat, 66, blinkSeat, 56, blinkSeat, 45, blinkSeat, 15, rise, 5, start, walk 12, stop, 4, sit
+21, blinkSeat, 21, blinkSeat, 47, blinkSeat, 32, blinkSeat, 21, blinkSeat, 34, rise, 3, stretch, 15, sit
+57, blinkSeat, 35, blinkSeat, 50, blinkSeat, 20, blinkSeat, 37, blinkSeat, 21, rise, 5, start, walk 5, stop, 4, sit

@@ -41,7 +41,10 @@
 #     against the sources) and the words over it (26 December: ink.py's zones, inks and places are the app's); with the packer's,
 #     skipped likewise;
 #   - the table of the living widget's life (tools/widget-bake/tests/test_life.py, 26 December 2026): it fits together with the packs there are;
-#   - the living widget's bake (tools/widget-bake/tests/test_clip_bake.py, 26 December 2026): what each lane reads, the joins, the installed table;
+#   - the living widget's bake (tools/widget-bake/tests/test_clip_bake.py, 26 December 2026), which the film's stands on: what each lane reads, the joins;
+#   - the widget's film (tools/widget-film/tests, 1 January 2027): the score, its rules and the change of the person (test_film.py), the small acts
+#     made from the drawings (test_small_acts.py), and the fonts with what a phone reads out of them (test_fonts.py; the small bake in it needs
+#     HarfBuzz too, and is skipped without); three to four minutes, with the widget bake's, skipped likewise;
 #   - the sky's pieces (tools/watercolor-art/tests, 26 December 2026: the package's files are what build_sky_pieces.py paints,
 #     within their weight, and the paint says what the picture means: how much of the light the cloud hides, and how light and
 #     dark each stands on its sky); with the packer's, skipped likewise;
@@ -109,11 +112,14 @@ if [ -z "${missing}" ]; then
   suite "the widget bake (tools/widget-bake/tests)" widget-bake "${PYTHON}" -I -B "${ROOT}/tools/widget-bake/tests/test_widget_bake.py"
   suite "the living widget's bake (tools/widget-bake/tests)" widget-clips "${PYTHON}" -I -B "${ROOT}/tools/widget-bake/tests/test_clip_bake.py"
   suite "the ground that moves (tools/widget-bake/tests)" widget-ground "${PYTHON}" -I -B "${ROOT}/tools/widget-bake/tests/test_ground_bake.py"
+  suite "the widget's film (tools/widget-film/tests)" widget-film "${PYTHON}" -I -B "${ROOT}/tools/widget-film/tests/test_film.py"
+  suite "the film's small acts (tools/widget-film/tests)" film-acts "${PYTHON}" -I -B "${ROOT}/tools/widget-film/tests/test_small_acts.py"
+  suite "the film's fonts (tools/widget-film/tests)" film-fonts "${PYTHON}" -I -B "${ROOT}/tools/widget-film/tests/test_fonts.py"
 elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
-  echo "python-tests: the widget bake's tests need ${missing}, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
+  echo "python-tests: the widget bake's tests and the film's need ${missing}, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
   failed=1
 else
-  echo "python-tests: the widget bake's tests skipped: this python3 has no ${missing} (tools/widget-bake/bake.sh's PINS line names the versions)"
+  echo "python-tests: the widget bake's tests and the film's skipped: this python3 has no ${missing} (tools/widget-bake/bake.sh's PINS line names the versions)"
 fi
 
 # The drawn Home's packer (tools/drawn-home, 1 December 2026) and the coast's bake (tools/coast, 25 December 2026): numpy and a

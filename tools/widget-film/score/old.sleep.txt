@@ -1,0 +1,11 @@
+# The older man, asleep where he sits, 10 minutes.
+# Written by compose.py (seed 1) and open to every change by hand; rules.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+798, stir
+643, stir
+1095, stir
+580, stir
+630, stir
+996, stir
+1111, stir

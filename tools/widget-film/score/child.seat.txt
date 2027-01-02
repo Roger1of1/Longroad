@@ -1,0 +1,20 @@
+# The child, seated by the road, 10 minutes.
+# Written by compose.py (seed 1) and open to every change by hand; rules.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+20, seatBlink, 37, seatBlink, 58, seatBlink, 32, seatBlink, 54, rise, 3, stretch, 15, sit
+50, seatBlink, 17, seatBlink, 41, seatBlink, 75, rise, 5, start, walk 2, stop, 4, sit
+40, seatBlink, 42, seatBlink, 60, seatBlink, 55, rise, 5, start, walk 2, stop, 4, sit
+39, seatBlink, 44, seatBlink, 23, seatBlink, 38, seatBlink, 34, seatBlink, 42, rise, 3, stretch, 15, sit
+24, seatBlink, 37, seatBlink, 28, seatBlink, 56, seatBlink, 34, rise, 5, start, walk 2, stop, 4, sit
+43, seatBlink, 31, seatBlink, 23, seatBlink, 31, seatBlink, 22, seatBlink, 35, rise, 5, start, walk 8, stop, 4, sit
+32, seatBlink, 52, seatBlink, 49, seatBlink, 48, seatBlink, 41, seatBlink, 42, rise, 3, stretch, 15, sit
+20, seatBlink, 26, seatBlink, 56, seatBlink, 51, seatBlink, 29, seatBlink, 23, seatBlink, 53, rise, 5, start, walk 8, stop, 4, sit
+24, seatBlink, 59, seatBlink, 46, seatBlink, 43, seatBlink, 25, seatBlink, 32, seatBlink, 17, seatBlink, 22, rise, 3, stretch, 15, sit
+52, seatBlink, 61, seatBlink, 47, seatBlink, 55, rise, 3, stretch, 15, sit
+36, seatBlink, 46, seatBlink, 26, seatBlink, 24, seatBlink, 45, rise, 5, start, walk 2, stop, 4, sit
+41, seatBlink, 34, seatBlink, 36, seatBlink, 36, seatBlink, 52, seatBlink, 17, seatBlink, 40, rise, 5, start, walk 2, stop, 4, sit
+51, seatBlink, 31, seatBlink, 26, seatBlink, 36, seatBlink, 22, seatBlink, 55, rise, 3, stretch, 15, sit
+31, seatBlink, 24, seatBlink, 26, seatBlink, 27, seatBlink, 27, seatBlink, 37, rise, 3, stretch, 15, sit
+38, seatBlink, 66, seatBlink, 52, seatBlink, 50, seatBlink, 28, rise, 5, start, walk 8, stop, 4, sit
+55, seatBlink, 39, seatBlink, 33, seatBlink, 58, seatBlink, 43, seatBlink, 34, rise, 3, stretch, 15, sit

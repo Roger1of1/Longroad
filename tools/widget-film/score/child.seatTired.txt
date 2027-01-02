@@ -1,0 +1,21 @@
+# The child, seated by the road and sleepy, 10 minutes.
+# Written by compose.py (seed 1) and open to every change by hand; rules.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+34, seatBlink, 24, seatBlink, 27, seatBlink, 36, seatBlink, 30, seatBlink, 20, seatBlink, 23, seatBlink, 21, seatBlink, 72, nodOff
+32, seatBlink, 59, seatBlink, 52, seatBlink, 41, seatBlink, 31, nodOff
+42, seatBlink, 32, seatBlink, 55, seatBlink, 45, seatBlink, 24, seatBlink, 48, seatBlink, 32, nodOff
+24, seatBlink, 38, seatBlink, 37, seatBlink, 45, seatBlink, 42, seatBlink, 23, seatBlink, 29, seatBlink, 41, seatBlink, 42, seatBlink, 19, nodOff
+25, seatBlink, 18, seatBlink, 28, seatBlink, 26, seatBlink, 18, seatBlink, 72, seatBlink, 29, seatBlink, 34, seatBlink, 27, seatBlink, 31, rise, 4, yawn, 15, sit
+41, seatBlink, 55, seatBlink, 56, seatBlink, 65, seatBlink, 15, nodOff
+27, seatBlink, 27, seatBlink, 54, seatBlink, 27, seatBlink, 27, seatBlink, 47, seatBlink, 59, seatBlink, 16, rise, 4, yawn, 15, sit
+35, seatBlink, 45, seatBlink, 51, seatBlink, 38, seatBlink, 29, seatBlink, 24, nodOff
+39, seatBlink, 35, seatBlink, 59, seatBlink, 33, seatBlink, 27, seatBlink, 22, seatBlink, 32, seatBlink, 33, seatBlink, 27, nodOff
+36, seatBlink, 26, seatBlink, 23, seatBlink, 35, seatBlink, 40, seatBlink, 40, seatBlink, 45, rise, 4, yawn, 15, sit
+60, seatBlink, 20, seatBlink, 36, seatBlink, 61, seatBlink, 25, seatBlink, 38, seatBlink, 64, seatBlink, 18, nodOff
+42, seatBlink, 39, seatBlink, 59, seatBlink, 68, seatBlink, 37, nodOff
+35, seatBlink, 54, seatBlink, 40, seatBlink, 24, seatBlink, 35, nodOff
+39, seatBlink, 40, seatBlink, 51, seatBlink, 27, seatBlink, 38, seatBlink, 54, seatBlink, 39, seatBlink, 42, nodOff
+56, seatBlink, 63, seatBlink, 35, seatBlink, 26, seatBlink, 41, seatBlink, 35, seatBlink, 25, nodOff
+43, seatBlink, 38, seatBlink, 26, seatBlink, 32, seatBlink, 31, seatBlink, 39, seatBlink, 40, seatBlink, 25, seatBlink, 46, rise, 4, yawn, 15, sit
+29, seatBlink, 50, seatBlink, 35, seatBlink, 26, seatBlink, 40, seatBlink, 33, seatBlink, 45, seatBlink, 52, seatBlink, 19, nodOff

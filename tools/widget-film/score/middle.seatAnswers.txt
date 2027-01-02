@@ -1,0 +1,15 @@
+# The grown-up, his answers to a finger where he sits.
+# Each stretch is an answer or a moment for itself (score.py): a lead-in, what he does, and a calm rest in which the day takes over. "walk *": as many rounds as he
+# needs to stop with the ground at 0; an answer out of the walk comes once for each round of the strip.
+
+# answer: wave 1
+20, seatWave, 150
+
+# answer: laugh 2
+20, seatTurnToUs, lookSeatLaugh, 150
+
+# answer: trick 3
+20, rise, 4, trick, 3, sit, 150
+
+# answer: laugh 4
+20, seatTurnToUs, lookSeatLaugh, 150

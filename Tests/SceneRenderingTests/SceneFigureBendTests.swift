@@ -14,11 +14,11 @@ struct SceneFigureBendTests {
     }
 
     private static func bends() throws -> [(name: String, layout: PlaceholderLayout, bend: SceneFigureBend, tall: CGFloat, pixel: CGFloat)] {
-        let clips = try #require(HomeScreenWidgets.clips)
-        let pixel: CGFloat = 1 / CGFloat(clips.scale)
+        let film = try #require(HomeScreenWidgets.film)
+        let pixel: CGFloat = 1 / CGFloat(film.scale)
         return try Self.roads.flatMap { slope, layout in
             try ["child", "middle", "old"].map { age in
-                let tall: CGFloat = CGFloat(try #require(clips.tall(age + ".stand"))) * pixel
+                let tall: CGFloat = CGFloat(try #require(film.tall(age))) * pixel
                 return ("\(age) \(slope)", layout, SceneFigureBend(gradient: layout.figureShear, tall: tall), tall, pixel)
             }
         }
@@ -63,17 +63,17 @@ struct SceneFigureBendTests {
         }
     }
 
-    @Test("He keeps his size: no part of any drawing in the widget's table grows or shrinks by more than a quarter on the steepest road (the seated child's hand behind him), a head by more than a twentieth")
+    @Test("He keeps his size: no part of him in any film of the widget's grows or shrinks by more than a quarter on the steepest road (the seated child's hand behind him), a head by more than a twentieth")
     func hisSize() throws {
-        let clips = try #require(HomeScreenWidgets.clips)
+        let film = try #require(HomeScreenWidgets.film)
         for (name, _, bend, _, pixel) in try Self.bends() {
             let age: Substring = name.prefix { $0 != " " }
-            for (clip, drawn) in clips.clips where clip.hasPrefix(age + ".") {
-                let ends: [Int] = [drawn.tops.from, drawn.tops.from + drawn.tops.column * drawn.tops.heights.count]
+            for (channel, drawn) in try #require(film.ages[String(age)]).channels {
+                let ends: [Int] = drawn.tops.map { [$0.from, $0.from + $0.column * $0.heights.count] } ?? []
                 for end in ends {
                     let x: CGFloat = CGFloat(end) * pixel
                     let taller: CGFloat = bend.place(CGPoint(x: x, y: 0)).y - bend.place(CGPoint(x: x, y: -1)).y
-                    #expect(taller > 0.8 && taller < 1.25, "\(name) \(clip) at \(x): \(taller)")
+                    #expect(taller > 0.8 && taller < 1.25, "\(name) \(channel) at \(x): \(taller)")
                 }
             }
             for x in [CGFloat(-5), 0, 10] {
@@ -120,8 +120,8 @@ struct SceneFigureBendTests {
 
     @Test("The room he takes is worked out for the smallest and the tallest of the three as the widget's table has them")
     func theOutlinesHeights() throws {
-        let clips = try #require(HomeScreenWidgets.clips)
-        let shares: [Double] = try ["child", "middle", "old"].map { try #require(clips.tall($0 + ".stand")) / clips.pxPerUnit / SceneTouchPlace.childUnits }
+        let film = try #require(HomeScreenWidgets.film)
+        let shares: [Double] = try ["child", "middle", "old"].map { try #require(film.units($0)) / SceneTouchPlace.childUnits }
         #expect(abs(Double(SceneFigureRoom.smallest) - (shares.min() ?? 0)) < 0.01, "\(shares)")
         #expect(abs(Double(SceneFigureRoom.tallest) - (shares.max() ?? 0)) < 0.01, "\(shares)")
     }

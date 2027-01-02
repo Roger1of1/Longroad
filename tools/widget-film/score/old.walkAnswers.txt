@@ -1,0 +1,22 @@
+# The older man, his answers to a finger while he walks, and those at a stop. After each he goes on and sits down by the road.
+# He does not turn his head to us to laugh: a face turned on a body seen from the side was what Roger found uncanny. His hand gives each turn a reason.
+# Each stretch is an answer or a moment for itself (score.py): a lead-in, what he does, and a calm rest in which the day takes over. "walk *": as many rounds as he
+# needs to stop with the ground at 0; an answer out of the walk comes once for each round of the strip.
+
+# answer: wave 1
+walk 3, waveWalk, walk *, stopShort, 3, sit, 150
+
+# answer: bow 2
+walk 3, stopShort, trick, 3, start, walk *, stopShort, 3, sit, 150
+
+# answer: enough 3
+walk 3, stopShort, enough, 3, start, walk *, stopShort, 3, sit, 150
+
+# answer: wave 1
+20, waveStand, 3, start, walk *, stopShort, 3, sit, 150
+
+# answer: bow 2
+20, trick, 3, start, walk *, stopShort, 3, sit, 150
+
+# answer: enough 3
+20, enough, 3, start, walk *, stopShort, 3, sit, 150

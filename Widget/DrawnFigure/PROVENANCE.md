@@ -2,11 +2,31 @@
 
 Not bundled: project.yml's widget target excludes this file in every configuration.
 
-## What is installed now (26 December 2026)
+## What is installed now: the film of January 2027
 
-The table `drawn-clips.json` and its fonts (`LRDrawnLife*-Regular.ttf`, 245 of them, 29.97 MB; every build carries them twice, in the
+The table `drawn-film.json` and its 33 fonts, 32.8 MB, which every build carries twice, in the widget and in the app: him (`LRFilm*-Regular.ttf`, the four shutters
+among them) and the ground that goes back under him (`LRGround*-Regular.ttf`, one for each age and light). `tools/widget-bake/bake.sh --film` bakes them from the film of
+`tools/widget-film`, holds what a phone reads out of them against it, and puts them here ([docs/handoffs/widget-film-fonts.md](../../docs/handoffs/widget-film-fonts.md)).
+
+**His pictures**, 1,273 drawings out of 71 packs of `tools/widget-bake/`, each with a `build.json` that names its source:
+
+- the loops and rests the app and the widget had before, and cuts of them, whose sources are told below: `drawn-frames/`, `drawn-ages/`, `drawn-sequences/`, and of
+  `drawn-actions/` `child-stretch`, `middle-stop` and `middle-start`;
+- the actions of 26 December 2026 and the looks at a finger, in `drawn-actions/`: those same pictures with a head, a hand or a big movement from 29 short clips of an image
+  model. The models, the prompts, the ledger and the scripts are in `docs/specs/ui-mocks/living-actions-2026-12-26/`, the way it was done in
+  [living-actions.md](../../docs/handoffs/living-actions.md). For the looks nothing was generated: they are put together from the same clips and pictures;
+- what was made from all these since 1 January 2027, by tools and without a model: small acts, mended pictures and the child's run in the colours of his walk
+  (`tools/widget-film`: `small_acts.py`, `old_answers.py`, `mends.py`, `run_colours.py`, `run_arms.py` and what these import; "Small acts made from the drawings" in living-actions.md).
+
+The alpha is binary with the blue noise of 23 November 2026; the colours are a palette of 127 an age.
+
+**The ground** is the path and the grass of the coast behind him (`Widget/Coast/`, by `tools/coast/bake.py`), closed into a strip that goes round (`tools/widget-film/strip.py`).
+
+## What was installed before it, from 26 December 2026
+
+The table `drawn-clips.json` and its fonts (`LRDrawnLife*-Regular.ttf`, in the end 244 of them, 29.85 MB; every build carried them twice, in the
 widget and in the app; until 28 December 2026 Internal and Beta alone, D-UI-34): 102 clips of 1,830 pictures, baked by `tools/widget-bake/bake.sh --life --lids` under the pinned tools from
-`tools/widget-bake/drawn-minutes/life.json` ([docs/handoffs/living-widget.md](../../docs/handoffs/living-widget.md)). Its pictures are
+`tools/widget-bake/drawn-minutes/life.json` ([docs/handoffs/living-widget.md](../../docs/handoffs/living-widget.md)). Its pictures were
 
 - frames the app and the widget had before, whose sources are told below: the loops and rests of `tools/widget-bake/drawn-frames/` and
   `drawn-ages/`, and three cuts of them in `drawn-actions/` (`child-stretch`, `middle-stop`, `middle-start`);
@@ -15,9 +35,9 @@ widget and in the app; until 28 December 2026 Internal and Beta alone, D-UI-34):
   `docs/specs/ui-mocks/living-actions-2026-12-26/`, the way it was done in [living-actions.md](../../docs/handoffs/living-actions.md). For the
   looks nothing was generated: they are put together from the same clips and frames.
 
-The alpha is binary with the blue noise of 23 November 2026; the colours are a palette of 255 an age.
+The alpha was binary with the same blue noise; the colours were a palette of 255 an age.
 
-**Everything below is history**: the stills (`drawn-*.png`, `drawn-figure.json`), the table `drawn-loops.json` and the fonts it names
+**This and everything below is history**: the clips left the widget when the film came, the stills (`drawn-*.png`, `drawn-figure.json`), the table `drawn-loops.json` and the fonts it names
 left the widget on 26 December 2026. The drawings themselves are the sources of what is installed now, so how each was made still
 holds.
 

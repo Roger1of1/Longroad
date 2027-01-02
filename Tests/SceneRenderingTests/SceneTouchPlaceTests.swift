@@ -3,67 +3,58 @@ import SceneEngine
 import Testing
 @testable import SceneRendering
 
-/// Where a finger finds him on the living widget and where the three pencil strokes answer it (`SceneTouchPlace`), over every posture he is
-/// held in, of every age, on every size, slope and place on the road.
+/// Where a finger finds him on the living widget and where the three pencil strokes answer it (`SceneTouchPlace`), in every film of every age,
+/// on every size and slope, at the place on the road where he always is (`SceneLivingStand`).
 @Suite("A touch on the living widget")
 struct SceneTouchPlaceTests {
 
-    /// One posture's drawing as the widget hands it over (`DrawnFilmPicture.outline`).
-    private static func body(_ clip: HomeScreenWidgets.Clips.Clip, _ clips: HomeScreenWidgets.Clips) -> [SceneTouchPlace.Column] {
-        clip.tops.heights.enumerated().map { index, height in
-            let left: Double = Double(clip.tops.from + index * clip.tops.column)
-            let right: Double = left + Double(clip.tops.column)
-            return SceneTouchPlace.Column(
-                left: left / clips.pxPerUnit, right: right / clips.pxPerUnit, top: Double(height) / clips.pxPerUnit
-            )
+    /// His drawing in the film `name` as the widget hands it over (`DrawnFilmPicture.outline`).
+    private static func body(_ name: String, _ film: HomeScreenWidgets.Film) -> [SceneTouchPlace.Column] {
+        guard let tops = film.channels[name]?.tops else { return [] }
+        return tops.heights.enumerated().map { index, height in
+            let left: Double = Double(tops.from + index * tops.column)
+            let right: Double = left + Double(tops.column)
+            return SceneTouchPlace.Column(left: left / film.pxPerUnit, right: right / film.pxPerUnit, top: Double(height) / film.pxPerUnit)
         }
     }
 
-    /// How high he stands, in the units of the drawn people.
-    private static func tall(_ name: String, _ clips: HomeScreenWidgets.Clips) -> Double? { clips.tall(name).map { $0 / clips.pxPerUnit } }
-
-    @Test("The strokes stand 5 pt over his hair, whole in the picture, wherever and however he is; the column holds all of him, is as wide as a finger needs and ends a little under his feet")
+    @Test("The strokes stand 5 pt over his hair, whole in the picture, whatever he does; the column holds all of him, is as wide as a finger needs and ends a little under his feet")
     func overHim() throws {
-        let clips = try #require(HomeScreenWidgets.clips)
-        let held: [String] = clips.clips.keys.filter { name in
-            ["stand", "seat", "sleep"].contains(name.split(separator: ".").last.map(String.init) ?? "")
-        }
-        #expect(held.count >= 8, "\(held)")
+        let film = try #require(HomeScreenWidgets.film)
+        let names: [String] = film.channels.filter { $0.value.tops != nil }.keys.sorted()
+        #expect(names.count >= 24, "\(names)")
         for (canvas, size) in HomeScreenWidgets.sizes {
             let scale: CGFloat = size.height / 170
             for slope in SlopeTier.allCases {
                 let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope, composition: .living)
-                for step in 0...10 {
-                    let u = Double(step) / 10
-                    let parameters: SceneParameters = HomeScreenWidgets.picture(slope: slope, position: u)
-                    for name in held {
-                        let clip = try #require(clips.clips[name])
-                        let place = try #require(SceneTouchPlace(
-                            parameters: parameters, canvas: canvas, size: size, body: Self.body(clip, clips), tall: Self.tall(name, clips)
-                        ))
-                        let ink: [CGRect] = HomeScreenWidgets.ink(name, of: clips, on: layout, at: u)
-                        let seen = "\(name) on \(canvas) \(size.width) \(slope) u = \(u)"
+                let u: Double = SceneLivingStand.position(canvas: canvas, slope: slope, size: size)
+                let parameters: SceneParameters = HomeScreenWidgets.picture(slope: slope, position: u)
+                for name in names {
+                    let place = try #require(SceneTouchPlace(
+                        parameters: parameters, canvas: canvas, size: size, body: Self.body(name, film), tall: film.units(name)
+                    ))
+                    let ink: [CGRect] = HomeScreenWidgets.ink(name, of: film, on: layout, at: u)
+                    let seen = "\(name) on \(canvas) \(size.width) \(slope)"
 
-                        #expect(place.strokes.count == 3 && place.strokeWidth > 0, "\(seen)")
-                        let whole = CGRect(origin: .zero, size: size).insetBy(dx: place.strokeWidth / 2, dy: place.strokeWidth / 2)
-                        for stroke in place.strokes {
-                            #expect(whole.contains(stroke.start) && whole.contains(stroke.end), "\(seen): \(stroke)")
-                            let line = CGRect(
-                                x: min(stroke.start.x, stroke.end.x), y: stroke.end.y, width: abs(stroke.end.x - stroke.start.x),
-                                height: stroke.start.y - stroke.end.y
-                            ).insetBy(dx: -1.5 * scale, dy: -1.5 * scale)
-                            #expect(!ink.contains { $0.intersects(line) }, "\(seen): \(stroke) in his hair")
-                        }
-                        let hair: CGFloat = ink.map(\.minY).min() ?? 0
-                        let over: CGFloat = hair - place.strokes[1].start.y
-                        #expect(over >= 3.9 * scale && over <= 5.5 * scale, "\(seen): \(over) pt over his hair")
-
-                        let him: CGRect = ink.dropFirst().reduce(ink[0]) { $0.union($1) }
-                        #expect(place.column.minX <= max(him.minX, 0) + 1e-6 && place.column.maxX >= min(him.maxX, size.width) - 1e-6, "\(seen)")
-                        #expect(place.column.width >= 44 && place.column.minY == 0, "\(seen): \(place.column)")
-                        let foot: CGFloat = layout.groundPoint(at: u).y
-                        #expect(place.column.maxY > foot && place.column.maxY <= size.height, "\(seen): \(place.column)")
+                    #expect(place.strokes.count == 3 && place.strokeWidth > 0, "\(seen)")
+                    let whole = CGRect(origin: .zero, size: size).insetBy(dx: place.strokeWidth / 2, dy: place.strokeWidth / 2)
+                    for stroke in place.strokes {
+                        #expect(whole.contains(stroke.start) && whole.contains(stroke.end), "\(seen): \(stroke)")
+                        let line = CGRect(
+                            x: min(stroke.start.x, stroke.end.x), y: stroke.end.y, width: abs(stroke.end.x - stroke.start.x),
+                            height: stroke.start.y - stroke.end.y
+                        ).insetBy(dx: -1.5 * scale, dy: -1.5 * scale)
+                        #expect(!ink.contains { $0.intersects(line) }, "\(seen): \(stroke) in his hair")
                     }
+                    let hair: CGFloat = ink.map(\.minY).min() ?? 0
+                    let over: CGFloat = hair - place.strokes[1].start.y
+                    #expect(over >= 3.9 * scale && over <= 5.5 * scale, "\(seen): \(over) pt over his hair")
+
+                    let him: CGRect = ink.dropFirst().reduce(ink[0]) { $0.union($1) }
+                    #expect(place.column.minX <= max(him.minX, 0) + 1e-6 && place.column.maxX >= min(him.maxX, size.width) - 1e-6, "\(seen)")
+                    #expect(place.column.width >= 44 && place.column.minY == 0, "\(seen): \(place.column)")
+                    let foot: CGFloat = layout.groundPoint(at: u).y
+                    #expect(place.column.maxY > foot && place.column.maxY <= size.height, "\(seen): \(place.column)")
                 }
             }
         }
@@ -84,17 +75,18 @@ struct SceneTouchPlaceTests {
         #expect(check.contains("static let beside = CGPoint(x: \(beside.x), y: \(beside.y))"))
         #expect(widget.contains("slopeTier: .care,") && widget.contains("figureAge: .old,"))
 
-        let clips = try #require(HomeScreenWidgets.clips)
+        let film = try #require(HomeScreenWidgets.film)
         let small: [CGSize] = HomeScreenWidgets.sizes.filter { $0.0 == .systemSmall }.map { $0.1 }
         #expect(!small.isEmpty)
         for size in small {
             let position: Double = SceneLivingStand.position(canvas: .systemSmall, slope: .care, size: size)
             let parameters: SceneParameters = HomeScreenWidgets.picture(slope: .care, position: position)
-            for name in ["old.walk", "old.stand", "old.seat"] {
-                let clip = try #require(clips.clips[name], "\(name)")
-                let place = try #require(SceneTouchPlace(
-                    parameters: parameters, canvas: .systemSmall, size: size, body: Self.body(clip, clips), tall: Self.tall(name, clips)
-                ))
+            for name in ["old.walk", "old.walkAnswers", "old.seat", "old.seatAnswers"] {
+                let place = try #require(
+                    SceneTouchPlace(
+                        parameters: parameters, canvas: .systemSmall, size: size, body: Self.body(name, film), tall: film.units(name)
+                    ), "\(name)"
+                )
                 let column: CGRect = place.column
                 #expect(column.insetBy(dx: 8, dy: 8).contains(CGPoint(x: him.x * size.width, y: him.y * size.height)), "\(name) \(size): \(column)")
                 #expect(beside.x * size.width > column.maxX + 8, "\(name) \(size): \(column)")

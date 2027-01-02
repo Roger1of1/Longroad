@@ -1,0 +1,16 @@
+# The older man, seated by the road, 10 minutes.
+# Written by compose.py (seed 1) and open to every change by hand; rules.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+50, seatBlink, 19, seatBlink, 28, seatBlink, 49, seatBlink, 35, seatBlink, 48, rise, 15, start, walk 6, stopShort, 3, sit
+68, seatBlink, 24, seatBlink, 42, seatBlink, 40, seatBlink, 36, seatBlink, 30, rise, 15, start, walk 6, stopShort, 3, sit
+24, seatBlink, 40, seatBlink, 33, seatBlink, 47, seatBlink, 35, seatBlink, 41, seatBlink, 15, rise, 15, start, walk 6, stopShort, 3, sit
+48, seatBlink, 33, seatBlink, 41, seatBlink, 42, seatBlink, 57, rise, 15, start, walk 6, stopShort, 3, sit
+52, seatBlink, 22, seatBlink, 45, seatBlink, 37, seatBlink, 18, seatBlink, 38, seatBlink, 45, rise, 15, start, walk 6, stopShort, 3, sit
+39, seatBlink, 49, seatBlink, 34, seatBlink, 76, seatBlink, 29, rise, 15, start, walk 6, stopShort, 3, sit
+57, seatBlink, 51, seatBlink, 44, seatBlink, 57, seatBlink, 24, rise, 15, start, walk 6, stopShort, 3, sit
+28, seatBlink, 31, seatBlink, 47, seatBlink, 28, seatBlink, 49, seatBlink, 17, rise, 15, start, walk 6, stopShort, 3, sit
+52, seatBlink, 45, seatBlink, 42, seatBlink, 72, seatBlink, 20, rise, 15, start, walk 6, stopShort, 3, sit
+52, seatBlink, 37, seatBlink, 24, seatBlink, 32, seatBlink, 41, rise, 15, start, walk 6, stopShort, 3, sit
+23, seatBlink, 38, seatBlink, 61, seatBlink, 42, seatBlink, 34, rise, 15, start, walk 6, stopShort, 3, sit
+55, seatBlink, 32, seatBlink, 64, seatBlink, 32, rise, 15, start, walk 6, stopShort, 3, sit

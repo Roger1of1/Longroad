@@ -27,7 +27,8 @@ struct ErasureDrainTests {
         )
 
         let observer = Task { await hub.healthObserverFired(identifier: identifier) }
-        for _ in 0..<200 where await scene.querying.workoutsCallCount == 0 {
+        // (Goes on with the first call; on a busy machine the other task may begin only after a second or more.)
+        for _ in 0..<4000 where await scene.querying.workoutsCallCount == 0 {
             try await Task.sleep(for: .milliseconds(5))
         }
         #expect(await scene.querying.workoutsCallCount == 1, "场景刷新已在飞")

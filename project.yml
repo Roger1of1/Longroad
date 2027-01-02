@@ -142,13 +142,11 @@ targets:
       # The fonts the widget plays him and the ground from (`Widget/DrawnFigure/LRFilm*.ttf`, `LRGround*.ttf`; the night of 18 November
       # 2026): the app bundles them too and registers them in its own Info.plist, as the October MVP did (examples/widget-animation-mvp:
       # the fonts in both the app and the extension, in both UIAppFonts), so the system finds them whichever process draws the widget's
-      # timers. Only these files of the folder. tools/widget-film writes their names into both Info.plists. `LRDrawn*.ttf` are those of
-      # the clips before 1 January 2027, which nothing plays any more; they go when the film's are there.
+      # timers. Only these files of the folder. tools/widget-film writes their names into both Info.plists.
       - path: Widget/DrawnFigure
         includes:
           - "LRFilm*.ttf"
           - "LRGround*.ttf"
-          - "LRDrawn*.ttf"
       # Live Activity 的 ActivityAttributes：同一份源文件编进 app 与 widget（ActivityKit 按类型名匹配）。
       # Field Notebook 的记号目录 `Shared/Notebook.xcassets`（tools/notebook-icons 生成）、字体 `Shared/Fonts/`（.ttf 与各字族的 OFL-*.txt）
       # 与 `Shared/Notebook/` 也由这一条进两个 target（D-UI-10 第 1 条：Live Activity 用同一套小人与字体）。The two faces only the app draws

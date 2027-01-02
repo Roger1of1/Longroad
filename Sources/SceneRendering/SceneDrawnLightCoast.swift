@@ -8,7 +8,7 @@ import SwiftUI
 /// - **Plain.** Every piece is a picture under one transform and nothing else: no blend, mask, opacity or group, and none of it over his
 ///   clip, whose timer texts bear none of these (docs/handoffs/widget-animation.md).
 /// - **At rest.** He walks and the coast stands still. So the grass is behind him here, not before him: where his soles come there is none
-///   (`SceneCoastWidgetTests`, tools/widget-bake/tests/test_clip_bake.py). Where the host gives the ground that goes back under him
+///   (`SceneCoastWidgetTests`, tools/widget-film/phone.py). Where the host gives the ground that goes back under him
 ///   (`SceneDrawnGround`, 1 January 2027), the path and the grass are that strip's, and the bay and the dunes alone stand here: they are far away.
 /// - **One light:** the day's until the middle of dusk, then the night's, as the light picture's art turns
 ///   (`SceneDaylight.paintsNight`). What is not known is pale, as on Home.

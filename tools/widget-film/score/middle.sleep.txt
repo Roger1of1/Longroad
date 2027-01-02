@@ -1,0 +1,11 @@
+# The grown-up, asleep where he sits, 10 minutes.
+# Written by compose.py (seed 1) and open to every change by hand; rules.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+853, stir
+747, stir
+885, stir
+689, stir
+836, stir
+782, stir
+1061, stir
