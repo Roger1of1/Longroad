@@ -10,7 +10,7 @@ with its grass, which joins itself. A module; film.py draws with it and the font
   as in full walk would snap into focus at the stand, so a stop goes through a second, weaker one.
 - **The still one under it** is the same strip cut off above `cut()`, the row from which the soft one is solid everywhere, so that no grass of it
   stands still beside the moving one.
-- **A road not known** (the pale lights) has its dashes in the strip, along the line he walks on. In a fast walk they melt into one faint line (`melts`).
+- **A road not known** (the pale lights) has its dashes in the strip, along the line he walks on. While he runs they melt into one faint line (`melts`).
 
 Rows are ground_bake.py's: the line he walks on is `LINE` rows down, the strip `HEIGHT` rows high; under it the road's own colours run on.
 """
@@ -39,9 +39,10 @@ FEATHER, SOFT_SCALE = 5, 2
 SLOW = (3, 0.45)
 #: From so many times the walk's pace on it is a run, and the run's own pace, half of which the strip is blurred by then.
 FAST, RUN = 1.3, {"child": 45, "middle": 45, "old": 0}
-#: The dashes of a road not known, as the widget draws them today (SceneTheme.dashedGroundPattern, px): so long, every so far, so thick, with round ends
-#: that reach beyond; their ink by light and how strong it is (SceneCoastLight). The same on every strip up to `SAME_DASHES`, then spread evenly to its end.
-DASH, EVERY, THICK, SAME_DASHES = 18, 30, 4.5, 1170
+#: The dashes of a road not known (px): so long, every so far, so thick, with round ends that reach beyond; their ink by light and how strong it is
+#: (SceneCoastLight). Twice as long as the widget draws them today (SceneTheme.dashedGroundPattern): the ground goes 24 px a tenth, and over dashes
+#: 30 px apart the eye saw them creep forward with him. The same on every strip up to `SAME_DASHES`, then spread evenly to its end.
+DASH, EVERY, THICK, SAME_DASHES = 36, 60, 4.5, 1200
 DASHES, STRENGTH = {"pale": (0x2B, 0x26, 0x20), "pale-night": (0xF2, 0xEA, 0xD8)}, 0.6
 
 
@@ -115,11 +116,10 @@ def dashes(length: int, fine: int = 1, melted: bool = False) -> np.ndarray:
     return np.repeat(cover.mean(axis=1, keepdims=True), cover.shape[1], axis=1) if melted else cover
 
 
-def melts(age: str, over: float) -> bool:
-    """Whether the dashes are one line in the strip blurred over `over` px: there the child and the grown-up go 24 and 21 px a tenth over dashes 30 px apart, and the eye,
-    which takes the nearest dash for the same one, would see them creep forward with him. The older man's 9 px it sees as they are."""
-    pace = footing.read()[age].pace
-    return pace > EVERY / 2 and over >= pace / 2
+def melts(over: float) -> bool:
+    """Whether the dashes are one line in the strip blurred over `over` px, which is half of what the ground goes in a tenth. Where that is more than half the
+    way from one dash to the next (the child's dash, the runs), the eye, which takes the nearest dash for the same one, would see them go the wrong way."""
+    return 2 * over > EVERY / 2
 
 
 def _together(light: str, length: int, fine: int, melted: bool = False) -> np.ndarray:
@@ -170,7 +170,7 @@ def soft(age: str, light: str, over: float | None = None, fine: int = 1) -> np.n
     """The strip while it runs, `SOFT_SCALE` pixels a point (times `fine`), premultiplied: blurred along the road over `over` px (None: half a step
     of the walk)."""
     over = footing.read()[age].pace / 2 if over is None else over
-    return softened(sharp(age, light, fine, light in DASHES and melts(age, over)), over * fine)
+    return softened(sharp(age, light, fine, light in DASHES and melts(over)), over * fine)
 
 
 def softened(art: np.ndarray, reach: float) -> np.ndarray:

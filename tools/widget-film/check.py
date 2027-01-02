@@ -12,7 +12,7 @@
   over the whole picture two walking legs hide a hand that jumps. New is ink with nothing like it near by in the picture before, so a part that moves
   on with ease counts little, however far all of him goes. What stands out against the steps beside it is a cut, or a movement that begins or ends
   too hard. Each such step is mended, or looked at and written down with what it is (`LOOKED`).
-- **The pages** keep the rules (score.py), and the moving strip covers the cut one under it.
+- **The pages** keep the rules (rules.py), and the moving strip covers the cut one under it.
 """
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import footing  # noqa: E402
 import chapters  # noqa: E402
+import rules  # noqa: E402
 import score  # noqa: E402
 import strip  # noqa: E402
 
@@ -236,23 +237,24 @@ def covered() -> list[str]:
 #: The steps that stand out and are right, looked at in large pictures, one after the other: by clip, the pictures the step goes to, with what it is.
 LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
     "child.walk": [("the hand comes past the hip, where it swings fastest", ("walk.12",))],
-    "child.lookFar": [("the arm goes up in five tenths and down in four, its hand first and last", ("lookFar.01", "lookFar.03", "lookFar.05", "lookFar.25", "lookFar.26", "lookFar.27"))],
     "child.stretch": [("both arms go up before him in five tenths; the eyes shut as they pass", ("stretch.01", "stretch.02", "stretch.03", "stretch.05"))],
     "child.trick": [("two jumps for joy: the arms fly up and come down", ("trick.05", "trick.06", "trick.12", "trick.21")),
                     ("the head turns back through shut eyes", ("trick.32",))],
+    "child.dashWalk": [("he runs: the head goes up and down with the steps, and a fist comes past the coat", ("dashWalk.09", "dashWalk.14", "dashWalk.29"))],
     "child.nodOff": [("he wakes with a start, and the scarf goes with his head", ("nodOff.19", "nodOff.20"))],
+    "child.sit": [("the head goes forward and down as the knees bend, through shut eyes", ("sit.03", "sit.04"))],
+    "child.rise": [("the same back: he lifts his head, through shut eyes", ("sit.03", "sit.02"))],
     "child.yawn": [("the hand goes from the mouth and the mouth shuts", ("yawn.29",)), ("the hand comes down to his side", ("yawn.33", "yawn.34"))],
     "middle.walk": [("the hand comes past the hip, where it swings fastest", ("walk.18",))],
     "middle.stop": [("the last two quick steps", ("stop.02", "stop.04"))],
     "middle.start": [("the first two quick steps", ("start.05", "start.14"))],
-    "middle.lookFar": [("the arm goes up in four tenths", ("lookFar.03", "lookFar.04"))],
     "middle.stretch": [("both arms go up and come down, fastest in the middle", ("stretch.03", "stretch.25"))],
     "middle.yawn": [("the hand comes to the mouth and goes from it", ("yawn.06", "yawn.20"))],
+    "middle.sit": [("he bends forward, the head first, through shut eyes", ("sit.06", "sit.07")), ("the leg goes out before him", ("sit.21",)),
+                   ("the hands come down on the knee", ("sit.24",))],
     "middle.rise": [("the leg comes nearer", ("sit.20",)), ("the hands let go of the shin and lie down on the knee, 6 points in a tenth", ("rise.02",))],
     "old.stop": [("he sets the cane forward", ("stop.123",))],
     "old.start": [("the hand goes back 8 px, beside steps with 4", ("walk.21",))],
-    "old.backStretch": [("the hand lets go of the cane", ("backStretch.05",))],
-    "old.lookFar": [("the hand goes from the forehead", ("lookFar.23",))],
     "old.nodOff": [("he wakes with a start; that is what it shows", ("nodOff.16",))],
     "old.rise": [("the glasses, as he lifts his head", ("rise.46",))],
     "old.sit": [("the hand lies down on the knee", ("sit.45",))],
@@ -322,7 +324,7 @@ def main(argv: list[str]) -> int:
         words, pages = words_of(age), score.channels(age)
         found = [*seams(age, words), *standing(age, words)]
         for made in films(age):
-            found += [*(score.faults(made) if made.channel in pages else []), *uneven(made)]
+            found += [*(rules.faults(made) if made.channel in pages else []), *uneven(made)]
         print(f"{age}: {len(words)} clips, {len(films(age))} films, {len(pages)} of them pages: {len(found)} faults", flush=True)
         wrong += found
     found = covered()

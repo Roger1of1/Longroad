@@ -5,21 +5,24 @@ feet, and the film that shows it before anything is built. Branch `claude/widget
 
 ## State
 
-**1 January 2027, 17:45. All six chapters of the film for Roger exist; chapter 2 and the walking pages wait for the new list of what he does. The checks run over everything that is in a film and find three faults, all in the child's dash.**
+**1 January 2027, 18:30. The unit is a scene now: what he does, with its cause just before it. The rules, the composer and the sleeping pages follow that; the walking pages and three scenes of chapter 2 wait for four clips from the acts lane (hands on the knees, a hand at the waist, both hands on the cane, perhaps a few jogging steps).**
 
 Done:
 
 - **Where the shoes stand** (`footing.py`, `footing.json`). Every walk, stop and setting-off was followed shoe by shoe through all the drawings there are of it (30 a second, not only the 10 that are shown). Out of that come the ground's speed in whole
   pixels and the pixels by which each picture lies beside his place, the best ones for all four roads at once (on a hill the bend draws the road before him shorter and the road behind him longer). The planted shoe slides 0.2 to 0.9 px a picture on
   average (three pixels are a point), at the most 1.8 on the level and 2.1 on a hill: three pictures of the child's on the steepest road and one of the older man's are above 1.8.
-- **The score's words and its rules** (`score.py`): a page of text a channel, `start, walk 3, lookUpWalk, walk 5, stop, 12, lookFar, 10`; out of it the picture, the offset, the ground's place and the parts of every tenth.
-- **Six pages** (`score/<age>.walk.txt`, 20 minutes, and `<age>.walkTired.txt`, 10), drafted by `compose.py`, which holds in one table (`ROTA`) what each age does and how often. For a new act one word is added there.
+- **The score's words** (`score.py`): a page of text a channel, `5, kneesRest, 4, start, walk 6, blinkWalk, walk 5, dashWalk, walk 2, stop`; out of it the picture, the offset, the ground's place and the parts of every tenth.
+- **What he does, how often and why** (`rules.py`): the list of his scenes by channel and age (`ROTA`), the rules every page keeps, and for each page what is in it beside what is wanted. **The composer** (`compose.py`) drafts a page out of that list. For a new scene one word is added to the list.
+- **Three sleeping pages** (`score/<age>.sleep.txt`, 10 minutes).
 - **The ground** (`strip.py`): one strip for each age and light that joins itself. All three show the same first 1,160 px.
 - **The preview** (`film.py`, `chapters.py`, `sheets.py`): one picture a tenth straight out of the score. `chapters.py --pools <file> --only 1 OUT` makes a chapter; the words of the takes that are no stretch of a page are in its table `WORDS`.
 - **The change of the person** (`passage.py`), both ways, tenth by tenth. Chapter 5.
 - **A touch** (chapter 4): the finger, the three strokes from the next tenth on for 1.5 s, and the answer: the child begins to stop 1.8 s after the finger and then jumps for joy, the older man waves 2.0 s after it and walks on. Where the strokes stand follows `SceneTouchPlace.swift`.
   Not shown: the system's own hold of 0.6 to 1 s after a finger.
-- **The medium widget** (chapter 6): the older man stops and sits down; at night he nods off, wakes with a start and falls asleep.
+- **The medium widget** (chapter 6): the older man stops and sits down.
+- **The dashes of a road not known** are in the pale strips: 36 px of every 60 (the lead's yes of 1 January 2027; 12 points and a gap of 8). With the 18 of every 30 the widget draws today they would seem to creep forward with him, because the ground goes 24 or 21 px a tenth and the eye takes the
+  nearest dash for the same one. In the child's dash and in a run, where the ground goes more than 30 px a tenth, they are one faint line.
 - **The checks** (`check.py`, about three minutes; `tests/test_film.py`, half a minute). See below.
 - The child's stop and setting-off in `life.json` named pictures of the sequence as it is played, and the bake took them from the sequence as it was drawn. On the phone the stop ended in the middle of a step and the setting-off began with
   both arms in the air. Found here, mended in the engine in use by the lead.
@@ -61,19 +64,27 @@ This differs from section 5 of the plan as it stands, which begins the next one'
 child gets up through the pictures of sitting down, backwards (`BACKWARDS`), and the shoes stand to a pixel. The grown-up's getting up began with a leg that came 10 points nearer in a tenth, because the picture between is a double exposure; now he draws the leg in through five pictures of the sitting down (`LEADS_IN`).
 
 **What the checks measure.** Besides the shoes and the pace of the ground: how much of him is new from one tenth to the next, for his head, his arms, his hands with the cane and his legs each for itself, against the steps beside it. Where two or three drawings in a row were left out as a test (216 places in nine
-clips) it finds 166; the other 50 lie where he hardly moves. The older man's former stop, whose cut nobody had seen, is found at once. 62 steps in the clips of the film stood out at first; each was looked at in large pictures, and what is right is written down with its reason (`LOOKED`). Left are the child's dash: the arms
-jump where the walk goes over into the run and back.
+clips) it finds 166; the other 50 lie where he hardly moves. The older man's former stop, whose cut nobody had seen, is found at once. What stands out in the clips of the film was looked at in large pictures, step by step, and is written down with its reason (`LOOKED`): lids, a hand that lets go of the cane, a quick last
+step.
 
-**What happens, and why.** This list is about to change: looking up, looking down, nodding and scratching go, he stretches only after getting up, and nobody turns to us by himself any more (`glance` has gone already). Every act has a reason one can see (`REASONS` in `score.py`), and what belongs to an age comes first (Roger, 14 November 2026 and 1 January 2027): the child is lively and runs a few steps every minute and a half, the grown-up stands a
-moment and stretches, the older man sits down every two or three minutes and holds his back after a rest. Nobody nods or scratches the head out of nothing, and the older man looks neither at the ground nor at us. In ten minutes, on a fine day:
+**What happens, and why.** Three critics and a blind reader found on 1 January 2027: an act is understood when its cause stands just before it in the same scene, and a stop at which nothing happens looks like the stutter Roger saw. So the looks, the nods, the scratching and the bare stops are gone for good,
+whoever stops does something at once (0.3 to 0.8 s later), and nobody turns to us by himself. In ten minutes, as wanted (`ROTA`; "+": in one scene):
 
 | | child | grown-up | older man |
 | --- | --- | --- | --- |
-| at a stop | looks far 7, stretches 6, looks up 3, just stands 10 | looks far 6, stretches 6, looks up 2, just stands 12 | sits down 4, holds his back 6, looks far 6, looks up 1, just stands 9 |
-| in the walk | runs a few steps 7, looks up 6, looks down 4 | looks up 5, looks down 4 | looks up 6 |
+| a fine day | dash 12, dash + hands on the knees 4, sit + stretch 3, sit 1 | jog 6, jog + hand at the waist 5, sit + stretch 4, sit 1 | cane, sit, cane (either cane may be missing) 6, cane alone 3 |
+| a tired day | yawn + sit 3, sit 3, yawn 2, dash + hands on the knees 3 | yawn + sit 3, sit + hand at the waist 3, hand at the waist 3, yawn 2 | cane (or not) + sit 5, yawn + sit 2, cane alone 2 |
 
-Something happens every 15 s at the latest (the older man 18), where a stop, a setting-off and a sitting down count too; no act comes twice within a minute, never two at one stop, and there are two rounds of plain walk at least before and after an act. Every third stop at the latest has a
-rest of 3 s. With so few acts three of them follow each other in the same order again sooner than section 4 of the plan asks; held is four in a row (the older man five) within three minutes.
+The rules: plain walk lasts 28 s at the most, 60 from stop to stop where he runs in it; the same scene comes again after 90 s at the earliest, a run after 25; never the same two scenes twice running, never three times as long from one to the next (a beat); he sits 10 to 18 s, tired 16 to 28 (the older man 12 to 22, 18 to
+30); he is stopped for 45 % of a page at the most (the older man 55).
+
+What gives way, tried with stand-ins for the clips that are missing: the child dashes 13 to 15 times in ten minutes, not 16 (between two dashes lie 25 s, and no more than 60 from stop to stop). The older man leans on his cane alone 5 times, not 3 (2 on a tired day): his stretches of walk can only be 9 or 22.5 s long, and with
+fewer stops of the short kind he would be stopped for more than 55 %. On a tired day the child and the grown-up have one or two short stops more for the same reason.
+
+**Asleep his head has sunk.** With the head up and the eyes shut he looked awake all night, because nobody sees lids at a widget's size. He sleeps in a picture of nodding off, held (`SUNK`: the child's 11, the grown-up's 10, the older man's 13); falling asleep is that clip up to it in 2.1 to 2.7 s, waking up the same backwards, and every minute
+or two, never in a rhythm, the head comes up by four pictures and sinks again (`stir`). Nothing else moves, no breathing.
+
+**What hung.** At the end of both yawns and of the grown-up's getting up he had finished one thing and not begun the next, for half a second to a second. Those pictures are left out (`LEAVES_OUT`).
 
 **The child's run in the walk** (`dashWalk`, made in the acts lane) has a pace of its own: 24 px a tenth, one of 33, 45, one of 33: five rounds of ground in three rounds of time. His shoe slides 1.2 px at the most on the level, 2.3 on the steepest road. At both ends only the arms change in one
 tenth (hanging, bent); legs, head and ground go on.
@@ -84,5 +95,5 @@ change lies inside the last step. For the fonts that is one more strip a light.
 **A slower walk for a tired day** (asked by the lead). The ground and the checks take a second length of round as it is: the strip stays, 20, 17.8 and 7.9 px a tenth use the soft strips there are, and `footing.py` measures any number of pictures a round. What it needs is drawings at every half step (six new ones a round
 for the child and the grown-up, nine for the older man): shown two and three drawings on in turn, the ground would go 16 and 24 px in turn, or he would tremble by 1.3 points. The setting-off and the stop need slower versions, the acts of that walk their own pictures, and `round` belongs to the channel then, not to the age.
 
-Open: the new list, with the pages and chapter 2 written anew; the in-between pictures of the dash, or the dash leaves the day; the pages for the seat, the tired days, sleep, the run and the answers; the pale dashes in the strips; then the fonts when the lead says so. Nobody in this lane can see the film run: it was looked at picture by picture
+Open: the walking pages and the scenes of chapter 2 that need the new clips; the moments (up in the morning, after a workout, falling asleep), the answers, the seat and the run as pages; then the fonts when the lead says so. Nobody in this lane can see the film run: it was looked at picture by picture
 and measured.

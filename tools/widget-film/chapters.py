@@ -86,15 +86,18 @@ def touched(take: Take, age: str, at: int) -> Take:
     return Take(take.stage, take.long, picture)
 
 
-#: The takes that are no stretch of a page: whose they are, the posture they begin and end in, and their words, as on a page (score.py).
+#: The takes that are no stretch of a page: whose they are, the posture they begin and end in, and their words, as on a page (score.py). What the words say beyond
+#: what is shown is there for the film to close.
 WORDS = {
-    "child on the road": ("child", "stand", "10, start, walk 2, stop, 15"),
-    "grown-up on the road": ("middle", "stand", "10, start, walk 5, stop, 15"),
-    "older man uphill": ("old", "stand", "8, start, walk 2, lookUpWalk, walk 2, stop, 33, backStretch, 9"),
+    "child on the road": ("child", "stand", "5, start, walk 2, stop, 10"),
+    "grown-up on the road": ("middle", "stand", "5, start, walk 5, stop, 10"),
+    "grown-up in the morning": ("middle", "sleep", "15, wakeUp, 15, rise, 3, stretch, 4, start, walk 5, stop, 4, sit, 20, fallAsleep"),
+    "older man rests": ("old", "stand", "5, start, walk 6, stop, 3, sit, 25, rise, 3, start, walk 6, stop"),
+    "child is tired": ("child", "stand", "5, start, walk 2, stop, 3, yawn, 3, sit, 30, rise"),
+    "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),
     "child touched": ("child", "stand", "10, start, walk 8, stop, 4, trick, 15, start, walk 2, stop"),
     "older man touched": ("old", "stand", "10, start, walk 5, steps 5, waveWalkFrom5, steps 10, walk 7, stop"),
-    "older man sits down": ("old", "stand", "10, start, walk 6, stop, 11, sit, 24, seatBlink, 12, rise"),
-    "older man asleep": ("old", "seat", "9, nodOff, 14, fallAsleep, 24, sleepBreath, 12, wakeUp"),
+    "older man sits down": ("old", "stand", "10, start, walk 6, stop, 4, sit, 30, rise"),
 }
 
 
@@ -103,6 +106,18 @@ def short(name: str) -> score.Film:
     """The film of a take in `WORDS`."""
     age, posture, words = WORDS[name]
     return score.film(age, name, score.phrases(words), posture)
+
+
+def tenth(made: score.Film, mark: tuple[str, int, int]) -> int:
+    """The tenth a mark stands for: the part's name, which of that name (from 0), and how many tenths after its first."""
+    name, which, more = mark
+    return [part.at for part in made.parts if part.name == name][which] + more
+
+
+def cut(stage: film.Stage, name: str, first: tuple[str, int, int], last: tuple[str, int, int]) -> Take:
+    """A take of `WORDS` from one mark to another."""
+    made = short(name)
+    return plain(stage, made, tenth(made, first), tenth(made, last))
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -144,6 +159,9 @@ def played(chapter: "Chapter") -> Iterator[Image.Image]:
     """The pictures of a chapter, one a tenth, with an empty card before each take."""
     for caption, take in chapter.takes:
         empty = card(caption)
+        if isinstance(take, int):
+            yield from [empty] * take
+            continue
         for _ in range(EMPTY):
             yield empty
         for n in range(take.long):
@@ -154,8 +172,9 @@ def played(chapter: "Chapter") -> Iterator[Image.Image]:
 
 @dataclass
 class Chapter:
+    """Its takes with their captions; a number in a take's place: the caption stands alone for so many tenths."""
     name: str
-    takes: list[tuple[str, Take]]
+    takes: list[tuple[str, Take | int]]
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -178,18 +197,29 @@ def first(studio: Studio) -> Chapter:
     words = "小人走，路就往后退\n小人停，路也停"
     return Chapter("1-road", [
         (words, plain(studio.stage("child"), short("child on the road"))),
-        (words, plain(studio.stage("middle"), short("grown-up on the road"))),
+        (words, cut(studio.stage("middle"), "grown-up on the road", ("stop", 0, -20), ("stand", 1, 10))),
     ])
 
 
+#: Chapter 2, the heart of the film: one day, in scenes in which one sees why he does what he does. The caption; whose stage, in what light; the take, from
+#: which mark to which.
+DAY = "小人过的，就是你的一天"
+SCENES = (
+    ("你睡醒了：\n小人才醒，伸个懒腰出发", ("middle", "steady", "clear", False), "grown-up in the morning", ("sleep", 0, 0), ("walk", 0, 15)),
+    ("老人走累了：\n扶着拐杖坐下，歇好了再走", ("old", "steady", "cloudy", False), "older man rests", ("stop", 0, -10), ("walk", 1, 10)),
+    ("精力低了：\n打个哈欠，坐下歇久一点", ("child", "steady", "rain", False), "child is tired", ("stop", 0, -10), ("seat", 0, 13)),
+    ("快到睡觉时间：\n坐着打瞌睡", ("child", "steady", "clear", True), "child before bed", ("seat", 0, 0), ("sleep", 0, 24)),
+)
+
+
 def second(studio: Studio) -> Chapter:
-    """Ordinary life, uncut: the first half minute of the child's page."""
-    return Chapter("2-life", [("平常的三十秒，一刀没剪\n隔几秒就有一件小事", plain(studio.stage("child"), score.read("child", "walk"), 0, 300))])
+    """What he does and why, one scene after the other."""
+    return Chapter("2-life", [(DAY, 15), *((caption, cut(studio.stage(*stage), name, first, last)) for caption, stage, name, first, last in SCENES)])
 
 
 def third(studio: Studio) -> Chapter:
-    """The older man uphill: he sets off, looks up, stands a while, holds his back."""
-    return Chapter("3-uphill", [("老人上坡，走得慢\n抬头看看天，站住歇歇，扶一扶腰", plain(studio.stage("old", "care"), short("older man uphill")))])
+    """The older man uphill: he walks, stops, sits down."""
+    return Chapter("3-uphill", [("老人上坡，走得慢\n走累了，就坐下歇一歇", cut(studio.stage("old", "care"), "older man sits down", ("walk", 0, 60), ("seat", 0, 10)))])
 
 
 def fourth(studio: Studio) -> Chapter:
@@ -215,11 +245,8 @@ def fifth(studio: Studio) -> Chapter:
 
 
 def sixth(studio: Studio) -> Chapter:
-    """The medium widget: the older man stops and sits down by the road, and at night he nods off, wakes with a start and falls asleep."""
-    day, night = (studio.stage("old", night=dark, family="systemMedium") for dark in (False, True))
-    sits, sleeps = short("older man sits down"), short("older man asleep")
-    return Chapter("6-wide", [("宽的小组件，看得见更远的海岸\n老人走累了，放下拐杖坐一会儿", plain(day, sits, 98, 258)),
-                              ("夜里，老人打起瞌睡\n惊醒一下，又坐着睡着了", plain(night, sleeps, 0, len(sleeps) - 12))])
+    """The medium widget: the older man stops and sits down by the road."""
+    return Chapter("6-wide", [("宽的小组件\n看得见更远的海岸", cut(studio.stage("old", family="systemMedium"), "older man sits down", ("stop", 0, -5), ("seat", 0, 8)))])
 
 
 CHAPTERS = {1: first, 2: second, 3: third, 4: fourth, 5: fifth, 6: sixth}

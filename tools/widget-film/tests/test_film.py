@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Tests for the one film (tools/widget-film/score.py, check.py, passage.py): a cut is found where there was one, the pages keep the rules, the ground
-runs evenly, no picture is doubled at a seam, and nobody slides over the ground when the person changes. Needs numpy and Pillow (the environment of
-tools/widget-bake/bake.sh).
+"""Tests for the one film (tools/widget-film/score.py, rules.py, check.py, passage.py): a cut is found where there was one, the pages keep the rules and the
+rules find what breaks them, the ground runs evenly, no picture is doubled at a seam, and nobody slides over the ground when the person changes. Needs
+numpy and Pillow (the environment of tools/widget-bake/bake.sh).
 
     python -I -B tools/widget-film/tests/test_film.py
 """
@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE.parent))
 import chapters  # noqa: E402
 import check  # noqa: E402
 import passage  # noqa: E402
+import rules  # noqa: E402
 import score  # noqa: E402
 import strip  # noqa: E402
 
@@ -53,7 +54,7 @@ class Films(unittest.TestCase):
     def test_every_page_keeps_the_rules(self) -> None:
         for age in score.AGES:
             for channel in score.channels(age):
-                self.assertEqual(score.faults(score.read(age, channel)), [], f"{age}.{channel}")
+                self.assertEqual(rules.faults(score.read(age, channel)), [], f"{age}.{channel}")
 
     def test_the_ground_runs_evenly(self) -> None:
         for age in score.AGES:
@@ -77,6 +78,40 @@ class Films(unittest.TestCase):
                 score.film("middle", "words", score.phrases(words))
 
 
+class Rules(unittest.TestCase):
+    def found(self, words: str, channel: str = "walk", age: str = "child") -> str:
+        """What the rules say of a made-up page (but for its length)."""
+        posture = "sleep" if channel == "sleep" else "stand"
+        return "\n".join(one for one in rules.faults(score.film(age, channel, score.phrases(words), posture)) if "minutes" not in one)
+
+    def test_a_scene_is_read_with_its_cause(self) -> None:
+        made = score.film("child", "walk", score.phrases("4, sit, 120, rise, 4, stretch, 5, start, walk 8, dashWalk, walk 25, dashWalk, walk, stop\n5, yawn, 4, start, walk 8, stop"))
+        self.assertEqual([scene.does for scene in rules.scenes(made)], ["dashWalk", "dashWalk yawn", "sit stretch"])
+        first, second, third = rules.scenes(made)
+        self.assertEqual((first.before, second.before, third.before), (80, 250, 80))
+        self.assertEqual(second.long - second.stopped, len(score.library("child").clip("dashWalk").shots) + 10)
+        self.assertEqual(rules.seats(made), [(4 + 32, 120)])
+
+    def test_what_has_no_cause_is_found(self) -> None:
+        for words, told in (("6, start, walk 8, stop", "a bare stop"), ("5, yawn, 4, start, walk 8, stop", "yawn at"),
+                            ("5, stretch, 4, start, walk 8, stop", "stretch at"), ("4, lookFar, 4, start, walk 8, stop", "lookFar at")):
+            with self.subTest(words=words):
+                self.assertRegex(self.found(words), f"{told}.* is not on the list")
+
+    def test_what_is_too_long_or_too_soon_is_found(self) -> None:
+        for words, told in (("4, sit, 120, rise, 5, start, walk 32, stop", "32.0 s of plain walk"), ("4, sit, 250, rise, 5, start, walk 8, stop", "he sits for 25.0 s"),
+                            ("4, sit, 120, rise, 30, start, walk 8, stop", "he stands for 3.0 s"), ("4, sit, 120, rise, 5, start, walk 8, stop", "again after"),
+                            ("4, sit, 120, rise, 5, start, walk 3, dashWalk, walk 9, dashWalk, walk 4, stop", "and dashWalk after"),
+                            ("4, sit, 120, rise, 5, start, walk 2, stop", "he is stopped for")):
+            with self.subTest(words=words):
+                self.assertIn(told, self.found(words))
+
+    def test_asleep_only_his_head_comes_up(self) -> None:
+        self.assertEqual(self.found("700, stir, 900, stir, 800, stir", "sleep"), "")
+        self.assertIn("in a rhythm", self.found("700, stir, 710, stir, 900, stir", "sleep"))
+        self.assertIn("and he sleeps", self.found("700, wakeUp, 20, fallAsleep, 800, stir, 900, stir", "sleep"))
+
+
 class Dashes(unittest.TestCase):
     def test_the_dashes_of_a_road_not_known_join_and_are_the_same_for_all(self) -> None:
         """One length of dash and one gap in every widget at a rest, whoever stands there, and no gap or dash of another kind where the strip begins again."""
@@ -85,13 +120,16 @@ class Dashes(unittest.TestCase):
             self.assertTrue((row[:strip.SAME] == rows["child"][:strip.SAME]).all(), age)
             ends = [n for n in range(len(row)) if row[n] != row[n - 1]]
             long = sorted({(b - a) % len(row) for a, b in zip(ends[::2], ends[1::2])} | {(b - a) % len(row) for a, b in zip(ends[1::2], [*ends[2::2], ends[0]])})
-            self.assertTrue(all(5 <= one <= 25 for one in long), f"{age}: {long}")
+            self.assertTrue(all(15 <= one <= 55 for one in long), f"{age}: {long}")
 
     def test_dashes_melt_where_the_eye_would_see_them_go_the_wrong_way(self) -> None:
+        """They are dashes in every walk, and one line where he runs."""
         for age in score.AGES:
             pace = score.library(age).foot.pace
-            self.assertEqual(strip.melts(age, pace / 2), pace > strip.EVERY / 2, age)
-            self.assertFalse(strip.melts(age, 0), age)
+            self.assertFalse(strip.melts(strip.reach(age, round(pace))), age)
+            self.assertLess(pace, strip.EVERY / 2, age)
+        for speed in set(score.library("child").clip("dashWalk").ground):
+            self.assertEqual(strip.melts(strip.reach("child", speed)), speed > strip.EVERY / 2, speed)
 
 
 class Passages(unittest.TestCase):
