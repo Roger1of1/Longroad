@@ -104,7 +104,8 @@ public struct DrawnFigureReceipt: Codable, Sendable, Equatable {
         public enum Pace: Sendable, Equatable {
             /// As long as his day, and the next one in an hour or two.
             case usual
-            /// The last one was not drawn to its end, and this one may not be either: the next one soon.
+            /// The last one was not drawn to its end, and this one may not be either: the next one soon. But none comes sooner once there is nothing
+            /// lighter to give: where no timeline is ever said to be drawn, the system's allowance for the day would be used up by noon.
             case soon
             /// The widget or its build has just come, and none of its timelines has been drawn to its end yet: a short one that shows all there is, and
             /// the next one soon. If a phone ended the process over a long one, the system's placeholder would stand still for two hours.
@@ -135,28 +136,29 @@ public struct DrawnFigureReceipt: Codable, Sendable, Equatable {
     /// How much the next timeline holds, made at `now` by `process` of `build`, after `last`.
     ///
     /// **A new widget and a new build begin with the whole** (1 January 2027): in the film it is lighter than what the phone moved the day before,
-    /// and what somebody who has just put it there wants to see is the road that goes by. One that another process finds was not drawn to its end
-    /// is followed by one a step lighter, for the process that made it ended on the way. Once that one is drawn the heavier one is tried again, for
-    /// a process may end for many reasons; if it is not drawn then either, the lighter one is the most this build gives this phone. Until one is
-    /// drawn the screen goes on with what it had.
+    /// and what somebody who has just put it there wants to see is the road that goes by. One that was not drawn to its end is followed by one a step
+    /// lighter, for mostly the process that made it ended on the way. Once that one is drawn the heavier one is tried again, for a process may end for
+    /// many reasons; if it is not drawn then either, the lighter one is the most this build gives this phone. Until one is drawn the screen goes on
+    /// with what it had.
     ///
     /// **Its first ones are short, and come quickly after each other,** until one is drawn to its end (`Next.Pace`).
     ///
-    /// (The same process may be drawing the last one yet, and says nothing. And if a system does not draw ahead at all, it gets one entry after the
-    /// other: that too is a widget that moves.)
-    public static func next(after last: DrawnFigureReceipt?, build: String, process: String, now: Date) -> Next {
-        guard let last, last.build == build else { return Next(weight: .whole, since: now, pace: .first, hasDrawn: false) }
+    /// (The process that made the last one may be drawing it yet, for a minute, and says nothing. And if a system does not draw ahead at all, it gets
+    /// one entry after the other: that too is a widget that moves.)
+    /// - `keeps`: whether the widget can write its files at all. Where it cannot, nobody will ever know that one was drawn, and nothing comes sooner for it.
+    public static func next(after last: DrawnFigureReceipt?, build: String, process: String, keeps: Bool = true, now: Date) -> Next {
+        guard let last, last.build == build else { return Next(weight: .whole, since: now, pace: keeps ? .first : .usual, hasDrawn: false) }
         let since: Date = min(last.since, now)
         let hasDrawn: Bool = last.hadDrawn == true || last.isDrawnWhole
         let isDrawing: Bool = last.process == process && now.timeIntervalSince(last.made) < drawsFor
         let isNew: Bool = !hasDrawn && now < since.addingTimeInterval(newFor)
-        let pace: Next.Pace = isNew ? .first : last.isDrawnWhole || isDrawing ? .usual : .soon
+        let pace: Next.Pace = isNew ? .first : last.isDrawnWhole || isDrawing || last.weight == .oneEntry ? .usual : .soon
         if last.isDrawnWhole {
             // (What has been drawn once more was not too much when it was missed.)
             let missed: [DrawnFigureWeight] = last.missed.filter { $0 > last.weight }
             return Next(weight: min(last.weight.more, last.most), most: last.most, missed: missed, since: since, pace: pace, hasDrawn: hasDrawn)
         }
-        guard last.process != process else {
+        guard !isDrawing else {
             return Next(weight: last.weight, most: last.most, missed: last.missed, since: since, pace: pace, hasDrawn: hasDrawn)
         }
         let isSecond: Bool = last.missed.contains(last.weight)
