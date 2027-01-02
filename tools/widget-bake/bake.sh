@@ -28,7 +28,7 @@
 #                 docs/specs/ui-mocks/widget/bake/
 #
 # Outputs go to WIDGET_BAKE_OUT (default $TMPDIR/longroad-widget-bake, outside the repository): poses/, run/ (banks/<id>/Fonts,
-# manifest.json, report.json, mvp/), repro/; film/. Python: WIDGET_BAKE_PYTHON, or a scratch virtual environment
+# manifest.json, report.json, mvp/), repro/; film/, film-pictures/. Python: WIDGET_BAKE_PYTHON, or a scratch virtual environment
 # (WIDGET_BAKE_VENV, default $TMPDIR/longroad-widget-bake-venv) with the pinned build-time tools below; never app dependencies.
 # Swift: the toolchain tools/linux-check/setup-swift.sh installs (or Xcode's). About 4 minutes on 4 cores after the first
 # probe build (about 2 minutes).
@@ -119,10 +119,11 @@ if [ "$FILM" = 1 ]; then
         "$PY" -I -B "$HERE/child_lids.py"
     fi
     "$PY" -I -B "$HERE/../widget-film/fonts.py" bake "$OUT/film"
-    "$PY" -I -B "$HERE/../widget-film/phone.py" "$OUT/film"
+    "$PY" -I -B "$HERE/../widget-film/phone.py" "$OUT/film" --pictures "$OUT/film-pictures"
     "$PY" -I -B "$HERE/../widget-film/fonts.py" install "$OUT/film"
     "$PY" -I -B "$HERE/../widget-film/tests/test_film.py"
     "$PY" -I -B "$HERE/../widget-film/tests/test_fonts.py"
+    echo "bake.sh: the film is in Widget/DrawnFigure/. Look at $OUT/film-pictures: the film's own picture, the one out of the fonts, and the difference"
     exit 0
 fi
 export WIDGET_BAKE_PROBE_DIR=${WIDGET_BAKE_PROBE_DIR:-${TMPDIR:-/tmp}/longroad-widget-bake-probe}
