@@ -3,18 +3,18 @@
 # A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
 # A run's stop is followed by three tenths of stand, in which a finger finds him (rules.py); what they take was taken out of the seats by hand.
 
-5, yawn, 6, start, walk 7, blinkWalkOther, walk 5, blinkWalkOther, walk 2, dashWalk, stopShort
-3, kneesRestUp, 7, start, walk 3, blinkWalkOther, walk 4, blinkWalkOther, walk 3, blinkWalkOther, walk 5, blinkWalkOther, walk, stop
-5, sit, 51, seatBlink, 64, seatBlink, 54, rise, 7, start, walk 4, blinkWalk, walk 2, blinkWalk, walk 3, blinkWalk, walk 2, stop
-7, yawn, 4, sit, 27, seatBlink, 17, seatBlink, 36, seatBlink, 49, seatBlink, 15, rise, 5, start, walk 4, blinkWalkOther, walk 2, blinkWalkOther, walk 5, blinkWalkOther, walk 2, dashWalk, stopShort
+5, yawn, 5, start, walk 7, blinkWalkOther, walk 5, blinkWalkOther, walk 2, dashWalk, stopShort
+3, kneesRestUp, 4, start, walk 3, blinkWalkOther, walk 4, blinkWalkOther, walk 3, blinkWalkOther, walk 5, blinkWalkOther, walk, stop
+5, sit, 56, seatBlink, 64, seatBlink, 55, rise, 4, start, walk 4, blinkWalk, walk 2, blinkWalk, walk 3, blinkWalk, walk 2, stop
+5, yawn, 4, sit, 27, seatBlink, 17, seatBlink, 36, seatBlink, 49, seatBlink, 17, rise, 5, start, walk 4, blinkWalkOther, walk 2, blinkWalkOther, walk 5, blinkWalkOther, walk 2, dashWalk, stopShort
 3, kneesRestUp, 3, start, walk 3, blinkWalkOther, walk 3, blinkWalkOther, walk 3, blinkWalk, walk 2, blinkWalkOther, walk 2, blinkWalkOther, walk 2, stop
-7, sit, 37, seatBlink, 50, seatBlink, 37, seatBlink, 25, rise, 5, start, walk 5, blinkWalkOther, walk 5, blinkWalkOther, walk 5, blinkWalkOther, walk 2, stop
-5, yawn, 4, sit, 19, seatBlink, 37, seatBlink, 53, seatBlink, 61, rise, 5, start, walk 2, blinkWalkOther, walk 3, blinkWalkOther, walk 3, blinkWalkOther, walk 5, dashWalk, stopShort
-3, kneesRestUp, 7, start, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 3, blinkWalk, walk 4, blinkWalkOther, walk 3, stop
-6, yawn, 3, start, walk 4, blinkWalk, walk 4, blinkWalkOther, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 2, stop
-6, sit, 49, seatBlink, 49, seatBlink, 49, seatBlink, 15, seatBlink, 22, seatBlink, 31, rise, 7, start, walk 4, blinkWalkOther, walk 4, blinkWalk, walk 6, dashWalk, stopShort
+4, sit, 37, seatBlink, 50, seatBlink, 37, seatBlink, 28, rise, 5, start, walk 5, blinkWalkOther, walk 5, blinkWalkOther, walk 5, blinkWalkOther, walk 2, stop
+5, yawn, 4, sit, 21, seatBlink, 37, seatBlink, 53, seatBlink, 61, rise, 5, start, walk 2, blinkWalkOther, walk 3, blinkWalkOther, walk 3, blinkWalkOther, walk 5, dashWalk, stopShort
+3, kneesRestUp, 5, start, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 3, blinkWalk, walk 4, blinkWalkOther, walk 3, stop
+5, yawn, 3, start, walk 4, blinkWalk, walk 4, blinkWalkOther, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 2, stop
+5, sit, 49, seatBlink, 49, seatBlink, 49, seatBlink, 20, seatBlink, 22, seatBlink, 31, rise, 4, start, walk 4, blinkWalkOther, walk 4, blinkWalk, walk 6, dashWalk, stopShort
 3, kneesRestUp, 3, start, walk 4, blinkWalk, walk 6, blinkWalk, walk 5, blinkWalk, walk 2, stop
-7, yawn, 5, sit, 40, seatBlink, 37, seatBlink, 41, seatBlink, 34, rise, 6, start, walk 4, blinkWalkOther, walk 4, blinkWalkOther, walk 4, stop
+5, yawn, 5, sit, 40, seatBlink, 38, seatBlink, 41, seatBlink, 37, rise, 4, start, walk 4, blinkWalkOther, walk 4, blinkWalkOther, walk 4, stop
 5, yawn, 4, start, walk 7, blinkWalk, walk 4, blinkWalkOther, walk 3, blinkWalk, walk 3, stop
-3, sit, 24, seatBlink, 23, seatBlink, 23, seatBlink, 20, seatBlink, 54, rise, 6, start, walk 4, blinkWalk, walk 3, blinkWalkOther, walk 5, blinkWalk, walk 5, stop
-7, yawn, 7, sit, 28, seatBlink, 41, seatBlink, 27, seatBlink, 68, rise, 3, start, walk 8, stop
+3, sit, 24, seatBlink, 23, seatBlink, 23, seatBlink, 21, seatBlink, 54, rise, 5, start, walk 4, blinkWalk, walk 3, blinkWalkOther, walk 5, blinkWalk, walk 5, stop
+5, yawn, 5, sit, 30, seatBlink, 41, seatBlink, 30, seatBlink, 68, rise, 3, start, walk 8, stop

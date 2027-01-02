@@ -4,17 +4,17 @@
 
 40, seatBlink, 52, seatBlink, 50, seatBlink, 29, seatBlink, 49, seatBlink, 48, nodOff
 50, seatBlink, 43, seatBlink, 39, seatBlink, 54, seatBlink, 36, seatBlink, 26, nodOff
-37, seatBlink, 46, seatBlink, 38, seatBlink, 40, seatBlink, 28, seatBlink, 41, rise, 4, yawn, 15, sit
+38, seatBlink, 46, seatBlink, 38, seatBlink, 40, seatBlink, 28, seatBlink, 41, rise, 3, yawn, 15, sit
 48, seatBlink, 27, seatBlink, 32, seatBlink, 63, seatBlink, 38, seatBlink, 25, seatBlink, 48, seatBlink, 21, nodOff
 58, seatBlink, 41, seatBlink, 34, seatBlink, 60, seatBlink, 27, seatBlink, 18, seatBlink, 65, nodOff
-42, seatBlink, 33, seatBlink, 34, seatBlink, 61, seatBlink, 34, seatBlink, 52, rise, 4, yawn, 15, sit
+43, seatBlink, 33, seatBlink, 34, seatBlink, 61, seatBlink, 34, seatBlink, 52, rise, 3, yawn, 15, sit
 55, seatBlink, 49, seatBlink, 33, seatBlink, 25, seatBlink, 40, nodOff
 45, seatBlink, 48, seatBlink, 50, seatBlink, 31, seatBlink, 72, nodOff
 37, seatBlink, 44, seatBlink, 54, seatBlink, 38, seatBlink, 55, seatBlink, 24, seatBlink, 55, seatBlink, 42, nodOff
 54, seatBlink, 72, seatBlink, 59, seatBlink, 21, seatBlink, 47, seatBlink, 16, seatBlink, 30, seatBlink, 35, nodOff
-41, seatBlink, 43, seatBlink, 44, seatBlink, 39, seatBlink, 34, seatBlink, 29, seatBlink, 79, rise, 4, yawn, 15, sit
+42, seatBlink, 43, seatBlink, 44, seatBlink, 39, seatBlink, 34, seatBlink, 29, seatBlink, 79, rise, 3, yawn, 15, sit
 63, seatBlink, 45, seatBlink, 36, seatBlink, 60, seatBlink, 41, seatBlink, 64, seatBlink, 38, nodOff
-31, seatBlink, 60, seatBlink, 55, seatBlink, 26, seatBlink, 31, seatBlink, 34, rise, 4, yawn, 15, sit
+32, seatBlink, 60, seatBlink, 55, seatBlink, 26, seatBlink, 31, seatBlink, 34, rise, 3, yawn, 15, sit
 64, seatBlink, 56, seatBlink, 28, seatBlink, 65, seatBlink, 36, seatBlink, 28, seatBlink, 31, seatBlink, 23, seatBlink, 31, nodOff
 50, seatBlink, 37, seatBlink, 35, seatBlink, 51, seatBlink, 44, seatBlink, 39, seatBlink, 17, nodOff
-38, seatBlink, 38, seatBlink, 19, seatBlink, 38, seatBlink, 46, seatBlink, 34, seatBlink, 17, seatBlink, 43, seatBlink, 40, rise, 4, yawn, 15, sit
+39, seatBlink, 38, seatBlink, 19, seatBlink, 38, seatBlink, 46, seatBlink, 34, seatBlink, 17, seatBlink, 43, seatBlink, 40, rise, 3, yawn, 15, sit

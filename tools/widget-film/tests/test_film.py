@@ -88,7 +88,8 @@ class Stretches(unittest.TestCase):
 
     def test_an_answer_out_of_the_walk_comes_once_over_every_place_of_the_ground(self) -> None:
         for age in score.AGES:
-            foot, made = score.library(age).foot, score.apart(age, "walkAnswers", self.WAVES)
+            waves = self.WAVES.replace("stop, 4, sit", "stopShort, sit") if age == "old" else self.WAVES          # (he does not stand about before he sits down)
+            foot, made = score.library(age).foot, score.apart(age, "walkAnswers", waves)
             self.assertEqual(len({(one.order, one.place) for one in made.stretches}), 3 * foot.strip // foot.round, age)
             self.assertEqual(rules.faults(made), [], age)
             for one in made.stretches:
@@ -178,16 +179,47 @@ class Rules(unittest.TestCase):
         self.assertFalse(rules.alike([short] * 9, 1))
 
     def test_every_page_is_full_and_has_no_pulse(self) -> None:
-        """Two scenes a minute and more on a fine day, three looks of ten seconds in four with something in them, and no length of a run in more than two scenes of five."""
+        """Two scenes a minute and more on a fine day, and three in two minutes on a tired one and with the older man; three looks of ten seconds in four with something in
+        them; and no length of a run in more than two scenes of five."""
         for age in score.AGES:
             for channel in set(rules.ROTA) & set(score.channels(age)):
                 made = score.read(age, channel)
                 found = rules.scenes(made)
                 with self.subTest(page=f"{age}.{channel}"):
-                    self.assertGreaterEqual(len(found) * 600 / len(made), {"old": 0.9}.get(age, 1.5 if channel == "walkTired" else 2))
-                    self.assertGreater(rules.glances(made), 0.6 if age == "old" else 0.75)
+                    self.assertGreaterEqual(len(found) * 600 / len(made), 1.5 if channel == "walkTired" or age == "old" else 2)
+                    self.assertGreater(rules.glances(made), 0.75)
                     runs = [" ".join(rules.acts(scene.does)[0]) for scene in found]
                     self.assertLess(max((runs.count(run) for run in set(runs) if run), default=0) / len(found), 0.4)
+
+    def test_the_hand_at_his_waist_comes_out_of_the_knees(self) -> None:
+        """He straightens up, and the hand is there; by itself, after a run or after a rest it is a shop dummy's. Once he has got up from the seat he may, too."""
+        for words, told in (("3, kneesRest, waist, 3, start, walk 7, jogWalk, stopShort", ""), ("4, sit, 160, rise, 4, waist, 3, start, walk 12, stop", ""),
+                            ("3, kneesRest, 3, waist, 3, start, walk 7, jogWalk, stopShort", "waist at 0:04.9 waits after kneesRest"),
+                            ("3, waist, 3, start, walk 7, jogWalk, stopShort", "waist at 0:00.3, and nothing has made him"),
+                            ("3, waist, 3, start, walk 12, stop", "waist at 0:00.3, and nothing has made him"),
+                            ("3, kneesRest, stretch, 3, start, walk 7, jogWalk, stopShort", "stretch follows kneesRest at once")):
+            with self.subTest(words=words):
+                found = [one for one in self.found(words, age="middle").splitlines() if "nothing has made" in one or "waits" in one or "at once" in one]
+                self.assertIn(told, "\n".join(found))
+                self.assertEqual(bool(told), bool(found), found)
+
+    def test_the_older_man_does_not_stand_about(self) -> None:
+        """He leans on his cane and sits down as soon as he stands, and sets off three tenths after it."""
+        for words, told in (("caneRest, 3, start, walk 6, stopShort", ""), ("sit, 100, rise, 3, start, walk 6, stopShort", ""),
+                            ("caneRest, 3, start, walk 6, stop", "nothing to do"), ("3, caneRest, 3, start, walk 6, stopShort", "nothing to do"),
+                            ("caneRest, 7, start, walk 6, stopShort", "he stands for 0.7 s at 0:03.7"), ("sit, 100, rise, 1, start, walk 6, stopShort", "he stands for 0.1 s")):
+            with self.subTest(words=words):
+                found = [one for one in self.found(words, age="old").splitlines() if "nothing to do" in one or "he stands" in one]
+                self.assertIn(told, "\n".join(found))
+                self.assertEqual(bool(told), bool(found), found)
+
+    def test_a_picture_that_seems_to_have_stuck_is_found(self) -> None:
+        """The rest between two things, with the still pictures beside it."""
+        for age, words, long in (("middle", "5, sit, 100, rise, 3, stretch, 5, start, walk 12, stop", None), ("middle", "8, sit, 100, rise, 3, stretch, 5, start, walk 12, stop", "1.1"),
+                                 ("old", "caneRest, 3, start, walk 6, stopShort", None), ("old", "3, caneRest, 8, start, walk 6, stop", "1.1")):
+            with self.subTest(words=words):
+                found = check.hushed(score.film(age, "walk", score.phrases(words)))
+                self.assertEqual([one.split(" for ")[1].split(" s at ")[0] for one in found], [long] if long else [], found)
 
     def test_what_has_no_cause_is_found(self) -> None:
         for words, told in (("6, start, walk 8, stop", "a bare stop"), ("5, yawn, 4, start, walk 8, stop", "yawn at"),
@@ -236,7 +268,7 @@ class Rules(unittest.TestCase):
     def test_how_long_nothing_moves_but_his_lids_is_measured(self) -> None:
         made = score.film("child", "walk", score.phrases("4, sit, 50, seatBlink, 60, rise, 5, start, walk 8, blinkWalk, walk 5, stop"))
         self.assertEqual(rules.still(made), 110 + len(score.library("child").clip("seatBlink").shots))
-        for age, most in (("child", 120), ("middle", 150)):
+        for age, most in (("child", 120), ("middle", 150), ("old", 120)):
             self.assertLessEqual(rules.still(score.read(age, "walk")), most, age)
 
     def test_asleep_only_his_head_comes_up(self) -> None:
