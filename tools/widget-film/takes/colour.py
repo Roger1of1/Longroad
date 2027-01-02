@@ -64,6 +64,8 @@ def own(age: str) -> dict[str, np.ndarray]:
 #: By age: the coat's hue (degrees), and how much browner than its middle colour a place may be (levels of 255: the red it lacks, less a quarter of the blue it lacks: a wash
 #: that is only more yellow is the painter's) before it is brought back: from, and from where on wholly (`BACK` of the way).
 COAT = {"child": ((30, 62), 4.5, 11.0), "middle": ((28, 60), 30.0, 44.0), "old": ((28, 60), 26.0, 40.0)}
+#: No patch is darker than this (value): the older man's cane has the hue of his waistcoat, and is no patch on it.
+CLOTH = {"child": 0.5, "middle": 0.5, "old": 0.80}
 BACK = 0.88
 
 
@@ -77,7 +79,7 @@ def brown(p: np.ndarray, age: str, middle: np.ndarray | None = None, within: np.
     q = cv2.cvtColor(np.clip(c, 0, 1), cv2.COLOR_RGB2HSV)
     light = c @ np.array([0.299, 0.587, 0.114], np.float32)
     line = cv2.morphologyEx(light, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)) - light > 0.05
-    cloth = (q[..., 0] > low) & (q[..., 0] < high) & (q[..., 1] > 0.3) & (q[..., 2] > 0.5) & (a[..., 0] > 0.98) & ~line
+    cloth = (q[..., 0] > low) & (q[..., 0] < high) & (q[..., 1] > 0.3) & (q[..., 2] > CLOTH[age]) & (a[..., 0] > 0.98) & ~line
     if within is not None:
         cloth &= within
     cloth = cv2.erode(cloth.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(np.float32)
@@ -281,7 +283,7 @@ TONES = {
     "middle": {"coat": ((30, 58, 3), (0.34, 1.01, 0.06), (0.45, 1.01, 0.08), (0.12, 0.94)), "scarf": ((338, 372, 4), (0.42, 1.01, 0.08), (0.28, 1.01, 0.08), (0.05, 0.60)),
                "hair": ((2, 30, 3), (0.34, 1.01, 0.06), (0.12, 0.80, 0.06), (0.0, 0.22)), "trousers": ((0, 40, 4), (0.20, 0.85, 0.06), (0.10, 0.60, 0.05), (0.60, 0.97)),
                "skin": ((12, 58, 4), (0.05, 0.32, 0.03), (0.86, 1.01, 0.03), (0.0, 0.70))},
-    "old": {"coat": ((28, 52, 3), (0.50, 1.01, 0.06), (0.45, 1.01, 0.08), (0.12, 0.75)), "scarf": ((338, 370, 4), (0.42, 1.01, 0.08), (0.28, 1.01, 0.08), (0.05, 0.70)),
+    "old": {"coat": ((28, 52, 3), (0.50, 1.01, 0.06), (0.84, 1.01, 0.06), (0.12, 0.75)), "scarf": ((338, 370, 4), (0.42, 1.01, 0.08), (0.28, 1.01, 0.08), (0.05, 0.70)),
             "trousers": ((0, 34, 4), (0.20, 0.85, 0.06), (0.10, 0.60, 0.05), (0.42, 0.97)), "skin": ((12, 58, 4), (0.05, 0.34, 0.03), (0.84, 1.01, 0.03), (0.0, 0.70))},
 }
 
@@ -385,9 +387,10 @@ def still_factors(age: str, posture: str) -> dict[str, np.ndarray]:
     return {name: f[0] for name, f in factors([S.drawing(age, folder, frame)], age, 0).items()}
 
 
-def like_walk(pictures: list, age: str, sigma: float = 5.0, begin: dict | None = None, end: dict | None = None, over: int = 7) -> list:
+def like_walk(pictures: list, age: str, sigma: float = 5.0, begin: dict | None = None, end: dict | None = None, over: int = 7, give: bool = False) -> list:
     """Each of his things in the walk's own middle colour all along. `begin`, `end`: the factors (`AS_IT_IS`, or `still_factors`) the drawing before the clip and the one after it
-    are shown with: every factor runs out of them and into them over the first and the last pictures, so that there is no step."""
+    are shown with: every factor runs out of them and into them over the first and the last pictures, so that there is no step. `give`: the pictures are given away, one after the other
+    (two rows of a clip's pictures fill the memory)."""
     from join import smooth
     by, n = factors(pictures, age, sigma), len(pictures)
     for name, f in by.items():
@@ -397,7 +400,12 @@ def like_walk(pictures: list, age: str, sigma: float = 5.0, begin: dict | None =
                 near = (1 - smooth((k + 1) / (over + 1)))[:, None]
                 f = f * (1 - near) + want * near
         by[name] = f
-    return [toned(p, age, {name: f[i] for name, f in by.items()}) for i, p in enumerate(pictures)]
+    made = []
+    for i in range(n):
+        made.append(toned(pictures[i], age, {name: f[i] for name, f in by.items()}))
+        if give:
+            pictures[i] = None
+    return made
 
 
 # ---- the run's drawings in the walk's colours

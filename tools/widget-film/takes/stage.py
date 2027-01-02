@@ -119,6 +119,24 @@ def matte(whole: np.ndarray, near: int = 70) -> np.ndarray:
     return made
 
 
+def outside(p: np.ndarray) -> float:
+    """How much lighter the outermost pixel of the outline is than the line two pixels farther in."""
+    a = p[..., 3]
+    depth = cv2.distanceTransform((a > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    light = p[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32) / np.maximum(a, 1e-3)
+    return float(np.median(light[(depth > 0.5) & (depth < 1.5)]) - np.median(light[(depth >= 2.5) & (depth < 3.5)]))
+
+
+def lined(p: np.ndarray, deep: float = 2.6) -> np.ndarray:
+    """In some takes of the older man a light seam, two pixels wide, lies outside the drawn line, as round a cut-out; on the night's ground it glows. It takes the darkness of the line."""
+    a = p[..., 3]
+    depth = cv2.distanceTransform((a > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    light = p[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32) / np.maximum(a, 1e-3)
+    dark = blurred(cv2.erode(np.where(a > 0.5, light, 1).astype(np.float32), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))), 0.8)
+    much = np.clip(deep + 0.5 - depth, 0, 1) * (a > 0.02)
+    return np.dstack([p[..., :3] * (1 + (np.clip(dark / np.maximum(light, 1e-3), 0.35, 1) - 1) * much)[..., None], a])
+
+
 @lru_cache(4)
 def cut(name: str) -> tuple[np.ndarray, int, int]:
     """A take's pictures off the blue (kept on disk, eight bits a channel), cut to what he needs, and where on the canvas they lie."""
@@ -131,6 +149,9 @@ def cut(name: str) -> tuple[np.ndarray, int, int]:
     cv2.setNumThreads(1)
     with ThreadPoolExecutor(2) as pool:
         made = list(pool.map(lambda q: (matte(q) * 255 + 0.5).astype(np.uint8), raw(name)))
+        if np.median([outside(q.astype(np.float32) / 255) for q in made[::12]]) > 0.08:
+            print(name, "has a light seam outside its line: darkened", flush=True)
+            made = list(pool.map(lambda q: (lined(q.astype(np.float32) / 255) * 255 + 0.5).astype(np.uint8), made))
     cv2.setNumThreads(threads)
     inked = np.max([q[..., 3] for q in made], 0) > 0
     ys, xs = np.nonzero(inked)
@@ -141,11 +162,15 @@ def cut(name: str) -> tuple[np.ndarray, int, int]:
     return small, x + SIDE, y
 
 
+#: What is mended in a take's own pictures before anything is made of them, by take: a function of the picture and its number.
+MENDED: dict = {}
+
+
 def picture(name: str, k: int) -> np.ndarray:
     small, x, y = cut(name)
     full = np.zeros((H, W, 4), np.float32)
     full[y:y + small.shape[1], x:x + small.shape[2]] = small[k].astype(np.float32) / 255
-    return full
+    return MENDED[name](full, k) if name in MENDED else full
 
 
 def count(name: str) -> int:
@@ -312,10 +337,18 @@ def between(a: np.ndarray, b: np.ndarray, t: float) -> np.ndarray:
     return warp(a, flow(a, b), t) if t <= 0.5 else warp(b, flow(b, a), 1 - t)
 
 
+#: Takes that were made on twos (every picture stands for two): the number of a picture in the first pair. Their time counts the pairs.
+ON_TWOS = {"old-yawn-1": 1}
+
+
 def at(name: str, t: float) -> np.ndarray:
     """The take at its picture `t`, which may lie between two."""
     k = int(np.floor(t + 1e-6))
     part = t - k
+    if name in ON_TWOS:
+        last = (count(name) - 1 - ON_TWOS[name]) // 2
+        one, two = (picture(name, ON_TWOS[name] + 2 * min(j, last)) for j in (k, k + 1))
+        return one if part < 0.02 else between(one, two, part)
     if part < 0.02 or k + 1 >= count(name):
         return picture(name, min(k, count(name) - 1))
     return between(picture(name, k), picture(name, k + 1), part)

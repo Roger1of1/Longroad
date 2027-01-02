@@ -15,6 +15,8 @@ import stage as S
 #: How many rows above the ground a shoe is looked at, and how far above the lowest sole a planted one may stand (the far foot's road lies farther back: px of the take).
 BAND = 44
 FARTHER = {"child": 16, "middle": 12, "old": 14}
+#: What is narrower is no shoe (px): the older man's cane comes down to the ground too, and goes its own way.
+NARROW = {"child": 14, "middle": 14, "old": 40}
 
 
 @dataclass
@@ -38,7 +40,7 @@ def soles(p: np.ndarray, age: str) -> list[tuple[int, int, float]]:
     found = []
     for j in range(1, count):
         x, y, w, h, area = stats[j]
-        if area < 220 or w < 14:
+        if area < 220 or w < NARROW[age]:
             continue
         cols = np.nonzero((lab == j).any(0))[0]
         rows = np.nonzero((lab == j).any(1))[0]

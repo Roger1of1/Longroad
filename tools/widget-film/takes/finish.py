@@ -107,7 +107,7 @@ def sheet(made, path, step: int = 2, high: int = 400, across: int = 2500) -> Non
     main = cells([made.pictures[k] for k in ks], [str(k) for k in ks], box, high, cols)
     was = made.more.get("uneven")
     if was is not None:
-        ks = [int(round(v)) for v in np.linspace(0, len(was) - 1, 8)]
+        ks = sorted(was)
         up = lambda v: int(S.ORIGIN[1] - v * S.PX[made.age])
         part = (box[0], up(measure.PARTS[made.age][0] + 20), box[2], up(measure.PARTS[made.age][1] - 90))
         coat = [cells([row[k] for k in ks], [f"coat {k} {word}" for k in ks], part, 230, 8) for row, word in ((was, "before"), (made.pictures, "after"))]

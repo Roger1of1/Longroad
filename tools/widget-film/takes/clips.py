@@ -16,8 +16,10 @@ from functools import lru_cache
 
 import numpy as np
 
+import cane
 import colour
 import cv2
+import dress
 import feet
 import heads
 import jogger
@@ -60,6 +62,8 @@ def measured(take: str, age: str, last: int, lines: tuple[float, float]) -> tupl
         ways = feet.road(raw, age)[0]
         usual = np.nanmedian(ways)
         ways[(ways < 0.55 * usual) | (ways > 1.5 * usual)] = np.nan                     # a shoe that rolls or is mistaken for the other says nothing
+        for k, v in ROLLS.get(take, {}).items():
+            ways[k] = v
         kept.write_text(json.dumps([join.way(ways).tolist(), join.level(raw, age, *lines).tolist()]))
     return tuple(np.array(q) for q in json.loads(kept.read_text()))
 
@@ -191,14 +195,18 @@ def stands(row: join.Row, word: str, begin: str = "stand", end: str = "stand", n
     return Made(row.age, word, begin, end, row.pictures, row.source, None, None, note, still[begin](row.age) if begin in still else None, still[end](row.age) if end in still else None, more)
 
 
-def even(made: Made, legs: bool = False) -> Made:
+def even(made: Made, legs: bool = False, within=None) -> Made:
     """The colours: no brown patch on the coat (colour.even_coat), each thing in the walk's own colour (colour.like_walk), and in a take that walks the child's far leg like the
-    walk's."""
+    walk's. `within`: where the coat of a picture may have patches at all."""
     if legs:
         made.pictures = [colour.even_shoes(colour.legs(p)) for p in made.pictures]
+    n = len(made.pictures)
     row = [*[made.before] * 3, *made.pictures, *[made.after] * 3]
-    made.more["uneven"] = made.pictures
-    made.pictures = colour.like_walk(colour.even_coat(row, made.age)[3:-3], made.age, begin=colour.AS_IT_IS, end=colour.AS_IT_IS)
+    made.more["uneven"] = {k: made.pictures[k] for k in {int(round(v)) for v in np.linspace(0, n - 1, 8)}}           # for the sheet
+    made.pictures = []
+    half = lambda m: cv2.resize(np.asarray(m, np.float32), (S.W // 2, S.H // 2), interpolation=cv2.INTER_AREA) > 0.5
+    row = colour.even_coat(row, made.age, within=None if within is None else [half(within(p)) for p in row])[3:-3]
+    made.pictures = colour.like_walk(row, made.age, begin=colour.AS_IT_IS, end=colour.AS_IT_IS, give=True)
     return made
 
 
@@ -261,7 +269,7 @@ def child_jump() -> Made:
 # ---- the grown-up
 
 #: How far the standing takes of the grown-up lie beside his still (px right, down), measured at head, trunk and shoes alike.
-STILL = {"middle": (-1.52, 0.2)}
+STILL = {"middle": (-1.52, 0.2), "old": (-0.8, 0.1), "old-bow-1": (-0.3, 0.0)}
 
 
 def paced(first: float, last: float, paces: list[tuple[float, float]], length: int) -> np.ndarray:
@@ -287,6 +295,121 @@ def middle_stretch() -> Made:
     return even(stands(row, "stretch"))
 
 
+#: How the heads of the grown-up's waving take lie on the body of his dance (heads.fit): looking ahead, and with the face to us, at the beginning and at the end.
+DANCE = {"ahead in": (-1.7, (0.0, -0.7), 0.993), "face in": (1.0, (3.2, 0.2), 0.998), "face out": (1.6, (0.0, -1.4), 1.004), "ahead out": (1.7, (-0.7, 0.0), 0.999)}
+
+
+def middle_dance() -> Made:
+    """He laughs, turns to us, swings his arms up and steps from side to side, and turns back: one take from end to end. Only the turn of the head, which the take begins and ends without,
+    is the waving take's."""
+    take, turn, lie = "middle-trick-1", "middle-wave-walk-1", DANCE
+    body = lambda times: [S.shifted(S.at(take, t), *STILL["middle"]) for t in times]
+    label = lambda times, ks: [f"{take} {t:g}, head {turn} {k}" for t, k in zip(times, ks)]
+    times, ks = [0, 0, 0, 0, 0, 0.4, 0.8, 1.2, 1.7, 2.3, 3.1, 4], list(range(14, 26))
+    row = join.Row("middle").still(S.stand("middle"), "stand")
+    row.given(heads.turned(body(times), turn, ks, lie["ahead in"], lie["face in"], dip=5), label(times, ks), meld=3)
+    row.run(take, range(5, 58), shift=STILL["middle"])
+    row.pictures = [dress.clean_hands(dress.no_tie(p)) for p in row.pictures]
+    times, ks = list(range(58, 71)), [*range(61, 73), 72]
+    row.given(heads.turned(body(times), turn, ks, lie["face out"], lie["ahead out"], dip=7), label(times, ks)).into(S.stand("middle"), "stand", 3)
+    return even(stands(row, "dance"), within=lambda p: 1.0 - dress.inside(p))
+
+
+# ---- the older man
+
+#: Ways of the planted shoe the measure cannot tell, by take: where one shoe lands while the other still rolls over its toe (step of the take, px; read from the soles' ends).
+ROLLS = {"old-wave-walk-2": {5: 18.8, 6: 22.2, 7: 12, 8: 8.2, 9: 8.1, 28: 10.5, 29: 10.0, 30: 7.9, 31: 7.3, 32: 7.2, 33: 7.4, 34: 7.9, 35: 8.3, 36: 8.7, 57: 12.6, 58: 12.0, 59: 10.5, 60: 10.0, 61: 11.0}}
+
+
+def old_wave() -> Made:
+    """Out walking he turns his face to us and waves. The take's own pictures one by one; only the first ten, in which he strides out faster than the walk, take thirteen, so that the
+    road goes on evenly, and he lingers a picture less where his foot comes down. At either end the walk's drawing and the take's run into each other, where the legs stand alike."""
+    take, last = "old-wave-walk-2", 88
+    legs, (way, down) = phases(take, "old", last, 2), measured(take, "old", last, (3.5, 10.0))
+    pace = np.interp(np.arange(13), [0, 4, 12], [11.3, 11.3, 10.2])
+    begin = np.interp(np.concatenate([[0], np.cumsum(pace)])[:-1] * way[10] / pace.sum(), way, np.arange(len(way)))
+    times = np.concatenate([begin, np.arange(10, 27), np.interp(np.arange(8), [0, 8], [27, 36]), np.arange(36, last)])
+    n, run = S.ROUND["old"], 5
+    pictures, source = [], []
+    for i, t in enumerate(times):
+        t = float(round(t)) if abs(t - round(t)) < 0.04 else float(t)
+        p = S.shifted(S.at(take, t), 0, float(np.interp(t, np.arange(len(down)), down)))
+        q, left, name = float(np.interp(t, np.arange(last + 1), legs)) % n, len(times) - i, f"{take} {t:.2f}"
+        if i < run or left < run:
+            w = float(join.smooth(min(i, left) / run))
+            p = join.meld(S.walk("old", q), p, w)
+            name = f"walk {q:.2f} > {name} ({w:.2f})" if i < run else f"{name} ({w:.2f}) > walk {q:.2f}"
+        pictures.append(p)
+        source.append(name)
+    made = Made("old", "waveWalk", "walk", "walk", pictures, source, 0, 0, "", S.walk("old", n - 1), S.walk("old", 0), {"times": [round(float(t), 2) for t in times]})
+    steps = np.diff(np.interp(np.append(times, last), np.arange(len(way)), way)) / S.PX["old"]
+    made.more["road"] = ([round(11.3 / S.PX["old"], 2), *np.round(steps[:-1], 2).tolist()], round(float(steps[-1]), 2))
+    return even(made)
+
+
+def with_cane(row: join.Row, take: str) -> join.Row:
+    """Hands without lilac, and the far one on the cane while the near one is away (cane.held)."""
+    for i, name in enumerate(row.source):
+        times = [float(b) for a, b in zip(name.split(), name.split()[1:]) if a == take]
+        if times:
+            row.pictures[i] = cane.held(dress.clean_hands(row.pictures[i]), take, times[0])
+    return row
+
+
+#: How the heads of the older man's waving take lie in his bow (heads.fit): at the turn to us, looking ahead and with the face to us; and by the bow's picture as he comes up again,
+#: from the lie of the take's own head (another drawing, with a longer nose) to that of the still one.
+BOW_TURN = (-0.65, (2.3, 0.7), 1.003), (-4.73, (-8.2, -3.0), 0.98)
+BOW_UP = {44: (68, 19.0, (-13.0, -11.0), 0.962), 45: (68, 20.5, (-16.0, -12.5), 0.962), 46: (68, 20.0, (-16.5, -13.5), 0.964), 47: (69, 16.5, (-11.7, -11.9), 0.97), 48: (70, 12.4, (-5.2, -9.5), 0.975),
+          49: (71, 9.0, (-1.0, -8.2), 0.98), 50: (72, 6.2, (0.3, -6.3), 0.985), 51: (72, 3.9, (1.2, -4.8), 0.99), 52: (73, 2.2, (0.6, -3.0), 0.995), 53: (73, 0.8, (0.2, -1.2), 1.0),
+          54: (74, 0.0, (0.0, 0.0), 1.0), 55: (74, 0.0, (0.0, 0.0), 1.0)}
+
+
+def old_bow() -> Made:
+    """He turns to us, bows and holds his hand out, and looks up again along the road. The take begins with his face to us: he turns it with the head of the waving take, and that head he has
+    again as he comes up, for the bow's own profile is another man's. The bow goes at the speed it was filmed at, which is slower than picture for picture."""
+    take, wave, shift = "old-bow-1", "old-wave-walk-2", STILL["old-bow-1"]
+    ks = [3, 4, 5, 6, 7, 8]                                                      # (after that the waving one laughs)
+    turn = heads.turned([S.shifted(S.picture(take, 75), *shift)] * len(ks), wave, ks, *BOW_TURN, dip=3, line=True)
+    row = join.Row("old").still(S.stand("old"), "stand").given(turn, [f"{take} 75, head {wave} {k}" for k in ks], meld=3)
+    row.run(take, [80, 80.5, 81, 81.5, 82, 82.6, 83.2], meld=3, shift=shift)
+    slow = paced(3.85, 51.2, [(3, 0.85), (6, 0.8), (18, 0.8), (22, 1.0), (32, 1.0), (36, 0.8), (48, 0.75), (52, 0.9)], 59)
+    times = [2, 3, *slow, 52, 53, 54, 55]
+    before = len(row.pictures)
+    row.run(take, times, meld=2, shift=shift)
+    for i, t in enumerate(times):
+        if t > 44.4:
+            at = sorted(BOW_UP)
+            lie = [float(np.interp(t, at, [(BOW_UP[a][1], *BOW_UP[a][2], BOW_UP[a][3])[j] for a in at])) for j in range(4)]
+            k = BOW_UP[int(round(min(t, 55)))][0]
+            whole = heads.turned([row.pictures[before + i]], wave, [k], (lie[0], (lie[1], lie[2]), lie[3]), (lie[0], (lie[1], lie[2]), lie[3]), line=True)[0]
+            w = float(join.smooth((t - 44.4) / 5.4))
+            row.pictures[before + i] = join.meld(row.pictures[before + i], whole, w, 0.25, 0.45)            # (the washes of the hair pass into each other; only lines do not)
+            row.source[before + i] += f", head {wave} {k} ({w:.2f})"
+    row.into(S.stand("old"), "stand", 4)
+    return even(stands(row, "bow"))
+
+
+def old_stretch() -> Made:
+    """His hand goes from the cane to his back, he bends and straightens up with a sigh, and takes the cane again, which his other hand held meanwhile."""
+    take = "old-back-stretch-1"
+    row = join.Row("old").still(S.stand("old"), "stand")
+    down = paced(4.9, 39.0, [(4, 0.9), (8, 0.8), (24, 0.75), (34, 0.95), (39, 1.0)], 43)
+    down = fixed_at(down, {int(np.argmin(np.abs(down - k))): k for k in (16, 17, 18, 23, 24)}, 8)           # the arm goes past his back, and lies down on it: whole pictures
+    slow = [*down, 40, 42, 43, 45, 46, 48, 49, 51, 52, 53, *paced(53.95, 71.1, [(53, 1.0), (58, 0.8), (72, 0.85)], 20)]       # (he holds still for a third of a second, not more)
+    row.run(take, [1, 2, 3, 4, *slow, 72, 73, 74, 75], meld=2, shift=STILL["old"])
+    return even(stands(with_cane(row, take).into(S.stand("old"), "stand", 3), "backStretch"))
+
+
+def old_yawn() -> Made:
+    """He yawns behind his hand; the other holds the cane. The take stands still every second picture (stage.ON_TWOS): only the others count, and what lies between two of them is made by
+    their flow."""
+    take = "old-yawn-1"
+    row = join.Row("old").still(S.stand("old"), "stand")
+    times = paced(0.0, 37.0, [(0, 0.45), (6, 0.40), (12, 0.40), (14, 1.0), (26, 1.0), (28, 0.40), (35, 0.40), (37, 0.6)], 72)
+    row.run(take, times, meld=3, shift=STILL["old"])
+    return even(stands(with_cane(row, take).into(S.stand("old"), "stand", 3), "yawn"))
+
+
 CLIPS = {
     "child.waveWalk": lambda: even(out_of_walk("child", "waveWalk", "child-wave-walk-1", 78, 88, 1.5, 10, 5, (0.0, 9.5), whole={9: 11, 10: 12, 11: 13, 12: 14, 65: 72, 66: 73, 67: 74}), legs=True),
     "child.jump": child_jump,
@@ -295,12 +418,17 @@ CLIPS = {
     "child.runIn": lambda: runs.through("child", "runIn", half="in"),
     "child.runOut": lambda: runs.through("child", "runOut", half="out"),
     "middle.stretch": middle_stretch,
+    "middle.dance": middle_dance,
     "middle.jog": lambda: runs.through("middle", "jog", 1),
     "middle.jogLong": lambda: runs.through("middle", "jogLong", 3),
     "middle.runIn": lambda: runs.through("middle", "runIn", half="in"),
     "middle.runOut": lambda: runs.through("middle", "runOut", half="out"),
     "middle.waveWalk": lambda: even(in_step("middle", "waveWalk", "middle-wave-walk-1", 88, 3, (1.6, 3.2), 75, run_out=4, close=jogger.out_of_take,
                                             whole={19: 26, 20: 27, 21: 28, 22: 29, 50: 57, 51: 58, 52: 59, 65: 68, 66: 69, 67: 70, 68: 71})),
+    "old.waveWalk": old_wave,
+    "old.bow": old_bow,
+    "old.backStretch": old_stretch,
+    "old.yawn": old_yawn,
 }
 
 if __name__ == "__main__":
