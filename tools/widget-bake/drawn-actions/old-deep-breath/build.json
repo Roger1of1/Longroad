@@ -1,0 +1,20 @@
+{
+ "action": "old-deep-breath",
+ "age": "old",
+ "from": "S",
+ "to": "S",
+ "what": "stops, takes a deep breath, and leans on his cane as he lets it go",
+ "source": "drawn-ages/rest-old-stand: the picture he stands in, his trunk turned about the hips and his head behind the collar (on_his_cane.py)",
+ "made": "tools/widget-film/small_acts.py",
+ "frames": 31,
+ "fps": 10,
+ "seconds": 3.0,
+ "take": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20, 20, 21, 22, 23, 24, 25, 0],
+ "headUpDeg": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "lids": "",
+ "footTravelPxPerFrame": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "pxPerUnit": 0.48,
+ "canvas": [283, 711],
+ "originPx": [144.0, 703.0],
+ "play": "each picture is there once: show them in the order of take; the first is the picture the neighbour shows next, the last the neighbour's first: play all but the last, then go on"
+}
