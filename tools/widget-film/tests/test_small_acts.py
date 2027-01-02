@@ -59,7 +59,8 @@ class SmallActs(unittest.TestCase):
     def test_an_act_begins_and_ends_on_its_neighbours_pictures(self):
         def check(act, folder, build):
             where = sa.posture(act.age, act.on)
-            neighbours = {k: where.own(k) for k in range(act.frames + 1) if not act.up[k] and act.lid(k) == "open"}
+            shown = {k: act.shows(k) for k in range(act.frames + 1) if not act.up[k] and act.lid(k) == "open"}
+            neighbours = {k: sa.posture(act.age, name).own(i) for k, (name, i) in shown.items() if name != "run"}
             neighbours |= {0: sa.posture(act.age, act.begins).own(0), act.frames: sa.posture(act.age, act.ends).own(act.frames)}
             for i, k in {build["take"][k]: k for k in neighbours}.items():
                 own = neighbours[k]
@@ -78,6 +79,28 @@ class SmallActs(unittest.TestCase):
                 left, top, right, bottom = Image.fromarray(differs).getbbox()
                 x0, y0, x1, y1 = (v + sa.ROOM for v in asleep.at["eye"])
                 self.assertTrue(x0 - 4 <= left and right <= x1 + 5 and y0 - 4 <= top and bottom <= y1 + 5, "the eye alone")
+
+    def test_the_child_runs_as_he_is_drawn_and_joins_the_walk(self):
+        act, run, walk = sa.DASH, sa.posture("child", "run"), sa.posture("child", "walk")
+        x, y = (float(v) for v in sa.ground(run.source)["originPx"])
+        for k in sorted({i for name, i in act.steps if name == "run"}):
+            with self.subTest(k):
+                drawn, own = np.asarray(Image.open(run.files[k]).convert("RGBA")), run.own(k)
+                top, left = round(walk.origin[1] - y), round(walk.origin[0] - x) + sa.RUN_AHEAD
+                laid = own[top:top + drawn.shape[0], left:left + drawn.shape[1]]
+                self.assertTrue(np.array_equal(laid[..., 3], drawn[..., 3]), "his outline")
+                head = np.s_[:round(y) - 500]
+                solid = drawn[head][..., 3] > 0
+                self.assertTrue(np.array_equal(laid[head][solid], drawn[head][solid]), "his face and his hair")
+
+        def sole(name, k):
+            """The back and the front edge of the shoe that is planted, from his place."""
+            row = sa.posture("child", name).own(k)[round(walk.origin[1]) - 6, :, 3]
+            inked = np.flatnonzero(row > 128)
+            return np.array([inked.min(), inked.max()]) - walk.origin[0]
+        back = (sole("run", 16) - sole("walk", 0)) * sa.clip_bake.PX_PER_UNIT / life.PACK_PX_PER_UNIT
+        self.assertLessEqual(float(np.abs(back - act.ground[-1]).max()), 2, "the shoe planted as the run ends stays where it is")
+        self.assertEqual((len(act.ground), sum(act.ground) % (act.ground[0] * 10)), (act.frames, 0), "whole rounds of the walk's road")
 
     def test_from_the_collar_down_he_is_the_picture_that_was_there(self):
         for act in sa.ACTS:
@@ -138,6 +161,8 @@ class SmallActs(unittest.TestCase):
                 return
             walk = sa.table().clips[f"{act.age}.walk"]
             self.assertEqual(act.frames % walk.frames, 0)
+            if act.ground:
+                return
             road = [round(px / life.PACK_PX_PER_UNIT, 1) for px in build["footTravelPxPerFrame"]]
             self.assertTrue(np.allclose(road, walk.road * (act.frames // walk.frames), atol=0.06))
         self.packs(check)

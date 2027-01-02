@@ -1,0 +1,20 @@
+{
+ "action": "child-dash-walk",
+ "age": "child",
+ "from": "W",
+ "to": "W",
+ "what": "runs a few steps, and walks on",
+ "source": "drawn-frames/walk and drawn-ages/child-run4-2s: his own pictures, those of the run in the walk's colours (run_colours.py)",
+ "made": "tools/widget-film/small_acts.py",
+ "frames": 31,
+ "fps": 10,
+ "seconds": 3.0,
+ "take": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 14, 15, 16, 17, 18, 19, 20, 21, 22, 0],
+ "headUpDeg": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "lids": "",
+ "footTravelPxPerFrame": [54.86, 54.86, 54.86, 54.86, 54.86, 54.86, 75.41, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 102.86, 75.41],
+ "pxPerUnit": 0.48,
+ "canvas": [397, 628],
+ "originPx": [185.0, 617.0],
+ "play": "each picture is there once: show them in the order of take; the first is the picture the neighbour shows next, the last the neighbour's first: play all but the last, then go on"
+}

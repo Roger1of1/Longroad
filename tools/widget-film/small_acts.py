@@ -19,6 +19,9 @@ The acts are the table `ACTS`: for every tenth of a second how far the head is t
 first and the last picture are the neighbour's own, and so is every picture in which nothing is turned and no lid is down. In the walk each
 picture's road is the walk's own at that step.
 
+One act is of another kind: the child runs a few steps (`DASH`). Its pictures are the walk's and those of his run, in the walk's colours
+(run_colours.py), joined where the legs, the arms and the planted shoe go on.
+
     python -I -B tools/widget-film/small_acts.py                      # every pack into tools/widget-bake/drawn-actions/, and acts.json
     python -I -B tools/widget-film/small_acts.py --only old-look-up-walk,child-nod-walk --out DIR      # some of them, somewhere else
     python -I -B tools/widget-film/small_acts.py --check              # the packs there are exactly these
@@ -41,8 +44,10 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 BAKE = HERE.parent / "widget-bake"
-sys.path.insert(0, str(BAKE))
+sys.path[:0] = [str(BAKE), str(HERE)]
+import clip_bake  # noqa: E402
 import life  # noqa: E402
+import run_colours  # noqa: E402
 
 PACKS = BAKE / life.ACTIONS
 TABLE = HERE / "acts.json"
@@ -307,17 +312,20 @@ PLACES |= {(age, "sleep"): PLACES[age, "seat"] for age in WALKS}
 
 #: So far above the middle of the collar's ink line the body begins (px).
 ABOVE = 1.3
+#: So far before his place the pictures of the child's run lie (px): there his head goes on from the walk's and back into it, and the shoe that
+#: is planted as the run ends stays where it is.
+RUN_AHEAD = 20
 
 
 class Posture:
     """An age in a posture: its pictures, and the same with the head turned and the lids down."""
 
     def __init__(self, age: str, name: str):
-        self.age, self.name, self.at = age, name, PLACES[age, name]
+        self.age, self.name, self.at = age, name, PLACES.get((age, name), {})
         clip = table().clips[f"{age}.{name}"]
         self.files = [life.frame_file(BAKE / p.pack, p.frame) for p in clip.pictures]
         build = ground(clip.pictures[0].pack)
-        self.origin = tuple(float(v) + ROOM for v in build["originPx"])
+        self.origin = tuple(float(v) + ROOM for v in build["originPx"]) if name != "run" else posture(age, "walk").origin
         self.px_per_unit, self.source = build["pxPerUnit"], clip.pictures[0].pack
         #: Where he rests he has lids of his own, in the clip that blinks there (not the grown-up: his have a doubled line and specks).
         blink = {"stand": "blink", "seat": "seatBlink"}.get(name) if "eye" not in self.at else None
@@ -335,7 +343,20 @@ class Posture:
         life.json's sleep; the grown-up's there has a speck of the lash and half a lid, and the film lets him sleep with the lid of his blink."""
         if self.name == "sleep":
             return posture(self.age, "seat").picture(0, 0.0, "shut")
+        if self.name == "run":
+            return self.running(k % len(self))
         return read(self.files[k % len(self)])
+
+    def running(self, k: int) -> np.ndarray:
+        """Picture k of his run in the walk's colours, laid where the walk's pictures lie."""
+        drawn, (x, y) = read(self.files[k]), (float(v) + ROOM for v in ground(self.source)["originPx"])
+        drawn = run_colours.in_the_walks_colours(drawn, k, (x, y))
+        out = np.zeros_like(posture(self.age, "walk").own(0))
+        rows, columns = np.where(drawn[..., 3] > 0)
+        box = np.s_[rows.min():rows.max() + 1, columns.min():columns.max() + 1]
+        down, along = round(self.origin[1] - y), round(self.origin[0] - x) + RUN_AHEAD
+        out[box[0].start + down:box[0].stop + down, box[1].start + along:box[1].stop + along] = drawn[box]
+        return out
 
     @lru_cache(maxsize=None)
     def moved(self, k: int, part: str) -> np.ndarray:
@@ -553,7 +574,8 @@ def posture(age: str, name: str) -> Posture:
 class Act(NamedTuple):
     """One act: where he is (`on`), and for its pictures 0 to N how far the head is turned (degrees, up above nought) and how the lids are
     ("." open, "-" half shut, "=" shut; "" open all the time). `start`, `end`: the postures it leads from and to, where they are not `on`.
-    An act of one picture is a rest."""
+    An act of one picture is a rest. `steps`: for each picture the posture and its picture, where they are not those of `on` one after the other;
+    then `ground` is how far the ground goes back after each (whole px of the widget)."""
 
     age: str
     name: str
@@ -563,6 +585,8 @@ class Act(NamedTuple):
     what: str
     start: str = ""
     end: str = ""
+    steps: tuple[tuple[str, int], ...] = ()
+    ground: tuple[int, ...] = ()
 
     @property
     def begins(self) -> str:
@@ -579,6 +603,11 @@ class Act(NamedTuple):
     @property
     def frames(self) -> int:
         return len(self.up) - 1
+
+    def shows(self, k: int) -> tuple[str, int]:
+        """The posture and the picture of it that the act's picture k is."""
+        name, i = self.steps[k] if self.steps else (self.on, k)
+        return name, i % len(posture(self.age, name))
 
     def lid(self, k: int) -> str:
         return {".": "open", "-": "half", "=": "shut"}[self.lids[k] if self.lids else "."]
@@ -666,7 +695,17 @@ def at_rest() -> list[Act]:
     return acts + [Act("middle", "sleepStill", "sleep", (0.0,), "", "sits asleep, his eyes closed")]
 
 
-ACTS = in_the_walk() + at_rest()
+#: The child runs seven steps: from the walk's picture 6, where his near leg swings forward, he leaps into the run's picture 1, and from the
+#: run's picture 16 he goes on with the walk's first, the same shoe planted in both. (The run's pictures 17 to 0 are left out: there he takes the
+#: same step twice.) The ground goes 24 px a tenth in the walk, 45 in the run, 33 between: three rounds of time, five rounds of the walk's road.
+DASH = Act("child", "dashWalk", "walk", (0.0,) * 31, "", "runs a few steps, and walks on",
+           steps=tuple([("walk", k) for k in range(7)] + [("run", k) for k in (*range(1, 15), *range(8, 17))] + [("walk", 0)]),
+           ground=(24,) * 6 + (33,) + (45,) * 22 + (33,))
+#: How far beside his place each picture of the run is laid in the film (px of the widget), so that the planted shoe goes with the ground to
+#: about a pixel and his head stays where it is on the screen.
+RUN_BESIDE = {1: -2, 2: -2, 3: -5, 4: -2, 5: -1, 6: -4, 7: -4, 8: -2, 9: -5, 10: -5, 11: -1, 12: -2, 13: -4, 14: -2, 15: -1, 16: -4}
+
+ACTS = in_the_walk() + [DASH] + at_rest()
 
 
 # MARK: - The packs
@@ -678,10 +717,10 @@ SWING = (16, 12, 18, 0)
 
 
 @lru_cache(maxsize=None)
-def canvas(age: str, name: str) -> tuple[int, int, int, int]:
-    """The part of the pictures a pack of this posture holds: the same for all its acts, so that a picture two of them show is the same file."""
-    where = posture(age, name)
-    boxes = np.array([Image.fromarray(where.own(k)[..., 3]).getbbox() for k in range(len(where))])
+def canvas(age: str, *names: str) -> tuple[int, int, int, int]:
+    """The part of the pictures a pack of this posture (or of these) holds: the same for all its acts, so that a picture two of them show is the
+    same file."""
+    boxes = np.array([Image.fromarray(where.own(k)[..., 3]).getbbox() for where in (posture(age, name) for name in names) for k in range(len(where))])
     (x0, y0), (x1, y1) = boxes[:, :2].min(axis=0), boxes[:, 2:].max(axis=0)
     return (int(x0) - SWING[0] - MARGIN, int(y0) - SWING[1] - MARGIN, int(x1) + SWING[2] + MARGIN, int(y1) + SWING[3] + MARGIN)
 
@@ -695,8 +734,8 @@ def encoded(picture: np.ndarray, exactly: bool) -> bytes:
 
 
 def pictures_of(act: Act) -> tuple[list[tuple], list[int]]:
-    """The pictures the act shows, each once: (picture of the posture, turn, lids); and which of them each tenth of a second shows."""
-    shown = [(k % len(posture(act.age, act.on)), up, act.lid(k)) for k, up in enumerate(act.up)]
+    """The pictures the act shows, each once: (posture, its picture, turn, lids); and which of them each tenth of a second shows."""
+    shown = [(*act.shows(k), up, act.lid(k)) for k, up in enumerate(act.up)]
     each = list(dict.fromkeys(shown))
     return each, [each.index(key) for key in shown]
 
@@ -704,20 +743,23 @@ def pictures_of(act: Act) -> tuple[list[tuple], list[int]]:
 def pack_of(act: Act) -> dict[str, bytes]:
     """The files of the act's pack by name."""
     where = posture(act.age, act.on)
-    x0, y0, x1, y1 = canvas(act.age, act.on)
+    x0, y0, x1, y1 = canvas(act.age, *dict.fromkeys(name for name, _ in act.steps or [(act.on, 0)]))
     files = {}
     each, take = pictures_of(act)
-    for i, key in enumerate(each):
-        picture = where.picture(*key)
+    for i, (name, *key) in enumerate(each):
+        picture = posture(act.age, name).picture(*key)
         left, top, right, bottom = Image.fromarray(picture[..., 3]).getbbox()
         if left <= x0 or top <= y0 or right >= x1 or bottom >= y1:
             raise SystemExit(f"{act.pack}: picture {i} does not fit into the canvas of its posture")
         # Where he stands or sits only his head moves. With loss his body would change a little in every picture and seem to simmer.
-        files[f"frame-{i:03d}.webp"] = encoded(picture[y0:y1, x0:x1], exactly=act.on != "walk" or key[1:] == (0, "open"))
+        files[f"frame-{i:03d}.webp"] = encoded(picture[y0:y1, x0:x1], exactly=name not in ("walk", "run") or name == "walk" and key[1:] == [0, "open"])
     begins, ends = (LETTERS.get(on, on) for on in (act.begins, act.ends))
-    road = [where.road[k % len(where)] for k in range(act.frames)] if act.on == "walk" else [0.0] * act.frames
+    road = [round(units * where.px_per_unit, 2) for units in road_of(act)]
+    source = f"{where.source}: his own pictures there, the head turned in its plane behind the collar"
+    if act.steps:
+        source = f"{where.source} and {posture(act.age, 'run').source}: his own pictures, those of the run in the walk's colours (run_colours.py)"
     build = {"action": act.pack, "age": act.age, "from": begins, "to": ends, "what": act.what,
-             "source": f"{where.source}: his own pictures there, the head turned in its plane behind the collar", "made": "tools/widget-film/small_acts.py",
+             "source": source, "made": "tools/widget-film/small_acts.py",
              "frames": act.frames + 1, "fps": FPS, "seconds": act.frames / FPS, "take": take, "headUpDeg": list(act.up), "lids": act.lids,
              "footTravelPxPerFrame": road, "pxPerUnit": where.px_per_unit, "canvas": [x1 - x0, y1 - y0],
              "originPx": [round(where.origin[0] - x0, 2), round(where.origin[1] - y0, 2)],
@@ -728,12 +770,20 @@ def pack_of(act: Act) -> dict[str, bytes]:
     return files
 
 
-def row_of(act: Act) -> dict:
-    """The act as a row of clips, in the form of life.json's."""
+def road_of(act: Act) -> list[float]:
+    """How far the road goes back after each picture, in figure units."""
+    if act.ground:
+        return [round(px / clip_bake.PX_PER_UNIT, 1) for px in act.ground]
     cycle = table().clips[f"{act.age}.{act.on}"]
-    road = [cycle.road[k % len(cycle.road)] for k in range(act.frames)] if act.on == "walk" else [0.0] * act.frames
-    return {"kind": "act" if act.frames else "rest", "age": act.age, "name": act.name, "from": act.begins, "to": act.ends, "frames": act.frames, "road": road,
-            "pack": f"{life.ACTIONS}/{act.pack}", "take": pictures_of(act)[1], "what": act.what}
+    return [cycle.road[k % len(cycle.road)] for k in range(act.frames)] if act.on == "walk" else [0.0] * act.frames
+
+
+def row_of(act: Act) -> dict:
+    """The act as a row of clips, in the form of life.json's. The child's few steps of a run say besides how far the ground goes after each
+    picture and how far beside his place it lies, in whole px of the widget (null: where the walk's own picture lies)."""
+    whole = {"ground": list(act.ground), "beside": [RUN_BESIDE[i] if name == "run" else None for name, i in act.steps]} if act.ground else {}
+    return {"kind": "act" if act.frames else "rest", "age": act.age, "name": act.name, "from": act.begins, "to": act.ends, "frames": act.frames,
+            "road": road_of(act), "pack": f"{life.ACTIONS}/{act.pack}", "take": pictures_of(act)[1], "what": act.what, **whole}
 
 
 def acts_table() -> str:
