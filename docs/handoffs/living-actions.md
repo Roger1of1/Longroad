@@ -22,7 +22,7 @@ nothing was bought. What this page says is that branch's.
 
 The numbers are the table's answers. Which comes first goes round, so that he does not greet you the same way twice running: a wave, a laugh, a wave, his trick ([living-widget.md](living-widget.md), "The touch").
 
-103 clips, 1,837 pictures, 245 fonts, 29,965,148 bytes (before the look at a finger 79 clips, 1,695 pictures, 200 fonts and 27,322,324 bytes; before the new actions 35 clips, 154 fonts and 10.51 MB). `TOTAL_FONT_BYTES_CAP` in `tools/widget-bake/drawn_bake.py` went from 25 to 30 million bytes for it, on purpose: the
+103 clips, 1,837 pictures, 245 fonts, 29,965,148 bytes, and since 1 January 2027, without the child's yawn on a seat, 102, 1,830, 244 and 29,848,456 (before the look at a finger 79 clips, 1,695 pictures, 200 fonts and 27,322,324 bytes; before the new actions 35 clips, 154 fonts and 10.51 MB). `TOTAL_FONT_BYTES_CAP` in `tools/widget-bake/drawn_bake.py` went from 25 to 30 million bytes for it, on purpose: the
 number was ours, nothing was made smaller or worse to fit. Internal and Beta carry each font twice; the public build carries none.
 
 ## How they were made

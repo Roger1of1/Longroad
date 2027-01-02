@@ -23,8 +23,8 @@ VoiceOver; the entry stands at the trial's end (`SceneWidgetTimeline.capped(by:)
 `claude/coast-and-pages` as of `014ba966` is merged in, the new Home and the sky in the coast's paint with it ([soft-sky.md](soft-sky.md)); `SceneRendering` is 3.46.0 here.
 
 Everything of 1 to 4 is in the code, type-checked in the four builds and tested where Linux can (below). On a Mac since the evening of 28 December 2026, in a simulator: no picture is blank and the first seconds are clean, the touch test moves (the drawn widget itself was seen to keep still there, and the check let it pass: "What the phone said"); the memory and the
-touch were not right at the first two checks and are mended since ("What the process holds", "The touch"). **On a phone since 29 December, in the Beta 2905.2, where it stood still: "What the phone said", next.** The fonts and the table of his clips are installed: 103 clips, 1,837
-pictures, 245 fonts, 29,965,148 bytes (35 clips, 154 fonts and 10.51 MB before the new actions; the widget of 25 December had 415 fonts, 20.13 MB).
+touch were not right at the first two checks and are mended since ("What the process holds", "The touch"). **On a phone since 29 December, in the Beta 2905.2, where it stood still: "What the phone said", next.** The fonts and the table of his clips are installed: 102 clips, 1,830
+pictures, 244 fonts, 29,848,456 bytes since 1 January 2027 (103, 1,837 and 245 in 2932.2; 35 clips, 154 fonts and 10.51 MB before the new actions; the widget of 25 December had 415 fonts, 20.13 MB).
 
 An independent review of 26 December found seven faults in it. They are mended, and this page describes the widget as it is since: [2026-12-26-living-widget.md](../reviews/2026-12-26-living-widget.md).
 
@@ -100,6 +100,11 @@ drawings, for clips that begin at a tenth that suits their lanes, and for a proo
 
 Roger, about 14:50, with Beta 1.0.0 (2932.2): "现在组件能动了" (the widget can move now). So the first entry that moves and the lightest timeline first were right, and the phone went on to at least the second weight: Roger saw the older man turn his head. The same message names what is wrong with how it moves:
 it stalls twice while it walks and its switches stall and then cut; the road stands still under the walk; it does too little; the older man's turned head and smile are uncanny; an older man is a child from one moment to the next. The touch and the answer are good.
+
+**Two of the cuts were wrong pictures, and are mended in this engine too** (the same afternoon, found while the film was being written). The child's two sequences are drawn at 12 pictures a second and played at 10; the table's numbers count the played ones, as Home's do, and `life.frame_file` looked them up among the drawn
+ones. So the child's stop ended in the middle of a step and cut to standing, and his setting off began with both arms over his head, the end of the stretch. It now reads a sequence as it is played (`played_files`), and a test holds it. And the child's yawn on a seat is two open-mouthed pictures with nothing before or after
+them: he was yawning from one tenth to the next. Its two scenes are out (`seatYawn`, `sleepYawn`); nodding off is in their place. The bake and its checks had passed both: they hold a clip's ends against the postures and never looked at the steps in between. Every act was measured step by step the same day (picture against
+picture at the widget's size); none of the others has a cut of that kind.
 
 **What follows from it:** the engine described on this page is replaced by one long film for each age, the idea of the paragraph above with the ground added to it: [2027-01-01-widget-film.md](../plans/2027-01-01-widget-film.md), branch `claude/widget-film`. This page describes 2932.2 until then.
 

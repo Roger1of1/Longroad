@@ -26,7 +26,7 @@
   - **Home is only the picture:** the person walks along a coast that moves with his steps; a touch on the road, the sky or the person opens a
     page in plain words, with every number behind "See the numbers". The first launch is a sample day.
   - **The Home Screen widget is a picture without a word in which somebody lives.** A touch on him brings three pencil strokes at once; a second or
-    two later he looks at you and answers, not the same way twice running. Forty-three new actions since 28 December (245 fonts, 29.97 of the
+    two later he looks at you and answers, not the same way twice running. Forty-three new actions since 28 December (244 fonts, 29.85 of the
     30 MB allowed;
     [handoffs/living-widget.md](handoffs/living-widget.md), [handoffs/living-actions.md](handoffs/living-actions.md)).
   - One name per reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes.
@@ -289,6 +289,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   (it moves now, but it stalls twice while walking; the road does not move, as if marching on the spot; it does too little; the older man's turned head and smile are
   uncanny; the touch and its answer are good; scene and walk are to move more naturally, the actions to change sooner and without a seam, and the person must not stall and
   be a child instead of an older man).
+- **Two of the cuts were wrong pictures** and are mended in the engine in use, for the next package whatever comes first: the child's stop ended in the middle of a step, his setting off began with his arms over his head (the numbers of a sequence drawn at 12 pictures a second and played at 10), and
+  his yawn on a seat had neither beginning nor end and is out ([living-widget.md](handoffs/living-widget.md), "What the phone said (1 January 2027)").
 - **So the mend of 29 December held:** the first entry moves, the lightest timeline comes first, and the phone went on to at least the second weight, in which he turns his head.
 - **The plan** is [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md): a font that reads hours, minutes and seconds, so that twenty lanes play one long film for each age; a
   change of entry only at a rest; the ground on lanes of its own; something every 5 to 12 seconds; the older man without the turned smile; a played change of the person. Three lanes:
