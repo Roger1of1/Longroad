@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Tests for the small acts made from the drawings (tools/widget-film/small_acts.py): an act begins and ends on the very pictures its
-neighbours show, from the collar down he is the picture that was there, the head turns with ease and never jumps, in the walk the acts last
-whole rounds over the walk's own road, and acts.json and the packs are what the script makes. Needs numpy and Pillow (the environment of
-tools/widget-bake/bake.sh).
+"""Tests for the small acts made from the drawings (tools/widget-film/small_acts.py) and the older man's answers (old_answers.py): an act
+begins and ends on the very pictures its neighbours show, from the collar down he is the picture that was there, the head turns with ease and
+never jumps, in the walk the acts last whole rounds over the walk's own road, his face lives while he looks at us, and acts.json and the packs
+are what the script makes. Needs numpy and Pillow (the environment of tools/widget-bake/bake.sh).
 
     python -I -B tools/widget-film/tests/test_small_acts.py
     python -I -B tools/widget-film/small_acts.py --check          # every pack made again and compared, bit for bit (minutes)
@@ -20,7 +20,9 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import small_acts as sa  # noqa: E402
-import life  # noqa: E402  (tools/widget-bake, which small_acts puts on the path)
+import old_answers  # noqa: E402  (its tools need OpenCV; its tables do not)
+import clip_bake  # noqa: E402  (tools/widget-bake, which small_acts puts on the path)
+import life  # noqa: E402
 
 
 def in_place(pack: Path, i: int, build: dict, origin: tuple[float, float], shape: tuple[int, int]) -> np.ndarray:
@@ -68,6 +70,44 @@ class SmallActs(unittest.TestCase):
                 self.assertTrue(np.array_equal(shown, own), f"picture {i} is not the neighbour's own")
         self.packs(check)
 
+    def answers(self, check):
+        """Calls `check` with each answer, its folder and its build.json."""
+        for answer in sa.ANSWERS:
+            folder = sa.PACKS / answer.pack
+            with self.subTest(answer.pack):
+                check(answer, folder, json.loads((folder / "build.json").read_text(encoding="utf-8")))
+
+    def test_an_answer_begins_and_ends_on_its_neighbours_pictures(self):
+        def check(answer, folder, build):
+            pictures = sorted(path.name for path in folder.glob("frame-*.webp"))
+            self.assertEqual(pictures, [f"frame-{i:03d}.webp" for i in range(len(set(build["take"])))])
+            self.assertEqual((len(build["take"]), len(build["footTravelPxPerFrame"])), (build["frames"], build["frames"] - 1))
+            for key, i in (("from", build["take"][0]), ("to", build["take"][-1])):
+                on = life.LETTERS.get(build[key], build[key])
+                where = sa.posture(answer.age, on)
+                own = where.own(build.get("first", 0) if on == "walk" else 0)
+                self.assertTrue(np.array_equal(in_place(folder, i, build, where.origin, own.shape[:2]), own), f"picture {i} is not the neighbour's own")
+            if build["from"] == build["to"] == "W":
+                walk = sa.table().clips[f"{answer.age}.walk"]
+                self.assertEqual((build["frames"] - 1) % walk.frames, 0, "whole rounds")
+                road = np.roll(walk.road * ((build["frames"] - 1) // walk.frames), -build.get("first", 0))
+                self.assertTrue(np.allclose([px / life.PACK_PX_PER_UNIT for px in build["footTravelPxPerFrame"]], road, atol=0.06), "the walk's own road")
+        self.answers(check)
+
+    def test_the_face_of_an_answer_lives(self):
+        """Where the older man looks at us no picture of his face stands longer than half a second, and he smiles no wider than in the wave."""
+        def check(answer, folder, build):
+            still = longest = 1
+            heads = [(time, build["nodDeg"].get(str(k), 0)) for k, time in enumerate(build["headTimes"])]
+            for before, now in zip(heads, heads[1:]):
+                still = still + 1 if now == before and now[0] in old_answers.LOOKS else 1
+                longest = max(longest, still)
+            self.assertLessEqual(longest, 5)
+            self.assertLessEqual({time for time, _ in heads if time in old_answers.LOOKS or not isinstance(time, (int, float))}, set(old_answers.LOOKS))
+            looks = [k for k, (time, _) in enumerate(heads) if time in old_answers.LOOKS]
+            self.assertTrue(heads[looks[0] - 1][0] in old_answers.LIDS_DOWN and heads[looks[-1] + 1][0] in old_answers.LIDS_DOWN, "he turns with his lids down")
+        self.answers(check)
+
     def test_he_sleeps_as_in_life_json_the_grown_up_with_a_drawn_lid(self):
         for age in life.AGES:
             with self.subTest(age):
@@ -98,7 +138,7 @@ class SmallActs(unittest.TestCase):
             row = sa.posture("child", name).own(k)[round(walk.origin[1]) - 6, :, 3]
             inked = np.flatnonzero(row > 128)
             return np.array([inked.min(), inked.max()]) - walk.origin[0]
-        back = (sole("run", 16) - sole("walk", 0)) * sa.clip_bake.PX_PER_UNIT / life.PACK_PX_PER_UNIT
+        back = (sole("run", 16) - sole("walk", 0)) * clip_bake.PX_PER_UNIT / life.PACK_PX_PER_UNIT
         self.assertLessEqual(float(np.abs(back - act.ground[-1]).max()), 2, "the shoe planted as the run ends stays where it is")
         self.assertEqual((len(act.ground), sum(act.ground) % (act.ground[0] * 10)), (act.frames, 0), "whole rounds of the walk's road")
 
@@ -175,7 +215,8 @@ class SmallActs(unittest.TestCase):
         whole = json.loads(life.LIFE.read_text(encoding="utf-8"))
         for name, row in table["clips"].items():
             with self.subTest(name):
-                self.assertNotIn(name, whole["clips"], "life.json has a clip of that name")
+                if name not in {f"{answer.age}.{answer.name}" for answer in sa.ANSWERS}:            # an answer stands in for the one there
+                    self.assertNotIn(name, whole["clips"], "life.json has a clip of that name")
                 # A rest of the film stands in for life.json's rest of its posture.
                 self.assertEqual(life.check_row(name if row["kind"] == "act" else f"{row['age']}.{row['from']}", row, whole), [])
                 self.assertEqual(name, f"{row['age']}.{row['name']}")
