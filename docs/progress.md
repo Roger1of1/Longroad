@@ -18,7 +18,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (1 January 2027, about 21:18, Seattle)
+## Current state (1 January 2027, about 22:15, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
@@ -285,7 +285,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Acts with a reason, and why the older man became a child (1 January 2027, 16:50 to about 21:18, Seattle; branch `claude/widget-alive`)
+## Acts with a reason, and why the older man became a child (1 January 2027, 16:50 to about 22:15, Seattle; branch `claude/widget-alive`)
 
 - **Roger threw out the list of 24 acts** ("凭空捏造", about 16:50): no motive, no regard to our widget or to the evidence; think it through, discuss it with other agents, look at good designs on the market. It had been written without looking at the drawings or at Roger's own
   rulings of 14 and 23 November.
@@ -306,9 +306,13 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **How often something happens** (the livelier pace, which all pages have now): on a good day of the child or the grown-up 27 scenes in ten minutes, plain walking for 6 to 14 s in between, a seat of at most 12 s (child) or 15 s (grown-up); nine of ten looks of ten seconds see more than plain walking.
 - **Told to Roger with it:** it has not run on a phone; "got up and stretches" is not shown by itself, because the morning shows the same movements; two small things follow as a short clip on 2 January (the child's smile that stays after the jump, the older man resting a moment with both hands on his cane); no
   money was spent.
-- **Where the lanes are** (21:18): the film `claude/widget-film` (`ca54f9c2`: all pages but the older man's two walks, which wait for his rest on the cane), the acts `claude/widget-film-acts` (the jog, the breaths, the cane, the smile; now the rest on the cane), the engine
-  `claude/widget-film-swift` (`201bd3ba`: the widget plays from the film's table, his ways through the moments, whole ways for the change of the person; still to come the change itself, his pool of shadow and the simulator's check), the film as fonts `claude/widget-film-fonts` (`485fbf26`: 33 fonts, 31.9 MB,
-  the largest 4.25; 3.5 million texts and 332 moments read back out of them, none wrong; the change of the person drawn out of the fonts alone). Nothing of it goes into the app before Roger's yes, and none of it has run on a Mac or a phone.
+- **The film as sent, read cold by a second stranger** (21:33): everything understood but the grown-up's hand at the waist ("a shop dummy") and, as before, who it is that comes and goes. So the hand is short now and comes only as he straightens up from his knees or has got up; the older man leans over his cane (slower,
+  the knees half bent, the lids down for a second and a half) instead of standing with both hands on it; his waves at rest have a smile that comes, blinks and goes; two stains in December's drawings are gone. Four short pieces of film (43 s) show it to Roger on the morning of 2 January.
+- **The pages are finished** (`claude/widget-film`, `9b042191`). Seats on good days are shorter than in the film as sent (child 8 to 12 s, grown-up 10 to 14, older man 8 to 12), nothing stands still at a stop for more than 0.8 s, and after every run he stands for three tenths, in which a finger finds him. In ten minutes of a good day 27 scenes (the older
+  man 18), on a low day 15 to 17. The numbers stand in the design page, section 3.
+- **Where the lanes are** (22:15): the acts `claude/widget-film-acts` (`ac6e01a1`; now a blink in the waves of the child and the grown-up, and the hair at the grown-up's nape in his seated wave), the engine `claude/widget-film-swift` (`12141c0e`: the change of the person is played, in one entry, up to 260 texts and 36.6 MB of pictures;
+  next the simulator's check and what calls for the day's moments), the film as fonts `claude/widget-film-fonts` (`9dd0d395`; the whole bake with the finished pages is running). The four are joined in a local trial (fonts installed there, never pushed), so that after a yes only the commit and the package are left. A fresh reviewer
+  reads the engine. Nothing of it goes into the app before Roger's yes, and none of it has run on a Mac or a phone.
 
 ## The widget moves on the phone, and what is wrong with how it moves (1 January 2027, 14:43 to about 15:40, Seattle; branch `claude/widget-film`)
 

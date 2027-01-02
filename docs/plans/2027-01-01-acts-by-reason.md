@@ -1,6 +1,6 @@
 # What the person on the widget does, and why (acts by reason)
 
-1 January 2027, Seattle. **A proposal for Roger.** Nothing of it is in the app and nothing was paid for; it is being drawn into the film Roger sees on 2 January, and goes into the app only after Roger's yes to that film.
+1 January 2027, Seattle. **A proposal for Roger.** The film of it went to Roger on 1 January at 21:11 PST; the question is open. Nothing of it is in the app and nothing was paid for; it goes into the app only after Roger's yes to that film.
 It replaces [the list of 24 acts](2027-01-01-new-acts-proposal.md), which Roger threw out the same day ("凭空捏造": made up, without regard to the widget, to what the app is for, or to evidence). It belongs to
 [the film plan](2027-01-01-widget-film.md): that one says how the widget moves without a seam, this one what there is to see.
 
@@ -33,21 +33,25 @@ So the unit is no longer the gesture ("scratches the head") but the **scene**: c
 - **Sitting whenever the owner sits** was proposed by two critics and refused: the app learns of it up to an hour late, and the widget did so until 24 December ("就走一下然后就不动了").
 - **Nothing has to be bought.** What the draft wanted to pay for is in our drawings or can be put together from them.
 
-**The film itself, read cold** (1 January, 20:07). Its first whole version was cut into pictures half a second apart, without a word, for a second agent that had been told nothing. How sure it was of what happens and why, from 0 to 3:
+**The film itself, read cold, twice** (1 January). Its first whole version (20:07) and the one that went to Roger (21:33) were cut into pictures half a second apart, without a word, each for an agent that had been told nothing. How sure it was of what happens and why, from 0 to 3:
 
-| Scene | Sure | What was changed for it |
-| --- | --- | --- |
-| h, nods off at night | 3 | nothing: "I understand it at whatever moment I look" |
-| f, wakes, rises, stretches, sets off | 3 | nothing |
-| the older man waves back at a finger | 3 | nothing |
-| a, the child runs, hands on the knees | 2 | four seconds of cheerful walking lay between the run and the bend: now straight from the run into the stop. Nobody puffed: two or three breaths at the mouth, and only there |
-| the child jumps for joy at a finger | 2 | the jump came five seconds after the finger: no stand between the stop and the act. The smile stays for a moment after it |
-| d, the older man sits and gets up | 2 | his cane grew to 1.7 times its length while he got up: to be mended |
-| e, yawns, sits down | 2 | nothing |
-| b, the grown-up's hand at the waist | 1 | a jog before it |
-| g, the grown-up bends over | 1 | the same. Without the run it was the worst of all: "a sudden pain" |
-| the child comes from behind, the older man stays | 1 | nothing: a picture without words cannot say that the night was good |
-| the child goes ahead, the older man comes | 0 to 1 | for a second and a half the road was empty: "is it broken?" Both are seen at once now |
+| Scene | 20:07 | 21:33 | What was changed for it |
+| --- | --- | --- | --- |
+| h, nods off at night | 3 | 3 | nothing: "I understood it at once"; the piece both liked best |
+| f, wakes, rises, stretches, sets off | 3 | 3 | a bit of the far sleeve at the brow "looks like a fault": taken out (`d98da64d`) |
+| the older man waves back at a finger | 3 | 3 | nothing |
+| the child jumps for joy at a finger | 2 | 3 | the jump came five seconds after the finger: no stand between the stop and the act. The smile stayed for no time at all ("switches off"): it stays now, and he walks on with it |
+| g, the grown-up jogs, hands on the knees | 1 | 3 | a jog before it. Without the run it was the worst of all: "a sudden pain" |
+| a, the child runs, hands on the knees | 2 | 2 | four seconds of cheerful walking lay between the run and the bend: now straight from the run into the stop. Nobody puffed: two or three breaths at the mouth, and only there |
+| d, the older man sits and gets up | 2 | 2 | his cane grew to 1.7 times its length while he got up: mended. A dark blotch on his trouser leg "like a stain": taken out (`20a5d42d`) |
+| e, yawns, sits down | 2 | 2 | nothing |
+| b, the grown-up's hand at the waist | 1 | **0** | a jog before it was not enough: "a shop dummy; I would think the picture had stuck". One picture stood for 2.2 s. Roger wished for that hand, so it stays, for less than a second and only where its cause can be seen: as he straightens up from his knees, or has got up from the seat |
+| the child comes from behind, the older man stays | 1 | 0 | nothing: a picture without words cannot say that the night was good, and where one passes the other two bodies are one for a moment |
+| the child goes ahead, the older man comes | 0 to 1 | 0 to 2 | for a second and a half the road was empty: "is it broken?" Both are seen at once now |
+
+After a finger the person walks on for two seconds: "I would tap again". On the phone the system holds the picture for most of them; how long is left is to be counted there (`DrawnFilmTouch`, `soonest`).
+
+**The older man's rest was drawn twice.** With the second hand laid on the first ("so little happens that I'd think the picture had got stuck", said the reader of the strips) he stood still for four seconds, and the sleeve before his vest could be taken for a belly. Now he leans: the first pictures of his own sitting-down, held for a second with the lids down, and up again with his look ahead.
 
 ## 3. Every day: who it is, and how the day is
 
@@ -56,24 +60,24 @@ Who it is comes from the night, once a morning, as now. The ground is Roger's se
 | | A good day | Energy low |
 | --- | --- | --- |
 | **Child** | runs a few steps, and now and then stops after it, **hands on the knees**, gets the breath back, goes on; sits down a moment, gets up, stretches, goes on | yawns, sits down, goes on; runs seldom, and has to get the breath back each time |
-| **Grown-up** | jogs a few steps, stops, **a hand at the waist**, goes on; sits down a moment, gets up, stretches, goes on | yawns, sits down longer; gets up, a hand at the waist, goes on |
-| **Older man** | stops, **both hands on the cane**, sits down by the road, gets up with the cane, finds the balance, goes on | the same, and sits longer; a yawn before it |
+| **Grown-up** | jogs a few steps, now and then stops after it, **hands on the knees**, straightens up with **a hand at the waist**, goes on; sits down a moment, gets up, stretches, goes on | yawns, sits down longer; gets up, a hand at the waist, goes on; jogs seldom, and has to get the breath back each time |
+| **Older man** | stops and **leans over the cane**, lids down for a second, looks ahead, goes on; sits down by the road, gets up with the cane, goes on | the same, and sits longer; a yawn before it |
 
-In ten minutes (the table `ROTA` in `tools/widget-film/rules.py` holds it):
+In ten minutes, counted on the finished pages (`tools/widget-film/score/`; `ROTA` in `tools/widget-film/rules.py` holds the list):
 
-| | runs or jogs | and then gets the breath back | sits (for) | yawns | stands resting |
-| --- | --- | --- | --- | --- | --- |
-| Child, good day | 16 | 4 of them | 4 (10 to 18 s) | | |
-| Child, low | 3 | all | 6 (16 to 28 s) | 5, three of them before a seat | |
-| Grown-up, good day | 11 | 5 of them | 5 (10 to 18 s) | | |
-| Grown-up, low | | | 6 (16 to 28 s) | 5, three of them before a seat | 3, and 3 on getting up |
-| Older man, good day | | | 6 (12 to 22 s) | | 3 |
-| Older man, low | | | 7 (18 to 30 s) | 2 before a seat | 2 |
+| | runs or jogs | and then gets the breath back | sits (for) | yawns | leans on the cane | stopped |
+| --- | --- | --- | --- | --- | --- | --- |
+| Child, good day | 31, most in pairs | 7 times | 5 to 6 (8 to 12 s), stretches after every other one | | | 32 % |
+| Child, low | 4 | every time | 8 (16 to 24 s) | 7, six of them before a seat | | 55 % |
+| Grown-up, good day | 25 | 6 to 7, half of them with the hand at the waist | 7 (10 to 14 s), stretches after every other one | | | 38 % |
+| Grown-up, low | 5 | every time | 8 (17 to 19 s), now and then a hand at the waist on getting up | 8, five of them before a seat | | 51 % |
+| Older man, good day | | | 9 (8 to 12 s) | | 9 | 53 % |
+| Older man, low | | | 8 (15 to 17 s) | 4, all before a seat | 7 | 55 % |
 
-**How often.** Plain walk never lasts longer than 28 seconds, about 20 on average; then comes a scene of several movements joined together. Today's widget has one single act every 30 seconds, over a road that stands still. "Something every 5 to 12 seconds" (D-UI-35, our wording, not Roger's) is given up: with the
-acts that have a cause it could only be kept by repeating them like a tic. The same scene does not come back within a minute and a half, nobody sits longer than half a minute, and nobody is stopped for more than 45 % of the time (the older man 55 %, the ceiling of
-[November's matrix](2026-11-24-action-packs-matrix.md)). The numbers are judgement, to be counted on the finished pages and judged by Roger on the film. Tried out in the evening of 1 January with stand-ins for the clips still being made: the child runs 13 to 15 times in ten minutes, not 16 (25 seconds lie between two runs), and the older man leans on his cane alone five times, not three,
-because his stretches of walk can only be 9 or 22.5 seconds long.
+**How often.** On a good day plain walk lasts 10 seconds on average and never more than 14 (the older man 16, and 22), and then comes a scene of several movements joined together: 27 in ten minutes for the child and the grown-up, 18 for the older man; 15 to 17 on a low day. Today's widget has one single act every
+30 seconds, over a road that stands still. "Something every 5 to 12 seconds" (D-UI-35, our wording, not Roger's) is given up: with the acts that have a cause it could only be kept by repeating them like a tic. No scene comes twice running, and nothing comes in a beat. Nobody sits for half a minute, nobody is
+stopped for more than 45 % of a good page, or 55 % of a low one and of the older man's (the ceiling of [November's matrix](2026-11-24-action-packs-matrix.md)), and at a stop nothing stands still for more than 0.8 seconds, because a second of that reads as "stuck". The numbers are judgement, to be judged by
+Roger on the film. The film as sent had longer seats on good days (up to 18 seconds).
 
 ## 4. The day's moments: once, when it happens
 
@@ -102,12 +106,13 @@ Left out after a critic's look: the goal of the usual steps (nobody knows their 
 
 | Act | Out of | Where it stands |
 | --- | --- | --- |
-| Child's run with its joins to the walk | the run's own pictures, arms turned at shoulder and elbow | done (`claude/widget-film-acts`, `e88289b1`) |
-| Grown-up, a hand at the waist | the run's near arm on the standing coat, six pictures on the way | looked at as stills; to be animated. At the waist it reads as a breather, on the lower back as an ache |
-| Child and grown-up, hands on the knees | the first half of sitting down, a hold, the last part of getting up | looked at as stills; two or three pictures at the join |
-| Grown-up, a short jog | the run, joined to the walk as the child's | to be tried; without it the grown-up stops at the waist a little more often |
-| Older man, both hands on the cane | `old-back-stretch`, pictures 0 to 3 and 25 to 28 | drawn; mostly the way into the seat and out of it |
-| The yawn | as it is, its widest pictures held: 4 to 4.5 s instead of 2.9 | no human yawn measured is as short as ours |
+| Child's run with its joins to the walk | the run's own pictures, arms turned at shoulder and elbow | done (`e88289b1`) |
+| Child and grown-up, hands on the knees | the first half of sitting down, a hold with two or three breaths, the last part of getting up | done |
+| Grown-up, a short jog | the run, joined to the walk as the child's | done |
+| Grown-up, a hand at the waist | the run's near arm on the standing coat | done (`a4fe4f1e`): 2.1 s, at the waist 0.9. At the waist it reads as a breather, on the lower back as an ache |
+| Older man, leaning over the cane | the first pictures of his sitting-down, the knees half bent, the eye of his stand | done (`99713d8e`): 3.7 s, lids down for 1.5. The version with both hands on the crook is out |
+| Older man, his wave standing and seated | December's, with a face that lives: the smile comes, a blink, the smile goes | done (`3ddfd7a3`); Roger on the old one: "笑得很不自然" |
+| The yawn | as it is: 3.6 s (child), 2.6 (grown-up), 2.9 (older man) | left alone. No human yawn measured is as short, but held longer it would show its widest picture longer, whose face is a little askew (Roger, 28 December: not worth the trouble) |
 
 **Later, and only if Roger wants it:** a slower step for the low day (it can be made for nothing; nobody sees a fifth less without the faster walk beside it). And the one drawing a critic would pay for: the older man stretching both arms high while still seated, on a good morning, so that he too has a happy getting up; about $1 for two takes.
 
