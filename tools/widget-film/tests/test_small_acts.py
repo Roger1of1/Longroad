@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import small_acts as sa  # noqa: E402
 import mends  # noqa: E402
+import run_arms  # noqa: E402
 import old_answers  # noqa: E402  (its tools need OpenCV; its tables do not)
 import clip_bake  # noqa: E402  (tools/widget-bake, which small_acts puts on the path)
 import life  # noqa: E402
@@ -153,8 +154,15 @@ class SmallActs(unittest.TestCase):
                 drawn, own = np.asarray(Image.open(run.files[k]).convert("RGBA")), run.own(k)
                 top, left = round(walk.origin[1] - y), round(walk.origin[0] - x) + sa.RUN_AHEAD
                 laid = own[top:top + drawn.shape[0], left:left + drawn.shape[1]]
-                self.assertTrue(np.array_equal(laid[..., 3], drawn[..., 3]), "his outline")
                 head = np.s_[:round(y) - 500]
+                if k in run_arms.POSES:     # at the joins arms, coat and scarf are between walk and run; below the hem he is the run's own
+                    legs = np.s_[round(y) - 205:]
+                    for part in (head, legs):
+                        self.assertTrue(np.array_equal(laid[part][..., 3], drawn[part][..., 3]), "his outline")
+                    plain = run.running(k)[top:top + drawn.shape[0], left:left + drawn.shape[1]][legs]
+                    self.assertTrue(np.array_equal(laid[legs][plain[..., 3] > 0], plain[plain[..., 3] > 0]), "his legs")
+                else:
+                    self.assertTrue(np.array_equal(laid[..., 3], drawn[..., 3]), "his outline")
                 solid = drawn[head][..., 3] > 0
                 self.assertTrue(np.array_equal(laid[head][solid], drawn[head][solid]), "his face and his hair")
 
@@ -166,6 +174,23 @@ class SmallActs(unittest.TestCase):
         back = (sole("run", 16) - sole("walk", 0)) * clip_bake.PX_PER_UNIT / life.PACK_PX_PER_UNIT
         self.assertLessEqual(float(np.abs(back - act.ground[-1]).max()), 2, "the shoe planted as the run ends stays where it is")
         self.assertEqual((len(act.ground), sum(act.ground) % (act.ground[0] * 10)), (act.frames, 0), "whole rounds of the walk's road")
+
+    def test_between_walk_and_run_nothing_jumps(self):
+        """As the film lays the pictures, from the shoulders to the hem no step into the run or out of it changes more of his outline than the
+        largest of the run's own steps does, give or take a twentieth."""
+        def torso(name, k, drawn=False):
+            where = sa.posture("child", name)
+            own = where.running(k) if drawn and name == "run" else where.own(k)
+            beside = round(sa.RUN_BESIDE[k] * life.PACK_PX_PER_UNIT / clip_bake.PX_PER_UNIT) if name == "run" else 0
+            return np.roll(own[170:420, :, 3].astype(float) / 255, beside, axis=1)
+
+        def change(before, after, drawn=False):
+            return float(np.abs(torso(*after, drawn) - torso(*before, drawn)).sum())
+        steps = list(zip(sa.DASH.steps, sa.DASH.steps[1:]))
+        most = max(change(*step, drawn=True) for step in steps if step[0][0] == step[1][0] == "run")
+        for step in steps:
+            with self.subTest(step):
+                self.assertLessEqual(change(*step), 1.05 * most)
 
     def test_from_the_collar_down_he_is_the_picture_that_was_there(self):
         for act in sa.ACTS:
