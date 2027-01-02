@@ -1,0 +1,20 @@
+{
+ "action": "child-knees-rest",
+ "age": "child",
+ "from": "S",
+ "to": "S",
+ "what": "stands bent, a hand on his knee, and gets his breath back",
+ "source": "drawn-frames/stand and drawn-actions/child-sit: his own pictures, the arm turned to where the hand lies (hands.py)",
+ "made": "tools/widget-film/small_acts.py",
+ "frames": 38,
+ "fps": 10,
+ "seconds": 3.7,
+ "take": [0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+ "headUpDeg": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "lids": "",
+ "footTravelPxPerFrame": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "pxPerUnit": 0.48,
+ "canvas": [333, 627],
+ "originPx": [176.0, 618.0],
+ "play": "each picture is there once: show them in the order of take; the first is the picture the neighbour shows next, the last the neighbour's first: play all but the last, then go on"
+}

@@ -10,6 +10,8 @@ the drawings"). The packs they are in stay as they are; each mended one has a na
   tip of his scarf and broke the lines of his coat. The tips are the clip's own (child_scarf_tips.webp), and below the row his coat leans with him.
 - `drawn-actions/old-nod-off-mended`: there the front edge of his scarf and a piece of his vest's outline were missing beside his chin, and a wedge
   of the rest's hair stood out behind his nape.
+- `drawn-ages/trans-middle-sit-mended`: picture 3 of the grown-up's sitting-down had his open eye and his shut one over each other; it is shut. It
+  has the number, the canvas and the ground point of the picture it stands in for.
 
     python -I -B tools/widget-film/mends.py             # all, into tools/widget-bake
     python -I -B tools/widget-film/mends.py --check     # the files there are exactly these
@@ -31,6 +33,7 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import hands  # noqa: E402
 import small_acts as sa  # noqa: E402
 
 # MARK: - The third hand
@@ -169,6 +172,22 @@ def walk_picture() -> dict[str, bytes]:
             "source": f"{sa.WALKS['old']}, picture 30 without the grey rest beside the cane above the shoe",
             **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx")}}
     return {"frame-30.png": out.getvalue(), "build.json": written(note)}
+
+
+# MARK: - Two eyes in one
+
+def sitting_eye() -> dict[str, bytes]:
+    """The files of trans-middle-sit-mended: picture 3, as it is where he stands bent (hands.py)."""
+    source = sa.BAKE / hands.MIDDLE_BENDS
+    build = json.loads((source / "build.json").read_text(encoding="utf-8"))
+    k = hands.MIDDLE[0][0]
+    picture = hands.grown_up_bends(0, lambda i: sa.read(sa.life.frame_file(source, i)), 0)[sa.ROOM:-sa.ROOM, sa.ROOM:-sa.ROOM]
+    out = io.BytesIO()
+    Image.fromarray(picture, "RGBA").save(out, "PNG", optimize=True)
+    note = {"action": "trans-middle-sit-mended", "made": "tools/widget-film/mends.py", "mended": [k],
+            "source": f"{hands.MIDDLE_BENDS}, picture {k} with his eye shut (the open eye and the shut one were over each other)",
+            **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx") if key in build}}
+    return {f"frame-{k:03d}.png": out.getvalue(), "build.json": written(note)}
 
 
 # MARK: - Where he nods off
@@ -367,7 +386,8 @@ def written(build: dict) -> bytes:
 
 
 MENDED = {"drawn-actions/old-back-stretch-mended": back_stretch, "drawn-ages/old-walk-v4b-mended": walk_picture,
-          "drawn-actions/child-nod-off-mended": child_nod_off, "drawn-actions/old-nod-off-mended": old_nod_off}
+          "drawn-actions/child-nod-off-mended": child_nod_off, "drawn-actions/old-nod-off-mended": old_nod_off,
+          f"{hands.MIDDLE_BENDS}-mended": sitting_eye}
 
 
 def main() -> int:

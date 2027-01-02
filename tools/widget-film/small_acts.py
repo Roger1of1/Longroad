@@ -19,9 +19,10 @@ The acts are the table `ACTS`: for every tenth of a second how far the head is t
 first and the last picture are the neighbour's own, and so is every picture in which nothing is turned and no lid is down. In the walk each
 picture's road is the walk's own at that step.
 
-One act is of another kind: the child runs a few steps (`DASH`). Its pictures are the walk's and those of his run, in the walk's colours
-(run_colours.py), joined where the legs and the planted shoe go on; at both joins his arms bend and open over three tenths of a second
-(run_arms.py).
+Some acts are of another kind (`OTHERS`). The child runs a few steps: the pictures are the walk's and those of his run, in the walk's
+colours (run_colours.py), joined where the legs and the planted shoe go on; at both joins his arms bend and open over three tenths of a second
+(run_arms.py). He and the grown-up stand bent with a hand on the knee and get their breath back: pictures of their sitting-down, the child's arm
+turned to the knee (hands.py).
 
     python -I -B tools/widget-film/small_acts.py                      # every pack into tools/widget-bake/drawn-actions/, and acts.json
     python -I -B tools/widget-film/small_acts.py --only old-look-up-walk,child-nod-walk --out DIR      # some of them, somewhere else
@@ -46,6 +47,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 BAKE = HERE.parent / "widget-bake"
 sys.path[:0] = [str(BAKE), str(HERE)]
+import hands  # noqa: E402
 import life  # noqa: E402
 import run_arms  # noqa: E402
 import run_colours  # noqa: E402
@@ -444,9 +446,37 @@ def ground(pack: str) -> dict:
     return json.loads((folder.parent / "loops.json").read_text(encoding="utf-8"))["loops"][folder.name]
 
 
+class Made:
+    """Pictures that are made for an act out of drawings of his (hands.py), and shown as they are."""
+
+    def __init__(self, age: str, name: str):
+        self.age, self.name = age, name
+        self.source, self.count, self.make = MADE[age, name]
+        build = ground(self.source)
+        self.origin, self.px_per_unit = tuple(float(v) + ROOM for v in build["originPx"]), build["pxPerUnit"]
+
+    def __len__(self) -> int:
+        return self.count
+
+    @lru_cache(maxsize=None)
+    def own(self, k: int) -> np.ndarray:
+        """Picture k (bytes)."""
+        return self.make(k, lambda i: read(life.frame_file(BAKE / self.source, i)), self.origin[1])
+
+    def picture(self, k: int, up: float = 0.0, lid: str = "open") -> np.ndarray:
+        """Picture k (bytes); nothing in it is turned."""
+        assert not up and lid == "open"
+        return self.own(k)
+
+
+#: What is made: the pack the drawings are in, how many pictures, and what makes picture k.
+MADE = {("child", "kneesRest"): (hands.CHILD_BENDS, len(hands.BENDING), hands.on_the_knees),
+        ("middle", "kneesRest"): (hands.MIDDLE_BENDS, len(hands.MIDDLE), hands.grown_up_bends)}
+
+
 @lru_cache(maxsize=None)
-def posture(age: str, name: str) -> Posture:
-    return Posture(age, name)
+def posture(age: str, name: str) -> Posture | Made:
+    return Made(age, name) if (age, name) in MADE else Posture(age, name)
 
 
 # MARK: - The acts
@@ -585,7 +615,23 @@ DASH = Act("child", "dashWalk", "walk", (0.0,) * 31, "", "runs a few steps, and 
 #: about a pixel and his head stays where it is on the screen.
 RUN_BESIDE = {1: -2, 2: -2, 3: -5, 4: -2, 5: -1, 6: -4, 7: -4, 8: -2, 9: -5, 10: -5, 11: -1, 12: -2, 13: -4, 14: -2, 15: -1, 16: -4}
 
-ACTS = in_the_walk() + [DASH] + at_rest()
+
+
+def rested(age: str, name: str, last: int, hold: int, what: str, blink: int = 0) -> Act:
+    """From where he stands through the pictures made under `name` to picture `last`, which is shown for `hold` tenths of a second, and back through
+    them. `blink`: so many tenths into the hold his eyes are shut for two tenths, as in the picture after `last`."""
+    there, held_ = [(name, k) for k in range(last)], [(name, last)] * hold
+    if blink:
+        held_[blink:blink + 2] = [(name, last + 1)] * 2
+    steps = [("stand", 0), *there, *held_, *there[::-1], ("stand", 0)]
+    return Act(age, name, "stand", (0.0,) * len(steps), "", what, steps=tuple(steps))
+
+
+#: The last pictures before the hold are close to it: he settles, and sets off as softly. The grown-up's hand lies on his knee in picture 22 of his
+#: sitting-down; lower it would read as squatting.
+OTHERS = [DASH, rested("child", "kneesRest", 7, 22, "stands bent, a hand on his knee, and gets his breath back"),
+          rested("middle", "kneesRest", 9, 24, "stands bent, a hand on his knee, and gets his breath back", blink=10)]
+ACTS = in_the_walk() + OTHERS + at_rest()
 
 
 class Ready(NamedTuple):
@@ -613,13 +659,29 @@ LETTERS = {posture: letter for letter, posture in life.LETTERS.items()}
 SWING = (16, 12, 18, 0)
 
 
+def apart(age: str, name: str, on: str) -> tuple[int, int]:
+    """How far the pictures of one posture lie from those of the other, place on place (whole px: x, y)."""
+    far = np.subtract(posture(age, name).origin, posture(age, on).origin)
+    assert np.allclose(far, np.rint(far), atol=0.01), "between two pixels"
+    return int(round(far[0])), int(round(far[1]))
+
+
 @lru_cache(maxsize=None)
-def canvas(age: str, *names: str) -> tuple[int, int, int, int]:
-    """The part of the pictures a pack of this posture (or of these) holds: the same for all its acts, so that a picture two of them show is the
-    same file."""
-    boxes = np.array([Image.fromarray(where.own(k)[..., 3]).getbbox() for where in (posture(age, name) for name in names) for k in range(len(where))])
+def canvas(age: str, on: str, *others: str) -> tuple[int, int, int, int]:
+    """The part of the pictures a pack of this posture (or of these, as they lie on the first one's) holds: the same for all its acts, so that a
+    picture two of them show is the same file."""
+    boxes = np.array([np.subtract(Image.fromarray(posture(age, name).own(k)[..., 3]).getbbox(), apart(age, name, on) * 2)
+                      for name in (on, *others) for k in range(len(posture(age, name)))])
     (x0, y0), (x1, y1) = boxes[:, :2].min(axis=0), boxes[:, 2:].max(axis=0)
     return (int(x0) - SWING[0] - MARGIN, int(y0) - SWING[1] - MARGIN, int(x1) + SWING[2] + MARGIN, int(y1) + SWING[3] + MARGIN)
+
+
+def cut(picture: np.ndarray, box) -> np.ndarray:
+    """The part `box` (x0, y0, x1, y1) of the picture, clear where it goes beyond it."""
+    x0, y0, x1, y1 = box
+    height, width = picture.shape[:2]
+    left, top, right, bottom = (max(v, 0) for v in (-x0, -y0, x1 - width, y1 - height))
+    return np.pad(picture, ((top, bottom), (left, right), (0, 0)))[y0 + top:y1 + top, x0 + left:x1 + left]
 
 
 def encoded(picture: np.ndarray, exactly: bool) -> bytes:
@@ -640,20 +702,22 @@ def pictures_of(act: Act) -> tuple[list[tuple], list[int]]:
 def pack_of(act: Act) -> dict[str, bytes]:
     """The files of the act's pack by name."""
     where = posture(act.age, act.on)
-    x0, y0, x1, y1 = canvas(act.age, *dict.fromkeys(name for name, _ in act.steps or [(act.on, 0)]))
+    x0, y0, x1, y1 = box = canvas(act.age, act.on, *dict.fromkeys(name for name, _ in act.steps if name != act.on))
     files = {}
     each, take = pictures_of(act)
     for i, (name, *key) in enumerate(each):
-        picture = posture(act.age, name).picture(*key)
+        picture = cut(posture(act.age, name).picture(*key), np.add(box, apart(act.age, name, act.on) * 2).tolist())
         left, top, right, bottom = Image.fromarray(picture[..., 3]).getbbox()
-        if left <= x0 or top <= y0 or right >= x1 or bottom >= y1:
+        if left <= 0 or top <= 0 or right >= x1 - x0 or bottom >= y1 - y0:
             raise SystemExit(f"{act.pack}: picture {i} does not fit into the canvas of its posture")
         # Where he stands or sits only his head moves. With loss his body would change a little in every picture and seem to simmer.
-        files[f"frame-{i:03d}.webp"] = encoded(picture[y0:y1, x0:x1], exactly=name not in ("walk", "run") or name == "walk" and key[1:] == [0, "open"])
+        files[f"frame-{i:03d}.webp"] = encoded(picture, exactly=name not in ("walk", "run") or name == "walk" and key[1:] == [0, "open"])
     begins, ends = (LETTERS.get(on, on) for on in (act.begins, act.ends))
     road = [round(units * where.px_per_unit, 2) for units in road_of(act)]
     source = f"{where.source}: his own pictures there, the head turned in its plane behind the collar"
-    if act.steps:
+    if act.on == "stand" and act.steps:
+        source = f"{where.source} and {posture(act.age, act.steps[1][0]).source}: his own pictures, the arm turned to where the hand lies (hands.py)"
+    elif act.steps:
         source = f"{where.source} and {posture(act.age, 'run').source}: his own pictures, those of the run in the walk's colours (run_colours.py), at the joins " \
                  "the arms, the coat and the scarf's tail between the two (run_arms.py)"
     build = {"action": act.pack, "age": act.age, "from": begins, "to": ends, "what": act.what,
