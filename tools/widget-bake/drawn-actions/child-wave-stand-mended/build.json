@@ -1,0 +1,10 @@
+{
+ "action": "child-wave-stand-mended",
+ "made": "tools/widget-film/mends.py",
+ "more": [31, 32, 33],
+ "source": "drawn-frames/stand, as he is at the end of child-wave-stand, with his smile (mouths.py); the numbers go on from that pack's",
+ "fps": 10,
+ "canvas": [329, 640],
+ "pxPerUnit": 0.48,
+ "originPx": [124, 632]
+}
