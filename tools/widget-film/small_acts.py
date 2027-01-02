@@ -302,7 +302,7 @@ PLACES = {
         lines=[dict(points=[(163, 178.8), (159, 178.7), (155.6, 179.5), (152.6, 181.6), (148.4, 186.6), (143.4, 194)], width=1.4, ink=(70, 58, 48))],
         edges=((74, 66, 72), 2.0, (72, 58, 44), 1.6), trim=[(146, 0), (148, 2.4), (154.6, 2.4), (156.6, 0)]),
 }
-#: Asleep he sits as he does awake.
+#: Asleep he sits as he does awake, his lids down (`Posture.own`).
 PLACES |= {(age, "sleep"): PLACES[age, "seat"] for age in WALKS}
 
 #: So far above the middle of the collar's ink line the body begins (px).
@@ -331,7 +331,10 @@ class Posture:
 
     @lru_cache(maxsize=None)
     def own(self, k: int) -> np.ndarray:
-        """The drawn picture k (bytes)."""
+        """The drawn picture k (bytes). Asleep it is the seated one with the lids down: for the child and the older man that is the very picture of
+        life.json's sleep; the grown-up's there has a speck of the lash and half a lid, and the film lets him sleep with the lid of his blink."""
+        if self.name == "sleep":
+            return posture(self.age, "seat").picture(0, 0.0, "shut")
         return read(self.files[k % len(self)])
 
     @lru_cache(maxsize=None)
@@ -549,7 +552,8 @@ def posture(age: str, name: str) -> Posture:
 
 class Act(NamedTuple):
     """One act: where he is (`on`), and for its pictures 0 to N how far the head is turned (degrees, up above nought) and how the lids are
-    ("." open, "-" half shut, "=" shut; "" open all the time)."""
+    ("." open, "-" half shut, "=" shut; "" open all the time). `start`, `end`: the postures it leads from and to, where they are not `on`.
+    An act of one picture is a rest."""
 
     age: str
     name: str
@@ -557,6 +561,16 @@ class Act(NamedTuple):
     up: tuple[float, ...]
     lids: str
     what: str
+    start: str = ""
+    end: str = ""
+
+    @property
+    def begins(self) -> str:
+        return self.start or self.on
+
+    @property
+    def ends(self) -> str:
+        return self.end or self.on
 
     @property
     def pack(self) -> str:
@@ -644,7 +658,12 @@ def at_rest() -> list[Act]:
     # tenths of a second for each of them are smooth.
     breath = (0, 0, 0, 0, -0.6, -0.6, -1.2, -1.2, -1.2, -1.8, -1.8, -2.4, -2.4, -3, -3, -3, -3, -3, -3, -3, -3, -2.4, -2.4, -1.8, -1.8, -1.2, -1.2,
               -0.6, -0.6, -0.6, 0, 0, 0, 0, 0, 0, 0)
-    return acts + [Act(age, "sleepBreath", "sleep", breath, "", "sleeps: his head sinks a little and comes up again") for age in WALKS]
+    acts += [Act(age, "sleepBreath", "sleep", breath, "", "sleeps: his head sinks a little and comes up again") for age in WALKS]
+    # Into his sleep and out of it with the three pictures of his blink: his lids grow heavy, he lifts them once more, they fall shut; he opens
+    # his eyes slowly and blinks once. life.json's doze and wake do it in two tenths of a second, the grown-up's with his flawed lids.
+    acts += [Act(age, "fallAsleep", "seat", (0.0,) * 16, ".----....------=", "his lids grow heavy and fall shut", end="sleep") for age in WALKS]
+    acts += [Act(age, "wakeUp", "seat", (0.0,) * 13, "=---...-=-...", "opens his eyes slowly and blinks", start="sleep") for age in WALKS]
+    return acts + [Act("middle", "sleepStill", "sleep", (0.0,), "", "sits asleep, his eyes closed")]
 
 
 ACTS = in_the_walk() + at_rest()
@@ -695,9 +714,9 @@ def pack_of(act: Act) -> dict[str, bytes]:
             raise SystemExit(f"{act.pack}: picture {i} does not fit into the canvas of its posture")
         # Where he stands or sits only his head moves. With loss his body would change a little in every picture and seem to simmer.
         files[f"frame-{i:03d}.webp"] = encoded(picture[y0:y1, x0:x1], exactly=act.on != "walk" or key[1:] == (0, "open"))
-    letter = LETTERS.get(act.on, act.on)
+    begins, ends = (LETTERS.get(on, on) for on in (act.begins, act.ends))
     road = [where.road[k % len(where)] for k in range(act.frames)] if act.on == "walk" else [0.0] * act.frames
-    build = {"action": act.pack, "age": act.age, "from": letter, "to": letter, "what": act.what,
+    build = {"action": act.pack, "age": act.age, "from": begins, "to": ends, "what": act.what,
              "source": f"{where.source}: his own pictures there, the head turned in its plane behind the collar", "made": "tools/widget-film/small_acts.py",
              "frames": act.frames + 1, "fps": FPS, "seconds": act.frames / FPS, "take": take, "headUpDeg": list(act.up), "lids": act.lids,
              "footTravelPxPerFrame": road, "pxPerUnit": where.px_per_unit, "canvas": [x1 - x0, y1 - y0],
@@ -713,7 +732,7 @@ def row_of(act: Act) -> dict:
     """The act as a row of clips, in the form of life.json's."""
     cycle = table().clips[f"{act.age}.{act.on}"]
     road = [cycle.road[k % len(cycle.road)] for k in range(act.frames)] if act.on == "walk" else [0.0] * act.frames
-    return {"kind": "act", "age": act.age, "name": act.name, "from": act.on, "to": act.on, "frames": act.frames, "road": road,
+    return {"kind": "act" if act.frames else "rest", "age": act.age, "name": act.name, "from": act.begins, "to": act.ends, "frames": act.frames, "road": road,
             "pack": f"{life.ACTIONS}/{act.pack}", "take": pictures_of(act)[1], "what": act.what}
 
 
