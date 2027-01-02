@@ -78,9 +78,12 @@ class Pace:
 
 
 #: The fine day; the tired one, on which he sits for more of the time; the older man's own, slower in both (on his good day he has but two things to do, a breath and a
-#: seat, and does both at one stop of three: so the same may come again after half a minute); and a quieter fine day, drafted only to be shown beside the child's (pace.py). Roger said of the widget in use that too little happens, and too seldom; and by the table of 23 November 2026, which holds for every age,
+#: seat, and at some stops he does both: so he may sit down again a little sooner); and a quieter fine day, drafted only to be shown beside the child's (pace.py). Roger said of the widget in use that too little happens, and too seldom; and by the table of 23 November 2026, which holds for every age,
 #: nobody stands still for more than about 55 % of the time.
-FINE, TIRED, SLOW, QUIET = Pace((60, 140), 450, 140, 0.45), Pace((50, 200), 400, 200, 0.55), Pace((60, 280), 300, 250, 0.55), Pace((60, 280), 600, 250, 0.45)
+FINE, TIRED, SLOW, QUIET = Pace((60, 140), 450, 140, 0.45), Pace((50, 200), 400, 200, 0.55), Pace((60, 280), 360, 250, 0.55), Pace((60, 280), 600, 250, 0.45)
+#: An act that comes again no sooner than so, though its page would let it. With half a minute between two breaths he got up, drew a breath, walked on, stopped and drew
+#: a breath again, and a reader without words had said of one a minute already (1 January 2027) that it "would soon look like clockwork".
+SELDOM = {"deepBreath": 500}
 #: The longest way from one stop to the next if he runs in it.
 STRETCH = 600
 #: A beat: three times running as long from one scene to the next, or the same plain walk between them, to so many tenths.
@@ -276,7 +279,7 @@ def _walking(made: score.Film, who: str, pace: Pace) -> list[str]:
     what = done(made)
     for n, (act, at) in enumerate(what):
         apart = next(then for other, then in [*what[n + 1:], *((other, then + whole) for other, then in what)] if other == act) - at
-        if apart < pace.again:
+        if apart < max(pace.again, SELDOM.get(act, 0)):
             wrong.append(f"{who}: {act} at {score.at(at)}, and again after {apart / 10:.1f} s")
     round_ = [*found, *(Scene(one.at + whole, one.long, one.does, one.before, one.stopped) for one in found)]
     for n, one in enumerate(found):

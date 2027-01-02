@@ -283,10 +283,10 @@ class Rules(unittest.TestCase):
         self.assertIn("and the same again at the next stop", self.found(twice, age="old"))
 
     def test_the_same_act_too_soon_is_found_whatever_else_he_does_there(self) -> None:
-        """He gets up and draws a breath, and draws the next one nine seconds later; and with a longer walk between it is all right."""
-        rest = "3, sit, 100, rise, 3, deepBreath, 3, start, walk {}, stopShort\n3, deepBreath, 3, start, walk 6, stopShort\n3, sit, 110, rise, 3, start, walk 15, stopShort"
-        self.assertRegex(self.found(rest.format(6), age="old"), r"deepBreath at \S+, and again after 17\.")
-        self.assertNotIn("and again after", self.found(rest.format(15), age="old"))
+        """He draws a breath, sits down at the next stop, gets up and draws another one, 38 s after the first: that is too soon for a breath, though not for a seat."""
+        words = "3, sit, 100, rise, 3, deepBreath, 3, start, walk {}, stopShort\n3, sit, 110, rise, 3, start, walk 15, stopShort\n3, deepBreath, 3, start, walk {}, stopShort"
+        self.assertRegex(self.found(words.format(15, 6), age="old"), r"deepBreath at \S+, and again after 38\.")
+        self.assertNotIn("and again after", self.found(words.format(6, 15), age="old"))
 
     def test_looks_at_the_film_are_counted(self) -> None:
         """One look of ten seconds at a minute of plain walking with four seconds of something in it sees it in a fifth of all cases, and a little more."""

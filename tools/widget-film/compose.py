@@ -31,6 +31,13 @@ BLINKING = (15, 75, 30)
 #: How often he does each thing on the pages on which he sits, against the others.
 OFTEN = {"stretch": 1, "walk": 1, "nodOff": 6, "yawn": 1}
 THROWS, TRIES = 80, 300
+#: The older man has three scenes on his good day, a seat (S), a breath (B) and both (SB), and the strip of ground lets him walk 6 rounds or 15 between two of them. Thrown
+#: freely, every page that held the rules was the same three scenes, walks and all, six times running: twelve minutes by the clock. So his row is set by hand, each scene with
+#: the rounds he walks after it, and only the seats and the blinks are thrown. It was chosen by arithmetic out of all the rows there can be: no round of three scenes or more
+#: comes more than three times running, and among such rows it has the most different ways from one breath to the next. (The first seat has to be a long one, for he walks the
+#: short way from it to the next.)
+ROWS = {("old", "walk"): "S6 SB15 S15 B6 S15 SB15 S6 B15 SB15 S6 B15 S15 SB6 S6 B15 SB15 S6 B15 SB15 S6 B15 S15 SB6 S15 B15 SB6 S15 B15 SB6 S15 B15"}
+SIGNS = {"S": "sit", "B": "deepBreath", "SB": "sit deepBreath"}
 
 
 @dataclass
@@ -184,7 +191,7 @@ class Composer:
         stops = draft.long + line.long - self.tenths(line.words[-1])
         acts = draft.acts + line.acts + ([(act, at + self.goal) for act, at in draft.acts[:6]] if closing else [(act, stops + after) for act, after in self.latest(line.next)])
         for n in range(len(draft.acts), len(acts)):
-            if any(act == acts[n][0] and acts[n][1] - at < self.pace.again + 8 for act, at in acts[:n]):       # (the seats are still to give or take a little: to_length)
+            if any(act == acts[n][0] and acts[n][1] - at < max(self.pace.again, rules.SELDOM.get(act, 0)) for act, at in acts[:n]):
                 return False
         for n in range(len(draft.done), len(done)):
             scene, at, _ = done[n]
@@ -213,6 +220,8 @@ class Composer:
 
     def page(self) -> list[list[str]]:
         """A whole page without a fault."""
+        if (self.age, self.channel) in ROWS:
+            return self.by_row([(SIGNS[one.rstrip("0123456789")], int(one.lstrip("SB"))) for one in ROWS[self.age, self.channel].split()])
         for _ in range(TRIES):
             plainly = {scene: times for scene, times in self.stops.items() if not rules.acts(scene)[0]}
             first = self.dice.choices(list(plainly), list(plainly.values()))[0]
@@ -242,6 +251,15 @@ class Composer:
                     if lines and not rules.faults(score.film(self.age, self.channel, lines), self.pace):
                         return lines
                     break
+        raise RuntimeError(f"{self.age}.{self.channel}: no page found; another --seed")
+
+    def by_row(self, row: list[tuple[str, int]]) -> list[list[str]]:
+        """A page whose scenes and walks are set, without a fault."""
+        for _ in range(TRIES * 10):
+            lines = [[*self.spot(scene), "start", *self.plain(rounds), self.stop(then)] for (scene, rounds), (then, _) in zip(row, [*row[1:], row[0]])]
+            lines = self.to_length(lines, self.goal - sum(map(self.played, lines)))
+            if lines and not rules.faults(score.film(self.age, self.channel, lines), self.pace):
+                return lines
         raise RuntimeError(f"{self.age}.{self.channel}: no page found; another --seed")
 
     def to_length(self, lines: list[list[str]], more: int) -> list[list[str]] | None:
