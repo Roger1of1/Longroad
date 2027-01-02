@@ -2,7 +2,7 @@
 import Foundation
 import SwiftUI
 
-/// Seven texts that change by themselves, a line each, in the place of the picture (2 January 2027; Roger: "我以为会完全丝滑仿真像真的动漫一样"). How often does
+/// Eight texts that change by themselves, a line each, in the place of the picture (2 January 2027; Roger: "我以为会完全丝滑仿真像真的动漫一样"). How often does
 /// the system draw such a text on a Home Screen? The film's engine knows only the timer, which changes once a second, so ten pictures a second take twenty of them,
 /// each behind two shutters. Since iOS 18 a text can count hundredths of a second (`SystemFormatStyle.Stopwatch`; `TimeDataSource` is for "widgets, Live
 /// Activities" too, says Apple); how often it is drawn there Apple does not say. Were it thirty times a second, one text whose font reads the hundredths would be
@@ -17,7 +17,7 @@ struct TextRates: View {
     /// A font of the film's in which a timer is nothing but a square in every even second (tools/widget-film/fonts.py, `shutters`). What stands before a colon is
     /// blank in it, if the font is given the digits and the colon together: where the squares stand says whether it is.
     private static let squares = "LRFilmShutter-Regular"
-    private static let lines: CGFloat = 7
+    private static let lines: CGFloat = 8
 
     var body: some View {
         let high: CGFloat = size.height / Self.lines
@@ -25,6 +25,7 @@ struct TextRates: View {
         let letters: Font = .custom(Self.squares, fixedSize: high * 0.5)
         VStack(alignment: .leading, spacing: 0) {
             line(stopwatch, digits, high)
+            line(stopwatchInThirtieths, digits, high)
             line(stopwatchInTenths, digits, high)
             line(duration, digits, high)
             line(stopwatch, letters, high)
@@ -54,6 +55,13 @@ struct TextRates: View {
     /// "412:07:38.46", its fields marked as such by the format.
     private var stopwatch: Text {
         Text(.currentDate, format: .stopwatch(startingAt: long))
+    }
+
+    /// The same, asked for no oftener than a phone's film is: "412:07:38.43" and ".46". An open copy of SwiftUI (OpenSwiftUI, 6.5.4) knows three paces for a
+    /// text: a minute, a second, and a thirtieth of a second for everything finer; and it adds up to a thirtieth at random to what it shows, so that the last
+    /// digits look busy. Whether Apple's does, and whether it still does when the steps are thirtieths themselves, one can read off the digits on the sheet.
+    private var stopwatchInThirtieths: Text {
+        Text(.currentDate, format: .stopwatch(startingAt: long, maxPrecision: .seconds(1.0 / 30)))
     }
 
     /// "412:07:38.4"

@@ -76,8 +76,8 @@ EMPTY = 0.35            # fewer points than this share of the smaller one standi
 CROWD = 2.0             # more than this share of both together: more than two are
 SHADE = 0.45            # less than this share of the dark under one who stands: their shadows are not there
 #: The lines of `TextRates` (Widget/DrawnFigure/TextRates.swift), from the top, and how many of a line's points another picture of it has at the least.
-RATES = ("stopwatch in hundredths", "stopwatch in tenths", "duration in hundredths", "stopwatch in squares", "duration in squares", "ten timers in squares",
-         "a timer in squares")
+RATES = ("stopwatch in hundredths", "stopwatch in thirtieths", "stopwatch in tenths", "duration in hundredths", "stopwatch in squares", "duration in squares",
+         "ten timers in squares", "a timer in squares")
 CHANGED = 3
 # What the engine has too (tests/test_names.py holds them together):
 RESTS, QUIET = 8, 7     # the entry of a change begins and ends with a rest so long (`DrawnFilmChange.Crossing.rests`, `DrawnFilm.Part.quiet`)

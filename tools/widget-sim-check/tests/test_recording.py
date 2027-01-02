@@ -346,7 +346,7 @@ class Judged(unittest.TestCase):
         self.assertIn("SAID: letters of a clear colour show nothing of their pictures", lines[-1])
 
     def test_texts_that_change_by_themselves(self):
-        rates = (30, 10, 15, 30, 0, 10, 1)
+        rates = (30, 25, 10, 15, 30, 0, 10, 1)
         judge, lines = self.people(rates=rates)
         self.assertEqual(judge.faults, [], "nothing fails by them")
         found = judge.found["rates"]

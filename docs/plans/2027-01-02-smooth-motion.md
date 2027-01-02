@@ -40,16 +40,21 @@ timer, which changes once a second.
 it is drawn there Apple does not say. If it is thirty times a second, a font that reads two digits more is the whole film: no lanes, no shutters, nothing to flicker, one tile of memory
 instead of forty, a tiny archive, and so a quicker answer to a finger.
 
-**The experiment** (`Widget/DrawnFigure/TextRates.swift`, the pick `try.rates`, Internal build alone). Seven self-changing texts stand in the place of the picture. The simulator's check films
+**The experiment** (`Widget/DrawnFigure/TextRates.swift`, the pick `try.rates`, Internal build alone). Eight self-changing texts stand in the place of the picture. The simulator's check films
 them for eight seconds and says how many different pictures a second each line shows and its longest time without a new one. It fails nothing. In the report: the line `RATES`, and
 `recording-rates.png`, two dozen pictures in a row.
 
 | line | what it answers |
 | --- | --- |
-| stopwatch in hundredths, in tenths; duration in hundredths (digits) | is a widget's text drawn more than once a second, and how often |
+| stopwatch in hundredths, in thirtieths, in tenths; duration in hundredths (digits) | is a widget's text drawn more than once a second, and how often; do the digits go on evenly |
 | stopwatch and duration in the font of the shutters | does a font get the digits and the colons of several fields together (then only the last pair of digits is a square, and what stands before a colon is blank); the stopwatch marks its fields, the duration is a plain string |
 | ten timers in one text, a tenth apart | does the system keep the time of each of them, or only of the first |
 | one timer | the control: once a second |
+
+What an open copy of SwiftUI says ([OpenSwiftUI](https://github.com/OpenSwiftUIProject/OpenSwiftUI), audited against 6.5.4; not Apple's word): a text has three paces, a minute, a second and
+**a thirtieth of a second** for everything finer, and a widget's text is no exception. But it adds up to a thirtieth of a second **at random** to the time it shows, so that the last digits look
+busy. For a film that would be a picture too early now and then. Therefore the line in thirtieths: asked for at its own steps, the text has the least of it. On the sheet the digits of two
+neighbouring pictures say how even it is.
 
 How to read it: 25 or more a second for a line in squares, with the squares in the place of the seconds and the hundredths: the one text is worth building. Once a second: the way is closed, and it is the lanes of
 their own.
