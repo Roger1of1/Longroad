@@ -6,10 +6,10 @@ import VitalsCore
 import WidgetKit
 
 /// The body Home's picture draws (the figure's daily age, phase 2, 11 November 2026; design note
-/// `docs/plans/2026-11-10-figure-daily-age-design.md` §10): the day's age from the drawn parameters (`SceneParameters.figureAge`,
-/// the morning's record, fixed for the day) in the person's figure family (`SceneScreenModel.figureFamily`), resolved by
+/// `docs/plans/2026-11-10-figure-daily-age-design.md` §10): the age of the drawn parameters (`SceneParameters.drawnFigureAge`: the
+/// morning's record, fixed for the day, or who he was last while today's is not known) in the person's figure family (`SceneScreenModel.figureFamily`), resolved by
 /// `SceneFigureBody.resolved(family:level:)`: with only the reference painted, every age draws the reference. A sketched figure
-/// (the no-data sketch) keeps the reference. The widgets resolve the same way in their own process (`WidgetStoreAccess`).
+/// (the no-data sketch) is a sketch of whoever he was last. The widgets resolve the same way in their own process (`WidgetStoreAccess`).
 ///
 /// - **DEBUG** adds the TEST-ONLY bodies of the app's bundle (`App/Debug/FigureBodies`: the elder at `old`, the child at `child`)
 ///   to the catalog, so the UI tests and the screenshot tour show the path from a record to a painted body.
@@ -34,9 +34,9 @@ enum DrawnFigure {
     /// own picture; not the example, which keeps the reference).
     @MainActor
     static func body(for parameters: SceneParameters, family: String, at date: Date, previews: Bool) -> SceneFigureBody? {
-        let sketched: Bool = parameters.sketch.contains(.figureSketch)
-        let recorded: FigureAgeLevel? = sketched ? nil : parameters.figureAge
+        let recorded: FigureAgeLevel? = parameters.drawnFigureAge
         #if LONGROAD_MOTION_TEST
+        let sketched: Bool = parameters.sketch.contains(.figureSketch)
         let level: FigureAgeLevel? = previews
             ? FigureAgeOverride.drawn(
                 recorded: recorded, override: FigureAgePreviewSetting.shared.stored, sketched: sketched, at: date,

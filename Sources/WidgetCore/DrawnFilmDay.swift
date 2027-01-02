@@ -18,7 +18,7 @@ struct DrawnFilmDay {
     /// - `hours`: when he sits down in the evening, sleeps and gets up (`DrawnFilm.day`).
     /// - `newUntil`: until when the widget is new (`DrawnFilmLife.newFor`).
     /// - `last`: how old he looks on the screen now, for a picture that does not say it.
-    /// - `age`: how old he looks in a picture; nil: the day has no age for him.
+    /// - `age`: how old he looks in a picture, today or last (`SceneParameters.drawnFigureAge`); nil: nobody knows it.
     /// - `choice`: always this, whatever the day says.
     /// nil: there is not one picture.
     init?(
@@ -72,7 +72,8 @@ struct DrawnFilmDay {
     ///
     /// **An age that is not known never changes the person** (1 January 2027; Roger, of Beta 2932.2: an older man was suddenly a child). The day has
     /// none more often than one would think: until a night is scored, from twenty hours after he got up, all through a day without the watch. He
-    /// stays who he was then, in the last picture that said it or on the screen; only where nobody was ever known is he the child.
+    /// stays who he was then: the picture itself says who that is (SceneEngine 3.16.0), and where it does not, one from before that or one that
+    /// waits, the last picture that did, or the screen. Only where nobody was ever known is he the child.
     ///
     /// With no picture at all (a new install, everything deleted) nothing is known of him, and where the trial has ended and nothing is bought
     /// nothing of the last day may show, his age neither (D-UI-34, 28 December 2026): there he is the child too.

@@ -60,7 +60,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// - `weight`: how much this phone draws (`DrawnFigureReceipt`).
     /// - `choice`: what a tester has chosen in the Internal build's Settings, or the touch test needs: always this age, doing this.
     /// - `since`: when the widget came to the Home Screen, or this build of it; nil: long ago.
-    /// - `age`: how old he looks in a picture; nil: the day does not say it, and he stays who he was. A picture that waits has none.
+    /// - `age`: how old he looks in a picture, today or last; nil: it does not say it, and he stays who he was. A picture that waits has none.
     /// nil: nobody can be drawn.
     public init?(
         _ timeline: SceneWidgetTimeline, film: DrawnFilm, calendar: Calendar, language: CopyLanguage, now: Date, build: String,

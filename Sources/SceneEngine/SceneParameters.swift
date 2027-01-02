@@ -47,6 +47,12 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// nil whenever `figureAge` is, when body age is off (a grown-up's day then, whatever the record says), and in snapshots before
     /// 3.15.0. Nothing is drawn from it. Optional and not encoded when nil.
     public let figureAgeCause: FigureAgeCause?
+    /// Who he was last (SceneEngine 3.16.0, D-UI-35), while today's age is not known: past the twenty hours of a night
+    /// (`AppCore.LastNight`), before the watch has synced in the morning, on a day without the watch, on the no-data sketch. The person
+    /// is then drawn as he was (`drawnFigureAge`), and nothing is said of his age. Until 3.15.0 he became the reference figure, a child,
+    /// from one moment to the next. nil whenever `figureAge` is known, where no morning ever had a level, and in snapshots before
+    /// 3.16.0. Optional and not encoded when nil.
+    public let lastFigureAge: FigureAgeLevel?
     /// Whether the body is still recovering from a workout (SceneEngine 3.13.0, the action pruning,
     /// `docs/research/2026-11-14-action-pruning.md` section 10): true while the two-process forecast's recovery value E(t) after the
     /// last workout (`SceneInputs.exerciseRecovery`, its end from `ActivityRecognizer`'s `lastExerciseEnd` or a recorded workout) is
@@ -84,6 +90,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         spiritReading: SpiritReading? = nil,
         figureAge: FigureAgeLevel? = nil,
         figureAgeCause: FigureAgeCause? = nil,
+        lastFigureAge: FigureAgeLevel? = nil,
         recovering: Bool = false,
         advice: DayAdvice? = nil,
         readout: DayReadout? = nil
@@ -104,6 +111,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         self.spiritReading = spiritReading
         self.figureAge = figureAge
         self.figureAgeCause = figureAgeCause
+        self.lastFigureAge = figureAge == nil ? lastFigureAge : nil
         self.recovering = recovering
         self.advice = subtitle.isEmpty ? nil : advice
         self.readout = readout
@@ -113,13 +121,17 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// Negative descends to the right (Go's downhill since 3.14.0).
     public var slopeDegrees: Double { slopeTier.degrees }
 
+    /// The age whoever draws the person draws him at: today's, or who he was last while today's is not known (3.16.0); nil only where
+    /// nobody was ever known, which draws the reference figure. What is said of his age reads `figureAge`, never this.
+    public var drawnFigureAge: FigureAgeLevel? { figureAge ?? lastFigureAge }
+
     // MARK: - Coding
 
     /// The synthesized keys and coding, with `recovering` written only when true (3.13.0): every payload without it decodes as
     /// false, and every composition that is not recovering encodes to the bytes it had before.
     enum CodingKeys: String, CodingKey {
         case slopeTier, position, projectedPosition, weather, body, spirit, posture, keyframePhase, sketch, figureOpacity, subtitle
-        case ageLine, sceneVersion, spiritReading, figureAge, figureAgeCause, recovering, advice, readout
+        case ageLine, sceneVersion, spiritReading, figureAge, figureAgeCause, lastFigureAge, recovering, advice, readout
     }
 
     public init(from decoder: any Decoder) throws {
@@ -140,6 +152,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         spiritReading = try c.decodeIfPresent(SpiritReading.self, forKey: .spiritReading)
         figureAge = try c.decodeIfPresent(FigureAgeLevel.self, forKey: .figureAge)
         figureAgeCause = try c.decodeIfPresent(FigureAgeCause.self, forKey: .figureAgeCause)
+        lastFigureAge = try c.decodeIfPresent(FigureAgeLevel.self, forKey: .lastFigureAge)
         recovering = try c.decodeIfPresent(Bool.self, forKey: .recovering) ?? false
         advice = try c.decodeIfPresent(DayAdvice.self, forKey: .advice)
         readout = try c.decodeIfPresent(DayReadout.self, forKey: .readout)
@@ -163,6 +176,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         try c.encodeIfPresent(spiritReading, forKey: .spiritReading)
         try c.encodeIfPresent(figureAge, forKey: .figureAge)
         try c.encodeIfPresent(figureAgeCause, forKey: .figureAgeCause)
+        try c.encodeIfPresent(lastFigureAge, forKey: .lastFigureAge)
         if recovering { try c.encode(true, forKey: .recovering) }
         try c.encodeIfPresent(advice, forKey: .advice)
         try c.encodeIfPresent(readout, forKey: .readout)

@@ -125,6 +125,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     found yet" until then. Nothing is read from Health, and nothing drawn from it, before the first screen is answered, "Delete all data"
     included; Apple's sheet swiped away leaves "Use my data" where it stood. On the first day the sample stays while the only night on record is
     long over. "Remind me then" leads to the system's settings where notifications are refused.
+  - the person is never a child from one moment to the next because the day's age is not known (1 January 2027; Roger, of Beta 2932.2: "突然从老人变成小孩了"; D-UI-35). In the small hours,
+    in the morning before the watch has synced, on a day without it and in the no-data sketch, Home, its pages, the Lock Screen and the widget draw who he was last;
   - Changed outputs:
     - AgeEngine 3.7.0 → 3.7.1 (`6823e435`): when there is a number (`BaselineAgeEstimate.missing`, optional, not encoded when nil); the
       first weeks' sleeping heart rate is the nights' mean. No arithmetic moves.
@@ -143,6 +145,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       advice or night's hours; the hill and the sky stay. The scene grids'
       fingerprints moved (`MorningTierGoldenTests`' two grids, `RecoveringSceneTests`'), and each test still gives the old value
       with the fade put back. No replay number moves (the replay lab reads no scene).
+    - SceneEngine 3.15.0 → 3.16.0 (this commit): `SettlementFacts.lastFigureAge` and `SceneParameters.lastFigureAge`, who he was last where the picture has no age of today
+      (optional, not encoded when nil), and `SceneParameters.drawnFigureAge`, which everything that draws him reads; `figureAge`, which everything that speaks of him reads, is as it
+      was. With an age of today, and where none was ever recorded, a picture is bit for bit 3.15.0's apart from `sceneVersion`; no fingerprint and no replay number moves.
     - Experiment 1.2.0 → 1.3.0 (`924007ee`; the checks were written down before they ran): the randomization protocol is `rhythm-2x2-v2`. The
       reading length of a session's first stretch is not drawn but the day's own, and its unit has no probability for that factor
       (`pInterval` nil); the walks and the later stretches are drawn as before, from the same positions of the generator. The analysis and

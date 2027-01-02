@@ -148,11 +148,14 @@ struct TriggerHubTests {
 
     @Test("解锁即回前台：两个触发并发拿到编排器合并后的同一个新结算，场景按结算只刷一次、结算 reload 只扣一次")
     func concurrentTriggersShareOneSettlementRefresh() async throws {
-        let harness = try await Harness(result: .settled(CycleID("cycle-0")), delay: .milliseconds(200))
+        let harness = try await Harness(result: .settled(CycleID("cycle-0")))
+        // Both have begun before either settlement is back. A delay of 200 ms did not see to that on a busy machine (1 January 2027).
+        await harness.coordinator.setTogether(2)
         async let foreground: Void = harness.hub.appBecameActive()
         async let unlocked: Void = harness.hub.protectedDataAvailable()
         _ = await (foreground, unlocked)
 
+        #expect(await harness.coordinator.triggers.count == 2)
         #expect(await harness.scene.budget.countsToday()[.settlement] == 1)
         #expect(await harness.scene.reloader.reloadCount == 1)
         #expect(await Self.intradayQueries(harness) == 2)
@@ -192,6 +195,9 @@ struct TriggerHubTests {
         await harness.hub.healthObserverFired(identifier: "restingHeartRate")
         #expect(try await harness.scene.store.latestSceneSnapshot() == nil, "静息心率一天一个值、结算时消费，不是场景的输入")
 
+        // The first refresh hangs on its workouts until the second delivery is in: a whole refresh takes a few milliseconds here, and now and
+        // then it was over before the second one began (one run in ten, 1 January 2027).
+        await harness.scene.querying.setWorkoutDelays([.milliseconds(600)])
         async let steps: Void = harness.hub.healthObserverFired(identifier: "stepCount")
         async let heart: Void = harness.hub.healthObserverFired(identifier: "heartRate")
         _ = await (steps, heart)

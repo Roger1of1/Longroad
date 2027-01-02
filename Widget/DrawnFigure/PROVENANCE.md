@@ -5,7 +5,7 @@ Not bundled: project.yml's widget target excludes this file in every configurati
 ## What is installed now (26 December 2026)
 
 The table `drawn-clips.json` and its fonts (`LRDrawnLife*-Regular.ttf`, 245 of them, 29.97 MB; every build carries them twice, in the
-widget and in the app; until 28 December 2026 Internal and Beta alone, D-UI-34): 103 clips of 1,837 pictures, baked by `tools/widget-bake/bake.sh --life --lids` under the pinned tools from
+widget and in the app; until 28 December 2026 Internal and Beta alone, D-UI-34): 102 clips of 1,830 pictures, baked by `tools/widget-bake/bake.sh --life --lids` under the pinned tools from
 `tools/widget-bake/drawn-minutes/life.json` ([docs/handoffs/living-widget.md](../../docs/handoffs/living-widget.md)). Its pictures are
 
 - frames the app and the widget had before, whose sources are told below: the loops and rests of `tools/widget-bake/drawn-frames/` and

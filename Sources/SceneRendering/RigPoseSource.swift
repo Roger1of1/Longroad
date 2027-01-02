@@ -84,7 +84,7 @@ import Synchronization
 ///   play on such a stage too, through the posture changes above.
 /// - **The packs** (`packs`, from `FigurePoseSources.packs`; trigger tables on since 4 November 2026, one per posture of clips
 ///   since 9 November 2026, by cell since 14 November 2026, FigureRig's `FigurePacks`): the request's cell (`cell(_:body:)`: the
-///   body drawn and the day's level, `SceneParameters.figureAge`; the energy band, `SceneParameters.spiritReading`, else the band
+///   body drawn and its level, `SceneParameters.drawnFigureAge`; the energy band, `SceneParameters.spiritReading`, else the band
 ///   nearest the spirit drawn, steady when unknown; and `SceneParameters.recovering`) picks each posture's table, and a posture's
 ///   stage plays it over its hold (`FigureActionStage.Program.posture(_:triggers:)`): idle picks while the figure idles (the
 ///   first soon after the stage starts or the figure comes back into sight), and the cues it accepts, found in the requests
@@ -138,7 +138,7 @@ final class RigPoseSource: FigurePoseSource {
     /// The reference body's walk (set C), what its run slows to before another posture and starts from after one; another body's
     /// is its own walk (`Caches.walkGait`).
     static let walkGait: WalkGait = WalkParameters.defaultGait
-    /// The reference's walk on a child day (`SceneParameters.figureAge` child; walk-variants.json `childDay`, the action pruning's
+    /// The reference's walk on a child day (`SceneParameters.drawnFigureAge` child; walk-variants.json `childDay`, the action pruning's
     /// section 5): C halfway to the lab's child walk, livelier on the reference's adult legs. With no level, and on any other day,
     /// the reference walks C.
     static let childDayGait: WalkGait = .childDay
@@ -343,7 +343,7 @@ final class RigPoseSource: FigurePoseSource {
     /// day's level (`FigurePackCell.age(body:level:)`; the level's raw value is FigureRig's age of the same name), the energy band
     /// (`energy(_:)`) and whether the body is recovering from a workout (`SceneParameters.recovering`).
     static func cell(_ parameters: SceneParameters, body: FigureBody) -> FigurePackCell {
-        let level: FigureAge? = parameters.figureAge.map { FigureAge(level: $0) }
+        let level: FigureAge? = parameters.drawnFigureAge.map { FigureAge(level: $0) }
         return FigurePackCell(age: FigurePackCell.age(body: body, level: level), energy: energy(parameters), recovering: parameters.recovering)
     }
 
@@ -400,9 +400,9 @@ final class RigPoseSource: FigurePoseSource {
         return walk
     }
 
-    /// Whether `parameters` are of a child day (the day's age, `SceneParameters.figureAge`, is FigureRig's `child`).
+    /// Whether `parameters` are of a child day (the age drawn, `SceneParameters.drawnFigureAge`, is FigureRig's `child`).
     static func isChildDay(_ parameters: SceneParameters) -> Bool {
-        parameters.figureAge.map { FigureAge(level: $0) } == .child
+        parameters.drawnFigureAge.map { FigureAge(level: $0) } == .child
     }
 
     /// The blinks a request's stages play: the tired column's heavy ones (`FigureActionPlayer.BlinkProfile.heavy`), else the

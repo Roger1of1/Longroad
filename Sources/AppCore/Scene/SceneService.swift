@@ -759,9 +759,11 @@ public actor SceneService {
         let isLastNight: Bool = freshness == .current
             && Self.wakeSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: now) != nil
         let figureAge = isLastNight ? await recordedFigureAge(cycleID: settlement.cycleID) : nil
+        // Without an age of today he stays who he was last (SceneEngine 3.16.0, D-UI-35).
+        let lastFigureAge: FigureAgeLevel? = figureAge == nil ? await newestFigureAge(at: now) : nil
         let facts = SceneInputsBuilder.facts(
             settlement: settlement, report: report, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut,
-            figureAge: figureAge?.level, figureAgeCause: figureAge?.reason.cause
+            figureAge: figureAge?.level, figureAgeCause: figureAge?.reason.cause, lastFigureAge: lastFigureAge
         )
         return (sleeps, freshness, facts, figureAge, report)
     }
@@ -777,6 +779,25 @@ public actor SceneService {
             return FigureAgeShadowLog.records(in: events).first { $0.cycleID.rawValue == cycleID }
         } catch {
             logger.error("Reading the figure's age record failed, drawing the reference figure: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// The level of the newest morning on record (SceneEngine 3.16.0): who the person was last. By the day of the record, not by when it was
+    /// written, because the week strip writes missed mornings later (`FigureAgeShadowLog.backfill`); that day may be tomorrow's for somebody
+    /// who has flown west over the date line. The last weeks are read first, and everything only where they have none (months without the
+    /// watch). nil: no morning ever had a level, or the read failed, which only logs and draws the reference figure for this refresh.
+    private func newestFigureAge(at now: Date) async -> FigureAgeLevel? {
+        let kind: String = FigureAgeShadow.eventKind
+        let since = now.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400)
+        let until = now.addingTimeInterval(1)
+        do {
+            var events = try await store.events(kind: kind, from: since, to: until)
+            if events.isEmpty { events = try await store.events(kind: kind, from: .distantPast, to: until) }
+            let mornings: [FigureAgeShadow] = FigureAgeShadowLog.records(in: events)
+            return mornings.max { ($0.day, $0.recordedAt) < ($1.day, $1.recordedAt) }?.level
+        } catch {
+            logger.error("Reading who the figure was last failed, drawing the reference figure: \(String(describing: error), privacy: .public)")
             return nil
         }
     }

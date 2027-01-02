@@ -20,7 +20,7 @@ struct DrawnFilmLifeTests {
         try #require(DrawnFilmLife(
             timeline, film: film, calendar: Fixture.calendar, language: .en, now: now, build: build, record: record, touch: touch, weight: weight,
             choice: choice, since: since
-        ) { $0.parameters.figureAge })
+        ) { $0.parameters.drawnFigureAge })
     }
 
     private static func life(
@@ -40,7 +40,7 @@ struct DrawnFilmLifeTests {
     /// Where the timeline does not show for a while what the day wants: the next one is at `end`.
     private static func missed(_ life: DrawnFilmLife, of timeline: SceneWidgetTimeline, last: FigureAgeLevel?, from start: Date, until end: Date) -> [String] {
         let day = DrawnFilmDay(
-            timeline, hours: film.day, calendar: Fixture.calendar, language: .en, newUntil: nil, last: last, choice: nil, age: { $0.parameters.figureAge }
+            timeline, hours: film.day, calendar: Fixture.calendar, language: .en, newUntil: nil, last: last, choice: nil, age: { $0.parameters.drawnFigureAge }
         )
         let wishes: [DrawnFilmWish] = day?.wishes(from: start, until: end) ?? []
         // Every change until the next timeline was asked for; what comes after that only as far as there is room for it.
@@ -219,6 +219,13 @@ struct DrawnFilmLifeTests {
         #expect(Self.people(next, from: later) == ["old 0.0"] && FilmTrouble.between(life.entries, next.entries, in: Self.film) == [])
         let updated = try Self.life(SceneWidgetTimeline(entries: unknown, policy: .atEnd), now: later, record: life.record, build: "2")
         #expect(Self.people(updated, from: later) == ["old 0.0"])
+        // Who he was last the app knows better than the widget: the picture says it, and the record is asked only where it does not.
+        let told: [SceneWidgetEntry] = [Story.picture(age: nil, last: .old, at: at(1))]
+        #expect(Self.people(try Self.life(told, now: later), from: later) == ["old 0.0"], "a widget put on the Home Screen just now")
+        let young = try Self.life([Story.picture(age: .child, at: now)], now: now)
+        #expect(Self.people(try Self.life(unknown, now: later, record: young.record), from: later) == ["child 0.0"])
+        let corrected = try Self.life(told, now: later, record: young.record)
+        #expect(Self.people(corrected, from: later).map { String($0.prefix(3)) } == ["chi", "old"] && FilmTrouble.of(corrected.entries, in: Self.film) == [])
         // Nobody was ever known, or nothing of the last day may show.
         #expect(Self.people(try Self.life(unknown, now: later), from: later) == ["child 0.0"])
         for reason in [SceneWidgetPlaceholder.locked, .noScene] {

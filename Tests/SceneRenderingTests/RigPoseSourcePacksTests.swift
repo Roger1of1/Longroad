@@ -18,7 +18,7 @@ struct RigPoseSourcePacksTests {
     /// whether the body is recovering.
     static func parameters(
         posture: Posture = .standing, band: SpiritBand? = .steady, source: SpiritReading.Source = .predicted, observedAt: Date? = nil,
-        level: FigureAgeLevel? = nil, recovering: Bool = false
+        level: FigureAgeLevel? = nil, last: FigureAgeLevel? = nil, recovering: Bool = false
     ) -> SceneParameters {
         let base: SceneParameters = SceneSamples.parameters(slope: .steady, bodyTier: 0, posture: posture)
         let reading = SpiritReading(source: band == nil ? .unknown : source, band: band, value: source == .reported ? 2 : nil, observedAt: observedAt)
@@ -26,7 +26,7 @@ struct RigPoseSourcePacksTests {
             slopeTier: base.slopeTier, position: base.position, projectedPosition: base.projectedPosition, weather: base.weather,
             body: base.body, spirit: reading.spirit, posture: base.posture, keyframePhase: 0, sketch: base.sketch,
             figureOpacity: base.figureOpacity, subtitle: "", ageLine: "", sceneVersion: base.sceneVersion, spiritReading: reading,
-            figureAge: level, recovering: recovering
+            figureAge: level, lastFigureAge: last, recovering: recovering
         )
     }
 
@@ -138,6 +138,9 @@ struct RigPoseSourcePacksTests {
         let none = source.walkParameters(for: Self.request(Self.parameters(posture: .walking), time: Self.t0))
         let old = source.walkParameters(for: Self.request(Self.parameters(posture: .walking, level: .old), time: Self.t0))
         #expect(child.gait == .childDay && none.gait == WalkParameters.defaultGait && old.gait == WalkParameters.defaultGait)
+        // A day whose age is not known is walked as he walked last (SceneEngine 3.16.0).
+        let stillChild = source.walkParameters(for: Self.request(Self.parameters(posture: .walking, last: .child), time: Self.t0))
+        #expect(stillChild.gait == .childDay)
         let older = try #require(SceneFigureBody.bundled("old"))
         let oldSource = try #require(FigurePoseSources.source(for: older.body) as? RigPoseSource)
         #expect(oldSource.walkParameters(for: Self.request(Self.parameters(posture: .walking, level: .child), time: Self.t0)).gait == older.body.gait)

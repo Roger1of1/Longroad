@@ -13,7 +13,7 @@ Beta 1.0.0 (2932.2) on the phone, 1 January 2027, about 14:50:
 | --- | --- | --- |
 | It walks, and stalls twice while walking; a switch stalls and then cuts | One film for each age on the same twenty lanes; a change of entry only where nothing moves | 3.1 to 3.3 |
 | The road stands still: he marches on the spot | The ground goes back with his steps and stops when he stops | 3.4 |
-| Too little happens | Something every 5 to 12 seconds | 4 |
+| Too little happens | Small scenes with a cause, after 28 seconds of plain walk at the most (D-UI-36) | 4 |
 | The older man turns his head and smiles: uncanny | The older man never turns to us by himself, and no fixed smile waits for an answer | 3.6 |
 | The older man is suddenly a child | The change is played: one comes up from behind, the other stays behind or goes ahead | 3.5 |
 | The touch and its answer are good | They stay, and the answer comes sooner | 3.3 |
@@ -93,7 +93,7 @@ The proof of 26 December ([coast-widget.md](../handoffs/coast-widget.md), "The g
 
 ### 3.5 The change of the person
 
-The night makes the person younger or older, once a morning (the age is fixed for the day; energy in the day changes what the person does, not who it is). A day whose age is not known yet changes nobody: the person of the last known day stays. Until 1 January 2027 the widget drew the child then, which is very likely the sudden child Roger saw. Nobody is ever swapped on the spot, and the road is never without anybody. Two short scenes, both with the drawings there are, each in one entry of its own:
+The night makes the person younger or older, once a morning (the age is fixed for the day; energy in the day changes what the person does, not who it is). A day whose age is not known yet changes nobody: the person of the last known day stays. Until 1 January 2027 the widget and Home drew the child then, which is very likely the sudden child Roger saw (mended in SceneEngine 3.16.0: the picture carries who he was last). Nobody is ever swapped on the spot, and the road is never without anybody. Two short scenes, both with the drawings there are, each in one entry of its own:
 
 - **Somebody younger comes up from behind** (a good night). The one who is there stands. The next one walks in from the left over the still ground, comes level, and the picture goes with the next one: the ground begins to go back, and the one who stands on it stays behind and is out of the picture at the left edge in one or two seconds. The next one never breaks step,
   and stops some seconds later.
@@ -137,7 +137,7 @@ After both the day's page takes over in the stand at the place, and sits down fi
 - **Out of the day:** the head that turns to us in the walk (`glance`), standing (`turnToUs` with `standLaugh`) and seated (`seatTurnToUs` and its company). The turned head is a flat front face on a body in profile, it comes within a tenth of a second and its smile does not move.
 - **Stay as answers to a finger:** the wave, the bow, the raised finger, the start. There his hand gives the turn a reason, and Roger likes the touch.
 - **Come in its place:** he looks up at the sky, looks down at the road, nods; all in profile, his own head turned a little in its plane, with the scarf over the seam. And what he has in profile already: looks far, strokes his chin, straightens his back, nods off, yawns on a tired day.
-- The child and the grown-up keep their glance: it was looked at picture by picture on 1 January and is natural, the arm swings with it. At most once in 45 seconds.
+- **All of the two lines above is overtaken by D-UI-36** (the evening of 1 January): the looks up and down, the nods, the hand over the eyes, the stroked chin, the straightened back and the glances of the child and the grown-up are out. What takes their place: [acts by reason](2027-01-01-acts-by-reason.md).
 
 ### 3.7 The day's moments
 
@@ -156,7 +156,7 @@ What the person does once, when something happens in the owner's day (the owner 
 
 ## 4. The film: what the person does
 
-These were the first rules, and the table below has the first list of what the person does. Since the evening of 1 January (D-UI-36) the ones in force are the film lane's `tools/widget-film/rules.py`: scenes with their cause just before them, no stop without one, and an entry changes on the seats (section 5).
+**What there is to see is decided in [acts by reason](2027-01-01-acts-by-reason.md)** (D-UI-36, the evening of 1 January): scenes with a cause, how often each comes, the day's moments, what is out. Rules 1 to 3 and the second column of the table below are the plan of that afternoon and give way to it; rules 4 to 6 and the channels stay. The ones in force are in the film lane's `tools/widget-film/rules.py`: scenes with their cause just before them, no stop without one, and an entry changes on the seats (section 5).
 
 Rules that `score.py` keeps and checks:
 

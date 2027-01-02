@@ -231,6 +231,9 @@ actor FakeSettlementPerformer: SettlementPerforming {
     /// Delays for the first settlements, one per call in call order, used up before `delay` applies (a settlement that returns
     /// later than a concurrent one).
     var delays: [Duration] = []
+    /// No settlement returns before so many triggers have asked for one: two that began together, however late a busy machine starts the
+    /// second. After ten seconds it returns all the same.
+    var together = 1
     private(set) var triggers: [SettlementTrigger] = []
 
     init(result: SettlementResult = .alreadySettled(CycleID("cycle-0")), delay: Duration? = nil) {
@@ -250,8 +253,15 @@ actor FakeSettlementPerformer: SettlementPerforming {
         self.delays = delays
     }
 
+    func setTogether(_ count: Int) {
+        together = count
+    }
+
     func settle(trigger: SettlementTrigger) async -> SettlementResult {
         triggers.append(trigger)
+        for _ in 0..<1_000 where triggers.count < together {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
         let wait: Duration? = delays.isEmpty ? delay : delays.removeFirst()
         if let wait {
             try? await Task.sleep(for: wait)

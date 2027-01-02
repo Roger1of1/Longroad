@@ -118,9 +118,24 @@ class Life:
         return None
 
 
+def played_files(folder: Path) -> list[Path] | None:
+    """The pictures of a sequence (drawn-sequences/<name>) in the order and at the rate they are played, from sequences.json; None for any
+    other pack. Until 1 January 2027 the table's numbers, which count these, were looked up among the drawn ones: the child's stop ended in
+    the middle of a step, and his setting off began with his arms over his head."""
+    listing = folder.parent / "sequences.json"
+    if not listing.is_file():
+        return None
+    entry = json.loads(listing.read_text(encoding="utf-8"))["sequences"].get(folder.name, {})
+    return [folder.parent / name for name in entry["played"]["frames"]] if "played" in entry else None
+
+
 def frame_file(folder: Path, frame: int | str) -> Path | None:
     """The file of `frame` in `folder` or in its folder `odd` (the frames between the ones a transition keeps for the app): frame-<n> with
-    two or three digits, png or webp, or <word>; None where there is none."""
+    two or three digits, png or webp, or <word>; None where there is none. A sequence of the child's is drawn at 12 pictures a second and
+    played at 10, so there a number counts the pictures as they are played, as Home counts them."""
+    as_played = played_files(folder)
+    if as_played is not None and isinstance(frame, int):
+        return as_played[frame] if frame < len(as_played) and as_played[frame].is_file() else None
     names = [frame] if isinstance(frame, str) else [f"frame-{frame:02d}", f"frame-{frame:03d}"]
     for place in (folder, folder / "odd"):
         for name in names:

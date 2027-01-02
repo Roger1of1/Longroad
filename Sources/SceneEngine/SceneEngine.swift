@@ -103,8 +103,15 @@ import Foundation
 /// All that is said of last night ends with it, twenty hours after its main sleep ended (`AppCore.LastNight`): from then on a settled
 /// picture is composed without the level, the cause and the numbers, while its slope (seven nights) and its sky (today's forecast) are
 /// what they were. The snapshot tells that moment (`SceneSnapshot.lastNightUntil`), for the numbers Home reads beside the picture.
+/// 3.16.0 (1 January 2027, D-UI-35): an age that is not known changes nobody. While the picture has none of today (past the twenty hours
+/// of a night, before the watch has synced in the morning, on a day without the watch, on the no-data sketch) it carries who he was last
+/// (`SettlementFacts.lastFigureAge` → `SceneParameters.lastFigureAge`, the newest morning's record), and he is drawn as that
+/// (`SceneParameters.drawnFigureAge`). Until then he was drawn as the reference figure, so an older man became a child at three in the
+/// morning, from one moment to the next, which is very likely what Roger saw on his phone. Nothing is said of an age that is not today's:
+/// `figureAge` and its cause are as they were. With a level of today, and where no morning ever had one, the compositions are bitwise 3.15.0 apart
+/// from `sceneVersion` (`MorningTierGoldenTests`).
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.15.0"
+    public static let version = "3.16.0"
 }

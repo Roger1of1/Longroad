@@ -46,14 +46,6 @@ What the film's bake has to bring, all in one commit: the table and its fonts in
 
 What only a Mac or a phone can say: everything that is drawn. Nothing has been drawn yet.
 
-Left for the lead: **Home has the same rule to get as the widget, that an age which is not known never changes the person** ("The day, in short"). Where the day has none, Home draws the reference figure, the child, today:
-
-- `App/Home/DrawnFigure.swift`, `DrawnFigure.body(for:family:at:previews:)`: the one place the classic Home (`HomePage.figureBody`), the scene Home and its pages (`SceneHomePicture.figureBody`) ask; a nil level resolves to the reference body.
-- `App/Home/Detail/RecoveryRoad.swift`, `person ?? .child`, fed by `HomeReadouts.drawnPerson` (`App/Home/HomeReadouts+Make.swift`), and the hub's `RecoveryRoadMark` (`App/Notebook/Hub/NotebookHubToday.swift`) with it.
-- `Sources/SceneRendering/RigPoseSource.swift` reads `SceneParameters.figureAge` for his walk (a child day has its own), so the body and the walk have to get the same answer.
-- The widget's painted stand-in and the Lock Screen: `WidgetStoreAccess.figureAge(for:at:)`, which `LayeredSceneView` asks.
-- Who he was last is known to the app from the morning records (`FigureAgeShadowLog`), better than to the widget, which has only its own record: a widget put on the Home Screen while the age is unknown shows the child.
-
 ## The pieces
 
 | file | what it is |
@@ -94,7 +86,8 @@ Left for the lead: **Home has the same rule to get as the widget, that an age wh
 - **What he does, by the picture:** a workout runs and a very low morning, a workout he has not got over and the late evening sit; a tired day walks and sits slowly; a picture that waits walks, a locked one sits; the first hour of a new widget walks whatever the hour. After a workout he sits (the hands on the knees are gone).
 - **Somebody of another age** comes at a stand, and nobody is woken for it. Until step 7 the one is simply there in the other's place.
 - **An age that is not known never changes the person.** The day has none until a night is scored, from twenty hours after he got up, and all through a day without the watch. He stays who he was: the last picture that says it, else the person on the screen (the record, another build's too). Only where nobody was ever
-  known is he the child, and where the trial has ended or everything was deleted. Nothing is said of the age of a person who is only kept.
+  known is he the child, and where the trial has ended or everything was deleted. Nothing is said of the age of a person who is only kept. **Since SceneEngine 3.16.0 the picture itself says who he was last** (`SceneParameters.drawnFigureAge`, asked through `WidgetStoreAccess.figureAge`), as on Home; the widget's own record is asked only where
+  the picture does not say it.
 
 ## The touch, in short
 

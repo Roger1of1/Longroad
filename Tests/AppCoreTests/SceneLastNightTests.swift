@@ -58,7 +58,13 @@ struct SceneLastNightTests {
 
     private static func isSilent(_ snapshot: SceneSnapshot) -> Bool {
         let hasNoAge: Bool = snapshot.base.figureAge == nil && snapshot.base.figureAgeCause == nil && snapshot.figureAgeSetAt == nil
-        return hasNoAge && snapshot.base.readout == nil
+        return hasNoAge && snapshot.base.readout == nil && staysWhoHeWas(snapshot)
+    }
+
+    /// D-UI-35: an age that is not known changes nobody. Until SceneEngine 3.16.0 the old man of the day was a child from three in the
+    /// morning on.
+    private static func staysWhoHeWas(_ snapshot: SceneSnapshot) -> Bool {
+        snapshot.base.lastFigureAge == .old && snapshot.base.drawnFigureAge == .old
     }
 
     /// The hill as the settled week drew it, and a sky.

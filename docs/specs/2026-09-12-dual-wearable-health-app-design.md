@@ -830,8 +830,10 @@ the text after this block is kept as the record of the earlier rule until phase 
   child, ≤ −0.50 old (synthetic quartiles, rechecked on real data, field validation item 82).
 - **Overrides**, in order, none of their days entering the history: an acute yellow night or a confirmed red night in the last
   seven → old (the exception to sections 7.4 and 10.6, for the figure's age only); FEELING_UNWELL or TRANSIENT_IMMUNE → old;
-  TRAVEL → grown-up ("not compared today"). A morning with no score and no override has no level: the picture is the no-data
-  sketch, at the middle age.
+  TRAVEL → grown-up ("not compared today"). A morning with no score and no override has no level. **Without a level of
+  today he stays who he was last** (1 January 2027, SceneEngine 3.16.0, D-UI-35): on such a morning, on a day without the watch,
+  from twenty hours after waking until the next night is scored, and in the no-data sketch. Until then he was drawn as the reference
+  figure, so that an older man became a child from one moment to the next. Nothing is said of an age that is not today's.
 - **When.** Set once each morning at settlement and fixed for the day: nothing moves it during the day in v1 (spirit and the sky
   already follow the day; a nap lift is reconsidered after a month). Recorded once per cycle, from the cycle's first settlement with
   a level, and never changed after the fact (a correction or late data decides nothing new for that cycle, as the shown slope tier

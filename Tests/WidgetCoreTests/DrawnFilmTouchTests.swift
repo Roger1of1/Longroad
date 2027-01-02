@@ -79,7 +79,7 @@ struct DrawnFilmTouchTests {
     ) throws -> DrawnFilmLife {
         try #require(DrawnFilmLife(
             story, film: film, calendar: Fixture.calendar, language: .en, now: now, build: "1", record: record, touch: touch
-        ) { $0.parameters.figureAge })
+        ) { $0.parameters.drawnFigureAge })
     }
 
     @Test("any day, touched at any moment, sometimes again and again, the app asking in between: every touch is answered once, no step is lost and no change can be seen, and after the answer the day goes on", arguments: 1...16)

@@ -14,8 +14,8 @@ struct HomeReadouts {
     let energy: SpiritReadout.State
     /// Today's age (the daily age's phase 2): the age the picture draws and the morning record's reason.
     let figureAge: FigureAgeReadout.State
-    /// Who stands in the picture (`SceneParameters.figureAge`): the grown-up with body age off, when there is no `figureAge` to read; nil, the
-    /// child. The recovery page's road and Details draw the same person.
+    /// Who stands in the picture (`SceneParameters.drawnFigureAge`): today's age, or who he was last while today's is not known; the
+    /// grown-up with body age off; nil, the child, where nobody was ever known. The recovery page's road and Details draw the same person.
     let drawnPerson: FigureAgeLevel?
     /// The last nights' recovery (per cent off the usual) and last night's sleep beside the usual, today's advice and what it was made
     /// from: what the pages set their first words against (`RecoveryPage`, `YouPage`, `StepsPage`). Each nil where it is not known.

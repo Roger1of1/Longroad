@@ -222,6 +222,8 @@ public enum SceneWidgetPlanner {
                 // The daily age's phase 2 (SceneEngine 3.12.0): the day's age stays, so the widget draws the day's body.
                 figureAge: base.figureAge,
                 figureAgeCause: base.figureAgeCause,
+                // SceneEngine 3.16.0: who he was last, while today's age is not known, so that he stays who he is.
+                lastFigureAge: base.lastFigureAge,
                 // SceneEngine 3.13.0: the snapshot's recovering state stays, as the expansion turns it off (`recoveringUntil`).
                 recovering: base.recovering,
                 // SceneEngine 3.15.0: what the day's sentence asks for, beside the sentence, and the day's numbers.

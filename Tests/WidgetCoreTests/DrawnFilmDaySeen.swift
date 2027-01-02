@@ -115,13 +115,13 @@ struct FilmStory {
     var bedtime: Date?
 
     static func picture(
-        _ posture: Posture = .walking, age: FigureAgeLevel? = .middle, spirit: SpiritBand = .steady, recovering: Bool = false, focusActive: Bool = false,
-        weather: Weather = .clear, slope: SlopeTier = .steady, at date: Date = Fixture.at(hour: 10)
+        _ posture: Posture = .walking, age: FigureAgeLevel? = .middle, last: FigureAgeLevel? = nil, spirit: SpiritBand = .steady, recovering: Bool = false,
+        focusActive: Bool = false, weather: Weather = .clear, slope: SlopeTier = .steady, at date: Date = Fixture.at(hour: 10)
     ) -> SceneWidgetEntry {
         let parameters = SceneParameters(
             slopeTier: slope, position: 0.4, projectedPosition: nil, weather: weather, body: .level, spirit: spirit.spirit, posture: posture,
             keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "Take a 25-min walk", ageLine: "", sceneVersion: SceneEngine.version,
-            figureAge: age, recovering: recovering
+            figureAge: age, lastFigureAge: last, recovering: recovering
         )
         return SceneWidgetEntry(
             date: date, parameters: parameters, showsAgeLine: false, focusActive: focusActive, focusTimer: nil, placeholder: nil

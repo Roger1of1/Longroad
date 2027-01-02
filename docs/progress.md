@@ -18,7 +18,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (1 January 2027, about 15:40, Seattle)
+## Current state (1 January 2027, about 18:00, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
@@ -26,7 +26,7 @@
   - **Home is only the picture:** the person walks along a coast that moves with his steps; a touch on the road, the sky or the person opens a
     page in plain words, with every number behind "See the numbers". The first launch is a sample day.
   - **The Home Screen widget is a picture without a word in which somebody lives.** A touch on him brings three pencil strokes at once; a second or
-    two later he looks at you and answers, not the same way twice running. Forty-three new actions since 28 December (245 fonts, 29.97 of the
+    two later he looks at you and answers, not the same way twice running. Forty-three new actions since 28 December (244 fonts, 29.85 of the
     30 MB allowed;
     [handoffs/living-widget.md](handoffs/living-widget.md), [handoffs/living-actions.md](handoffs/living-actions.md)).
   - One name per reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes.
@@ -40,7 +40,9 @@
   spot; too little happens; the older man's turned head and smile are uncanny; the older man is suddenly a child. The touch and its answer are good, and so is the new app on the
   whole. **The answer is one continuous film for each age, over a road that goes with the steps:**
   [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md), branch `claude/widget-film`. Roger sees it as a video first; nothing goes into the branch in front
-  before the yes. Asked of Roger the same afternoon: a recording of the phone's screen, and whether to buy about 24 new actions for at most 20 dollars; no answer yet.
+  before the yes. Asked of Roger the same afternoon: a recording of the phone's screen (no answer yet), and whether to buy about 24 new actions for at most 20 dollars: "先不花钱，你把想法写出来，再找我批准" (about 16:24: no money yet, write the idea out, then ask), so
+  a list of 24 acts was written; Roger threw it out at 16:50 as made up. In its place: [plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md)
+  (D-UI-36), small scenes with their cause in them, all from drawings we have. Roger sees them as film. **Nothing is generated before a yes to a stated sum.**
   With Return in the terminal the Mac begins the full round (package tests with the slow ones, the four builds, the UI tests) on what is on the branch then; it has not
   reported one so far. No merge, into the work branch or into `main`, before that is green and Roger says yes.
 - **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
@@ -61,7 +63,7 @@
   `claude/living-actions-in`, `claude/instant-answer`, `claude/widget-mends`, `claude/launch-papers-26`, `claude/release-is-beta` and
   `claude/v4-integration` are wholly
   in the branch in front.
-- **Versions** on the branch in front: ModelEngine 2.19.0, AgeEngine 3.8.0, SceneEngine 3.15.0, SceneRendering 3.47.0, Insights 1.4.0,
+- **Versions** on the branch in front: ModelEngine 2.19.0, AgeEngine 3.8.0, SceneEngine 3.16.0, SceneRendering 3.47.0, Insights 1.4.0,
   FocusSession 3.3.0, Experiment 1.3.0 (`rhythm-2x2-v2`), ActionEngine 1.2.0. What each step changed: [CHANGELOG.md](../CHANGELOG.md). The work
   branch is at AgeEngine 3.7.0, SceneEngine 3.14.0, SceneRendering 3.38.0, FocusSession 3.2.0 and Experiment 1.2.0.
 - **Checks:**
@@ -283,12 +285,33 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Acts with a reason, and why the older man became a child (1 January 2027, 16:50 to about 18:00, Seattle; branch `claude/widget-alive`)
+
+- **Roger threw out the list of 24 acts** ("凭空捏造", about 16:50): no motive, no regard to our widget or to the evidence; think it through, discuss it with other agents, look at good designs on the market. It had been written without looking at the drawings or at Roger's own
+  rulings of 14 and 23 November.
+- **The new design** ([plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md), D-UI-36): three agents on the market, the body and our own drawings and signals; a first draft that all three were asked to break, and did; twelve acts shown without a word to a fourth. An act is
+  understood when its cause stands just before it in the same scene. Nothing has to be bought and nothing new stored. Not built; Roger sees it as film first.
+- **The sudden child.** Whenever a day has no age yet, the widget draws the child (`DrawnFigureLife.level(at:)`, `age(shown) ?? .child`): from the moment a newer night is in the store until it is scored, from twenty hours after waking, and on a day without the watch. Very likely what Roger
+  saw on 1 January as "突然从老人变成小孩"; not proven, for want of the phone's report. On `claude/widget-film-swift` (`e96db85b`) an unknown age changes nobody.
+- **Mended for Home and for the widget as it is today, too** (this branch and the one in front, SceneEngine 3.16.0): a picture without an age of today carries who he was last, from the newest morning's record (`SceneParameters.lastFigureAge`), and whoever draws him asks `drawnFigureAge`: Home and its pages, his walk, every widget, the no-data
+  sketch. Nothing is said of an age that is not today's (`figureAge` is as it was). The film's engine takes it over through `WidgetStoreAccess.figureAge`. It changes no motion, so it may go into the next package without waiting for the film.
+- **The plan said one thing wrong:** the person is not made younger or older by energy during the day, only by the night, once a morning ([widget-film.md](plans/2027-01-01-widget-film.md), 3.5, corrected).
+- **Two tests that hung on luck** (`TriggerHubTests`, two triggers at once share one refresh): the second trigger now and then began after the first one's refresh was over, one run in ten on a busy machine. They wait for each other now; the app is as it was.
+- **Checked on Linux for the person who is kept:** the whole suite (4,054 tests, none red), the seven Mac-only packages' tests (the 18 known gaps and nothing new), the types of the app, the widget and the UI tests in every build, the release needles. Not yet run on a Mac.
+- **The film's first whole version, read cold** (20:07): a second agent that had been told nothing was sure of the night, the morning and the older man's wave, less so of the runs, and took the empty road between two people for a fault ([plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md),
+  section 2, with what is changed for each). And the livelier of the two paces had a beat (26 of its 53 gaps 15 to 17 s long, because the child has three things to do on a fine day): his run gets three lengths, as children's own runs have.
+- **Where the lanes are** (20:01): the film `claude/widget-film` (`0de67f9c`: the pages of the child's walks, the seats, the answers and the moments; chapter 2 made anew as one day), the acts `claude/widget-film-acts` (`91b081ac`: nodding off whole, hands on the knees, the child's
+  with the head up, the grown-up's hand at the waist), the engine `claude/widget-film-swift` (`7c777f68`: the widget plays from the film's table and gives less to a phone that does not draw it, the clips' engine is out of that branch; still to come the change of the person and the simulator's
+  check), the film as fonts `claude/widget-film-fonts` (`134993e7`: weighed, about 41 MB in some 32 files with 127 colours an age; nothing of it goes into the app before Roger's yes). None of it has run on a Mac or a phone.
+
 ## The widget moves on the phone, and what is wrong with how it moves (1 January 2027, 14:43 to about 15:40, Seattle; branch `claude/widget-film`)
 
 - **14:43:** Beta 1.0.0 (2932.2) is uploaded (Roger). **About 14:50, on the phone:** "现在组件能动了，但是诡异的是它走着走着会卡顿2下，然后体验不是那么丝滑，而且走的时候就是它那个路没在动，就是像人在原地踏步，然后它的这个交互也不够频繁，而且它转头，像我看到的是老人转头笑，它就非常诡异，就笑得很不自然。但是点击然后交互这个方式还是挺好的 … 怎么把这个场景和人的走路做得 … 动态更加自然一点，然后这个动作包切换的快一点，而且切换要无缝，不是说卡一下然后瞬间切，然后以及人物形象的切换，不要人卡一下就突然从老人变成小孩了，这样的话像 bug 一样"
   (it moves now, but it stalls twice while walking; the road does not move, as if marching on the spot; it does too little; the older man's turned head and smile are
   uncanny; the touch and its answer are good; scene and walk are to move more naturally, the actions to change sooner and without a seam, and the person must not stall and
   be a child instead of an older man).
+- **Two of the cuts were wrong pictures** and are mended in the engine in use, for the next package whatever comes first: the child's stop ended in the middle of a step, his setting off began with his arms over his head (the numbers of a sequence drawn at 12 pictures a second and played at 10), and
+  his yawn on a seat had neither beginning nor end and is out ([living-widget.md](handoffs/living-widget.md), "What the phone said (1 January 2027)").
 - **So the mend of 29 December held:** the first entry moves, the lightest timeline comes first, and the phone went on to at least the second weight, in which he turns his head.
 - **The plan** is [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md): a font that reads hours, minutes and seconds, so that twenty lanes play one long film for each age; a
   change of entry only at a rest; the ground on lanes of its own; something every 5 to 12 seconds; the older man without the turned smile; a played change of the person. Three lanes:
