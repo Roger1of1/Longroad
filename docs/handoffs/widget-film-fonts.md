@@ -23,24 +23,22 @@ $P -I -B tools/widget-film/phone.py OUT --pictures DIR
 
 ## State
 
-**1 January 2027, 21:25. Everything there are pages for is baked and read back without a fault: 33 fonts, 31.9 MB. The child and the grown-up are complete. Nothing of it is in the repository: that waits for the owner's yes.**
+**1 January 2027, 21:22. Everything there are pages for is baked and read back without a fault: 33 fonts, 32.2 MB. The child and the grown-up are complete, with the pages of 21:17 (`ca54f9c2`). Nothing of it is in the repository: that waits for the owner's yes.**
 
 Done: the weighing, the bake, the proof, `install` (tried on a copy), the tests, and the change of the person by the contract's fourth round. Missing: the older man's `walk` and `walkTired`, which have no pages yet. When they are there: one whole bake with its proof, and the widget's own reader over its table. Open: how a phone takes it
 ("New to the phone").
 
-The child's pages of 21:09 (the short stop, `561ba96b`) are baked and read back by themselves: 8.9 MB, the largest font 4.32 MB, no fault. The tables below are of the whole bake before them.
-
 ## What it weighs
 
-The bake of 1 January 2027, 21:00, with 127 colours an age:
+With 127 colours an age, on 1 January 2027: the older man as baked at 21:00, the child and the grown-up at 21:20, after their pages had changed.
 
 | | his fonts | the ground's, six lights | in all |
 | --- | --- | --- | --- |
-| child (complete) | 4.25 MB (walk, seat, both tired, run, both their answers, moments), 0.18 (sleep and its answers), 0.28 (`arrive`), 0.59 (`frames`) | 0.56 to 0.63 MB each, 3.53 | 8.8 MB |
-| grown-up (complete) | 3.66 MB (walk, seat, both tired, run, the answers out of sleep, moments), 3.83 (sleep, the other answers), 0.36, 1.02 | 0.56 to 0.63, 3.54 | 12.4 MB |
+| child (complete) | 4.48 MB (walk, seat, both tired, run, both their answers, moments), 0.18 (sleep and its answers), 0.28 (`arrive`), 0.59 (`frames`) | 0.56 to 0.63 MB each, 3.53 | 9.1 MB |
+| grown-up (complete) | 3.67 MB (walk, seat, both tired, run, the answers out of sleep, moments), 3.83 (sleep, the other answers), 0.36, 1.02 | 0.56 to 0.64, 3.55 | 12.4 MB |
 | older man (no walk, no tired walk yet) | 3.83 MB (seat, tired seat, its answers, moments), 3.37 (sleep, the other answers), 1.22 (`frames`) | 0.36 to 0.41, 2.28 | 10.7 MB |
 
-Four shutters weigh 7 KB, the table 368 KB. One entry plays from fonts of 4.88 MB at the most, on the small widget and on the medium one (the child's large one, a ground and the shutters). Its layers: 23.8 MB at the most on the small widget, 33.7 on the medium one.
+Four shutters weigh 7 KB, the table some 370 KB. One entry plays from fonts of 5.11 MB at the most, on the small widget and on the medium one (the child's large one, a ground and the shutters). Its layers: 23.8 MB at the most on the small widget, 33.7 on the medium one.
 
 While one person goes and another one comes, on the medium widget by the count of the plan's section 6 (at the most 260 timers and 40 MB):
 
@@ -55,7 +53,7 @@ While one person goes and another one comes, on the medium widget by the count o
 
 A single picture's tile is 175 by 266 px (child), 185 by 312 (grown-up) and 168 by 302 (older man).
 
-A smaller largest font costs about a megabyte an age: for the child 2.9 MB in place of 4.2 comes to 6.9 MB in place of 5.6. Nothing under 2.5 MB is possible without cutting a film in two. The constant is `pictures.MOST`.
+A smaller largest font costs about a megabyte an age: for the child of 20:20 2.9 MB in place of 4.2 came to 6.9 MB in place of 5.6. Nothing under 2.5 MB is possible without cutting a film in two. The constant is `pictures.MOST`.
 
 The first weighing, before the pages were written: one font a channel would be 56 MB, because the channels share most pictures. 127 colours in place of 255, chosen from all the pictures of the age, take 18 to 22 % off; the error grows from 3.9 to 4.2 levels for the child, 4.0 to 4.4 for the
 grown-up, 3.3 to 3.8 for the older man. 63 colours take 40 % off and show it.
@@ -73,12 +71,12 @@ grown-up, 3.3 to 3.8 for the older man. 63 colours take 40 % off and show it.
 
 | what | command | result |
 | --- | --- | --- |
-| every second of every lane, the pictures, the table, shutters, budgets | `phone.py OUT --pictures DIR`, 1.5 to 2.5 minutes | 3,455,156 texts, none wrong; 4,238 pictures and places of the ground; his colours 5.4 levels of 255 off at the most |
-| the widget put together out of the fonts, against the film lane's own picture of the same tenth, at 332 moments | the same | at each moment both open lanes show the score's picture over its ground. In the worst moment a square of 6 px is 41 levels off, in the middle one 26: his outline, a binary alpha against a smooth one. Looked at |
-| all six changes of the person, tenth by tenth against `passage.py`, and six tenths of each among those 332 moments | the same; `DIR` has a sheet of each (`old-child.png`: who goes, who comes) | everybody has the right picture at the right place, and the ground lies right, in every tenth. Looked at |
+| every second of every lane, the pictures, the table, shutters, budgets | `phone.py OUT --pictures DIR`, 1.5 to 2.5 minutes | 3,455,156 texts, none wrong; 4,199 pictures and places of the ground; his colours 5.3 levels of 255 off at the most |
+| the widget put together out of the fonts, against the film lane's own picture of the same tenth, at some 300 moments | the same | at each moment both open lanes show the score's picture over its ground. In the worst moment a square of 6 px is 41 levels off, in the middle one 26: his outline, a binary alpha against a smooth one. Looked at |
+| all six changes of the person, tenth by tenth against `passage.py`, and six tenths of each among those moments | the same; `DIR` has a sheet of each (`old-child.png`: who goes, who comes) | everybody has the right picture at the right place, and the ground lies right, in every tenth. Looked at |
 | the widget's own reader (`DrawnFilm` of `927efb8c`) over this table, on Linux, in a scratch package | not in the repository | no problem found; the dates of 1,160 lanes and the place of the ground and of him on every road and both sizes are those of `phone.py` |
 | the tests | `$P -I -B tools/widget-film/tests/test_fonts.py`, less than a minute | 14, none fails; the one for the table in the app waits for it |
-| a whole bake | `fonts.py bake OUT`, 3 to 5 minutes with two ages at once | a second one gave the same bytes for all 33 fonts |
+| a whole bake | `fonts.py bake OUT`, 3 to 5 minutes with two ages at once | a second one of the same pages gave the same bytes for all 33 fonts |
 
 `phone.py` reads each lane's texts in the first of its hours at every second, in the others at every 61st. In half of the seconds a lane is open; in the others it already shows the picture before its next one, because its shutters open a tenth early: both are read.
 
