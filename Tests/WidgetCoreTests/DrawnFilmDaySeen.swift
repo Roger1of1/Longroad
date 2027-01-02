@@ -205,6 +205,8 @@ struct FilmStory {
 
     var facts: [Fact] = []
     var bedtime: Date?
+    /// The nights the app has heard of: when the person got up, and when the day's picture was made of it.
+    var nights: [(wokeAt: Date, settledAt: Date)] = []
 
     static func picture(
         _ posture: Posture = .walking, age: FigureAgeLevel? = .middle, last: FigureAgeLevel? = nil, spirit: SpiritBand = .steady, recovering: Bool = false,
@@ -225,18 +227,20 @@ struct FilmStory {
         let known: [Fact] = facts.filter { $0.knownFrom <= now }
         let standing: Fact? = known.last { $0.at <= now }
         let ahead: [SceneWidgetEntry] = known.filter { $0.at > now }.map(\.picture)
-        let morning: Date? = facts.last { $0.knownFrom <= now && $0.at == $0.knownFrom && $0.picture.placeholder == nil && Fixture.calendar.component(.hour, from: $0.at) == 7 }?.at
+        let night: (wokeAt: Date, settledAt: Date)? = nights.last { $0.settledAt <= now }
         return SceneWidgetTimeline(
-            entries: (standing.map { [$0.picture] } ?? [.placeholder(.noScene, at: now)]) + ahead, policy: .atEnd, morningEnds: morning.map { $0.addingTimeInterval(4 * 3_600) },
-            bedtime: bedtime, settledAt: morning
+            entries: (standing.map { [$0.picture] } ?? [.placeholder(.noScene, at: now)]) + ahead, policy: .atEnd,
+            morningEnds: night?.settledAt.addingTimeInterval(4 * 3_600),
+            person: SceneWidgetPersonDay(bedtime: bedtime, settledAt: night?.settledAt, wokeAt: night?.wokeAt)
         )
     }
 
     /// The moments at which the app has something new and asks for a timeline.
     func news(after start: Date, until end: Date) -> [Date] { Set(facts.map(\.knownFrom)).filter { $0 > start && $0 < end }.sorted() }
 
-    /// Days made up by a die: in each a new picture at seven, and after that now and then another sky, another thing to do, more energy or less, or no
-    /// age; some of it known hours ahead, some only when it happens; and from four in the morning on a picture that waits.
+    /// Days made up by a die: in each a new picture in the morning, mostly at seven and mostly out of the night's record, and after that now and then another
+    /// sky, another thing to do, more energy or less, or no age; some of it known hours ahead, some only when it happens; and from four in the morning on a
+    /// picture that waits.
     static func made(up seed: UInt64, days: Int) -> FilmStory {
         var dice = DrawnFilmSeen.Dice(state: seed)
         var story = FilmStory()
@@ -244,7 +248,12 @@ struct FilmStory {
         story.bedtime = Bool.random(using: &dice) ? Fixture.at(day: -1, hour: Double.random(in: 21...25, using: &dice)) : nil
         for day in 0..<days {
             let slope: SlopeTier = SlopeTier.allCases.randomElement(using: &dice) ?? .steady
-            var hour: Double = 7 + Double.random(in: 0..<0.9, using: &dice)
+            let isEarlyOrLate: Bool = Int.random(in: 0..<4, using: &dice) == 0
+            var hour: Double = isEarlyOrLate ? Double.random(in: 4.2...11.9, using: &dice) : 7 + Double.random(in: 0..<0.9, using: &dice)
+            let morning: Date = Fixture.at(day: day, hour: hour)
+            if Int.random(in: 0..<5, using: &dice) > 0 {
+                story.nights.append((wokeAt: morning.addingTimeInterval(-Double.random(in: 60...4_000, using: &dice)), settledAt: morning))
+            }
             var isFirst = true
             while hour < 23.5 {
                 let doing: Posture = [.walking, .walking, .walking, .walking, .standing, .reading, .resting, .running].randomElement(using: &dice) ?? .walking
@@ -255,14 +264,14 @@ struct FilmStory {
                     focusActive: Int.random(in: 0..<8, using: &dice) == 0, weather: Weather.allCases.randomElement(using: &dice) ?? .clear, slope: slope, at: date
                 )
                 let isForeseen: Bool = !isFirst && Bool.random(using: &dice)
-                let known: Date = isForeseen ? max(Fixture.at(day: day, hour: 8), date.addingTimeInterval(-Double.random(in: 1...5, using: &dice) * 3_600)) : date
+                let known: Date = isForeseen ? max(morning, date.addingTimeInterval(-Double.random(in: 1...5, using: &dice) * 3_600)) : date
                 story.facts.append(Fact(picture: picture, knownFrom: min(known, date)))
                 isFirst = false
                 hour += Double.random(in: 0.05...3, using: &dice)
                 if Int.random(in: 0..<5, using: &dice) == 0 { age = FigureAgeLevel.allCases.randomElement(using: &dice) ?? age }
             }
             let waits: SceneWidgetEntry = .placeholder(.stale, at: Fixture.at(day: day + 1, hour: 4))
-            story.facts.append(Fact(picture: waits, knownFrom: Fixture.at(day: day, hour: 8)))
+            story.facts.append(Fact(picture: waits, knownFrom: morning))
         }
         story.facts.sort { $0.at < $1.at }
         return story

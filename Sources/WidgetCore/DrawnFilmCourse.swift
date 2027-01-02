@@ -183,7 +183,8 @@ struct DrawnFilmCourse {
     /// The first step from `last` to what the day wants at `moment`, from then on.
     private func entry(at moment: Int, from last: DrawnFilmEntry, _ place: DrawnFilmPlace) -> DrawnFilmEntry? {
         let mood: DrawnFilmMood = wish(at: moment).mood
-        guard let ways = ways[last.age], let playing = film.channel(last.age, place.channel), let goal = goal(mood, of: last.age) else { return nil }
+        guard let playing = film.channel(last.age, place.channel), let goal = goal(mood, of: last.age), let ways = ways[last.age]?.waking(to: goal)
+        else { return nil }
         let isAnother: Bool = isAnother(than: last, mood)
         if !isAnother, goal.rawValue == place.channel {
             // The same film in another picture, or only on younger lanes.
@@ -255,14 +256,18 @@ extension DrawnFilm.Age {
         return stretches(in: place.channel).first { $0.contains(tenth) }.map { moment + $0.upperBound - tenth }
     }
 
+    /// The moment of his day that the film of `place` shows at `moment`, and when that began; nil: none.
+    func playing(_ place: DrawnFilmPlace, at moment: Int) -> (moment: DrawnFilm.Moment, began: Int)? {
+        guard let film = channels[place.channel] else { return nil }
+        let tenth: Int = film.tenth(place.passed(at: moment))
+        return moments.first { $0.channel == place.channel && ($0.begin..<$0.calm).contains(tenth) }.map { ($0, moment - (tenth - $0.begin)) }
+    }
+
     /// When he stands in the film of `place`, up in the morning and not yet on his way, for somebody else to come there; nil: he does not any more, or is
     /// doing something else.
     func stands(_ place: DrawnFilmPlace, at moment: Int) -> Int? {
-        guard let film = channels[place.channel] else { return nil }
-        let tenth: Int = film.tenth(place.passed(at: moment))
-        let waking: DrawnFilm.Moment? = moments.first { $0.channel == place.channel && ($0.begin..<$0.calm).contains(tenth) }
-        guard let stand = waking.flatMap({ stand(in: $0) }), tenth <= stand.end - DrawnFilm.Part.quiet else { return nil }
-        return moment + stand.at - tenth
+        guard let (waking, began) = playing(place, at: moment), let stand = stand(in: waking) else { return nil }
+        return moment <= began + stand.end - waking.begin - DrawnFilm.Part.quiet ? began + stand.at - waking.begin : nil
     }
 
     /// Whether the ground goes back in what the film of `place` shows from `moment` on, until `end` if something else comes after it. In an answer or a

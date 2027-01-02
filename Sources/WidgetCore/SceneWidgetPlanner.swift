@@ -41,8 +41,11 @@ public enum SceneWidgetPlanner {
         calendar: Calendar
     ) -> SceneWidgetTimeline {
         let horizon = horizon(after: snapshot.generatedAt, calendar: calendar)
+        let person: SceneWidgetPersonDay = person(of: snapshot, calendar: calendar)
         guard now < horizon else {
-            return staleTimeline(focus: focus, now: now)
+            // (He sleeps on in the picture that waits for the day, and gets up in it if none comes.)
+            let stale: SceneWidgetTimeline = staleTimeline(focus: focus, now: now)
+            return SceneWidgetTimeline(entries: stale.entries, policy: stale.policy, person: person)
         }
 
         let effective = hidesAgeLine
@@ -92,9 +95,14 @@ public enum SceneWidgetPlanner {
         }
         // D-UI-25: the morning in which what is said over the Home Screen widget is last night, while it lasts.
         let morningEnds: Date? = snapshot.figureAgeSetAt.map { WidgetFacts.morningEnds(setAt: $0, calendar: calendar) }
-        return SceneWidgetTimeline(
-            entries: entries, policy: .atEnd, morningEnds: morningEnds.flatMap { $0 > now ? $0 : nil },
-            bedtime: bedtime(of: snapshot, calendar: calendar), settledAt: snapshot.figureAgeSetAt
+        return SceneWidgetTimeline(entries: entries, policy: .atEnd, morningEnds: morningEnds.flatMap { $0 > now ? $0 : nil }, person: person)
+    }
+
+    /// What the snapshot knows of the person's own day; of one that has expired too, for the night after its day.
+    static func person(of snapshot: SceneSnapshot, calendar: Calendar) -> SceneWidgetPersonDay {
+        SceneWidgetPersonDay(
+            bedtime: bedtime(of: snapshot, calendar: calendar), settledAt: snapshot.figureAgeSetAt,
+            wokeAt: snapshot.lastNightUntil?.addingTimeInterval(-WidgetCoreConstants.lastNightLasts)
         )
     }
 

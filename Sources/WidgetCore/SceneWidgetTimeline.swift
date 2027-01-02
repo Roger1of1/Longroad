@@ -1,5 +1,16 @@
 import Foundation
 
+/// What a snapshot knows of the person's own day, for him in the Home Screen widget alone: no picture shows any of it and no word says it. nil: not
+/// known.
+struct SceneWidgetPersonDay: Sendable, Equatable {
+    /// The usual bedtime on the snapshot's day (`SceneWidgetPlanner.bedtime(of:calendar:)`).
+    var bedtime: Date?
+    /// When the settlement was that made the day's picture, some minutes after the night's record came.
+    var settledAt: Date?
+    /// When the person got up last: the end of the last settled night's main sleep.
+    var wokeAt: Date?
+}
+
 /// 一次 `getTimeline` 的结果：条目 + 要不要、何时再要一次（widget target 译成 `TimelineReloadPolicy`）。
 public struct SceneWidgetTimeline: Sendable, Equatable {
 
@@ -20,22 +31,21 @@ public struct SceneWidgetTimeline: Sendable, Equatable {
     /// 25 December 2026 (D-UI-25): until when what VoiceOver says over the Home Screen widget is last night before it is the day's sentence
     /// (`WidgetFacts.morningEnds`); nil: not on this day, or no longer. Only `spoken(at:)` reads it.
     public let morningEnds: Date?
-    /// 26 December 2026 (D-UI-31), for him in the Home Screen widget, who sleeps at night (`DrawnFilmLife`): the person's usual bedtime on this
-    /// day, as far as the snapshot knows it (`SceneWidgetPlanner.bedtime(of:calendar:)`), and when the settlement was that made the day's picture.
-    /// nil: not known.
-    public let bedtime: Date?
-    public let settledAt: Date?
+    /// What the snapshot knows of the person's own day, for him in the Home Screen widget, who sleeps and gets up with them (`DrawnFilmDay`).
+    let person: SceneWidgetPersonDay
 
-    public init(
-        entries: [SceneWidgetEntry], policy: ReloadPolicy, freshPicture: DateInterval? = nil, morningEnds: Date? = nil, bedtime: Date? = nil,
-        settledAt: Date? = nil
+    public init(entries: [SceneWidgetEntry], policy: ReloadPolicy, freshPicture: DateInterval? = nil, morningEnds: Date? = nil) {
+        self.init(entries: entries, policy: policy, freshPicture: freshPicture, morningEnds: morningEnds, person: SceneWidgetPersonDay())
+    }
+
+    init(
+        entries: [SceneWidgetEntry], policy: ReloadPolicy, freshPicture: DateInterval? = nil, morningEnds: Date? = nil, person: SceneWidgetPersonDay
     ) {
         self.entries = entries
         self.policy = policy
         self.freshPicture = freshPicture
         self.morningEnds = morningEnds
-        self.bedtime = bedtime
-        self.settledAt = settledAt
+        self.person = person
     }
 
     /// One Smart Stack relevance per entry, in order (`SceneWidgetRelevance.relevances(for:freshPicture:)`).
@@ -45,9 +55,12 @@ public struct SceneWidgetTimeline: Sendable, Equatable {
 
     /// The same timeline with `freshPicture` as its window.
     public func withFreshPicture(_ freshPicture: DateInterval?) -> SceneWidgetTimeline {
-        SceneWidgetTimeline(
-            entries: entries, policy: policy, freshPicture: freshPicture, morningEnds: morningEnds, bedtime: bedtime, settledAt: settledAt
-        )
+        SceneWidgetTimeline(entries: entries, policy: policy, freshPicture: freshPicture, morningEnds: morningEnds, person: person)
+    }
+
+    /// The same timeline with other entries, asked for again when `policy` says it: what else it knows stays.
+    func replacing(entries: [SceneWidgetEntry], policy: ReloadPolicy) -> SceneWidgetTimeline {
+        SceneWidgetTimeline(entries: entries, policy: policy, freshPicture: freshPicture, morningEnds: morningEnds, person: person)
     }
 
     /// 单条占位的时间线。

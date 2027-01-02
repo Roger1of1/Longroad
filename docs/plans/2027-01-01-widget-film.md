@@ -157,6 +157,8 @@ What the person does once, when something happens in the owner's day (the owner 
 - **It is played once.** The widget keeps which one it has played. A timeline made in the middle of it goes on at the same place. What comes too late is not made up for: each counts only for a while (half an hour after a workout), and then only its page is there.
 - **The owner says how they feel** (`saidGood`, `saidTired`) in the app, so the app is in front of the widget when its new timeline comes, and nobody sees the change: this moment alone waits for no rest. It begins at once, standing, whatever the person did before. Until the owner is back on the Home Screen some seconds
   pass, or a minute: it is one stretch of two and a half to three minutes with its scene three times, after about 4, 30 and 90 s, and the page's own life between.
+- **The person is up when the owner is.** From the usual bedtime the person sleeps until the picture of the new day is there, whatever the clock says; if none comes, until two hours later by the clock than the owner got up last, or nine where nobody knows when that was. To a page with little energy the person gets up with a yawn
+  (`upShort`), to any other with a stretch (`up`).
 - **Three of them are the ways into sleep and out of it.** Nobody wakes in the page `sleep`. So the person comes into it only through `asleep` (at bedtime the head sinks, and stays down) and out of it only through `up` or `upShort` (or a finger), whatever the day wants next.
 - **Yesterday's person wakes.** If the night made it somebody else, the other one comes while the first still stands there, before setting off (3.5).
 - **The hour before bed** is no moment but a page, `seatTired`.
@@ -371,14 +373,14 @@ The example is a whole table that adds up, with films of one minute and one age;
   | name | when | from | to |
   | --- | --- | --- | --- |
   | `up` | the owner is up: wakes, gets up, sets off | `sleep` | `seat` |
-  | `upShort` | the same after a short night | `sleep` | `seat` |
+  | `upShort` | the same, to a day with little energy | `sleep` | `seat` |
   | `asleep` | bedtime: the head sinks and stays down | `seat` | `sleep` |
   | `workoutOver` | a hard or long workout is over | `stand` (out of the run), `seat` | `seat` |
   | `energyDrops` | the energy the day is predicted to have goes down a band | `seat`, `stand` | `seat` |
   | `saidGood`, `saidTired` | the owner says how they feel; the scene at about 4, 30 and 90 s | `stand`, `seat` | `seat` |
 
   In `up` and `upShort` the person stands for at least 15 after getting up, the ground at 0, before setting off: there another person comes, if the night has made one. An age that sleeps has `asleep` and `up`, or it could not get there and back; any other moment it has no row for, or none out of the posture the person is in, is not played, and the page changes without it.
-- **`day` and `touch`** are `life.json`'s, copied. The widget takes `peace` and `orders` from `touch`; when an answer begins is its own affair (3.3).
+- **`day` and `touch`** are `life.json`'s, copied. From `day` the widget takes `evening` and `night`, for somebody whose usual bedtime it does not know; when the person gets up is the owner's affair (3.7), so `morning` is not read any more and may stay or go. From `touch` it takes `peace` and `orders`; when an answer begins is its own affair (3.3).
 - **The ground** has the channels of his font with the same hours, for those that move (`moves`). Its fonts go by the names of `SceneCoastLight`'s strips, each file by its font's name. `stills`: the characters that are the sharp strip from place 0 on, `cut` the one that lies under the lanes, `full`
   the one that is shown alone. `originPx`: the widget's left edge and the line he walks on. `scale`: the pixels a point the moving lanes are drawn with. `shutters`: full in even seconds and empty in odd ones, as high as the tile, for widgets up to `widthPx` wide. `below`: for each light the colours of the
   still ground that runs on under the strip: from the line he walks on down to the first row the first colour, evenly from each row's to the next one's, under the last row the last.

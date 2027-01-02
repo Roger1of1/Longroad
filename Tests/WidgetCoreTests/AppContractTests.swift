@@ -27,6 +27,11 @@ struct AppContractTests {
         #expect(WidgetCoreConstants.horizonHour == AppCoreConstants.Reload.widgetHorizonHour)
     }
 
+    @Test("When the person got up is told from how long the app takes a night for last night (2 January 2027)")
+    func lastNightMatchesTheApp() {
+        #expect(WidgetCoreConstants.lastNightLasts == AppCoreConstants.Scene.maximumAwakeSpan)
+    }
+
     @Test("Live Activity 的标签与 app 的会话条目同一套词（SessionProgress：专注中、起身走走、在运动）")
     func sessionWordsMatchTheApp() {
         let interval = Fixture.at(hour: 10)...Fixture.at(hour: 10.5)

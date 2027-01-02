@@ -95,8 +95,8 @@ public struct DrawnFilmLife: Sendable, Equatable {
         let last: DrawnFilmRecord? = record.flatMap { $0.build == build ? $0 : nil }
         // (Another build's film is not gone on with, but he is who he was.)
         let day = DrawnFilmDay(
-            timeline, hours: film.day, calendar: calendar, language: language, newUntil: since?.addingTimeInterval(Self.newFor),
-            last: record?.shown(at: start)?.age, choice: pick?.mood ?? choice, age: age
+            timeline, hours: film.day, calendar: calendar, language: language, since: since, last: record?.shown(at: start)?.age,
+            choice: pick?.mood ?? choice, age: age
         )
         let end: Date = now.addingTimeInterval(Self.ahead)
         let wishes: [DrawnFilmWish] = day?.wishes(from: now, until: end) ?? []
@@ -258,7 +258,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
 
     /// Where he rests in `posture` and goes on to what the day wants.
     private static func rests(in posture: DrawnFilm.Posture, _ age: DrawnFilm.Age, _ doing: DrawnFilmDoing, at start: Int) -> DrawnFilmEntry.Shows? {
-        age.film(of: doing).flatMap { DrawnFilmWays(age).place(to: .doing($0), from: posture, at: start) }.map { .film($0) }
+        age.film(of: doing).flatMap { DrawnFilmWays(age).waking(to: $0).place(to: .doing($0), from: posture, at: start) }.map { .film($0) }
     }
 
     /// After two hours; after one while the widget waits for the app, and after a touch; sooner than two where the near changes found no room, but not

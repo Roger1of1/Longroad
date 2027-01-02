@@ -88,7 +88,7 @@ let pureWidgetCore = [
 ]
 let pureWidgetCoreTests = [
     "DrawnFilmMadeUp.swift", "DrawnFilmBaked.swift", "DrawnFilmTests.swift", "DrawnFilmSeen.swift", "DrawnFilmPlaceTests.swift", "DrawnFilmWaysTests.swift",
-    "DrawnFilmDaySeen.swift", "DrawnFilmPeopleSeen.swift", "DrawnFilmLayers.swift", "DrawnFilmLifeTests.swift", "DrawnFilmChangeTests.swift", "DrawnFilmTouchTests.swift", "DrawnFilmShownTests.swift",
+    "DrawnFilmDaySeen.swift", "DrawnFilmPeopleSeen.swift", "DrawnFilmLayers.swift", "DrawnFilmLifeTests.swift", "DrawnFilmMomentsTests.swift", "DrawnFilmChangeTests.swift", "DrawnFilmTouchTests.swift", "DrawnFilmShownTests.swift",
     "TestSupport.swift", "SceneWidgetPlannerTests.swift",
     "EveningSubtitleCopyTests.swift", "WidgetFactsTests.swift", "WidgetOneNameTests.swift", "FocusActivityPresentationTests.swift",
     "WidgetCopyTests.swift",

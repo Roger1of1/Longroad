@@ -15,19 +15,19 @@ struct DrawnFilmDay {
     private let last: FigureAgeLevel?
     private let choice: DrawnFilmMood?
 
-    /// - `hours`: when he sits down in the evening, sleeps and gets up (`DrawnFilm.day`).
-    /// - `newUntil`: until when the widget is new (`DrawnFilmLife.newFor`).
+    /// - `hours`: when he sits down in the evening and sleeps, where the picture does not know the person's own hours (`DrawnFilm.day`).
+    /// - `since`: when the widget came to the Home Screen, or this build of it; nil: long ago.
     /// - `last`: how old he looks on the screen now, for a picture that does not say it.
     /// - `age`: how old he looks in a picture, today or last (`SceneParameters.drawnFigureAge`); nil: nobody knows it.
     /// - `choice`: always this, whatever the day says.
     /// nil: there is not one picture.
     init?(
-        _ timeline: SceneWidgetTimeline, hours: DrawnFigureDay, calendar: Calendar, language: CopyLanguage, newUntil: Date?, last: FigureAgeLevel?,
+        _ timeline: SceneWidgetTimeline, hours: DrawnFigureDay, calendar: Calendar, language: CopyLanguage, since: Date?, last: FigureAgeLevel?,
         choice: DrawnFilmMood?, age: (SceneWidgetEntry) -> FigureAgeLevel?
     ) {
         guard !timeline.entries.isEmpty else { return nil }
         self.timeline = timeline
-        self.clock = DrawnFigureDayClock(timeline: timeline, day: hours, calendar: calendar, newUntil: newUntil)
+        self.clock = DrawnFigureDayClock(person: timeline.person, day: hours, calendar: calendar, since: since)
         self.calendar = calendar
         self.language = language
         self.ages = timeline.entries.map { $0.placeholder == nil ? age($0) : nil }
@@ -38,23 +38,25 @@ struct DrawnFilmDay {
     /// What it wants from `start` to `end`, in order, each that differs from the one before it.
     func wishes(from start: Date, until end: Date) -> [DrawnFilmWish] {
         let lights: [Date] = SceneDaylight.moments(after: start, before: end, calendar: calendar)
-        let hours: [Date] = clock.changes(from: start, until: end)
+        let nights: [DrawnFigureDayClock.Night] = clock.nights(from: start, until: end)
+        let hours: [Date] = clock.changes(from: start, until: end, nights)
         let words: [Date] = [timeline.morningEnds].compactMap { $0 }
         let changes: [Date] = (timeline.entries.map(\.date) + hours + lights + words).filter { $0 > start && $0 < end }
         var wishes: [DrawnFilmWish] = []
         for date in [start] + changes.sorted() {
-            let wish: DrawnFilmWish = wish(at: date)
+            let wish: DrawnFilmWish = wish(at: date, nights.first { $0.evening <= date && date < $0.ends })
             if let last = wishes.last, last.mood == wish.mood, last.look == wish.look { continue }
             wishes.append(wish)
         }
         return wishes
     }
 
-    private func wish(at date: Date) -> DrawnFilmWish {
+    /// - `night`: the one it is then, or in an hour; nil: it is day.
+    private func wish(at date: Date, _ night: DrawnFigureDayClock.Night?) -> DrawnFilmWish {
         let index: Int = timeline.entries.lastIndex { $0.date <= date } ?? 0
         let picture: SceneWidgetEntry = timeline.entries[index]
         let mood = DrawnFilmMood(
-            picture, age: level(index), isEvening: clock.isEvening(date), isAsleep: clock.isAsleep(date), isNew: clock.isNew(date)
+            picture, age: level(index), isEvening: night != nil, isAsleep: night.map { $0.begins <= date } ?? false, isNew: clock.isNew(date)
         )
         let time: DateComponents = calendar.dateComponents([.hour, .minute], from: date)
         let minute: Int = (time.hour ?? 12) * 60 + (time.minute ?? 0)
@@ -87,9 +89,9 @@ struct DrawnFilmDay {
 
 extension DrawnFilmMood {
     /// What he is like in `picture`. Not a gesture says anything the day does not: he runs in a workout, sits by the road where the day has him rest
-    /// (`PostureMapper`: a very low morning, before bed), until he has got over a workout, and late in the evening, and is out walking at every
-    /// other hour he is up, on a tired day too and while he waits for the day. Where the trial has ended he does not walk on: he sits there and
-    /// waits (D-UI-34).
+    /// (`PostureMapper`: a very low morning, before bed) and until he has got over a workout, sits there with a heavy head in the hour before bed, and is
+    /// out walking at every other hour he is up, on a tired day too and while he waits for the day. Where the trial has ended he does not walk on: he
+    /// sits there and waits (D-UI-34).
     ///
     /// `isNew`: the widget has just come, and he is up and out walking whatever the hour, on a day for resting too (`DrawnFilmLife.newFor`).
     init(_ picture: SceneWidgetEntry, age: FigureAgeLevel, isEvening: Bool, isAsleep: Bool, isNew: Bool) {
@@ -107,8 +109,10 @@ extension DrawnFilmMood {
             }
         } else if isAsleep, !isNew {
             doing = .sleep
-        } else if (isEvening && !isNew) || picture.placeholder == .locked {
-            doing = sits
+        } else if isEvening, !isNew {
+            doing = .seatTired
+        } else if picture.placeholder == .locked {
+            doing = .seat
         } else if picture.placeholder != nil {
             doing = .walk
         } else if parameters.posture == .running {
