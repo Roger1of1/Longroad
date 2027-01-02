@@ -1,0 +1,19 @@
+{
+ "action": "old-back-stretch-mended",
+ "age": "old",
+ "from": "S",
+ "to": "S",
+ "source": "drawn-actions/old-back-stretch, without the skin between his forearm and his vest",
+ "pictures": ["key", {"b": 2.5, "grip": [-30, -6]}, {"b": 5, "grip": [-15, -3]}, {"b": 7, "grip": [-4, 0]}, {"b": 9, "grip": [0, 0]}, {"b": 11, "grip": [0, 0]}, {"b": 13.5, "grip": [0, 0]}, {"b": 16.5, "grip": [0, 0]}, {"b": 20, "grip": [0, 0]}, {"b": 23, "grip": [0, 0]}, {"b": 25.5, "grip": [0, 0]}, {"b": 28, "grip": [0, 0]}, {"b": 30.5, "grip": [0, 0]}, {"b": 33, "grip": [0, 0]}, {"b": 36, "grip": [0, 0]}, {"b": 40, "lean": -0.6, "grip": [0, 0]}, {"b": 44, "lean": -1, "grip": [0, 0]}, {"b": 48, "lean": -1, "grip": [0, 0]}, {"b": 52, "lean": -0.5, "grip": [0, 0]}, {"b": 56, "grip": [0, 0]}, {"b": 58.5, "grip": [0, 0]}, {"b": 61, "grip": [0, 0]}, {"b": 63, "grip": [0, 0]}, {"b": 65, "grip": [0, 0]}, {"b": 67, "grip": [0, 0]}, {"b": 69, "grip": [-6, 0]}, {"b": 71, "grip": [-18, -3]}, {"b": 73.5, "grip": [-32, -6]}, "key"],
+ "footTravelPxPerFrame": [0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "frames": 29,
+ "fps": 10,
+ "seconds": 2.8,
+ "pxPerUnit": 0.48,
+ "canvas": [280, 690],
+ "originPx": [148, 682],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on",
+ "made": "tools/widget-film/mends.py",
+ "mended": [7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+ "take": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+}

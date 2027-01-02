@@ -64,6 +64,8 @@ class Tools:
         self.him = people.Person("old", str(work / CLIP / "matte"))
         self.wave = build_heads.WALK["old"]
         self.times: dict[str, int] = {}
+        #: The walk's pictures as mends.py has mended them; December's packs have them as they were.
+        self.mended = True
 
     def time(self, t) -> float:
         """A time of the clip as the record's tools take it; a picture with shut lids is put behind the clip's own."""
@@ -105,11 +107,15 @@ class Tools:
         if step not in CUT.get(k, ()):
             return None
         place = lambda b: np.array(self.join.align(self.la.sample(self.him.clip, arm), b, self.him.c["box"])[:2])
-        move = place(base) - place(self.walk(12))
+        move = place(base) - place(self.la.premul(self.walking(12)))
         return [tuple(np.array(p) + move) for p in self.wave["cut"][27]]
 
-    def walk(self, step: int) -> np.ndarray:
-        return self.la.premul(self.la.walk("old", 3 * step % self.la.AGES["old"]["loop"]))
+    def walking(self, step: int) -> np.ndarray:
+        """The walk's picture (bytes) on the record's stage, mended where it is mended."""
+        if not self.mended:
+            return self.la.walk("old", 3 * step)
+        walk = sa.posture("old", "walk")
+        return self.la.raw(str(walk.files[step % len(walk)]), sa.ground(walk.source)["originPx"])
 
 
 def stroke(box, points, width: float, ends: float, fine: int = 8) -> np.ndarray:
@@ -131,10 +137,10 @@ def stroke(box, points, width: float, ends: float, fine: int = 8) -> np.ndarray:
 def wave_walk(tools: Tools, start: int, face: dict, nod: dict) -> list[np.ndarray]:
     """The wave in the walk, begun at the walk's picture `start`: build_heads.py's, but for the face."""
     la, wave = tools.la, tools.wave
-    frames = [la.walk("old", 3 * start)]
+    frames = [tools.walking(start)]
     for k in range(1, wave["n"]):
         step = (k + start) % la.AGES["old"]["cycle"]
-        base = tools.walk(step)
+        base = la.premul(tools.walking(step))
         arm = tools.people.at(wave["arm"], k) if min(wave["arm"]) <= k <= max(wave["arm"]) else None
         away = wave["up"][0] <= k <= wave["up"][1]
         turn = wave["wave"]
@@ -187,6 +193,7 @@ PLANS = {f"old-wave-walk-{start}": waves for start in (0, 5, 10)}
 
 def december(tools: Tools, out: Path) -> None:
     """The wave with December's one face, saved as the record saves: the pack old-wave-walk, bit for bit."""
+    tools.mended = False
     wave = tools.wave
     times = [tools.heads.head_t(wave["head"], k) for k in range(wave["n"] + 1)]
     frames = wave_walk(tools, 0, dict(enumerate(times)), wave["nod"])
