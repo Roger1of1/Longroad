@@ -84,8 +84,10 @@ extension DrawnFilm {
         )
     }
 
-    /// How many timers an entry costs.
-    public func timers(of entry: DrawnFilmEntry) -> Int { shown(entry, moves: true)?.timers() ?? 0 }
+    /// How many timers an entry costs in a timeline of `weight`.
+    public func timers(of entry: DrawnFilmEntry, _ weight: DrawnFigureWeight = .whole) -> Int {
+        shown(entry, moves: true, groundMoves: weight.groundMoves)?.timers() ?? 0
+    }
 }
 
 // MARK: - One picture of him

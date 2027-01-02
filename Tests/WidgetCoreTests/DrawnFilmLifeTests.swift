@@ -14,10 +14,12 @@ struct DrawnFilmLifeTests {
     private static let film: DrawnFilm = MadeUpFilm.film
 
     private static func life(
-        _ timeline: SceneWidgetTimeline, now: Date, record: DrawnFilmRecord? = nil, choice: DrawnFilmMood? = nil, since: Date? = nil, build: String = "1"
+        _ timeline: SceneWidgetTimeline, now: Date, record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil, weight: DrawnFigureWeight = .whole,
+        choice: DrawnFilmMood? = nil, since: Date? = nil, build: String = "1"
     ) throws -> DrawnFilmLife {
         try #require(DrawnFilmLife(
-            timeline, film: film, calendar: Fixture.calendar, language: .en, now: now, build: build, record: record, choice: choice, since: since
+            timeline, film: film, calendar: Fixture.calendar, language: .en, now: now, build: build, record: record, touch: touch, weight: weight,
+            choice: choice, since: since
         ) { $0.parameters.figureAge })
     }
 
@@ -328,6 +330,43 @@ struct DrawnFilmLifeTests {
         let soon = try Self.life([.placeholder(.unavailable, at: now)], now: now, policy: .after(now.addingTimeInterval(900)))
         let past = try Self.life([.placeholder(.unavailable, at: now)], now: now, policy: .after(now.addingTimeInterval(-900)))
         #expect(soon.reload == now.addingTimeInterval(900) && past.reload == now.addingTimeInterval(60))
+    }
+
+    @Test("a phone that does not draw the whole gets his day over a still ground, half of what counts; one that does not draw that either gets what he does now, and the next change when it comes")
+    func lighter() throws {
+        for age in FigureAgeLevel.allCases {
+            let now: Date = Fixture.at(hour: 16.33)
+            let day = SceneWidgetTimeline(entries: Self.aWholeDay(age, from: now), policy: .atEnd)
+            func timers(_ life: DrawnFilmLife) -> [Int] { life.entries.map { Self.film.timers(of: $0, life.weight) } }
+            let whole = try Self.life(day, now: now)
+            let still = try Self.life(day, now: now, weight: .stillGround)
+            #expect(whole.weight == .whole && still.weight == .stillGround && timers(whole).max() == 120 && timers(still).max() == 60)
+            #expect(FilmTrouble.of(still.entries, in: Self.film) == [] && timers(still).reduce(0, +) <= 420, "\(age): \(timers(still))")
+            for hour in [16.5, 19.1, 21.9, 22.1, 23.1] {
+                #expect(Self.doing(still, at: Fixture.at(hour: hour)) == Self.doing(whole, at: Fixture.at(hour: hour)), "\(age) at \(hour)")
+            }
+            // (The dusk begins at five: the next timeline is asked for a little before that, but not within the hour.)
+            let one = try Self.life(day, now: now, weight: .oneEntry)
+            #expect(one.entries.count == 2 && one.entries.last?.place == nil && timers(one) == [60, 0], "\(age)")
+            #expect(FilmTrouble.of(one.entries, in: Self.film) == [] && one.entries.first == whole.entries.first && one.reload == now.addingTimeInterval(3_600))
+        }
+    }
+
+    @Test("a finger is answered in the lightest one too, and the day is there after the answer")
+    func lighterTouched() throws {
+        let begun: Date = Fixture.at(hour: 10)
+        let day = SceneWidgetTimeline(entries: [Story.picture(at: begun), Story.picture(weather: .rain, at: begun.addingTimeInterval(2_400))], policy: .atEnd)
+        for weight in DrawnFigureWeight.allCases {
+            let before = try Self.life(day, now: begun, weight: weight)
+            let now: Date = begun.addingTimeInterval(1_000)
+            let touch = WidgetTouch(at: now.addingTimeInterval(-0.2), row: 1)
+            let life = try Self.life(day, now: now, record: before.record, touch: touch, weight: weight)
+            let channels: [String?] = life.entries.map { $0.place?.channel }
+            let isLeast: Bool = weight == .oneEntry
+            #expect(life.answers == 1 && channels.contains("walkAnswers"), "\(weight)")
+            #expect(life.entries.dropLast().contains { $0.look.scene.weather == .rain } != isLeast, "\(weight): \(channels)")
+            #expect(channels.last == .some(nil) && channels.dropLast().last == "walk" && life.entries.count <= (isLeast ? 4 : 5), "\(weight): \(channels)")
+        }
     }
 
     @Test("the record goes through the widget's file and holds no word and no number of the day; another build's is not gone on from")

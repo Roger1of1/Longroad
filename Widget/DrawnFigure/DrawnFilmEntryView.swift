@@ -13,6 +13,8 @@ struct DrawnFilmTimelineEntry: TimelineEntry {
     let scene: SceneEntry
     /// nil: the film cannot be read, and the painted widget stands in, with its own words.
     let film: DrawnFilmEntry?
+    /// How much its timeline gives the system: in a lighter one the ground stands still under him.
+    var weight: DrawnFigureWeight = .whole
     /// He stands still in it: the placeholder, the gallery, a snapshot. Never an entry of a timeline.
     var isHeld = false
     /// Which touch in a row its timeline answers (the tester's line says it); nil: none.

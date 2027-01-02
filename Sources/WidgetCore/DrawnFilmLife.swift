@@ -1,4 +1,5 @@
 import Foundation
+import SceneRendering
 import VitalsCore
 
 /// The Home Screen widget's timeline (1 January 2027, D-UI-35; docs/plans/2027-01-01-widget-film.md; docs/handoffs/widget-film-engine.md): what the
@@ -32,12 +33,20 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// A touch older than this is not answered any more: he would wave at nobody.
     static let forgotten: TimeInterval = 30
     /// The timers of all its entries together: the system keeps every one of them drawn, and the widget's process has some 30 MB to make them in
-    /// (plan, section 6). Kept for his evening: the night falls while he walks, he sits down, he sleeps.
-    static let room = DrawnFilmCourse.Room(timers: 800, evening: 240)
-    /// For a timeline somebody waits for, with the finger still over him: it holds less, and asks for the next one sooner.
-    static let roomTouched = DrawnFilmCourse.Room(timers: 480, evening: 0)
+    /// (plan, section 6). Kept for his evening: the night falls while he walks, he sits down, he sleeps. A timeline somebody waits for, with the
+    /// finger still over him, holds less and asks for the next one sooner.
+    static func room(_ weight: DrawnFigureWeight, touched: Bool = false) -> DrawnFilmCourse.Room {
+        switch weight {
+        case .whole: DrawnFilmCourse.Room(timers: touched ? 480 : 800, evening: touched ? 0 : 240)
+        // (As many entries as in the whole: while he walks each has half as many.)
+        case .stillGround: DrawnFilmCourse.Room(timers: touched ? 240 : 420, evening: touched ? 0 : 180)
+        case .oneEntry: DrawnFilmCourse.Room(timers: 0, evening: 0)
+        }
+    }
 
     public let entries: [DrawnFilmEntry]
+    /// What it is made to weigh: whether the ground goes back in it, and whether his day is in it at all.
+    public let weight: DrawnFigureWeight
     /// When the widget asks for its next timeline.
     public let reload: Date
     /// Which touch in a row this timeline answers; nil: none.
@@ -47,14 +56,15 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// - `timeline`: the pictures, as this widget shows them (`SceneWidgetTimeline.alone`).
     /// - `record`: what the widget gave the system last, if it was this build.
     /// - `touch`: the last touch on the widget of this size.
+    /// - `weight`: how much this phone draws (`DrawnFigureReceipt`).
     /// - `choice`: what a tester has chosen in the Internal build's Settings, or the touch test needs: always this age, doing this.
     /// - `since`: when the widget came to the Home Screen, or this build of it; nil: long ago.
     /// - `age`: how old he looks in a picture; nil: the day does not say it, and he stays who he was. A picture that waits has none.
     /// nil: nobody can be drawn.
     public init?(
         _ timeline: SceneWidgetTimeline, film: DrawnFilm, calendar: Calendar, language: CopyLanguage, now: Date, build: String,
-        record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil, choice: DrawnFilmMood? = nil, since: Date? = nil,
-        age: (SceneWidgetEntry) -> FigureAgeLevel?
+        record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil, weight: DrawnFigureWeight = .whole, choice: DrawnFilmMood? = nil,
+        since: Date? = nil, age: (SceneWidgetEntry) -> FigureAgeLevel?
     ) {
         let start: Int = DrawnFilmLane.tenth(now)
         let last: DrawnFilmRecord? = record.flatMap { $0.build == build ? $0 : nil }
@@ -69,11 +79,12 @@ public struct DrawnFilmLife: Sendable, Equatable {
         let met: DrawnFilmTouch.Met? = touch.flatMap { Self.answer(to: $0, by: first, film: film, last: last, now: now) }
         let asks: TimeInterval = met != nil || wish.look.scene.placeholder != nil ? Self.apart : Self.renewal
         let course = DrawnFilmCourse(
-            film: film, wishes: wishes, near: start + Int((asks + Self.late) * 10), until: start + Int(Self.ahead * 10)
+            film: film, weight: weight, wishes: wishes, near: start + Int((asks + Self.late) * 10), until: start + Int(Self.ahead * 10)
         )
         guard let course else { return nil }
-        let (entries, leftOut) = course.goesOn(from: Self.begins(first, met), in: met == nil ? Self.room : Self.roomTouched)
+        let (entries, leftOut) = course.goesOn(from: Self.begins(first, met), in: Self.room(weight, touched: met != nil))
         self.entries = entries
+        self.weight = weight
         self.answers = met == nil ? nil : touch?.row
         self.reload = Self.reload(timeline.policy, within: asks, leftOut: leftOut, now: now)
         let answered: DrawnFilmRecord.Answered? = touch.flatMap { touch in

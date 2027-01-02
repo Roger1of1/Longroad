@@ -337,10 +337,10 @@ struct DiagnosticsReportTests {
                 entries: 13, drawn: drawn, isDrawnWhole: drawn == 13, texts: 1_064, still: still
             )
         }
-        inputs.movingWidgets = [row("medium", weight: "light", drawn: 4, still: "2 fonts missing"), row("small", weight: "whole", drawn: 13, still: nil)]
+        inputs.movingWidgets = [row("medium", weight: "still ground", drawn: 4, still: "2 fonts missing"), row("small", weight: "whole", drawn: 13, still: nil)]
         let text = DiagnosticsReportBuilder.markdown(inputs)
         let kind = "com.longroad.app.widget.drawn-prototype"
-        #expect(text.contains("| \(kind).medium | 3000.1 | 2026-12-30 | light | 13 | 4 | no | 1064 | 2 fonts missing |"))
+        #expect(text.contains("| \(kind).medium | 3000.1 | 2026-12-30 | still ground | 13 | 4 | no | 1064 | 2 fonts missing |"))
         #expect(text.contains("| \(kind).small | 3000.1 | 2026-12-30 | whole | 13 | 13 | yes | 1064 | moves |"))
         #expect(!text.contains("23:41"), "the day it was made on, never the time")
         #expect(text.hasSuffix("Redactions applied: 0\n"))

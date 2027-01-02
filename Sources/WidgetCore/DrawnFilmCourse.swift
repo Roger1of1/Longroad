@@ -1,4 +1,5 @@
 import Foundation
+import SceneRendering
 import VitalsCore
 
 /// What the day wants from a moment on, until the next one: who is there and what he does, and what it looks like round him.
@@ -29,6 +30,7 @@ struct DrawnFilmCourse {
     }
 
     private let film: DrawnFilm
+    private let weight: DrawnFigureWeight
     private let wishes: [DrawnFilmWish]
     /// Until when every change gets its entry, and until when any does.
     private let near: Int
@@ -40,9 +42,10 @@ struct DrawnFilmCourse {
     /// How long before its lanes' hours are over an entry is taken on by another one like it.
     private static let renews = 6_000
     /// `wishes`: what the day wants, by time, from the first moment on; nil: nothing.
-    init?(film: DrawnFilm, wishes: [DrawnFilmWish], near: Int, until: Int) {
+    init?(film: DrawnFilm, weight: DrawnFigureWeight = .whole, wishes: [DrawnFilmWish], near: Int, until: Int) {
         guard !wishes.isEmpty else { return nil }
         self.film = film
+        self.weight = weight
         self.wishes = wishes
         self.near = near
         self.until = until
@@ -55,10 +58,10 @@ struct DrawnFilmCourse {
     /// however late the system is. `leftOut`: the first of the near changes there was no room for; from there on only he counts, and the night.
     func goesOn(from first: [DrawnFilmEntry], in room: Room) -> (entries: [DrawnFilmEntry], leftOut: Int?) {
         var entries: [DrawnFilmEntry] = first
-        var timers: Int = first.reduce(0) { $0 + film.timers(of: $1) }
+        var timers: Int = first.reduce(0) { $0 + film.timers(of: $1, weight) }
         var leftOut: Int?
         while let last = entries.last, let (due, next) = next(after: last, near: min(near, (leftOut ?? .max) - 1)) {
-            let sum: Int = timers + film.timers(of: next)
+            let sum: Int = timers + film.timers(of: next, weight)
             // (After an answer the day always takes over: what comes after it in its own film is another answer.)
             let isOwed: Bool = last.place.flatMap { film.ages[last.age]?.busy($0, at: last.at) } != nil
             if leftOut == nil, !isOwed, due <= near, sum > room.timers - room.evening {

@@ -67,9 +67,8 @@ enum DrawnFigureRecords {
 }
 
 /// What became of each drawn widget's last timeline (`DrawnFigureReceipt`, 29 December 2026), beside its record: how many entries it has, and
-/// which of them WidgetKit has drawn. A new widget begins with the lightest, gets more with every one that is drawn to its end and less where one is
-/// not; and the app's diagnostics report lists them, so that a widget that stands still says why (App/Home/DrawnFigure.swift,
-/// `DrawnFigureRecordFiles`, the same names).
+/// which of them WidgetKit has drawn. Where one was not drawn to its end the next one holds less; and the app's diagnostics report lists them, so
+/// that a widget that stands still says why (App/Home/DrawnFigure.swift, `DrawnFigureRecordFiles`, the same names).
 enum DrawnFigureReceipts {
     static let suffix = ".receipt.json"
     private static let readingSuffix = ".reading.json"

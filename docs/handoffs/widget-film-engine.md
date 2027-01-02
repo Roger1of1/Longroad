@@ -5,7 +5,7 @@ Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widg
 
 ## State
 
-**1 January 2027, evening. Steps 1 to 5 of 8 are done: the widget plays from the film, and the clips' engine is out of the repository.**
+**1 January 2027, evening. Steps 1 to 6 of 8 are done: the widget plays from the film, gives less to a phone that does not draw it, and the clips' engine is out of the repository.**
 
 **There is no film in the repository yet.** `Widget/DrawnFigure/drawn-film.json` and its fonts (`LRFilm*.ttf`, `LRGround*.ttf`) come from the film lane. Until then a build of this branch shows the painted widget with its words, `tools/check-release-harness.sh` fails every shipping build, and `BuildVariantGuardTests.drawnFigureFonts` has a
 known issue, which ends by itself when the table is there.
@@ -35,7 +35,9 @@ Done:
    - **the clips' engine is out** (the commit after it; whoever wants it back reverts that one first, then the switch): `DrawnFigureClips`, `Life`, `Looks`, `Minute`, `Pack`, `Programme`, `TesterPick`, `Timeline` and their views. Its table and fonts (`drawn-clips.json`, `LRDrawn*.ttf`) stay in `Widget/DrawnFigure/`
      until the film's bake takes their place. Still read there by `tools/watercolor-art/render_living_widget.py` and `Tests/SceneRenderingTests/HomeScreenWidgets.swift`, which have to read the film's table then.
 
-Open: the ladder; the change of the person; the simulator's check; when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md` on `claude/widget-alive`), which waits for Roger's yes to their film.
+6. **The ladder** (`DrawnFigureWeight`, `DrawnFigureReceipt` in SceneRendering): "The ladder" below. Tried on every kind of phone, one that draws all, two, one or none of the three, and one whose process ends now and then for another reason.
+
+Open: the change of the person; the simulator's check; when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md` on `claude/widget-alive`), which waits for Roger's yes to their film.
 
 What the film's bake has to bring, all in one commit: the table and its fonts in `Widget/DrawnFigure/`; the fonts in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, after the notebook's and in one order; and out of all three the clips' (`drawn-clips.json`, `LRDrawn*.ttf`).
 
@@ -97,6 +99,21 @@ Left for the lead: **Home has the same rule to get as the widget, that an age wh
 - **In a workout** he answers at a stand if one comes in good time, and not in the run.
 - **A touched timeline** has at most 480 timers and asks for the next one after an hour.
 - **Answered is what is on the screen.** If the app asks for a timeline before the answer has come, it is worked out again.
+
+## The ladder
+
+How much a timeline holds. In each step he is in the film of his day and moves.
+
+| weight | what it is | timers in an entry | in a timeline, at the most |
+| --- | --- | --- | --- |
+| `whole` | his day, and the ground that goes back with his steps | 120 while he walks, 60 seated or asleep | 800 (480 after a touch) |
+| `still ground` | his day, over a ground that stands still | 60 | 420 (240) |
+| `one entry` | what he does now, over a ground that stands still; the next change comes with the next timeline | 60 | 60 (an answer and the day after it have an entry each) |
+
+- **A new widget and a new build begin with the whole.** In the film that is lighter than what the phone moved with 2932.2.
+- **The receipt** says which entries of a timeline the system has drawn. Another process of the widget finds that the last one was not drawn to its end: the next one is a step lighter. Drawn: the next one is a step heavier again. The same weight missed twice, with no drawn one of it between: the lighter one is the most this build gives this phone.
+- **What is drawn once more is not held against it any more:** a process ends for many reasons, and a phone that was short of memory once has the whole again two timelines later.
+- "Share diagnostics" in the Settings names it ("still ground, missed whole"), the widget's log too, and in the Internal build the tester's line ("lighter: still ground").
 
 ## The moments
 

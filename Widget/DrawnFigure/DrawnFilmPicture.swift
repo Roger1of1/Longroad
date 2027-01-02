@@ -74,7 +74,7 @@ struct DrawnFilmPicture {
         let pick: DrawnFilmPick? = timelineEntry.pick
         var still: DrawnFigureMotion.Still? = environment.still ?? (timelineEntry.isHeld ? .startingUp : nil)
         if still == nil, DrawnFilmTable.missing([film.shutter.font]) > 0 { still = .fontsMissing(1) }
-        let groundMoves: Bool = pick?.leavesOut(.ground) != true
+        let groundMoves: Bool = timelineEntry.weight.groundMoves && pick?.leavesOut(.ground) != true
         guard let shown = film.shown(entry, moves: still == nil, groundMoves: groundMoves), DrawnFilmTable.missing([shown.channel.face.font]) == 0
         else { return nil }
 

@@ -86,6 +86,11 @@ struct DrawnFilmDiagnostic {
         if !environment.showsContainerBackground { flags.append(LocalizedCopy(en: "StandBy", zhHans: "待机显示")) }
         if entry.film?.look.scene.placeholder != nil { flags.append(LocalizedCopy(en: "no data", zhHans: "没有数据")) }
         if let row = entry.answers { flags.append(LocalizedCopy(en: "answers touch \(row)", zhHans: "在回应第 \(row) 次点击")) }
+        switch entry.weight {
+        case .whole: break
+        case .stillGround: flags.append(LocalizedCopy(en: "lighter: still ground", zhHans: "减轻了：地面不动"))
+        case .oneEntry: flags.append(LocalizedCopy(en: "lighter: one entry", zhHans: "减到最轻：只有一段"))
+        }
         if let pick = entry.pick { flags.append(LocalizedCopy(en: "picked: \(pick.rawValue)", zhHans: "设置里选的：\(pick.rawValue)")) }
         return flags
     }

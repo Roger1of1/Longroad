@@ -38,7 +38,8 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         let choice: DrawnFilmMood? = self.choice
         Task {
             let timeline: SceneWidgetTimeline = await Self.read(day, for: widget)
-            let shown: [DrawnFilmTimelineEntry] = Self.answer(widget, day: timeline, choice: choice, since: nil, now: Date()).entries
+            let next = DrawnFigureReceipt.Next(weight: .whole, since: .distantPast)
+            let shown: [DrawnFilmTimelineEntry] = Self.answer(widget, day: timeline, choice: choice, next: next, now: Date()).entries
             DrawnFigureReceipts.hasRead(widget)
             var entry: DrawnFilmTimelineEntry = shown.first ?? Self.sample(at: Date())
             entry.isHeld = true
@@ -54,9 +55,8 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         let choice: DrawnFilmMood? = self.choice
         Task {
             let timeline: SceneWidgetTimeline = await Self.read(day, for: widget)
-            let last: DrawnFigureReceipt.Next = DrawnFigureReceipts.next(of: widget, now: Date())
-            let next = DrawnFigureReceipt.Next(weight: .whole, since: last.since)
-            let answer: Answer = Self.answer(widget, day: timeline, choice: choice, since: next.since, now: Date())
+            let next: DrawnFigureReceipt.Next = DrawnFigureReceipts.next(of: widget, now: Date())
+            let answer: Answer = Self.answer(widget, day: timeline, choice: choice, next: next, now: Date())
             DrawnFigureReceipts.hasRead(widget)
             var entries: [DrawnFilmTimelineEntry] = answer.entries
             if let record = answer.record {
@@ -96,8 +96,9 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         var timers = 0
     }
 
+    /// `next`: how much this phone draws, and since when the widget is there.
     private static func answer(
-        _ widget: DrawnFigureWidgetName, day: SceneWidgetTimeline, choice: DrawnFilmMood?, since: Date?, now: Date
+        _ widget: DrawnFigureWidgetName, day: SceneWidgetTimeline, choice: DrawnFilmMood?, next: DrawnFigureReceipt.Next, now: Date
     ) -> Answer {
         let calendar: Calendar = .autoupdatingCurrent
         let alone: SceneWidgetTimeline = day.alone(calendar: calendar)
@@ -109,7 +110,7 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         guard let film = DrawnFilmTable.film,
               let life = DrawnFilmLife(
                   alone, film: film, calendar: calendar, language: WidgetLanguage.current, now: now, build: DrawnFigureWidgetName.build,
-                  record: last, touch: touch, choice: picked?.mood ?? choice, since: since,
+                  record: last, touch: touch, weight: next.weight, choice: picked?.mood ?? choice, since: next.since,
                   age: { picture in WidgetStoreAccess.figureAge(for: picture.parameters, at: picture.date) }
               )
         else {
@@ -119,9 +120,9 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         }
         let scenes: [SceneEntry] = SceneTimelineProvider.entries(alone.pictures(under: life.entries))
         let entries: [DrawnFilmTimelineEntry] = zip(scenes, life.entries).map { scene, shown in
-            DrawnFilmTimelineEntry(scene: scene, film: shown, answers: life.answers, pick: picked)
+            DrawnFilmTimelineEntry(scene: scene, film: shown, weight: life.weight, answers: life.answers, pick: picked)
         }
-        let timers: Int = life.entries.reduce(0) { $0 + film.timers(of: $1) }
+        let timers: Int = life.entries.reduce(0) { $0 + film.timers(of: $1, life.weight) }
         return Answer(entries: entries, reload: life.reload, record: life.record, timers: timers)
     }
 
