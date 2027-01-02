@@ -83,9 +83,11 @@ The proof of 26 December ([coast-widget.md](../handoffs/coast-widget.md), "The g
   rounds he walks afterwards until the stop at 0. The widget takes the one whose ground lies, at that step, where it lies now. Where there is none, it takes another, and the ground changes its place inside the hold the system makes at a touch anyway: so one of each is
   enough to begin with. Inside an answer he may rest with the ground at another place; no entry of the day changes there, and touched there he answers with the ground at that place or, where there is no such answer, as soon as he walks again.
 - **He stands at one place of the picture**, at 0.36 of the small widget's width and 0.32 of the medium one's, with room behind him for the seated child and the older man's cane. The road moves, so the picture follows him, as a film follows somebody who walks. Where he stands
-  no longer says how many steps were taken; Home still does. The widget puts the constant in the position's place where it hands its snapshot over, so Home and its pictures do not change.
+  no longer says how many steps were taken; Home still does. The widget puts the constant in the position's place where it hands its snapshot over, so Home and its pictures do not change. On the medium widget's steepest road that place lies past the road's end, where his
+  hair would leave the picture: there he stands at the end, at 0.27 (`SceneLivingStand`).
 - **Softer while it runs.** At 7 points a picture a sharp stone flickers. The moving strip is blurred along the road by about half a step and drawn with 2 pixels a point; the still one is sharp with 3. To be judged in the film against a sharp one. A coarser picture in the font
-  alone would save nothing, because a text's layer is as large as it stands on the screen: the widget lays these lanes out at two thirds of their size and draws them three halves as large, in the one transform that leans them on a hill.
+  alone would save nothing, because a text's layer is as large as it stands on the screen: the widget lays these lanes out at two thirds of their size and draws them three halves as large, in the one transform that leans them on a hill. So at a rest inside the day, too,
+  the strip has two pixels a point on the phone; the sharp one with three is for the pictures in which nothing may move. The preview has to show it so.
 - **In every light the coast has:** clear, cloudy, rain, night, pale, pale-night (`SceneCoastLight`'s strips), a font each. A new widget without data is pale and walks: it is the first thing a new person sees. Where a light has no font the ground stands still as today.
 - **Small: 60 texts, 7.8 MB of layers. Medium: 16.8 MB.** (At 3 pixels a point 17.6 and 37.7.) Its shutters are as wide as a widget and as high as the strip.
 
@@ -234,6 +236,9 @@ The example is a whole table that adds up, with films of one minute and one age;
 
 - **A channel's font.** Each channel has its own `font`, `file` and `stills`: the characters of that very font that show one picture standing still, in that channel's tile. Several channels may name the same font. The hours are different over all channels of an age.
 - **A lane's hours.** Channel c, lane j = p + 10b: from hour `hour + hours · j`, `hours` of them. Its timer's value at the film's tenth n: 3,600 · (that hour) + ⌊(n − p) / 10⌋. The film repeats after `minutes`; an entry may live until its first lane leaves its hours.
+- **A channel's tile.** One for all its pictures, never wider than high: the shutter that opens it is a square as high as the tile. `originPx`: the point he stands on in it. `tops`: how high he comes over that point, in columns `column` wide from `from` on, in the posture he is
+  in there most of the time: walking and standing in the channels in which he walks, seated in those in which he sits or sleeps. No act and no way is counted, so a raised arm is not: a finger finds him in these columns, and the three pencil strokes that answer it
+  stand 5 points over the highest of them, by his hair.
 - **The channels** are those of section 4, by these names, an age without one that it does not need: `walk`, `walkTired`, `seat`, `seatTired`, `sleep`, `run`, `walkAnswers`, `seatAnswers`, `sleepAnswers`, `frames`.
 - **`frames`** is a channel like the others, with one hour, 60 minutes and no `parts`: the single pictures of the walks out and in (3.5).
 - **Parts** follow each other without a gap from 0 to the channel's end.
@@ -250,7 +255,9 @@ The example is a whole table that adds up, with films of one minute and one age;
 - **`day` and `touch`** are `life.json`'s, copied. The widget takes `peace` and `orders` from `touch`; when an answer begins is its own affair (3.3).
 - **The ground** has the channels of his font with the same hours, for those that move (`moves`). Its fonts go by the names of `SceneCoastLight`'s strips, each file by its font's name. `stills`: the characters that are the sharp strip from place 0 on, `cut` the one that lies under the lanes, `full`
   the one that is shown alone. `originPx`: the widget's left edge and the line he walks on. `scale`: the pixels a point the moving lanes are drawn with. `shutters`: full in even seconds and empty in odd ones, as high as the tile, for widgets up to `widthPx` wide. `below`: for each light the colours of the
-  still ground under the strip's end, from that row on.
+  still ground that runs on under the strip: from the line he walks on down to the first row the first colour, evenly from each row's to the next one's, under the last row the last.
+- **The dashes of a road not known** are in the pale strips (`pale`, `pale-night`) themselves. The widget draws none over a ground that goes back: they would stand still and march on the spot. Along the line he walks on, as the widget draws them today (`SceneTheme.dashedGroundPattern`,
+  6 points and a gap of 4): 18 px of every 30 from place 0 on, 4.5 px thick with round ends, `#2B2620` at 0.6 by day, `#F2EAD8` at 0.6 at night. They have to join where the strip begins again: the same for all ages up to 1,170 px, from there on spread evenly to the strip's end.
 - **Passage.** Each walk has pictures 0 to `for` − 1, a tenth each. `x`: where each stands, from his place on the road; `walkOut` begins at 0 with the stand, `walkOn` is a round of the walk from 0, `walkIn` ends at 0. They are read from `frames`, two values (seconds) a picture: at `first + 2i` the picture
   before it (the stand before `walkOut`'s first, the round's last before `walkOn`'s first), standing where it stood, seen from picture i's place; at `first + 2i + 1` picture i.
   - `behind`, by the age of the next one, each younger than he is: `{"child": {"first": 140, "step": 23}}`: at `first` the stand, one `step` of the next one's ground further right; one value later the stand in its place.
