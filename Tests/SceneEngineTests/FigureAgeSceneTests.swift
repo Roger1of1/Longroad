@@ -70,7 +70,56 @@ struct FigureAgeSceneTests {
         #expect(SceneComposer.compose(Self.withLevel(inputs, nil, optOut: true)).figureAge == nil)
     }
 
-    @Test("The no-data sketch keeps the reference figure: no level while the figure is sketched")
+    // MARK: - Who he was last (3.16.0)
+
+    @Test("An age that is not known changes nobody: he is drawn as he was last, sketched or not, and nothing is said of his age")
+    func unknownAgeChangesNobody() {
+        for last in FigureAgeLevel.allCases {
+            let unknown = SceneComposer.compose(SceneFixtures.inputs(facts: SceneFixtures.facts(lastFigureAge: last)))
+            #expect(unknown.figureAge == nil && unknown.figureAgeCause == nil, "nothing to say of today")
+            #expect(unknown.lastFigureAge == last && unknown.drawnFigureAge == last)
+            let missing = SceneFixtures.facts(
+                statusTier: nil, isProvisional: true, isScored: false, hasSleepRecord: false, lastFigureAge: last
+            )
+            let sketched = SceneComposer.compose(SceneFixtures.inputs(facts: missing, stepsNow: nil))
+            #expect(sketched.sketch.contains(.figureSketch) && sketched.figureAge == nil && sketched.drawnFigureAge == last)
+            let off = SceneFixtures.facts(bodyAgeOptOut: true, lastFigureAge: last)
+            #expect(SceneComposer.compose(SceneFixtures.inputs(facts: off)).drawnFigureAge == .middle, "body age off: the grown-up, as on any day")
+        }
+    }
+
+    @Test("Today's age comes before the last one; where nobody was ever known there is none, and the reference is drawn")
+    func todayComesFirst() {
+        let both = SceneFixtures.facts(figureAge: .old, lastFigureAge: .child)
+        #expect(both.lastFigureAge == nil)
+        let composed = SceneComposer.compose(SceneFixtures.inputs(facts: both))
+        #expect(composed.figureAge == .old && composed.lastFigureAge == nil && composed.drawnFigureAge == .old)
+        #expect(SceneComposer.compose(SceneFixtures.inputs()).drawnFigureAge == nil)
+    }
+
+    @Test("Who he was last goes with the picture through the day and the store, and adds no key where today's age is known")
+    func lastAgeTravels() throws {
+        let inputs = MorningTierGoldenTests.withCurrentEnergy(
+            SceneFixtures.inputs(facts: SceneFixtures.facts(lastFigureAge: .old)), policy: .currentEnergy
+        )
+        let snapshot = SceneSnapshot(
+            base: SceneComposer.compose(inputs), generatedAt: inputs.now, weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil,
+            ageLineUntil: nil, eveningSubtitle: nil, currentEnergyInputs: CurrentEnergyInputs(inputs)
+        )
+        for hours in [0.0, 1, 6, 12] {
+            let later = SceneTimelineBuilder.parameters(at: inputs.now.addingTimeInterval(hours * 3_600), snapshot: snapshot)
+            #expect(later.drawnFigureAge == .old && later.figureAge == nil, "\(hours) h")
+        }
+        #expect(try SceneSnapshotCodec.decode(SceneSnapshotCodec.encode(snapshot)) == snapshot)
+        let encoder = JSONEncoder()
+        let known = SceneFixtures.facts(figureAge: .old, lastFigureAge: .child)
+        #expect(!String(decoding: try encoder.encode(known), as: UTF8.self).contains("lastFigureAge"))
+        #expect(!String(decoding: try encoder.encode(SceneComposer.compose(SceneFixtures.inputs(facts: known))), as: UTF8.self).contains("lastFigureAge"))
+        let unknown = SceneFixtures.facts(lastFigureAge: .child)
+        #expect(try JSONDecoder().decode(SettlementFacts.self, from: encoder.encode(unknown)) == unknown)
+    }
+
+    @Test("The no-data sketch has no age of today: no level while the figure is sketched")
     func sketchHasNoLevel() {
         let facts = SceneFixtures.facts(statusTier: nil, isProvisional: true, isScored: false, hasSleepRecord: false, figureAge: .old)
         let inputs = SceneFixtures.inputs(facts: facts, stepsNow: nil)

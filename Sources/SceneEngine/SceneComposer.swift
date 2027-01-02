@@ -16,6 +16,7 @@ import VitalsCore
 /// | 用户关闭身体年龄（阶段 7 Task 7） | `lockedBody` | 体型持平、年龄行空 |
 /// | 天气缺失 | `emptySky` | |
 /// | The figure's age (3.12.0) | — | `figureAge` from the morning's record; grown-up when body age is off; nil while sketched |
+/// | No age today (3.16.0) | — | `lastFigureAge`: he stays who he was last, sketched or not |
 /// | Why it has that age (3.15.0) | — | `figureAgeCause` from the same record; nil when body age is off or while sketched |
 /// | The day's numbers beside the usual ones (3.15.0) | — | `readout` from the settlement's own report; only the walk's steps without a sleep record or while sketched |
 /// | Recovering from a workout (3.13.0) | — | `recovering` while E(t) is above the resting threshold, whatever the posture |
@@ -123,6 +124,7 @@ public enum SceneComposer {
             spiritReading: reading,
             figureAge: figureAge(facts: facts, sketch: sketch),
             figureAgeCause: figureAgeCause(facts: facts, sketch: sketch),
+            lastFigureAge: lastFigureAge(facts: facts, sketch: sketch),
             recovering: recovering(exerciseRecovery: inputs.exerciseRecovery),
             advice: inputs.advice,
             readout: readout(inputs.readout, facts: facts, sketch: sketch)
@@ -157,6 +159,14 @@ public enum SceneComposer {
     public static func figureAgeCause(facts: SettlementFacts, sketch: SketchFlags) -> FigureAgeCause? {
         guard facts.figureAge != nil, !facts.bodyAgeOptOut, !sketch.contains(.figureSketch) else { return nil }
         return facts.figureAgeCause
+    }
+
+    /// Who he was last, while the picture has no age of today (3.16.0): the facts' own; with body age off the grown-up he is then on
+    /// every day that has one. The no-data sketch is a sketch of him too. nil while `figureAge(facts:sketch:)` has an age, and where
+    /// nobody was ever known.
+    public static func lastFigureAge(facts: SettlementFacts, sketch: SketchFlags) -> FigureAgeLevel? {
+        guard figureAge(facts: facts, sketch: sketch) == nil, let last = facts.figureAge ?? facts.lastFigureAge else { return nil }
+        return facts.bodyAgeOptOut ? .middle : last
     }
 
     /// The day's numbers beside the usual ones (3.15.0): the inputs' own. Without a sleep record of this morning, and while the figure

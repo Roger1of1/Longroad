@@ -4,7 +4,7 @@ import VitalsCore
 
 /// A figure age chosen for one calendar day and drawn instead of the day's recorded one (the daily age's phase 2, 11 November 2026).
 /// Pure and inert: only the build that offers a preview makes one (the app and widget targets of the Internal configuration, which
-/// store it themselves); every other build draws `SceneParameters.figureAge` as it is. It is never recorded: it changes no
+/// store it themselves); every other build draws `SceneParameters.drawnFigureAge` as it is. It is never recorded: it changes no
 /// snapshot, record or report, only the body Home and the widgets resolve (`drawn(recorded:override:sketched:at:calendar:)`),
 /// and it lapses at the end of the day it was chosen on, so the next morning draws the day's own age again.
 public struct FigureAgeOverride: Sendable, Hashable, Codable {
@@ -34,13 +34,12 @@ public struct FigureAgeOverride: Sendable, Hashable, Codable {
         day == Self.dayKey(date, calendar: calendar)
     }
 
-    /// The age to draw: the override while it holds, else the recorded one. A sketched figure (the no-data sketch) keeps the
-    /// reference whatever is chosen, as it does on any day.
+    /// The age to draw: the override while it holds, else the recorded one (`SceneParameters.drawnFigureAge`). A sketched figure (the
+    /// no-data sketch) stays who he was last whatever is chosen (since SceneEngine 3.16.0; the reference until then).
     public static func drawn(
         recorded: FigureAgeLevel?, override: FigureAgeOverride?, sketched: Bool, at date: Date, calendar: Calendar
     ) -> FigureAgeLevel? {
-        guard !sketched else { return nil }
-        guard let override, override.holds(at: date, calendar: calendar) else { return recorded }
+        guard !sketched, let override, override.holds(at: date, calendar: calendar) else { return recorded }
         return override.level
     }
 

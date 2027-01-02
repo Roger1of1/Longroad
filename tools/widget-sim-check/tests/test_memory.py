@@ -124,7 +124,7 @@ class Parsing(unittest.TestCase):
             (kept / "com.longroad.app.widget.drawn-prototype").mkdir(parents=True)
             (kept / "com.longroad.app.widget.touch-test").mkdir()
             small = kept / "com.longroad.app.widget.drawn-prototype" / "systemSmall--1.chrono-timeline"
-            small.write_bytes(b"x" * MB + memory.MARKS["png"] * 2 + b"LRDrawnLifeChildSeat0-Regular")
+            small.write_bytes(b"x" * MB + memory.MARKS["png"] * 2 + b"LRFilmChildRest-Regular")
             (kept / "com.longroad.app.widget.touch-test" / "systemSmall--1.chrono-timeline").write_bytes(b"bvx2" + b"y" * 3 * MB)
             (kept / "empty").write_bytes(b"")
             (devices / UDID / "data" / "another.png").write_bytes(memory.MARKS["png"])

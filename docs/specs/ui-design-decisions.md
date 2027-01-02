@@ -925,9 +925,20 @@
 
 - **Roger, about 14:50,** the first time the living widget moved on the phone: "它走着走着会卡顿2下 … 它那个路没在动，就是像人在原地踏步 … 交互也不够频繁 … 老人转头笑，它就非常诡异 … 动作包切换的快一点，而且切换要无缝，不是说卡一下然后瞬间切，然后以及人物形象的切换，不要人卡一下就突然从老人变成小孩了" (it stalls twice while walking; the road does not move, as
   if marching on the spot; too little happens; the older man's turned smile is uncanny; switches are to be quicker and seamless, and the person must not stall and suddenly be a child instead of an older man).
-- **The rules.** The ground goes back with the steps and stops with them. Something happens every 5 to 12 seconds. Nothing is swapped while it moves. Nobody is ever exchanged on the spot: one person comes, the other stays behind or goes ahead. The older man turns to us only to answer a finger.
+- **The rules.** The ground goes back with the steps and stops with them. Something happens every 5 to 12 seconds (our wording; replaced the same evening by D-UI-36). Nothing is swapped while it moves. Nobody is ever exchanged on the spot: one person comes, the other stays behind or goes ahead. An age that is not known changes nobody, on
+  Home and on every widget (SceneEngine 3.16.0, `SceneParameters.drawnFigureAge`). The older man turns to us only to answer a finger.
 - **Stays:** the touch and its answer, and the look of it all.
 - **How:** [plans/2027-01-01-widget-film.md](../plans/2027-01-01-widget-film.md). Roger sees the film before it goes into the app.
+
+## D-UI-36 Every act has a reason one can see (1 January 2027)
+
+- **Roger, about 16:50,** on our list of 24 new acts: "我觉得你是有点凭空捏造，没有根据我们 widget 的特点和这个我们出发的本愿去设计 … 拐杖点两下地，它点两下干嘛呢？根本就没有动机 … 它是个健康 app，我们想把这个 widget 里的人做的活灵活现，而不是说做的莫名其妙就卡顿" (made up out of thin air, not from what our widget
+  is or what we set out to do; the cane taps the ground twice: what for? There is no motive; this is a health app, and the person in the widget is to be vividly alive, not to do odd things and stall).
+- **The rules.** What the person does comes from the owner's day. The unit is a small scene: a cause, an act, and on again, with the cause in the same scene just before the act. Joy answers a finger or the owner's own word. Nobody turns, looks or smiles at us unasked. Whoever stops does something one can
+  see. Nothing is done for which the picture has no ground (no laces, no stones, no sea at the feet).
+- **How a new act gets in:** the app has a signal or a state that starts it; somebody who was told nothing says what it is and why; Roger has seen it as film.
+- **Ours, until Roger has judged it on the film:** plain walk lasts 28 seconds at the most, about 20 on average, and a scene is several movements joined together.
+- **The scenes, how they were found and what they stand on:** [plans/2027-01-01-acts-by-reason.md](../plans/2027-01-01-acts-by-reason.md). Not built.
 
 ## 附：美术路线调研（2026-10-07）
 

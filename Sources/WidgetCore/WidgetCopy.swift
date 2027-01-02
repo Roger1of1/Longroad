@@ -19,7 +19,7 @@ public enum WidgetCopy {
     // (`Widget/DrawnFigure/DrawnFigureWidget.swift`; in every build since 28 December 2026, D-UI-34), with a sentence of its own since
     // 25 December 2026 (`WidgetFacts.galleryDescription`), and `SceneWidget` has the Lock Screen sizes. Its touch test's name is
     // with the test, in the Internal build only (`TouchTestCopy`), and the tester's line's words in
-    // `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (the outside review's W-2, 20 November 2026: none of them in the package,
+    // `Widget/DrawnFigure/DrawnFilmDiagnostic.swift` (the outside review's W-2, 20 November 2026: none of them in the package,
     // which every build links).
 
     /// 专注按钮（规格 10.5、10.6：组件上唯一的按钮）。

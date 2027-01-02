@@ -329,6 +329,31 @@ struct SceneWidgetPlannerTests {
         #expect(SceneWidgetEntry.gallery(at: Fixture.at(hour: 10)).parameters.figureAge == nil)
     }
 
+    @Test("Without an age of today every planned entry carries who he was last, with the age line hidden too (SceneEngine 3.16.0)")
+    func plannerCarriesWhoHeWasLast() {
+        let plain = Fixture.base()
+        let base = SceneParameters(
+            slopeTier: plain.slopeTier, position: plain.position, projectedPosition: plain.projectedPosition, weather: plain.weather,
+            body: plain.body, spirit: plain.spirit, posture: plain.posture, keyframePhase: plain.keyframePhase, sketch: plain.sketch,
+            figureOpacity: plain.figureOpacity, subtitle: plain.subtitle, ageLine: plain.ageLine, sceneVersion: plain.sceneVersion,
+            spiritReading: plain.spiritReading, lastFigureAge: .old
+        )
+        let snapshot = SceneSnapshot(
+            base: base, generatedAt: Fixture.at(hour: 10), weatherTimeline: [WeatherTransition(at: Fixture.at(hour: 13), weather: .cloudy)],
+            postureTimeline: Fixture.readingPostures(from: Fixture.at(hour: 11)), eveningEntryAt: Fixture.at(hour: 20), ageLineUntil: nil,
+            eveningSubtitle: nil
+        )
+        for hides in [false, true] {
+            let timeline = SceneWidgetPlanner.timeline(
+                snapshot: snapshot, focus: nil, ageLineFlagUntil: nil, hidesAgeLine: hides, now: Fixture.at(hour: 10.1),
+                calendar: Fixture.calendar
+            )
+            let planned: [SceneWidgetEntry] = timeline.entries.filter { $0.placeholder == nil }
+            #expect(planned.count > 1 && planned.allSatisfy { $0.parameters.figureAge == nil }, "\(hides)")
+            #expect(planned.allSatisfy { $0.parameters.drawnFigureAge == .old }, "\(hides)")
+        }
+    }
+
     @Test("同一快照两次展开逐条相同（确定性）")
     func deterministic() {
         let snapshot = Fixture.snapshot(

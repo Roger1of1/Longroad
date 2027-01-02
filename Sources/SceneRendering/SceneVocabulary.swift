@@ -102,6 +102,24 @@ public enum SceneVocabulary {
         return parts.joined(separator: Words.separator.text(language))
     }
 
+    /// What can be seen on the Home Screen widget whose road goes back under the person, and nothing more (1 January 2027, D-UI-35): the hill, the
+    /// sky, the person and how old they look. Where they stand says nothing there, and the day's spirit is in none of its words: this is read where the
+    /// system hides what is private.
+    public static func livingLabel(for parameters: SceneParameters, language: CopyLanguage) -> String {
+        var parts = [slopeWord(parameters.slopeTier, language: language)]
+        if let weather = parameters.weather, !parameters.sketch.contains(.emptySky) {
+            parts.append(weatherWord(weather, language: language))
+        }
+        parts.append(figureLabel(parameters.posture, language: language))
+        if let level = parameters.figureAge {
+            parts.append(figureAgeWord(level, language: language))
+        }
+        if parameters.sketch.contains(.dashedGround) {
+            parts.append(Words.slopeNotSet.text(language))
+        }
+        return parts.joined(separator: Words.separator.text(language))
+    }
+
     /// 自评一到五的读法（旁白与按钮标签；规格 10.5「从拖着腿到精神抖擞」）。越界钳到两端。How a focus session or a stretch of it was.
     public static func selfRatingWord(_ value: Int, language: CopyLanguage) -> String {
         rating(value).text(language)

@@ -19408,23 +19408,6 @@
         }
       }
     },
-    "settings.widgetClip.knees" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hands on knees"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "扶着膝盖"
-          }
-        }
-      }
-    },
     "settings.widgetClip.middle" : {
       "comment" : "Beta builds only: the widget clip row's age, a grown-up.",
       "extractionState" : "manual",
@@ -19439,23 +19422,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "大人"
-          }
-        }
-      }
-    },
-    "settings.widgetClip.noBlinks" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No blinks"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不眨眼"
           }
         }
       }
@@ -19477,36 +19443,20 @@
         }
       }
     },
-    "settings.widgetClip.noLooks" : {
+    "settings.widgetClip.noGround" : {
+      "comment" : "Internal builds only: the widget clip row's pick in which the road stands still under his steps.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No look at a tap"
+            "value" : "Road stands still"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点他时不看你"
-          }
-        }
-      }
-    },
-    "settings.widgetClip.noScenes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No scenes"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不演小动作"
+            "value" : "路不动"
           }
         }
       }
@@ -19524,23 +19474,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点击不画那三笔"
-          }
-        }
-      }
-    },
-    "settings.widgetClip.noWalkingLook" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No look at a tap while he walks"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "走路时点他不看你"
           }
         }
       }
@@ -19599,6 +19532,24 @@
         }
       }
     },
+    "settings.widgetClip.seatTired" : {
+      "comment" : "Internal builds only: the widget clip row's action, sitting on a tired day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seat, tired"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累了坐着"
+          }
+        }
+      }
+    },
     "settings.widgetClip.slanted" : {
       "comment" : "Internal builds only: the widget clip row's pick that slants him from his soles to his hair on a hill, as before 28 December 2026.",
       "extractionState" : "manual",
@@ -19630,24 +19581,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "睡着"
-          }
-        }
-      }
-    },
-    "settings.widgetClip.stand" : {
-      "comment" : "Beta builds only: the widget clip row's action, standing.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stand"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "站着"
           }
         }
       }
@@ -19684,6 +19617,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "走路"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.walkTired" : {
+      "comment" : "Internal builds only: the widget clip row's action, walking on a tired day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk, tired"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累了走路"
           }
         }
       }

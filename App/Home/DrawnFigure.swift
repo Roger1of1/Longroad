@@ -6,10 +6,10 @@ import VitalsCore
 import WidgetKit
 
 /// The body Home's picture draws (the figure's daily age, phase 2, 11 November 2026; design note
-/// `docs/plans/2026-11-10-figure-daily-age-design.md` §10): the day's age from the drawn parameters (`SceneParameters.figureAge`,
-/// the morning's record, fixed for the day) in the person's figure family (`SceneScreenModel.figureFamily`), resolved by
+/// `docs/plans/2026-11-10-figure-daily-age-design.md` §10): the age of the drawn parameters (`SceneParameters.drawnFigureAge`: the
+/// morning's record, fixed for the day, or who he was last while today's is not known) in the person's figure family (`SceneScreenModel.figureFamily`), resolved by
 /// `SceneFigureBody.resolved(family:level:)`: with only the reference painted, every age draws the reference. A sketched figure
-/// (the no-data sketch) keeps the reference. The widgets resolve the same way in their own process (`WidgetStoreAccess`).
+/// (the no-data sketch) is a sketch of whoever he was last. The widgets resolve the same way in their own process (`WidgetStoreAccess`).
 ///
 /// - **DEBUG** adds the TEST-ONLY bodies of the app's bundle (`App/Debug/FigureBodies`: the elder at `old`, the child at `child`)
 ///   to the catalog, so the UI tests and the screenshot tour show the path from a record to a painted body.
@@ -34,9 +34,9 @@ enum DrawnFigure {
     /// own picture; not the example, which keeps the reference).
     @MainActor
     static func body(for parameters: SceneParameters, family: String, at date: Date, previews: Bool) -> SceneFigureBody? {
-        let sketched: Bool = parameters.sketch.contains(.figureSketch)
-        let recorded: FigureAgeLevel? = sketched ? nil : parameters.figureAge
+        let recorded: FigureAgeLevel? = parameters.drawnFigureAge
         #if LONGROAD_MOTION_TEST
+        let sketched: Bool = parameters.sketch.contains(.figureSketch)
         let level: FigureAgeLevel? = previews
             ? FigureAgeOverride.drawn(
                 recorded: recorded, override: FigureAgePreviewSetting.shared.stored, sketched: sketched, at: date,
@@ -218,7 +218,7 @@ enum DrawnFigureStopwatchFile {
 }
 
 /// What each drawn widget gave the system last, beside the stopwatch (`DrawnFigureRecords` in
-/// Widget/DrawnFigure/DrawnFigureTimelineProvider.swift, the same names): how old he looked and what he did, so that the widget's next
+/// Widget/DrawnFigure/DrawnFigureRecords.swift, the same names): how old he looked and what he did, so that the widget's next
 /// timeline goes on where he is; and what became of that timeline (`DrawnFigureReceipt`). The app removes them, and lists the second kind in the
 /// diagnostics report (`AppEnvironment.diagnosticsReport`).
 enum DrawnFigureRecordFiles {
@@ -519,13 +519,12 @@ private struct DrawnFigureStopwatchStepView: View {
 }
 
 /// What a tester sees him do on the Home Screen, whatever the day (28 November 2026; Roger asked to look at every new drawn loop on his phone):
-/// nil follows the day (the default); a posture he then stays in, or a scene he plays every three minutes, for one age (`middle.walk`,
-/// `middle.stretch`), both read from the widget extension's own table, so that what is drawn later is offered with no change here; or his
-/// day with one layer left out (`off.coast`), to see on a phone what it costs. Stored in the App Group in the words of WidgetCore's
-/// `DrawnFigureTesterPick`, which the app does not link; the widget reads the same key (`DrawnFigureClipPreviewSwitch` in
-/// Widget/DrawnFigure/DrawnFigureDiagnostic.swift). Never in a backup (it is not an `AppPreferences` field); Delete All Data clears it
-/// with the App Group's other defaults. Unlike the figure preview it does not lapse at the day's end, and the widget's line says when
-/// something is picked.
+/// nil follows the day (the default); somebody who does one thing all the time (`middle.walk`, `old.seatTired`), read from the widget
+/// extension's own table, so that a film that is drawn later is offered with no change here; or his day with one layer left out
+/// (`off.ground`), to see on a phone what it costs. Stored in the App Group in the words of WidgetCore's `DrawnFilmPick`, which the app does
+/// not link; the widget reads the same key (`DrawnFilmPickSwitch` in Widget/DrawnFigure/DrawnFilmDiagnostic.swift). Never in a backup (it is
+/// not an `AppPreferences` field); Delete All Data clears it with the App Group's other defaults. Unlike the figure preview it does not
+/// lapse at the day's end, and the widget's line says when something is picked.
 @Observable @MainActor
 final class DrawnFigureClipPreviewSetting {
     /// The App Group key (the widget reads the same one). `tools/check-release-harness.sh` fails a Release build that contains it.
@@ -533,7 +532,7 @@ final class DrawnFigureClipPreviewSetting {
 
     static let shared = DrawnFigureClipPreviewSetting()
 
-    /// What can be picked: for each age, youngest first, the postures it is drawn in and the scenes it plays, then the layers.
+    /// What can be picked: for each age, youngest first, what there is a film of, then the layers.
     let picks: [String]
 
     /// What is picked; nil follows the day.
@@ -557,31 +556,28 @@ final class DrawnFigureClipPreviewSetting {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    /// The ages, postures and layers in the order the row lists them.
+    /// The ages, what a day can ask of him and the layers, in the order the row lists them (WidgetCore's `DrawnFilmDoing` and
+    /// `DrawnFilmPick.Layer`; DrawnFilmShownTests holds these to them).
     static let ages: [String] = ["child", "middle", "old"]
-    static let postures: [String] = ["walk", "stand", "seat", "run", "knees", "sleep"]
-    /// The last two are how he looks at a finger: not at all, or only where he keeps still, so that no timer counts in what a touch shows.
-    static let layers: [String] = ["off.scenes", "off.blinks", "off.coast", "off.strokes", "off.straightFace", "off.looks", "off.walkingLook"]
+    static let doings: [String] = ["walk", "walkTired", "seat", "seatTired", "sleep", "run"]
+    static let layers: [String] = ["off.ground", "off.coast", "off.strokes", "off.straightFace"]
 
-    /// From the widget extension's `drawn-clips.json` (the app bundles none of its own); empty when it cannot be read.
+    /// From the widget extension's `drawn-film.json` (the app bundles none of its own); empty when it cannot be read.
     static func readPicks() -> [String] {
-        let table: URL? = Bundle.main.builtInPlugInsURL?.appendingPathComponent("LongroadWidget.appex/drawn-clips.json")
+        let table: URL? = Bundle.main.builtInPlugInsURL?.appendingPathComponent("LongroadWidget.appex/drawn-film.json")
         guard let table, let data = try? Data(contentsOf: table) else { return [] }
         return picks(inTable: data)
     }
 
-    /// The postures of `clips` (`<age>.<posture>`) and the scenes of `scenes` with their `ages`, in the row's order, and the layers.
+    /// The films the table has (`ages.<age>.channels.<what he does>`), in the row's order, and the layers.
     static func picks(inTable data: Data) -> [String] {
         let object: [String: Any]? = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        let clips: [String: Any] = object?["clips"] as? [String: Any] ?? [:]
-        let scenes: [[String: Any]] = object?["scenes"] as? [[String: Any]] ?? []
+        let table: [String: Any] = object?["ages"] as? [String: Any] ?? [:]
         var found: [String] = []
         for age in ages {
-            found += postures.map { age + "." + $0 }.filter { clips[$0] != nil }
-            for scene in scenes {
-                guard let name = scene["name"] as? String, let drawn = scene["ages"] as? [String], drawn.contains(age) else { continue }
-                found.append(age + "." + name)
-            }
+            let person: [String: Any] = table[age] as? [String: Any] ?? [:]
+            let films: [String: Any] = person["channels"] as? [String: Any] ?? [:]
+            found += doings.filter { films[$0] != nil }.map { age + "." + $0 }
         }
         return found.isEmpty ? [] : found + layers
     }
@@ -613,25 +609,22 @@ struct DrawnFigureClipPreviewRow: View {
         return Text(verbatim: label)
     }
 
-    /// A pick in words, "Grown-up · Walk" or "No scenes": the row's value, and the stopwatch page's line; a scene by its name in the table
-    /// (scenes are open); nil for a value with no dot.
+    /// A pick in words, "Grown-up · Walk" or "No coast": the row's value, and the stopwatch page's line; what has no words of its own by its
+    /// name in the table; nil for a value with no dot.
     static func words(_ pick: String) -> String? {
         if let layer = layerWords(pick) { return layer }
         guard let dot = pick.firstIndex(of: ".") else { return nil }
         let age: String = String(pick[..<dot])
         let action: String = String(pick[pick.index(after: dot)...])
-        return (ageWords(age) ?? age) + " · " + (postureWords(action) ?? action)
+        return (ageWords(age) ?? age) + " · " + (doingWords(action) ?? action)
     }
 
     static func layerWords(_ pick: String) -> String? {
         switch pick {
-        case "off.scenes": String(localized: "settings.widgetClip.noScenes")
-        case "off.blinks": String(localized: "settings.widgetClip.noBlinks")
+        case "off.ground": String(localized: "settings.widgetClip.noGround")
         case "off.coast": String(localized: "settings.widgetClip.noCoast")
         case "off.strokes": String(localized: "settings.widgetClip.noStrokes")
         case "off.straightFace": String(localized: "settings.widgetClip.slanted")
-        case "off.looks": String(localized: "settings.widgetClip.noLooks")
-        case "off.walkingLook": String(localized: "settings.widgetClip.noWalkingLook")
         default: nil
         }
     }
@@ -645,14 +638,14 @@ struct DrawnFigureClipPreviewRow: View {
         }
     }
 
-    static func postureWords(_ posture: String) -> String? {
-        switch posture {
+    static func doingWords(_ doing: String) -> String? {
+        switch doing {
         case "walk": String(localized: "settings.widgetClip.walk")
-        case "stand": String(localized: "settings.widgetClip.stand")
+        case "walkTired": String(localized: "settings.widgetClip.walkTired")
         case "seat": String(localized: "settings.widgetClip.seat")
-        case "run": String(localized: "settings.widgetClip.run")
-        case "knees": String(localized: "settings.widgetClip.knees")
+        case "seatTired": String(localized: "settings.widgetClip.seatTired")
         case "sleep": String(localized: "settings.widgetClip.sleep")
+        case "run": String(localized: "settings.widgetClip.run")
         default: nil
         }
     }

@@ -601,6 +601,7 @@ struct SceneServiceTests {
         let without = try await harness.latestSnapshot().snapshot
         #expect(without.base.figureAge == nil && without.base.figureAgeCause == nil, "no record of this morning: no level and no reason")
         #expect(without.figureAgeSetAt == nil)
+        #expect(without.base.drawnFigureAge == .child, "and he stays who he was the morning before, whatever day that record says: one may have flown")
 
         let today = record("cycle-0", dayIndex: 2, level: .old, reason: .lateBedtime)
         try await harness.store.appendEvent(
@@ -609,6 +610,7 @@ struct SceneServiceTests {
         try await harness.service.refreshAfterSettlement()
         let snapshot = try await harness.latestSnapshot().snapshot
         #expect(snapshot.base.figureAge == .old && snapshot.base.figureAgeCause == .lateBedtime)
+        #expect(snapshot.base.drawnFigureAge == .old && snapshot.base.lastFigureAge == nil)
         #expect(snapshot.figureAgeSetAt == Fixture.at(day: 0, hour: 7.5), "when it was recorded, not when this picture was made")
     }
 

@@ -142,6 +142,52 @@ struct SceneCoastTests {
         try Pixels(view, size: size).hold(one.colours)
     }
 
+    @Test(
+        "the ground that goes back under him lies where the path and the grass lay and leans with the road: its layers from the strip's upper edge down, cut where the host cuts them, over the colours that run on under them",
+        arguments: SlopeTier.allCases
+    )
+    func movingGround(slope: SlopeTier) throws {
+        let coast: SceneCoast = try #require(
+            SceneCoast.load(table: Self.root.appendingPathComponent("Widget/Coast/coast-widget.json"), keepsOneLight: true)
+        )
+        let size = CGSize(width: 364, height: 170)
+        let made: SceneGroundStrip? = SceneGroundStrip(
+            pixelSize: CGSize(width: 1160, height: 144), pixelsPerUnit: 0.21, originPixel: CGPoint(x: 0, y: 40),
+            below: [SceneGroundStrip.Below(row: 136, colour: 0x0000FF)]
+        )
+        // A red strip in the picture's left half, laid out at two thirds of its size.
+        let red = SceneDrawnGround.Layer(growth: 1.5) { tile, seen in
+            AnyView(Color(red: 1, green: 0, blue: 0).frame(width: seen / 2, height: tile.height))
+        }
+        let ground = SceneDrawnGround(strip: try #require(made), layers: [red])
+        let position: Double = SceneLivingStand.position(canvas: .systemMedium, slope: slope, size: size)
+        let parameters: SceneParameters = SceneSamples.parameters(slope: slope, position: position, weather: .clear)
+        let context = SceneRenderContext(
+            canvas: .systemMedium, animatesLimbs: false, layers: .backdrop, daylight: .day, composition: .living
+        )
+        let view = SceneDrawnLightView(parameters: parameters, context: context, people: [], ground: ground)
+            .frame(width: size.width, height: size.height)
+            .environment(\.sceneCoast, coast)
+        let pixels = try Pixels(view, size: size)
+        let layout = PlaceholderLayout(size: size, canvas: .systemMedium, slope: slope, composition: .living)
+        func isRed(_ colour: [Double]) -> Bool { colour[0] > 200 && colour[1] < 60 && colour[2] < 60 }
+        func isBlue(_ colour: [Double]) -> Bool { colour[2] > 200 && colour[0] < 60 && colour[1] < 60 }
+        // Its upper edge lies 13.3 pt over the line he walks on. Away from his pool of shadow.
+        for x in [24.0, 170.0] {
+            let line = Double(layout.groundY(at: CGFloat(x)))
+            #expect(!isRed(pixels.mean(x: x, y: line - 18)) && isRed(pixels.mean(x: x, y: line - 8)), "\(slope) at \(x)")
+            guard line + 20 < 170 else { continue }
+            #expect(isRed(pixels.mean(x: x, y: line + 16)), "\(slope) at \(x)")
+        }
+        for x in [200.0, 340.0] {
+            let line = Double(layout.groundY(at: CGFloat(x)))
+            let over: [Double] = pixels.mean(x: x, y: line - 6)
+            #expect(!isRed(over) && !isBlue(over), "\(slope) at \(x): the dunes, where no strip lies: \(over)")
+            guard line + 20 < 170 else { continue }
+            #expect(isBlue(pixels.mean(x: x, y: line + 8)) && isBlue(pixels.mean(x: x, y: line + 16)), "\(slope) at \(x)")
+        }
+    }
+
     @Test("every picture of the coast is decoded at the size its table says, in every light")
     func decodes() throws {
         let coast: SceneCoast = try #require(Self.coast)

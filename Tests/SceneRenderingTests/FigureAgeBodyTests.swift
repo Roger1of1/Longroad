@@ -54,7 +54,7 @@ struct FigureAgeBodyTests {
         return calendar
     }()
 
-    @Test("The preview's override: drawn on the day it was chosen, the recorded age again the next day; a sketch keeps the reference")
+    @Test("The preview's override: drawn on the day it was chosen, the recorded age again the next day; a sketch stays who he was")
     func overrideHoldsForTheDay() throws {
         let chosenAt = Date(timeIntervalSince1970: 1_794_384_000)  // 11 November 2026, 09:00 at +01:00
         let override = FigureAgeOverride(level: .old, chosenAt: chosenAt, calendar: Self.calendar)
@@ -64,7 +64,7 @@ struct FigureAgeBodyTests {
         #expect(FigureAgeOverride.drawn(recorded: .child, override: override, sketched: false, at: evening, calendar: Self.calendar) == .old)
         #expect(FigureAgeOverride.drawn(recorded: nil, override: override, sketched: false, at: evening, calendar: Self.calendar) == .old)
         #expect(FigureAgeOverride.drawn(recorded: .child, override: override, sketched: false, at: nextMorning, calendar: Self.calendar) == .child)
-        #expect(FigureAgeOverride.drawn(recorded: .child, override: override, sketched: true, at: evening, calendar: Self.calendar) == nil)
+        #expect(FigureAgeOverride.drawn(recorded: .child, override: override, sketched: true, at: evening, calendar: Self.calendar) == .child)
         #expect(FigureAgeOverride.drawn(recorded: .middle, override: nil, sketched: false, at: evening, calendar: Self.calendar) == .middle)
         // The stored form round-trips; anything else reads as none.
         #expect(FigureAgeOverride.decoded(override.encoded()) == override)

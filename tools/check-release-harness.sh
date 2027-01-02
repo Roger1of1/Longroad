@@ -72,18 +72,19 @@
 #                             `FigureAgePreviewRow` and the App Group key `LongroadFigureAgePreview` the app and the widget read
 #                             (`App/Home/DrawnFigure.swift`, `Widget/WidgetStoreAccess.swift`); found, the build would let a person
 #                             draw an age their days did not give
-#      DrawnFigureDiagnostic  the drawn widgets' tester's line (20 November 2026, the outside review's W-2: it was in WidgetCore,
-#                             which every build links): `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`; the needle is its type
-#                             name (in the binary's metadata wherever it is compiled). Until 18 December 2026 two more needles stood
+#      DrawnFilmDiagnostic    the drawn widget's tester's line (20 November 2026, the outside review's W-2: it was in WidgetCore,
+#                             which every build links; `DrawnFigureDiagnostic` until 1 January 2027):
+#                             `Widget/DrawnFigure/DrawnFilmDiagnostic.swift`; the needle is its type name (in the binary's metadata
+#                             wherever it is compiled). Until 18 December 2026 two more needles stood
 #                             here, `DrawnFigureCopy` and `(prototype)`, for the drawn widget's own gallery name: it shows the Hillside
 #                             Walker's since then (`WidgetCopy`, in every build on purpose), so neither is in any source
 #      DrawnFigureStopwatchLog, DrawnFigureStopwatchPage  the drawn widgets' stopwatch: the widget's writer
 #                             (`Widget/DrawnFigure/DrawnFigureStopwatchLog.swift`) and the app's page (`App/Home/DrawnFigure.swift`)
-#      DrawnFigureClipPreview, LongroadDrawnFigureClip  the drawn widget's clip preview (28 November 2026, docs/handoffs/
-#                             drawn-ages.md): the app's `DrawnFigureClipPreviewSetting` and row, the widget's
-#                             `DrawnFigureClipPreviewSwitch` and the App Group key they share (`App/Home/DrawnFigure.swift`,
-#                             `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`); found, the build would let a person pick what he
-#                             does on the Home Screen
+#      DrawnFigureClipPreview, DrawnFilmPickSwitch, LongroadDrawnFigureClip  the drawn widget's clip preview (28 November 2026,
+#                             docs/handoffs/widget-film-engine.md): the app's `DrawnFigureClipPreviewSetting` and row, the widget's
+#                             `DrawnFilmPickSwitch`, and the App Group key they share (`App/Home/DrawnFigure.swift`,
+#                             `Widget/DrawnFigure/DrawnFilmDiagnostic.swift`); found, the build would let a person pick what he does on
+#                             the Home Screen
 #    Not a needle, on purpose: those rows' words in the strings catalog (`settings.agePreview.*`, `settings.widgetStopwatch.*`,
 #    `settings.widgetClip.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so those strings are
 #    in the Release and the Beta bundle, unreachable (their rows are compiled only under the flag); taking them out needs a second table,
@@ -96,12 +97,11 @@
 #    getattrlist and statfs and their relatives. Which reason codes fit is a review question; this checks only that no category is
 #    missing. A category the manifest declares but the executable no longer references is reported, not failed.
 #
-# 3. What the drawn widget plays from (`Widget/DrawnFigure/`, written by tools/widget-bake/clip_bake.py; D-UI-21, D-UI-31), in every
-#    shipping build: the widget extension (PlugIns/LongroadWidget.appex/) carries the table of his clips, drawn-clips.json, with each age's
-#    walk, and every font file it names (LRDrawn*.ttf, his pictures and the shutters), each registered in the widget's Info.plist
-#    (UIAppFonts) and carrying the PostScript name its file is named after (a font whose name table says otherwise registers but never
-#    draws: the review's W-24); without the table the widget would quietly draw the painted scene, and with a font that is not registered
-#    he would stand still.
+# 3. What the drawn widget plays from (`Widget/DrawnFigure/`, written by tools/widget-film; D-UI-21, D-UI-35), in every shipping build: the
+#    widget extension (PlugIns/LongroadWidget.appex/) carries the table of his film, drawn-film.json, with each age's walk, and every font it
+#    names (LRFilm*.ttf, his pictures and the shutters; LRGround*.ttf, the ground), each registered in the widget's Info.plist (UIAppFonts) and
+#    carrying the PostScript name its file is named after (a font whose name table says otherwise registers but never draws: the review's
+#    W-24); without the table, or with a font that is not registered, the widget would quietly draw the painted scene.
 #    Since the night of 18 November 2026 the app carries the same fonts at its root, each registered in the
 #    app's Info.plist (UIAppFonts), as the October MVP did (examples/widget-animation-mvp), so the system finds them whichever
 #    process draws the widget's timers: the check requires every font the widget's table names there too.
@@ -138,11 +138,11 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVQuickNoteLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks DVTouchHint DVLink DVRequestMark DVHealthSheet)
 # Searched in Release and in Beta (see 1. above): compiled into Internal alone on purpose.
-RELEASE_AND_BETA_NEEDLES=(TouchTestWidget '(MVP)' widget.words-test FigureAgePreview DrawnFigureDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
+RELEASE_AND_BETA_NEEDLES=(TouchTestWidget '(MVP)' widget.words-test FigureAgePreview DrawnFilmDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview DrawnFilmPickSwitch LongroadDrawnFigureClip)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
-# The drawn widget (see 3. above): where every build carries it, and the table of his clips.
+# The drawn widget (see 3. above): where every build carries it, and the table of his film.
 DRAWN_FIGURE_WIDGET=PlugIns/LongroadWidget.appex
-DRAWN_CLIPS_TABLE=drawn-clips.json
+FILM_TABLE=drawn-film.json
 # The notice of the technique its timers play by, and the line it is known by.
 TECHNIQUE_NOTICE=WidgetAnimation-MIT.txt
 TECHNIQUE_NOTICE_LINE='Copyright (c) 2025 Bryce Bostwick'
@@ -261,32 +261,43 @@ check_drawn_figure() {
     fail "${config}: no widget extension at ${DRAWN_FIGURE_WIDGET}"
     return 0
   fi
-  check_drawn_clips "${config}" "${widget}"
-  check_app_clip_fonts "${config}" "${app}" "${widget}"
+  check_film "${config}" "${widget}"
+  check_app_film_fonts "${config}" "${app}" "${widget}"
   if ! grep -q -s -F -- "${TECHNIQUE_NOTICE_LINE}" "${widget}/${TECHNIQUE_NOTICE}"; then
     fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${TECHNIQUE_NOTICE} (the licence of the timer-font technique asks for it in every copy)"
   fi
 }
 
-# See 3. above: the widget `$2` carries the table of his clips with each age's walk, and every font file the table names, each registered
-# in the widget's Info.plist.
-check_drawn_clips() {
-  local config=$1 widget=$2 table fonts registered name count before status age
-  table="${widget}/${DRAWN_CLIPS_TABLE}"
+# Prints the files of the fonts the table of the film (`$1`) names, one a line: his and the shutters stand there by their files, the ground's by
+# their fonts, which their files are named after. Fails when it names none.
+film_fonts() {
+  grep -o -E '"LR(Film|Ground)[A-Za-z0-9]+-Regular(\.ttf)?"' "$1" | sed -E 's/^"//; s/(\.ttf)?"$/.ttf/' | sort -u
+}
+
+# See 3. above: the widget `$2` carries the table of his film with each age's walk, and every font the table names, each registered in the
+# widget's Info.plist.
+check_film() {
+  local config=$1 widget=$2 table fonts registered name count before status age walks
+  table="${widget}/${FILM_TABLE}"
   before=${FINDINGS}
   if [ ! -f "${table}" ]; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${DRAWN_CLIPS_TABLE} (the table of his clips: the widget would draw the painted scene)"
+    fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${FILM_TABLE} (the table of his film: the widget would draw the painted scene)"
     return 0
   fi
+  tr -d '[:space:]' <"${table}" >"${WORK}/film"
   for age in child middle old; do
-    if ! grep -q -E "\"${age}\.walk\"[[:space:]]*:" "${table}"; then
-      fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_CLIPS_TABLE} has no ${age}.walk"
+    if ! grep -q -F "\"${age}\":{" "${WORK}/film"; then
+      fail "${config}: ${DRAWN_FIGURE_WIDGET}/${FILM_TABLE} has no ${age}"
     fi
   done
+  walks=$(grep -o -F '"walk":{' "${WORK}/film" | grep -c . || true)
+  if [ "${walks}" -lt 3 ]; then
+    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${FILM_TABLE} has the walk of ${walks} age(s), not of each"
+  fi
   status=0
-  fonts=$(grep -o -E '"LRDrawn[A-Za-z0-9]+-Regular\.ttf"' "${table}" | tr -d '"' | sort -u) || status=$?
+  fonts=$(film_fonts "${table}") || status=$?
   if [ "${status}" != 0 ] || [ -z "${fonts}" ]; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_CLIPS_TABLE} names no font"
+    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${FILM_TABLE} names no font"
     return 0
   fi
   if ! registered=$(plutil -extract UIAppFonts xml1 -o - "${widget}/Info.plist" 2>/dev/null); then
@@ -297,7 +308,7 @@ check_drawn_clips() {
   while IFS= read -r name; do
     count=$((count + 1))
     if [ ! -f "${widget}/${name}" ]; then
-      fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${name} (named in its ${DRAWN_CLIPS_TABLE})"
+      fail "${config}: ${DRAWN_FIGURE_WIDGET} has no ${name} (named in its ${FILM_TABLE})"
     fi
     if ! grep -q -F "<string>${name}</string>" <<<"${registered}"; then
       fail "${config}: ${DRAWN_FIGURE_WIDGET}/Info.plist does not register ${name} (UIAppFonts)"
@@ -307,20 +318,20 @@ check_drawn_clips() {
     fi
   done <<<"${fonts}"
   if [ "${FINDINGS}" = "${before}" ]; then
-    echo "   ${config}: $(basename "${widget}") carries ${DRAWN_CLIPS_TABLE} and the ${count} font(s) it names, each registered and named as its file"
+    echo "   ${config}: $(basename "${widget}") carries ${FILM_TABLE} and the ${count} font(s) it names, each registered and named as its file"
   fi
 }
 
-# See 3. above: the app `$2` carries at its root every font file the widget `$3`'s table names, each registered in the app's Info.plist.
-check_app_clip_fonts() {
+# See 3. above: the app `$2` carries at its root every font the widget `$3`'s table names, each registered in the app's Info.plist.
+check_app_film_fonts() {
   local config=$1 app=$2 widget=$3 table fonts registered name count before status
-  table="${widget}/${DRAWN_CLIPS_TABLE}"
-  [ -f "${table}" ] || return 0 # check_drawn_clips has failed it already
+  table="${widget}/${FILM_TABLE}"
+  [ -f "${table}" ] || return 0 # check_film has failed it already
   before=${FINDINGS}
   status=0
-  fonts=$(grep -o -E '"LRDrawn[A-Za-z0-9]+-Regular\.ttf"' "${table}" | tr -d '"' | sort -u) || status=$?
+  fonts=$(film_fonts "${table}") || status=$?
   if [ "${status}" != 0 ] || [ -z "${fonts}" ]; then
-    return 0 # check_drawn_clips has failed it already
+    return 0 # check_film has failed it already
   fi
   if ! registered=$(plutil -extract UIAppFonts xml1 -o - "${app}/Info.plist" 2>/dev/null); then
     fail "${config}: $(basename "${app}")/Info.plist has no UIAppFonts (the drawn widget's fonts are not registered in the app)"
@@ -330,7 +341,7 @@ check_app_clip_fonts() {
   while IFS= read -r name; do
     count=$((count + 1))
     if [ ! -f "${app}/${name}" ]; then
-      fail "${config}: $(basename "${app}") has no ${name} at its root (the widget's ${DRAWN_CLIPS_TABLE} names it)"
+      fail "${config}: $(basename "${app}") has no ${name} at its root (the widget's ${FILM_TABLE} names it)"
     fi
     if ! grep -q -F "<string>${name}</string>" <<<"${registered}"; then
       fail "${config}: $(basename "${app}")/Info.plist does not register ${name} (UIAppFonts)"

@@ -1215,7 +1215,9 @@ Steps (a Beta or Internal build of the branch, on Roger's iPhone, after a mornin
 4. Internal builds only: Settings → Scene & focus → "How you look (beta)": tap through the three. Home's figure and the widgets (after a moment) change; the
    readings keep the recorded level. Leave it on the last one overnight: the next morning it reads "Today" and the figure is the day's own again.
 5. Turn "Show body age" off: the person still changes with the nights, and the reading "You today" stays. Turn it on again.
-6. lr-inspect section 17 (item 82): the days the page backfilled show as b in the phone's line and are not compared.
+6. Before last night is in (at four in the morning, or right after waking, before the watch has synced) and on a day without the watch: Home and the Home Screen draw yesterday's
+   person, and the page "You today" says nothing of an age (SceneEngine 3.16.0; until then a child stood there).
+7. lr-inspect section 17 (item 82): the days the page backfilled show as b in the phone's line and are not compared.
 
 Record:
 - the picture, the page and Details' card agree: □ yes　□ no ___
@@ -1223,6 +1225,7 @@ Record:
 - the week strip: ___ days with a level, ___ without; weekday letters under the heads: □ yes　□ no
 - (Internal) the preview changes Home ___ and the widgets ___ (□ at once　□ within a minute　□ not), and is back to Today the next day: □ yes　□ no
 - body age off: the person still follows the nights: □ yes　□ no ___
+- before last night is in, the person is yesterday's: Home □ yes　□ no; the Home Screen □ yes　□ no; seen at ___
 
 ## 84. The picture alone and the living widget on the phone (D-UI-25 to D-UI-33, 26 to 28 December 2026)
 

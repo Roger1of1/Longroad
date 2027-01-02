@@ -72,17 +72,18 @@ public final class SceneCoast: Sendable {
 
     /// The pictures in `light` of the layers that `place` puts in sight, decoded now where they are not kept; nil when one cannot be.
     /// `isHome`: the picture stays on screen, so in the last minutes before the day gives way to the night, or the night to the day, the
-    /// other's pictures are decoded off the main thread and are there when they begin to show.
-    func pictures(in light: SceneCoastLight, of place: SceneCoastLayout, isHome: Bool = false) -> Pictures? {
-        let layers: [(row: SceneCoastLayout.Row, strip: SceneCoastTable.Strip, names: SceneCoastLight.Names)] = [
-            (place.bay, table.bay, light.bay), (place.dunes, table.dunes, light.strips), (place.path, table.path, light.strips),
-            (place.bank, table.bank, light.strips),
+    /// other's pictures are decoded off the main thread and are there when they begin to show. `hasRoad`: false where the path and the grass are
+    /// not this coast's (`SceneDrawnGround`); they are not decoded then.
+    func pictures(in light: SceneCoastLight, of place: SceneCoastLayout, isHome: Bool = false, hasRoad: Bool = true) -> Pictures? {
+        let layers: [(isSeen: Bool, strip: SceneCoastTable.Strip, names: SceneCoastLight.Names)] = [
+            (place.bay.isInSight, table.bay, light.bay), (place.dunes.isInSight, table.dunes, light.strips),
+            (place.path.isInSight && hasRoad, table.path, light.strips), (place.bank.isInSight && hasRoad, table.bank, light.strips),
         ]
         let days: [SceneCoastTable.Picture?] = layers.map { layer in
-            layer.row.isInSight && light.showsDay ? layer.strip.lights[layer.names.day] : nil
+            layer.isSeen && light.showsDay ? layer.strip.lights[layer.names.day] : nil
         }
         let nights: [SceneCoastTable.Picture?] = layers.map { layer in
-            layer.row.isInSight && light.showsNight ? layer.strip.lights[layer.names.night] : nil
+            layer.isSeen && light.showsNight ? layer.strip.lights[layer.names.night] : nil
         }
         let files = Set((days + nights).compactMap { $0?.file })
         guard let images = store.pictures(files, room: room(in: light)) else { return nil }

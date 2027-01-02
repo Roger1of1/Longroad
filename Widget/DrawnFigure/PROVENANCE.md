@@ -504,9 +504,9 @@ The timer-font technique the drawn widgets play their clips with (a `Text(date, 
 seconds-pair ligatures are pictures, laid out trailing in nine slots and clipped to the last one, masked by shutter fonts) came
 to this repository through the October MVP (`examples/widget-animation-mvp/`, whose README credits it to Bryce Bostwick's
 WidgetAnimation, https://github.com/brycebostwick/WidgetAnimation, revision a3b1a424d22387bfcbe54f7ff3acb7335d4e418c, and
-carries its licence in `examples/widget-animation-mvp/Licenses/WidgetAnimation-MIT.txt`). `Widget/DrawnFigure/DrawnFigureLoopView.swift`
-ports the MVP's `RunnerGlyph` and `RunnerLane` (`examples/widget-animation-mvp/Shared/`): `DrawnFigureGlyph` is `RunnerGlyph`
-with a slot of any width, `DrawnFigureLane` its lane with two masks. Whether the MVP's lines are WidgetAnimation's own cannot
+carries its licence in `examples/widget-animation-mvp/Licenses/WidgetAnimation-MIT.txt`). `Widget/DrawnFigure/DrawnFilmView.swift`
+ports the MVP's `RunnerGlyph` and `RunnerLane` (`examples/widget-animation-mvp/Shared/`): `DrawnFilmGlyph` is `RunnerGlyph`
+with a slot of any width, and `DrawnFilmLanes` its lane with two masks, twenty times. Whether the MVP's lines are WidgetAnimation's own cannot
 be told from this repository (its source is not here); the MVP treated them as derived and kept the notice, so this does too
 (the outside review's W-29, 20 November 2026). Since 28 December 2026 every build carries the
 notice in the widget's bundle, `WidgetAnimation-MIT.txt` beside this file (which is in no bundle), as the letters' OFL texts are carried;

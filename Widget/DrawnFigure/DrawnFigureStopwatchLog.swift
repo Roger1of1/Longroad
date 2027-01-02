@@ -56,26 +56,21 @@ enum DrawnFigureStopwatchLog {
         return caches.appendingPathComponent(fileName, isDirectory: false)
     }
 
-    /// `entry` drawn now, showing `picture` (nil: the painted scene): once per entry (widget, date, still-first) in this process, and not
-    /// when it is drawn more than `DrawnFigureStopwatch.earliestRecordedRender` ahead of its date. With what a tester picked in Settings,
-    /// where that is what he sees; never the day's own choice, which would name the day's age and state.
+    /// An entry drawn now, showing `picture`: once per entry (widget, date, still-first) in this process, and not when it is drawn more than
+    /// `DrawnFigureStopwatch.earliestRecordedRender` ahead of its `date`. `clip`: what a tester picked in Settings, where that is what he
+    /// sees; never the day's own choice, which would name the day's age and state.
     @MainActor
-    static func rendered(_ picture: DrawnFigurePicture?, of widget: DrawnFigureWidgetName, entry: DrawnFigureEntry) {
+    static func rendered(
+        _ picture: DrawnFigureStopwatch.Picture, of widget: DrawnFigureWidgetName, entry date: Date, startsStill: Bool, clip: String?
+    ) {
         let now = Date()
-        guard DrawnFigureStopwatch.recordsRender(late: now.timeIntervalSince(entry.date)) else { return }
-        let startsStill: Bool = entry.holds != nil
-        let key: String = widget.full + " " + String(entry.date.timeIntervalSince1970) + (startsStill ? " still" : " moving")
+        guard DrawnFigureStopwatch.recordsRender(late: now.timeIntervalSince(date)) else { return }
+        let key: String = widget.full + " " + String(date.timeIntervalSince1970) + (startsStill ? " still" : " moving")
         let first: Bool = state.withLock { $0.rendered.insert(key).inserted }
         guard first else { return }
-        let shown: DrawnFigureStopwatch.Picture
-        if let picture, picture.still == nil {
-            shown = .moving
-        } else {
-            shown = picture?.still == .startingUp ? .firstFrame : .still
-        }
         record(.rendered(
-            widget: widget.kind, size: widget.size, picture: shown, startsStill: startsStill, build: DrawnFigureWidgetName.build,
-            entry: entry.date, at: now, clip: entry.pick?.rawValue
+            widget: widget.kind, size: widget.size, picture: picture, startsStill: startsStill, build: DrawnFigureWidgetName.build,
+            entry: date, at: now, clip: clip
         ))
     }
 

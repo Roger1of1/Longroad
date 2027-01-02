@@ -53,9 +53,9 @@ enum WidgetStoreAccess {
     }
 
     /// The body the widget's figure draws for `parameters` at `date` (the figure's daily age, phase 2, 11 November 2026): the day's
-    /// age from the snapshot (`SceneParameters.figureAge`) in the person's figure family (`FigureFamilyPreference`, the main app's
+    /// age from the snapshot (`SceneParameters.drawnFigureAge`) in the person's figure family (`FigureFamilyPreference`, the main app's
     /// preferences in the App Group), resolved as Home resolves it (`SceneFigureBody.resolved(family:level:)`); nil, the reference.
-    /// A sketched figure keeps the reference. Every family draws it, the Lock Screen's included (the same figure layer in one ink).
+    /// A sketched figure is a sketch of whoever he was last. Every family draws it, the Lock Screen's included (the same figure layer in one ink).
     /// In the Internal build (`LONGROAD_MOTION_TEST`) a preview chosen in the app's Settings for today stands in
     /// (`FigureAgeOverride`, App Group key `LongroadFigureAgePreview`, the app's `FigureAgePreviewSetting.key`). The Beta had it until 25
     /// December 2026 (D-UI-25), as its Settings row; no other build reads a value one left (`tools/check-release-harness.sh`).
@@ -74,17 +74,17 @@ enum WidgetStoreAccess {
         return SceneFigureBody.resolved(family: family, level: level)
     }
 
-    /// The age the widget's figure is drawn at for `parameters` at `date`: the day's age from the snapshot
-    /// (`SceneParameters.figureAge`), nil for a sketched figure (the reference), and in the Internal build the preview
+    /// The age the widget's figure is drawn at for `parameters` at `date`: the day's age from the snapshot, or who he was last while
+    /// today's is not known (`SceneParameters.drawnFigureAge`, SceneEngine 3.16.0), and in the Internal build the preview
     /// chosen in the app's Settings for today where there is one (`figureBody(for:at:)` above). The drawn-figure widget reads it
-    /// too (`DrawnFigureLife`), so that the drawn person and the rig's body, whose shadow lies under him, agree.
+    /// too (`DrawnFilmLife`), so that the drawn person and the rig's body, whose shadow lies under him, agree.
     static func figureAge(
         for parameters: SceneParameters, at date: Date,
         defaults: UserDefaults? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)
     ) -> FigureAgeLevel? {
-        let sketched: Bool = parameters.sketch.contains(.figureSketch)
-        let recorded: FigureAgeLevel? = sketched ? nil : parameters.figureAge
+        let recorded: FigureAgeLevel? = parameters.drawnFigureAge
         #if LONGROAD_MOTION_TEST
+        let sketched: Bool = parameters.sketch.contains(.figureSketch)
         let preview: FigureAgeOverride? = FigureAgeOverride.decoded(defaults?.data(forKey: "LongroadFigureAgePreview"))
         let level: FigureAgeLevel? = FigureAgeOverride.drawn(
             recorded: recorded, override: preview, sketched: sketched, at: date, calendar: .current

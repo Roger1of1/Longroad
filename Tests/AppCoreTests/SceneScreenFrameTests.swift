@@ -78,6 +78,14 @@ struct SceneScreenFrameTests {
         #expect(frame.spiritReading == reading)
         #expect(frame.figureAge == .old && frame.figureAgeCause == .strain && frame.recovering, "the frame keeps what it does not set")
         #expect(frame.readout == withReading.readout && frame.readout?.night != nil)
+        // And who he was last, on a picture without an age of today (SceneEngine 3.16.0).
+        let waiting = SceneParameters(
+            slopeTier: base.slopeTier, position: base.position, projectedPosition: base.projectedPosition, weather: base.weather,
+            body: base.body, spirit: base.spirit, posture: base.posture, keyframePhase: base.keyframePhase, sketch: base.sketch,
+            figureOpacity: base.figureOpacity, subtitle: base.subtitle, ageLine: base.ageLine, sceneVersion: base.sceneVersion,
+            lastFigureAge: .old
+        )
+        #expect(SceneScreenFrame.parameters(snapshot: Self.snapshot(base: waiting, generatedAt: start), at: start).drawnFigureAge == .old)
     }
 
     @Test("帧取时间线在该时刻的姿态：会话读段内画翻书")

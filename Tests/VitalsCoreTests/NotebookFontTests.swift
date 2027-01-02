@@ -197,7 +197,7 @@ struct NotebookFontTests {
             #expect(!files.isEmpty)
             let registered = try Self.registeredFonts(plist)
             #expect(registered.count == Set(registered).count, "\(plist)：UIAppFonts 有重复")
-            let letters: [String] = registered.filter { !$0.hasPrefix("LRDrawn") }
+            let letters: [String] = registered.filter { !BuildVariantGuardTests.isDrawnFont($0) }
             #expect(Set(letters) == Set(files), "\(plist)：UIAppFonts \(letters.sorted())，expected \(files.sorted())")
         }
     }

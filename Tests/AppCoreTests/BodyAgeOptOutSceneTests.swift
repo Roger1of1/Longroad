@@ -65,6 +65,17 @@ struct BodyAgeOptOutSceneTests {
             settlement: settlement, freshness: .stale, language: .en, figureAge: .old, figureAgeCause: .lateBedtime
         )
         #expect(staleCause.figureAge == nil && staleCause.figureAgeCause == nil)
+        // Who he was last (SceneEngine 3.16.0) reaches every picture that has no age of today, and none that has one.
+        for freshness in [SettlementFreshness.stale, .pendingNewerCycle(hasSleepRecord: true), .current] {
+            let waiting = SceneInputsBuilder.facts(
+                settlement: settlement, report: nil, freshness: freshness, language: .en, lastFigureAge: .old
+            )
+            #expect(waiting.figureAge == nil && waiting.lastFigureAge == .old, "\(freshness)")
+        }
+        let known = SceneInputsBuilder.facts(
+            settlement: settlement, freshness: .current, language: .en, figureAge: .child, lastFigureAge: .old
+        )
+        #expect(known.figureAge == .child && known.lastFigureAge == nil)
         let optedOut = SceneInputsBuilder.facts(
             settlement: settlement, freshness: .current, language: .en, bodyAgeOptOut: true, figureAge: .old, figureAgeCause: .lateBedtime
         )

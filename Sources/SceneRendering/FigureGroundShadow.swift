@@ -302,6 +302,14 @@ struct FigureGroundShadow: Sendable, Equatable {
         )
     }
 
+    /// The pool halfway between this one and another (`SceneLivingShadow`).
+    func halfway(to other: FigureGroundShadow) -> FigureGroundShadow {
+        FigureGroundShadow(
+            center: (center + other.center) / 2, length: (length + other.length) / 2, depth: (depth + other.depth) / 2,
+            strength: (strength + other.strength) / 2
+        )
+    }
+
     /// The same pool lying on a path that is seen a little from above, as the coast's is (`WatercolorPathShadow`): `depth` is then its
     /// whole depth, across the line he walks on.
     var onPath: FigureGroundShadow {

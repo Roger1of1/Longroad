@@ -21,7 +21,7 @@ struct DynamicTypeSourceGuardTests {
         ".system(size:": [:],
         ".custom(": [
             "Shared/Notebook/NotebookFont.swift": "Field Notebook 随包字体（D-UI-9）：唯一一处 Font.custom(_:size:relativeTo:)，跟随 Dynamic Type；角色都在这个文件里",
-            "Widget/DrawnFigure/DrawnFigureMinuteView.swift": pictureFontReason,
+            "Widget/DrawnFigure/DrawnFilmView.swift": pictureFontReason,
         ],
         "minimumScaleFactor(": [
             "Widget/Views/AccessoryRectangularView.swift": "锁屏矩形组件的高度由系统定：占位句与锁定句一行，缩到 0.6 不截断（规格 10.6 家族表）",
@@ -55,7 +55,7 @@ struct DynamicTypeSourceGuardTests {
     /// (no text is drawn). The only files that may write `fixedSize:`: there every `.custom(` takes `fixedSize:`, none
     /// `relativeTo:`, and the file hides its glyphs (`accessibilityHidden(true)`).
     static let pictureFontReason = "timer-font picture glyphs (the drawn widget's lanes): each glyph is a picture exactly its tile's size, so it must not scale with Dynamic Type; no text, hidden from VoiceOver"
-    static let pictureFontFiles: Set<String> = ["Widget/DrawnFigure/DrawnFigureMinuteView.swift"]
+    static let pictureFontFiles: Set<String> = ["Widget/DrawnFigure/DrawnFilmView.swift"]
 
     /// Bold Text, every other way of writing `.font` (8 November 2026, UI review U14): a `.font(` whose argument is neither a
     /// system text style (`.font(.caption)`, which follows Bold Text by itself) nor a `NotebookFont.` role listed above sets a

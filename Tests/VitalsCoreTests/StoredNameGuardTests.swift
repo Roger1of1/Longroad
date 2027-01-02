@@ -38,8 +38,7 @@ struct StoredNameGuardTests {
         "App/Notebook/Hub/WidgetOfferCard.swift": ["LongroadWidgetOfferClosed"],
         "Widget/WidgetStoreAccess.swift": ["LongroadFigureAgePreview"],
         "Widget/DrawnFigure/DrawnFigureWidget.swift": ["LongroadDrawnFigureStill"],
-        "Widget/DrawnFigure/DrawnFigureDiagnostic.swift": ["LongroadDrawnFigureClip"],
-        "Widget/DrawnFigure/TouchTestWidget.swift": ["LongroadTouchKinds"],
+        "Widget/DrawnFigure/DrawnFilmDiagnostic.swift": ["LongroadDrawnFigureClip"],
         "Sources/AppCore/Constants/AppCoreConstants.swift": [
             "scene.reloadBudget", "scene.widgetLastReload", "scene.heartRateBaseline", "scene.activityRecognition",
             "notification.acuteBudget", "scene.degradationLedger",
@@ -137,7 +136,7 @@ struct StoredNameGuardTests {
         "Sources/AppCore/Diagnostics/MetricKitEnergy.swift": ["longroadEnergy"],
         "App/Home/DrawnFigure.swift": ["drawn-figure-stopwatch.json", "drawn-figure-life.", ".receipt.json"],
         "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift": ["drawn-figure-stopwatch.json"],
-        "Widget/DrawnFigure/DrawnFigureTimelineProvider.swift": ["drawn-figure-life.", ".receipt.json"],
+        "Widget/DrawnFigure/DrawnFigureRecords.swift": ["drawn-figure-life.", ".receipt.json"],
         "Sources/AppCore/Insights/WellnessExportFile.swift": ["wellness-export-"],
         "Sources/WhoopClient/KeychainCredentialStore.swift": ["com.longroad.app.whoop", "client_id", "client_secret", "tokens"],
     ]
@@ -156,7 +155,7 @@ struct StoredNameGuardTests {
 
     /// Constants named like a stored name that no phone keeps anything under, with the reason.
     static let notStored: [String: String] = [
-        "drawn-clips": "the name of a table in the widget's bundle (WidgetCore's DrawnFigureClips)",
+        "drawn-film": "the name of a table in the widget's bundle (WidgetCore's DrawnFilm)",
         "settings.rhythm.stepperKey": "an accessibility identifier for the UI tests",
         "scene.figureReach.": "an accessibility identifier for the UI tests",
         "lab.": "an accessibility identifier for the UI tests",

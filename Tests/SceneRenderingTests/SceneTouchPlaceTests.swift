@@ -8,7 +8,7 @@ import Testing
 @Suite("A touch on the living widget")
 struct SceneTouchPlaceTests {
 
-    /// One posture's drawing as the widget hands it over (`DrawnFigurePicture.outline`).
+    /// One posture's drawing as the widget hands it over (`DrawnFilmPicture.outline`).
     private static func body(_ clip: HomeScreenWidgets.Clips.Clip, _ clips: HomeScreenWidgets.Clips) -> [SceneTouchPlace.Column] {
         clip.tops.heights.enumerated().map { index, height in
             let left: Double = Double(clip.tops.from + index * clip.tops.column)
@@ -69,87 +69,28 @@ struct SceneTouchPlaceTests {
         }
     }
 
-    /// Where a finger's touch covers him with a piece of the backdrop, on which he looks at us (`DrawnFigureLooks` in WidgetCore, whose box
-    /// this is worked out from in the widget).
-    @Test("The piece that covers him holds every pixel of his tiles, on whole pixels of the screen, bent with him to the slope, and is never wider than high; no more of the picture than it needs")
-    func covered() throws {
-        let clips = try #require(HomeScreenWidgets.clips)
-        let unit: Double = clips.pxPerUnit
-        for (canvas, size) in HomeScreenWidgets.sizes {
-            // A phone of three pixels a point, and one of two (none of today's; the widget's previews).
-            for screen in [3.0, 2.0] {
-                for slope in SlopeTier.allCases {
-                    let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope, composition: .living)
-                    for step in 0...10 {
-                        let u = Double(step) / 10
-                        let parameters: SceneParameters = HomeScreenWidgets.picture(slope: slope, position: u)
-                        for age in ["child", "middle", "old"] {
-                            for posture in ["Walk", "Stand", "Seat"] {
-                                let tiles = try [posture.lowercased(), "face" + posture].map { try #require(clips.clips["\(age).\($0)"], "\(age) \($0)") }
-                                func most(_ value: (HomeScreenWidgets.Clips.Clip) -> Int) -> Double { Double(tiles.map(value).max() ?? 0) / unit }
-                                let room = SceneTouchPlace.Room(
-                                    left: -most { $0.originPx[0] }, right: most { $0.widthPx - $0.originPx[0] }, over: most { $0.originPx[1] },
-                                    under: most { $0.heightPx - $0.originPx[1] }
-                                )
-                                // His face straight on a hill, and slanted as before for a tester who asks for it.
-                                let tall: Double = try #require(clips.tall(age + ".stand")) / unit
-                                for height in [tall, nil] {
-                                    let frame: CGRect = SceneTouchPlace.frame(
-                                        of: room, tall: height, parameters: parameters, canvas: canvas, size: size, displayScale: screen
-                                    )
-                                    let what = "\(age) \(posture) on \(canvas) \(size.width) at \(screen), \(slope), u = \(u), \(height ?? 0) tall: \(frame)"
-                                    for edge in [frame.minX, frame.minY, frame.maxX, frame.maxY] {
-                                        #expect(abs(edge * screen - (edge * screen).rounded()) < 1e-6, "\(what)")
-                                    }
-                                    #expect(frame.width <= frame.height + 1e-9, "\(what)")
-
-                                    // Each tile as the picture lays it: its box's corner on the nearest whole pixel, then bent about his feet.
-                                    let foot: CGPoint = layout.groundPoint(at: u)
-                                    let pixel: CGFloat = layout.figureHeight / 1168 / CGFloat(unit)
-                                    let bend = SceneFigureBend(gradient: layout.figureShear, tall: height.map { CGFloat($0 * unit) * pixel })
-                                    var all = CGRect.null
-                                    for tile in tiles {
-                                        let drawn = CGRect(
-                                            x: CGFloat(-tile.originPx[0]) * pixel, y: CGFloat(-tile.originPx[1]) * pixel,
-                                            width: CGFloat(tile.widthPx) * pixel, height: CGFloat(tile.heightPx) * pixel
-                                        )
-                                        for shift in [-0.5 / CGFloat(screen), 0.5 / CGFloat(screen)] {
-                                            all = all.union(bend.bounds(of: drawn.offsetBy(dx: shift, dy: shift)).offsetBy(dx: foot.x, dy: foot.y))
-                                        }
-                                    }
-                                    #expect(frame.minX <= all.minX && frame.minY <= all.minY, "\(what) for \(all)")
-                                    #expect(frame.maxX >= all.maxX && frame.maxY >= all.maxY, "\(what) for \(all)")
-                                    let spare: CGFloat = 2.01 / CGFloat(screen)
-                                    #expect(frame.width <= all.width + 2 * spare && frame.height <= max(all.height + 2 * spare, frame.width) + 1e-9, "\(what)")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     /// tools/widget-sim-check.sh touches the Internal build's touch test at these two places (UITests/WidgetSimCheckTests.swift, `him` and
-    /// `beside`, shares of the small picture), where its made-up morning has an old man at the beginning of a low hill
-    /// (Widget/DrawnFigure/TouchTestWidget.swift). Neither can be imported here, so their text is read.
+    /// `beside`, shares of the small picture), where its made-up morning has an old man out walking on a low hill
+    /// (Widget/DrawnFigure/TouchTestWidget.swift), at the one place of the picture where he always is. Neither can be imported here, so their
+    /// text is read.
     @Test("The simulator check's touches are on him and clear of him, however he holds himself that morning")
     func theSimulatorsTouches() throws {
         let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let check = try String(contentsOf: root.appendingPathComponent("UITests/WidgetSimCheckTests.swift"), encoding: .utf8)
         let widget = try String(contentsOf: root.appendingPathComponent("Widget/DrawnFigure/TouchTestWidget.swift"), encoding: .utf8)
-        let him = CGPoint(x: 0.26, y: 0.6)
+        let him = CGPoint(x: 0.36, y: 0.6)
         let beside = CGPoint(x: 0.8, y: 0.6)
         #expect(check.contains("static let him = CGPoint(x: \(him.x), y: \(him.y))"))
         #expect(check.contains("static let beside = CGPoint(x: \(beside.x), y: \(beside.y))"))
-        #expect(widget.contains("slopeTier: .care, position: 0.08,"))
+        #expect(widget.contains("slopeTier: .care,") && widget.contains("figureAge: .old,"))
 
         let clips = try #require(HomeScreenWidgets.clips)
-        let parameters: SceneParameters = HomeScreenWidgets.picture(slope: .care, position: 0.08)
         let small: [CGSize] = HomeScreenWidgets.sizes.filter { $0.0 == .systemSmall }.map { $0.1 }
         #expect(!small.isEmpty)
         for size in small {
-            for name in ["old.stand", "old.seat"] {
+            let position: Double = SceneLivingStand.position(canvas: .systemSmall, slope: .care, size: size)
+            let parameters: SceneParameters = HomeScreenWidgets.picture(slope: .care, position: position)
+            for name in ["old.walk", "old.stand", "old.seat"] {
                 let clip = try #require(clips.clips[name], "\(name)")
                 let place = try #require(SceneTouchPlace(
                     parameters: parameters, canvas: .systemSmall, size: size, body: Self.body(clip, clips), tall: Self.tall(name, clips)

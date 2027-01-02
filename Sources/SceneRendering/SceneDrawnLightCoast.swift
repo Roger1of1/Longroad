@@ -8,7 +8,8 @@ import SwiftUI
 /// - **Plain.** Every piece is a picture under one transform and nothing else: no blend, mask, opacity or group, and none of it over his
 ///   clip, whose timer texts bear none of these (docs/handoffs/widget-animation.md).
 /// - **At rest.** He walks and the coast stands still. So the grass is behind him here, not before him: where his soles come there is none
-///   (`SceneCoastWidgetTests`, tools/widget-bake/tests/test_clip_bake.py).
+///   (`SceneCoastWidgetTests`, tools/widget-bake/tests/test_clip_bake.py). Where the host gives the ground that goes back under him
+///   (`SceneDrawnGround`, 1 January 2027), the path and the grass are that strip's, and the bay and the dunes alone stand here: they are far away.
 /// - **One light:** the day's until the middle of dusk, then the night's, as the light picture's art turns
 ///   (`SceneDaylight.paintsNight`). What is not known is pale, as on Home.
 @MainActor
@@ -21,17 +22,16 @@ struct SceneDrawnLightCoast {
 
     /// `coast` in the light picture of `parameters`; nil without one, in any other composition than the one its pictures are cut for
     /// (`SceneComposition.living`), in one ink and when its art cannot be read: the wash and the hill are painted then. A day not known yet
-    /// has the pale coast, like a day whose road is not known: he waits on it (26 December 2026).
+    /// has the pale coast, like a day whose road is not known: he waits on it (26 December 2026). `hasRoad`: whether the path and the grass are
+    /// its own; those of a strip's are neither drawn nor read.
     init?(
-        _ coast: SceneCoast?, behind parameters: SceneParameters, layout: PlaceholderLayout, daylight: SceneDaylight, monochrome: Bool
+        _ coast: SceneCoast?, behind parameters: SceneParameters, layout: PlaceholderLayout, daylight: SceneDaylight, monochrome: Bool,
+        hasRoad: Bool
     ) {
         guard let coast, layout.composition == .living, !monochrome else { return nil }
         let place = SceneCoastLayout(table: coast.table, behind: parameters, in: layout)
-        let light = SceneCoastLight(
-            weather: parameters.sketch.contains(.emptySky) ? nil : parameters.weather,
-            knowsRoad: !parameters.sketch.contains(.dashedGround), night: daylight.paintsNight ? 1 : 0
-        )
-        guard let pictures = coast.pictures(in: light, of: place) else { return nil }
+        let light = SceneCoastLight(atRest: parameters, daylight: daylight)
+        guard let pictures = coast.pictures(in: light, of: place, hasRoad: hasRoad) else { return nil }
         dashes = light.dashes
         self.place = place
         self.pictures = pictures

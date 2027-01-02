@@ -658,6 +658,16 @@ import SwiftUI
 /// seated child is wider behind his foot on a road that climbs, so there he begins his day further along it, by up to 7 pt on a picture 170 pt
 /// high (`SceneLayoutMetrics.livingBehind`); the road, the sky and the coast stay. On level ground, on the scene Home (whose frames bend at
 /// the feet alone, `SceneFrameGround`), in every other picture and in Release nothing changes (`release-poses` unchanged).
+/// 3.48.0 (1 January 2027, D-UI-35; docs/plans/2027-01-01-widget-film.md): the light picture takes a ground that goes back under him from its
+/// host (`SceneDrawnGround`): a strip with the path and the grass in it, baked to his own scale, laid out smaller than it is seen and grown in
+/// the one transform that leans it with the road, over the colours that run on under it. The coast's own path and grass are neither drawn nor
+/// read then, nor are the dashes of a road not known; his pool of shadow lies on the strip. Somebody else can be on the road with him, as far along
+/// it as he is (`SceneDrawnPerson`), bent about his own feet. And `SceneLivingStand` names the one place of the picture at which the widget's
+/// person stands while the road goes back under him. Without a ground the picture is as in 3.47.0, and so is every other one
+/// (`release-poses` unchanged).
+/// 3.49.0 (1 January 2027, D-UI-35; the same plan, 3.4 and 3.5): in the Home Screen widget one pool of shadow lies under everything a person
+/// does, halfway between the walk's and the seat's (`SceneLivingShadow`): a film sits down and gets up over one still pool, and where the next
+/// entry began on the same seat it grew at once under somebody who sat still. Every other picture is as in 3.48.0 (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.47.0"
+    public static let version = "3.49.0"
 }

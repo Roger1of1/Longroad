@@ -1,28 +1,32 @@
 import Foundation
 
-/// How much of his day a drawn widget gives the system at once (WidgetCore's `DrawnFigureLife.Room`), the least first.
+/// How much a drawn widget gives the system at once, the least first. In each of them he is in the film of his day and moves; the names stand in the
+/// diagnostics report.
 public enum DrawnFigureWeight: String, Codable, Sendable, CaseIterable, Comparable {
-    /// He walks, and does nothing else: a fifth of a light one. What a new widget and a new build begin with, and what is left for a phone that does
-    /// not draw a light one to its end either.
-    case bare
-    /// About half of the whole, in minutes that each ask little of the phone.
-    case light
+    /// What he does now, over a ground that stands still, and nothing after it: a timeline of one entry, the least a widget that moves can have.
+    case oneEntry = "one entry"
+    /// His day, over a ground that stands still: half of what counts in the whole while he walks.
+    case stillGround = "still ground"
+    /// His day, and the ground that goes back with his steps.
     case whole
 
     private var step: Int {
         switch self {
-        case .bare: 0
-        case .light: 1
+        case .oneEntry: 0
+        case .stillGround: 1
         case .whole: 2
         }
     }
 
     public static func < (one: Self, other: Self) -> Bool { one.step < other.step }
 
+    /// Whether the ground goes back under him.
+    public var groundMoves: Bool { self == .whole }
+
     /// The next heavier one; the heaviest is followed by itself.
-    var more: Self { self == .bare ? .light : .whole }
-    /// The next lighter one; so is the lightest.
-    var less: Self { self == .whole ? .light : .bare }
+    var more: Self { self == .oneEntry ? .stillGround : .whole }
+    /// The next lighter one; the lightest is, too.
+    var less: Self { self == .whole ? .stillGround : .oneEntry }
 }
 
 /// What became of the last timeline a drawn widget of one kind and size gave the system (29 December 2026; Roger, Beta 2905.2 on the phone:
@@ -31,7 +35,7 @@ public enum DrawnFigureWeight: String, Codable, Sendable, CaseIterable, Comparab
 /// WidgetKit draws a whole timeline at once, in the widget's process, into one file, and shows none of it before that is done. A phone that ends
 /// the process on the way (it may hold some 30 MB) goes on showing what was there before: after an install the system's own placeholder, him standing
 /// still, for good. Nothing tells the widget so, and nobody says how much a phone takes. So the widget notes how many entries its last timeline has
-/// and which of them have been drawn, begins with the lightest there is, and gives more whenever one has been drawn to its end (`next`).
+/// and which of them have been drawn, and gives less after one that was not drawn to its end (`next`).
 ///
 /// Here and not in WidgetCore because the app links this package alone: it lists the receipts in the diagnostics report a person may choose to
 /// share, so that a widget that stands still says why. Counts, the build and when: nothing of the person's day.
@@ -42,14 +46,14 @@ public struct DrawnFigureReceipt: Codable, Sendable, Equatable {
     /// The process that made it, and that draws it, by a name of its own.
     public let process: String
     public let weight: DrawnFigureWeight
-    /// The most this build gives this phone: less than the whole once two of a weight were not drawn to their end.
+    /// The most this build gives this phone: less than the whole once two of a weight, one after the other, were not drawn to their end.
     public let most: DrawnFigureWeight
-    /// The weights of which one was not.
+    /// The weights of which the last one was not.
     public let missed: [DrawnFigureWeight]
     /// When the first timeline of this build was made: since then the widget, or the build, has been here.
     public let since: Date
     public let entries: Int
-    /// The texts of all its entries (`DrawnFigureMinute.texts`): what it weighs.
+    /// The timers of all its entries: what it weighs.
     public let texts: Int
     /// The entries that have been drawn, by their places in the timeline.
     public private(set) var drawn: [Int]
@@ -99,32 +103,30 @@ public struct DrawnFigureReceipt: Codable, Sendable, Equatable {
             self.missed = missed
             self.since = since
         }
-
-        /// When the system is asked for the next one at the latest, because it may hold more than this one: five minutes from `now`, the least
-        /// WidgetKit likes between two. Only in the first hour, while somebody is looking at the new widget; nil: his day says when.
-        public func soon(after now: Date) -> Date? {
-            weight < most && now < since.addingTimeInterval(3_600) ? now.addingTimeInterval(300) : nil
-        }
     }
 
     /// How much the next timeline holds, made at `now` by `process` of `build`, after `last`.
     ///
-    /// **A new widget and a new build begin with the lightest one there is**, whatever the phone bears: that he moves at once is what counts then
-    /// (Roger, 29 December 2026: "你要确保新包出来的 widget 它是能动的", the next package's widget has to move). Each one that has been drawn to its end
-    /// is followed by one a step heavier. One that another process finds was not is followed by one a step lighter, for the process that made
-    /// it ended on the way; the second time at the same weight that is the most this build gives this phone. Until the lighter one is drawn the
-    /// screen goes on with what it had, in which he moves.
+    /// **A new widget and a new build begin with the whole** (1 January 2027): in the film it is lighter than what the phone moved the day before,
+    /// and what somebody who has just put it there wants to see is the road that goes by. One that another process finds was not drawn to its end
+    /// is followed by one a step lighter, for the process that made it ended on the way. Once that one is drawn the heavier one is tried again, for
+    /// a process may end for many reasons; if it is not drawn then either, the lighter one is the most this build gives this phone. Until one is
+    /// drawn the screen goes on with what it had.
     ///
-    /// (The same process may be drawing the last one yet, and says nothing. And if a system does not draw ahead at all, he only walks: that too
-    /// is a widget that moves.)
+    /// (The same process may be drawing the last one yet, and says nothing. And if a system does not draw ahead at all, it gets one entry after the
+    /// other: that too is a widget that moves.)
     public static func next(after last: DrawnFigureReceipt?, build: String, process: String, now: Date) -> Next {
-        guard let last, last.build == build else { return Next(weight: .bare, since: now) }
+        guard let last, last.build == build else { return Next(weight: .whole, since: now) }
         let since: Date = min(last.since, now)
-        if last.isDrawnWhole { return Next(weight: min(last.weight.more, last.most), most: last.most, missed: last.missed, since: since) }
+        if last.isDrawnWhole {
+            // (What has been drawn once more was not too much when it was missed.)
+            let missed: [DrawnFigureWeight] = last.missed.filter { $0 > last.weight }
+            return Next(weight: min(last.weight.more, last.most), most: last.most, missed: missed, since: since)
+        }
         guard last.process != process else { return Next(weight: last.weight, most: last.most, missed: last.missed, since: since) }
         let isSecond: Bool = last.missed.contains(last.weight)
         return Next(
-            weight: last.weight.less, most: isSecond && last.weight > .bare ? last.weight.less : last.most,
+            weight: last.weight.less, most: isSecond && last.weight > .oneEntry ? last.weight.less : last.most,
             missed: isSecond ? last.missed : last.missed + [last.weight], since: since
         )
     }

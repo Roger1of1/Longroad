@@ -1,5 +1,6 @@
 #if LONGROAD_MOTION_TEST
 import Foundation
+import SceneRendering
 import Storage
 import VitalsCore
 import WidgetCore
@@ -8,22 +9,20 @@ import WidgetCore
 /// nowhere on the picture: VoiceOver speaks it after the picture's own words, and the simulator check finds the widget by its ▶ or ■
 /// (UITests/WidgetSimCheckTests.swift).
 ///
-/// "▶ child.walk · 120 texts · full color · Low Power on".
-struct DrawnFigureDiagnostic {
+/// "▶ moving old.walk at 43.2 s · 120 timers · full color · Low Power on".
+struct DrawnFilmDiagnostic {
     /// nil: he cannot be drawn, and the painted scene stands in.
-    let picture: DrawnFigurePicture?
+    let picture: DrawnFilmPicture?
     let environment: DrawnFigureMotion.Environment
-    let entry: DrawnFigureEntry
+    let entry: DrawnFilmTimelineEntry
 
     @MainActor
     func line(_ language: CopyLanguage) -> String {
         var parts: [String] = [state(language)]
         if let picture {
-            let minute: DrawnFigureMinute = picture.minute
-            let doing: String = minute.doing(at: entry.date)?.rawValue ?? ""
-            parts[0] += " " + minute.age.rawValue + "." + doing
-            if picture.still == nil {
-                parts.append(LocalizedCopy(en: "\(minute.texts) texts", zhHans: "\(minute.texts) 个文字层").text(language))
+            parts[0] += " " + playing
+            if picture.still == nil, picture.timers > 0 {
+                parts.append(LocalizedCopy(en: "\(picture.timers) timers", zhHans: "\(picture.timers) 个计时器").text(language))
             }
         }
         parts.append(rendering.text(language))
@@ -31,10 +30,33 @@ struct DrawnFigureDiagnostic {
         return parts.joined(separator: " · ")
     }
 
+    /// What the picture showed, for the stopwatch.
+    @MainActor
+    var shown: DrawnFigureStopwatch.Picture {
+        guard let picture else { return .still }
+        if picture.still == .startingUp { return .firstFrame }
+        return picture.still == nil && picture.timers > 0 ? .moving : .still
+    }
+
+    /// Whose film, and where in it the entry begins.
+    private var playing: String {
+        guard let film = entry.film else { return "" }
+        switch film.shows {
+        case .still(let posture): return film.age.rawValue + "." + posture.rawValue
+        case .film(let place):
+            let tenth: Int = DrawnFilmTable.film?.channel(film.age, place.channel)?.tenth(place.passed(at: film.at)) ?? 0
+            return film.age.rawValue + "." + place.channel + " at \(tenth / 10).\(tenth % 10) s"
+        }
+    }
+
     @MainActor
     private func state(_ language: CopyLanguage) -> String {
         guard let picture else { return LocalizedCopy(en: "■ painted scene", zhHans: "■ 画的场景").text(language) }
-        guard let still = picture.still else { return LocalizedCopy(en: "▶ moving", zhHans: "▶ 在动").text(language) }
+        guard let still = picture.still else {
+            // At the very end of a timeline he waits for the system in one picture.
+            guard picture.timers > 0 else { return LocalizedCopy(en: "■ waits for the system", zhHans: "■ 在等系统").text(language) }
+            return LocalizedCopy(en: "▶ moving", zhHans: "▶ 在动").text(language)
+        }
         return LocalizedCopy(en: "■ still: \(Self.reason(still).en)", zhHans: "■ 静止：\(Self.reason(still).zhHans)").text(language)
     }
 
@@ -62,21 +84,25 @@ struct DrawnFigureDiagnostic {
         var flags: [LocalizedCopy] = []
         if environment.lowPower { flags.append(LocalizedCopy(en: "Low Power on", zhHans: "低电量模式")) }
         if !environment.showsContainerBackground { flags.append(LocalizedCopy(en: "StandBy", zhHans: "待机显示")) }
-        if entry.scene.content.placeholder != nil { flags.append(LocalizedCopy(en: "no data", zhHans: "没有数据")) }
+        if entry.film?.look.scene.placeholder != nil { flags.append(LocalizedCopy(en: "no data", zhHans: "没有数据")) }
         if let row = entry.answers { flags.append(LocalizedCopy(en: "answers touch \(row)", zhHans: "在回应第 \(row) 次点击")) }
+        switch entry.weight {
+        case .whole: break
+        case .stillGround: flags.append(LocalizedCopy(en: "lighter: still ground", zhHans: "减轻了：地面不动"))
+        case .oneEntry: flags.append(LocalizedCopy(en: "lighter: one entry", zhHans: "减到最轻：只有一段"))
+        }
         if let pick = entry.pick { flags.append(LocalizedCopy(en: "picked: \(pick.rawValue)", zhHans: "设置里选的：\(pick.rawValue)")) }
         return flags
     }
 }
 
-/// What a tester has picked in the Settings, "Widget clip (beta)": what he does or a layer left out, whatever the day
-/// (`DrawnFigureTesterPick`).
-enum DrawnFigureClipPreviewSwitch {
+/// What a tester has picked in the Settings, "Widget clip (beta)": what he does or a layer left out, whatever the day (`DrawnFilmPick`).
+enum DrawnFilmPickSwitch {
     /// The App Group key the app writes (`DrawnFigureClipPreviewSetting`).
     static let key = "LongroadDrawnFigureClip"
 
-    static var pick: DrawnFigureTesterPick? {
-        UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)?.string(forKey: key).flatMap(DrawnFigureTesterPick.init(rawValue:))
+    static var pick: DrawnFilmPick? {
+        UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)?.string(forKey: key).flatMap(DrawnFilmPick.init(rawValue:))
     }
 }
 #endif

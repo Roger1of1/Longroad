@@ -101,7 +101,7 @@ for file in FigurePartArt FigurePartArt+Mesh FigurePlacement FigurePoseSource Ri
     SceneAnimationHold FigureHold SceneFocusTimer SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation \
     FigureSignposts SceneCanvas SceneComposition SceneLayers SceneRenderContext SceneGeometry FigureReach FigureReach+Measured SceneLayoutInsets SceneLayoutMetrics PlaceholderLayout FigurePlacement+Scene FigureBodyFit FigureGroundShadow SceneDaylight \
     SceneRenderingConstants+Daylight WatercolorSky SceneFrameGround SceneFrameReels SceneMoves SceneIdleTimeline SceneFrameTransitions \
-    SceneFigurePlayer SceneCoastTable SceneCoastLayout SceneCoastLayout+Widget SceneFigureRoom SceneFigureBend; do
+    SceneFigurePlayer SceneCoastTable SceneCoastLayout SceneCoastLayout+Widget SceneFigureRoom SceneFigureBend SceneLivingShadow; do
     ln -sf "$ROOT/Sources/SceneRendering/$file.swift" "$WORK/Sources/Probe/$file.swift"
 done
 # The clips the app bundles (FigureActionClips reads them through Bundle.module, as SceneRendering does).
