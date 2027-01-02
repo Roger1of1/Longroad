@@ -78,7 +78,7 @@ BEAT, SAME = 25, 10
 TO_AND_FRO = 7
 #: A rest in which an entry of the day may change (section 5 of the plan): this long at the least; and the longest way from one to the next (the seats, while he walks).
 DOOR, NO_DOOR = 15, 1800
-#: The pages on which he sits by the road (in the evening, after a workout, where his energy is not shown), and what he does there; so long he sits at the
+#: The pages on which he sits by the road (until he has got over a workout, late in the evening, on a very low morning), and what he does there; so long he sits at the
 #: most, and at the least, before the next thing. By day he gets up, stretches, or goes a few steps along the road, and sits down again. On the tired page,
 #: which is the evening's too, his head sinks and comes up again, and now and then he gets up and yawns.
 SEATED = {"seat": {"child": ("stretch", "walk"), "middle": ("stretch", "walk"), "old": ("walk",)},
