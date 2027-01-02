@@ -1,0 +1,19 @@
+{
+ "action": "child-nod-off-mended",
+ "age": "child",
+ "from": "T",
+ "to": "T",
+ "source": "drawn-actions/child-nod-off, the scarf's tip from its clip, the coat's lines whole",
+ "pictures": ["key", {"b": 2}, {"b": 4.5}, {"b": 7}, {"b": 10}, {"b": 13}, {"b": 15}, {"b": 16}, {"b": 17}, {"b": 20}, {"b": 23}, {"b": 26}, {"b": 29}, {"b": 31, "nod": 0.5}, {"b": 33, "nod": 1.5}, {"b": 35, "nod": 2.2}, {"b": 37, "nod": 1.6}, {"b": 39, "nod": 0.8}, {"b": 43}, {"b": 47}, {"b": 51}, {"b": 54}, {"b": 57}, {"b": 62}, {"b": 70}, {"b": 72.5}, {"b": 75}, "key"],
+ "footTravelPxPerFrame": [0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+ "frames": 28,
+ "fps": 10,
+ "seconds": 2.7,
+ "pxPerUnit": 0.48,
+ "canvas": [471, 412],
+ "originPx": [280.87, 403.85],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on",
+ "made": "tools/widget-film/mends.py",
+ "mended": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+ "take": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
+}

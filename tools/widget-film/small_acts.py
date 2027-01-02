@@ -600,7 +600,9 @@ class Ready(NamedTuple):
 ANSWERS = [Ready("old", name, f"old-wave-walk-{first}", "walks on, turns his head to us, waves and laughs for joy")
            for name, first in (("waveWalk", 0), ("waveWalkFrom5", 5), ("waveWalkFrom10", 10))]
 #: Mended by hand (mends.py).
-MENDED = [Ready("old", "backStretch", "old-back-stretch-mended", "a hand on his back, straightens up")]
+MENDED = [Ready("old", "backStretch", "old-back-stretch-mended", "a hand on his back, straightens up"),
+          Ready("child", "nodOff", "child-nod-off-mended", "nods off, and starts awake"),
+          Ready("old", "nodOff", "old-nod-off-mended", "nods off, and starts awake")]
 
 
 # MARK: - The packs

@@ -113,6 +113,8 @@ class SmallActs(unittest.TestCase):
         self.ready(sa.ANSWERS, check)
 
     def test_a_mend_changes_what_it_mends_and_nothing_else(self):
+        #: Where he nods off: his scarf and the coat's lines, his chin and his nape (x0, y0, x1, y1).
+        places = {"drawn-actions/child-nod-off-mended": (0, 198, 364, 296), "drawn-actions/old-nod-off-mended": (74, 90, 186, 224)}
         for name, made in mends.MENDED.items():
             source = sa.BAKE / name.removesuffix("-mended")
             files = made()
@@ -127,12 +129,25 @@ class SmallActs(unittest.TestCase):
                         self.assertEqual(data, (source / file).read_bytes(), file)
                         continue
                     was, now = (np.asarray(Image.open(folder / file).convert("RGBA")).astype(int) for folder in (source, sa.BAKE / name))
-                    gone = Image.fromarray(was[..., 3] - now[..., 3] > 100).getbbox()
-                    self.assertLessEqual((gone[2] - gone[0]) * (gone[3] - gone[1]), 3500, "the place that is mended")
-                    left, top, right, bottom = gone
+                    if name in places:
+                        left, top, right, bottom = places[name]
+                    else:
+                        left, top, right, bottom = Image.fromarray(was[..., 3] - now[..., 3] > 100).getbbox()
+                        self.assertLessEqual((right - left) * (bottom - top), 3500, "the place that is mended")
                     away = np.abs(was * (was[..., 3:] > 0) - now * (now[..., 3:] > 0))
-                    away[top - 4:bottom + 4, left - 4:right + 4] = 0
+                    away[max(top - 4, 0):bottom + 4, max(left - 4, 0):right + 4] = 0
                     self.assertLessEqual(int(away[..., 3].max()), 60, "his outline elsewhere")
+
+    def test_where_the_child_nods_off_he_is_whole(self):
+        """No step in the back of his sleeve where the clip's shoulders meet the still body, and the tip of his scarf comes to a point."""
+        for k in mends.NODS:
+            with self.subTest(k):
+                picture = np.asarray(Image.open(sa.PACKS / "child-nod-off-mended" / f"frame-{k:03d}.webp").convert("RGBA"))
+                solid = picture[..., 3] > 128
+                sleeve = [int(np.flatnonzero(solid[row, 112:])[0]) for row in range(218, 320)]
+                self.assertLessEqual(max(abs(a - b) for a, b in zip(sleeve, sleeve[1:])), 1)
+                tail = [px for px in (int(solid[row, :112].sum()) for row in range(200, 260)) if px]
+                self.assertLessEqual(tail[-1], 4)
 
     def test_he_sleeps_as_in_life_json_the_grown_up_with_a_drawn_lid(self):
         for age in life.AGES:

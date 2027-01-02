@@ -6,9 +6,15 @@ the drawings"). The packs they are in stay as they are; each mended one has a na
   third hand, in 11 to 20 a pale wedge. The air behind him is there instead, and the lines round it stay as they were drawn.
 - `drawn-ages/old-walk-v4b-mended`: the walk's picture 30, in which a grey-violet rest of the trousers stood beside the cane above the shoe.
   It has the number, the canvas and the ground point of the picture it stands in for.
+- `drawn-actions/child-nod-off-mended`: where he nods off, the clip's head and shoulders were laid on the still body along a row, which cut off the
+  tip of his scarf and broke the lines of his coat. The tips are the clip's own (child_scarf_tips.webp), and below the row his coat leans with him.
+- `drawn-actions/old-nod-off-mended`: there the front edge of his scarf and a piece of his vest's outline were missing beside his chin, and a wedge
+  of the rest's hair stood out behind his nape.
 
-    python -I -B tools/widget-film/mends.py             # both, into tools/widget-bake
+    python -I -B tools/widget-film/mends.py             # all, into tools/widget-bake
     python -I -B tools/widget-film/mends.py --check     # the files there are exactly these
+    python -B tools/widget-film/mends.py --tips MATTE   # child_scarf_tips.webp again; needs OpenCV and the pictures of the record's clip
+                                                        # child-nod-off-1.mp4, cut out with its matte_clip.py (CLIP WORK 0.2)
 
 Needs numpy and Pillow (the environment of tools/widget-bake/bake.sh); the same bytes every time.
 """
@@ -165,17 +171,214 @@ def walk_picture() -> dict[str, bytes]:
     return {"frame-30.png": out.getvalue(), "build.json": written(note)}
 
 
+# MARK: - Where he nods off
+
+#: The child: the pictures with a broken line, and the row from which on the still body is drawn (for the far arm, right of `FAR`, higher up).
+NODS, SEAM, FAR, FAR_SEAM = range(3, 23), 213, 262, 203
+#: The lines of the still body that the clip's shoulders go on in, [(x, row), ...] from the row on down: the back of the sleeve, its front, the front of
+#: the coat, the far arm. So far down the coat leans with the shoulders, less and less.
+LINES = ([(143.6, 204), (139.4, 216), (129.5, 250), (117, 290)], [(203.1, 204), (200, 216), (190, 250), (177, 290)],
+         [(244, 204), (245.8, 216), (250, 245), (256, 290)], [(259, 204), (266, 214), (278, 228), (282, 290)])
+LEANS_TO = 292
+#: The tips of his scarf: their place in the pictures, side by side in one file.
+TIPS, TIP_BOX = HERE / "child_scarf_tips.webp", (2, 205, 114, 257)
+#: The picture that is the child's sleeping one, and the older man's: without loss, for they stand still for hours.
+ASLEEP = {"child": 11, "old": 13}
+
+
+def beside(picture: np.ndarray, rest: np.ndarray, line) -> float:
+    """How far right of the rest's own line (px) the line is in the picture, just above the seam."""
+    def dark(of):
+        return 1 - (of[..., :3] + (1 - of[..., 3:]) * 0.92).mean(axis=2)
+
+    def found(shade, row, x, reach):
+        columns = np.arange(round(x) - reach, round(x) + reach + 1)
+        ink = np.clip(shade[row - 1:row + 2, columns].mean(axis=0), 0, None)
+        best = int(ink.argmax())
+        part = np.s_[max(best - 2, 0):best + 3]
+        weight = np.clip(ink[part] - ink.max() / 2, 0, None)
+        return float((weight * columns[part]).sum() / weight.sum())
+    there, here, apart = dark(rest), dark(picture), []
+    for row in range(SEAM - 9, SEAM + 2):
+        x = found(there, row, np.interp(row, [p[1] for p in line], [p[0] for p in line]), 3)
+        near = min((found(here, row, x + step, 3) for step in range(-1, 7)), key=lambda at_: (-here[row - 1:row + 2, round(at_)].mean(), at_))
+        apart.append(near - x)
+    return float(np.median(apart))
+
+
+def nodding(picture: np.ndarray, rest: np.ndarray, tip: np.ndarray) -> np.ndarray:
+    """The picture (bytes) with its scarf whole and the still body of `rest` leaning up to it."""
+    upper, body = sa.premultiplied(picture), sa.premultiplied(rest)
+    height, width = body.shape[:2]
+    gx, gy = np.meshgrid(np.arange(width, dtype=np.float32), np.arange(height, dtype=np.float32))
+    apart = [beside(upper, body, line) for line in LINES]
+    down = np.clip((gy[:, 0] - SEAM) / (LEANS_TO - SEAM), 0, 1)
+    down = 1 - (3 - 2 * down) * down * down
+    lines = np.array([np.interp(gy[:, 0], [p[1] for p in line], [p[0] for p in line]) for line in LINES])
+    lean = np.zeros((height, width), np.float32)
+    for y in range(height):
+        xs = lines[:, y] + np.array(apart) * down[y]
+        lean[y] = np.interp(gx[0], [*xs, xs[-1] + 16], [*apart, 0]) * down[y]
+    leaning = sa.tidy(sa.at(body, gx - lean, gy))
+    # The clip's picture above the seam; the seam is soft, for the lines on both sides of it are one.
+    seam = np.interp(gx[0], [FAR, FAR + 10], [SEAM, FAR_SEAM])[None]
+    above = np.clip((seam - gy) / 6 + 0.5, 0, 1)
+    above = ((3 - 2 * above) * above * above)[..., None]
+    out = upper * above + leaning * (1 - above)
+    # Left of his sleeve there is only the scarf: down to the seam the one of the picture, below it its tip.
+    whole = np.zeros_like(upper)
+    x0, y0, x1, y1 = TIP_BOX
+    whole[y0:y1, x0:x1] = sa.premultiplied(tip)
+    above = np.clip((SEAM + 2 - gy) / 3 + 0.5, 0, 1)[..., None]
+    left = (np.clip(lines[0] + apart[0] * down - 4, 0, width)[:, None] > gx) & (gy < y1)
+    return sa.straight(np.where(left[..., None], upper * above + whole * (1 - above), out))
+
+
+def child_nod_off() -> dict[str, bytes]:
+    """The files of child-nod-off-mended: a picture that needs no mending is the same file."""
+    files, build, pictures = pack("child-nod-off")
+    strip = np.asarray(Image.open(TIPS).convert("RGBA"))
+    wide = TIP_BOX[2] - TIP_BOX[0]
+    for i, k in enumerate(NODS):
+        mended = nodding(pictures[k], pictures[0], strip[:, i * wide:(i + 1) * wide])
+        files[f"frame-{k:03d}.webp"] = sa.encoded(mended, exactly=k == ASLEEP["child"])
+    # The first picture is the seated child's own, and now lies where that one lies, to the hundredth of a pixel.
+    seat = sa.posture("child", "seat")
+    x, y, own_x, own_y = (int(np.flatnonzero(picture[..., 3].any(axis=axis))[0]) for picture in (pictures[0], seat.own(0)) for axis in (0, 1))
+    build |= {"originPx": [round(seat.origin[0] - own_x + x, 2), round(seat.origin[1] - own_y + y, 2)],
+              "action": "child-nod-off-mended", "made": "tools/widget-film/mends.py", "mended": list(NODS), "take": list(range(build["frames"])),
+              "source": "drawn-actions/child-nod-off, the scarf's tip from its clip, the coat's lines whole"}
+    files["build.json"] = written(build)
+    return files
+
+
+#: The older man: where the front edge of his scarf and of his vest stand, which his chin is behind (x0, y0, x1, y1).
+FRONT = (158, 135, 184, 222)
+#: So far left his chin is drawn; behind the scarf it goes on to there. The scarf's own edge hides it above this row.
+CHIN, BEHIND, HIDDEN_TO = 168, 158, 151
+#: The scarf's upper edge where his throat meets it at rest: his cheek lies there, and the specks of the throat's line are gone.
+TOP_EDGE, TOP_INK = ((149, 132.1), (161, 136.6)), (102, 40, 20)
+
+#: The line of his nape, which goes forward with his head, picture by picture: three points down to the scarf. Behind it the hair of the rest had
+#: stayed as a wedge. SCARF: the scarf's upper edge there.
+NAPE = {
+    1: ((78, 96.8), (88.8, 108), (97.4, 113.8)), 2: ((78.3, 92.9), (86.8, 102.3), (97.4, 113.8)), 3: ((79, 89.8), (87.1, 102.2), (97.9, 113.8)),
+    4: ((81.2, 86), (87.8, 100.6), (99.1, 113.8)), 5: ((81.5, 86.6), (87.6, 99.7), (99.1, 113.8)), 6: ((81.3, 84.5), (86.9, 99), (98.8, 113.8)),
+    7: ((82.5, 86.6), (87.9, 98.9), (98.9, 113.8)), 8: ((85.2, 86.6), (89.4, 98.9), (98.9, 113.8)), 9: ((87.8, 86.6), (91.2, 98.9), (99, 113.8)),
+    10: ((88.9, 83.3), (91.6, 96.9), (99.5, 114)), 11: ((89.2, 86.5), (92.6, 99.5), (99.8, 114)), 12: ((89.8, 86.5), (93.7, 100.3), (100.4, 114)),
+    13: ((90.8, 83.3), (93.9, 100.5), (99.9, 114.2)), 14: ((89.4, 86.5), (93.6, 100.3), (100.4, 114)), 15: ((90.1, 86.5), (93.9, 100.3), (100.7, 114)),
+    16: ((78, 90.9), (87.2, 106.3), (97.2, 113.8)), 17: ((78.3, 94.8), (87.5, 105.5), (97, 113.6)), 21: ((78, 90.5), (87.8, 104), (98.4, 113.6)),
+    22: ((78, 89.8), (87.8, 105.2), (98.2, 113.6)), 23: ((78, 92.8), (87.2, 105), (98.2, 113.6))}
+SCARF, NAPE_INK = ((80, 122), (85, 116.4), (87.5, 114.6), (90.5, 113.5), (93.5, 113.5), (97, 114.9), (102, 116.4)), (126, 114, 112)
+
+
+def nape(picture: np.ndarray, line) -> np.ndarray:
+    """The picture (premultiplied) with nothing behind the line of his nape."""
+    gx, gy = np.meshgrid(np.arange(picture.shape[1], dtype=np.float32), np.arange(picture.shape[0], dtype=np.float32))
+    line = sa.curve(line)
+    edge = np.interp(gy, line[:, 1], line[:, 0])
+    # It begins a little outside the line as it is drawn higher up, so that there is no step.
+    start = line[len(line) // 2, 1] - 5
+    outside = 0.8 + 3.2 * np.clip(1 - (gy - start) / 7, 0, 1)
+    behind = np.clip(edge - outside - gx + 0.5, 0, 1) * (gy > start) * np.clip(np.interp(gx, *zip(*SCARF)) - 1 - gy + 0.5, 0, 1) * (gx > SCARF[0][0])
+    out = picture * (1 - behind)[..., None]
+    drawn = line[line[:, 1] > line[len(line) // 2, 1] - 2]
+    return sa.inked(out, sa.stroke(gx.shape, drawn, 1.5) * 0.85 * (gy < np.interp(gx, *zip(*SCARF))), NAPE_INK)
+
+
+def chin_behind(picture: np.ndarray) -> np.ndarray:
+    """What the clip had cut off of his chin beside the scarf (premultiplied), for below the picture: the skin and the chin's line go on."""
+    out = np.zeros_like(picture)
+    rows = np.arange(140, 190)
+    low = [float(rows[picture[rows, x, 3] > 0.5].max(initial=0)) for x in (CHIN, CHIN + 5)]
+    if low[0] < HIDDEN_TO:
+        return out
+    fall = (low[0] - low[1]) / 5
+    line = [(CHIN + 5, low[1] - 0.6), (CHIN, low[0] - 0.6), (BEHIND, low[0] - 0.6 + fall * (CHIN - BEHIND))]
+    skin = np.median(picture[int(low[0]) - 7:int(low[0]) - 3, CHIN:CHIN + 3, :3], axis=(0, 1))
+    near = picture[int(low[0]) - 3:int(low[0]) + 1, CHIN + 1:CHIN + 4].reshape(-1, 4)
+    near = near[near[:, 3] > 0.7]
+    ink = min((near[:, :3] / near[:, 3:]).tolist(), key=sum)
+    out[...] = filled(out.shape[:2], np.array(line + [(BEHIND, 140), (CHIN + 5, 140)], np.float64))[..., None] * np.append(skin, 1).astype(np.float32)
+    return sa.inked(out, sa.stroke(out.shape[:2], line, 1.5), np.array(ink) * 255)
+
+
+def old_nod_off() -> dict[str, bytes]:
+    """The files of old-nod-off-mended: in every picture between the two rests his scarf and his vest have their own front edge again, his chin
+    goes on behind it, and nothing stands out behind his nape."""
+    files, build, pictures = pack("old-nod-off")
+    x0, y0, x1, y1 = FRONT
+    edge = sa.premultiplied(pictures[0])[y0:y1, x0:x1]
+    soft = np.clip((np.arange(y0, y1) - y0 + 0.5) / 3, 0, 1)[:, None, None] * np.clip((np.arange(x0, x1) - x0 + 0.5) / 3, 0, 1)[None, :, None]
+    gx, gy = np.meshgrid(np.arange(pictures[0].shape[1]), np.arange(pictures[0].shape[0]))
+    above = np.interp(gx, *zip(*TOP_EDGE)) - gy
+    specks = (gx > TOP_EDGE[0][0] + 1) & (gx < TOP_EDGE[1][0] - 1) & (above > 0.4) & (above < 4)
+    for k in range(1, build["frames"] - 1):
+        picture = sa.premultiplied(pictures[k])
+        picture = nape(picture, NAPE[k]) if k in NAPE else picture
+        picture = sa.over(picture, chin_behind(picture))
+        skin = picture[127:130, 150:162, :3].reshape(-1, 3)
+        if skin.min() > 0.55:
+            picture[specks] = np.append(np.median(skin, axis=0), 1)
+            picture = sa.inked(picture, sa.stroke(gx.shape, TOP_EDGE, 1.7), TOP_INK)
+        picture[y0:y1, x0:x1] = sa.over(edge * soft, picture[y0:y1, x0:x1])
+        files[f"frame-{k:03d}.webp"] = sa.encoded(sa.straight(picture), exactly=k == ASLEEP["old"])
+    build |= {"action": "old-nod-off-mended", "made": "tools/widget-film/mends.py", "mended": list(range(1, build["frames"] - 1)),
+              "take": list(range(build["frames"])), "source": "drawn-actions/old-nod-off, the front edge of his scarf and his vest before his chin"}
+    files["build.json"] = written(build)
+    return files
+
+
+def pack(name: str) -> tuple[dict[str, bytes], dict, list[np.ndarray]]:
+    """A pack's files, its build.json and its pictures (bytes, nothing under clear pixels)."""
+    folder = sa.PACKS / name
+    files = {path.name: path.read_bytes() for path in sorted(folder.glob("frame-*.webp"))}
+    pictures = [np.asarray(Image.open(io.BytesIO(data)).convert("RGBA")).copy() for data in files.values()]
+    for picture in pictures:
+        picture[picture[..., 3] == 0] = 0
+    return files, json.loads((folder / "build.json").read_text(encoding="utf-8")), pictures
+
+
+def tips_again(matte: Path) -> bytes:
+    """child_scarf_tips.webp: the clip's pictures, moved and laid as the record's build_acts.py does it, and of each the tip of the scarf."""
+    sys.path.insert(0, str(HERE.parents[1] / "docs/specs/ui-mocks/living-actions-2026-12-26/tools"))
+    import cv2
+    import head_and_arm
+    import la
+    from acts import ACTS
+    action, scale = ACTS["child-nod-off"], la.PPU / la.AGES["child"]["videoPx"]
+    build = json.loads((sa.PACKS / "child-nod-off" / "build.json").read_text(encoding="utf-8"))
+    move = np.float32([[scale, 0, la.ORIGIN[0] - 360 * scale], [0, scale, la.ORIGIN[1] - 1100.8 * scale]])
+    left, top = (la.ORIGIN[i] - build["originPx"][i] for i in (0, 1))
+    rest, tiles, (x0, y0, x1, y1) = la.premul(la.key("child", "T")), [], TIP_BOX
+    for k in NODS:
+        picture = la.premul(np.asarray(Image.open(matte / f"{int(action['frames'][k]['b']) + 1:04d}.png").convert("RGBA")))
+        picture = cv2.warpAffine(cv2.GaussianBlur(picture, (0, 0), 0.28 / scale), move, (la.W, la.H), flags=cv2.INTER_LINEAR, borderValue=0)
+        picture = la.shift(picture, action["still"][0], 0)
+        picture = la.shift(picture, 0, round(head_and_arm.align(picture, rest, (380, 600, 520, 764))[1]))
+        tile = la.straight(picture)[top + y0:top + y1, left + x0:left + x1].copy()
+        tile[tile[..., 3] < 4] = 0
+        tiles.append(tile)
+    return sa.encoded(np.concatenate(tiles, axis=1), exactly=True)
+
+
 def written(build: dict) -> bytes:
     return ("{\n" + ",\n".join(f" {json.dumps(key)}: {json.dumps(value)}" for key, value in build.items()) + "\n}\n").encode()
 
 
-MENDED = {"drawn-actions/old-back-stretch-mended": back_stretch, "drawn-ages/old-walk-v4b-mended": walk_picture}
+MENDED = {"drawn-actions/old-back-stretch-mended": back_stretch, "drawn-ages/old-walk-v4b-mended": walk_picture,
+          "drawn-actions/child-nod-off-mended": child_nod_off, "drawn-actions/old-nod-off-mended": old_nod_off}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="write nothing: say which files differ from what this script makes")
+    parser.add_argument("--tips", type=Path, metavar="MATTE", help="write child_scarf_tips.webp from the clip's cut-out pictures")
     options = parser.parse_args()
+    if options.tips:
+        TIPS.write_bytes(tips_again(options.tips))
+        print(f"{TIPS.name}: {TIPS.stat().st_size // 1024} KB")
+        return 0
     other = []
     for name, made in MENDED.items():
         folder, files = sa.BAKE / name, made()
