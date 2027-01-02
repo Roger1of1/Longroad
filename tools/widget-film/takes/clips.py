@@ -20,6 +20,7 @@ import colour
 import cv2
 import feet
 import heads
+import jogger
 import join
 import runs
 import stage as S
@@ -122,10 +123,11 @@ def phases(take: str, age: str, last: int, rounds: int, first: int = 0) -> np.nd
     return made
 
 
-def in_step(age: str, word: str, take: str, last: int, rounds: int, lines: tuple[float, float], length: int, run_in: int = 5, run_out: int = 5, note: str = "", whole: dict | None = None) -> Made:
+def in_step(age: str, word: str, take: str, last: int, rounds: int, lines: tuple[float, float], length: int, run_in: int = 5, run_out: int = 5, note: str = "", whole: dict | None = None,
+            close=None) -> Made:
     """A take that walks, its times chosen so that its legs stand in every picture as the loop's do in the drawing of the same number: then it runs out of the loop and into it
     between equal poses, and steps as evenly as the loop. `length`: so many pictures, up to where the take and the loop still agree (a take hurries to its last picture).
-    `whole`: as in `out_of_walk`."""
+    `whole`: as in `out_of_walk`. `close`: makes the pictures that run into the loop in a better way (the take's time, the loop's drawing, its share)."""
     n = S.ROUND[age]
     legs = phases(take, age, last, rounds)
     _, down = measured(take, age, last, lines)
@@ -138,7 +140,11 @@ def in_step(age: str, word: str, take: str, last: int, rounds: int, lines: tuple
         name, left = f"{take} {t:.2f}", len(times) - i
         if i < run_in or left < run_out:
             w = float(join.smooth(i / run_in if i < run_in else left / run_out))
-            p = join.meld(S.walk(age, i % n), p, w)
+            if i >= run_in and close is not None:
+                w = left / (run_out + 1)
+                p = S.shifted(close(float(t), i % n, 1 - w), 0, w * float(np.interp(t, np.arange(len(down)), down)))
+            else:
+                p = join.meld(S.walk(age, i % n), p, w)
             name = f"walk {i % n} > {name} ({w:.2f})" if i < run_in else f"{name} > walk {i % n} ({1 - w:.2f})"
         pictures.append(p)
         source.append(name)
@@ -289,7 +295,11 @@ CLIPS = {
     "child.runIn": lambda: runs.through("child", "runIn", half="in"),
     "child.runOut": lambda: runs.through("child", "runOut", half="out"),
     "middle.stretch": middle_stretch,
-    "middle.waveWalk": lambda: even(in_step("middle", "waveWalk", "middle-wave-walk-1", 88, 3, (1.6, 3.2), 75, run_out=4,
+    "middle.jog": lambda: runs.through("middle", "jog", 1),
+    "middle.jogLong": lambda: runs.through("middle", "jogLong", 3),
+    "middle.runIn": lambda: runs.through("middle", "runIn", half="in"),
+    "middle.runOut": lambda: runs.through("middle", "runOut", half="out"),
+    "middle.waveWalk": lambda: even(in_step("middle", "waveWalk", "middle-wave-walk-1", 88, 3, (1.6, 3.2), 75, run_out=4, close=jogger.out_of_take,
                                             whole={19: 26, 20: 27, 21: 28, 22: 29, 50: 57, 51: 58, 52: 59, 65: 68, 66: 69, 67: 70, 68: 71})),
 }
 

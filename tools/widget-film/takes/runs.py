@@ -12,6 +12,7 @@ import bridge as B
 import colour
 import face
 import feet
+import jogger
 import join
 import marks
 import stage as S
@@ -23,14 +24,16 @@ DRAWN = {"child": 60, "middle": 30}
 #: drawing that follows a stretch in the pack: the next one begins by running out of it, over three pictures.
 #: `into`, `out`: one line a picture between the walk and the run: how much of the run, the walk's time, the run's time, the two drawings that are bent, how far the run's points are lifted (px: the
 #: far foot of the walk stands higher than the run's), and the drawing the far sleeve behind the back is taken from with its way (px) until it is gone.
+#: `joint`: the round's drawing at which the clips of the way in and the way out meet the round. The grown-up's ways stand in `jogger.py`.
 #: `last`, `then`: the walk's drawing before the run and after it; `begin`, `end`: the run's first whole drawing and its last (of the round); `up`: how far those round them are lifted.
 RUNS = {
     "child": {
         "round": [(0, 40), (20, 40)], "follows": 40,
         "into": [(.2, 11.1, 16.9, 11, 17, 18, None), (.4, 12.4, 17.6, 12, 18, 18, None), (.6, 13.75, 18.4, 12, 18, 18, None), (.8, 14.95, 19.2, 12, 19, 18, None)],
         "out": [(.8, 9.2, 15.0, 9, 15, 8, (15, (0, 0))), (.6, 10.2, 16.0, 10, 16, 12, (16, (8, 0))), (.4, 11.45, 17.0, 11, 17, 17, (17, (14, 4))), (.2, 12.85, 17.9, 12, 18, 18, (18, (20, 8)))],
-        "last": 10, "then": 14, "begin": 20, "end": 14, "up": {20: 18, 21: 18, 22: 18, 23: 18, 24: 14, 25: 9, 26: 4, 74: 4},
+        "last": 10, "then": 14, "begin": 20, "end": 14, "up": {20: 18, 21: 18, 22: 18, 23: 18, 24: 14, 25: 9, 26: 4, 74: 4}, "joint": 1,
     },
+    "middle": {"round": [(0, 30)], "follows": 0, "last": 14, "then": 21, "begin": 24, "end": 16, "up": {}, "joint": 0},
 }
 
 
@@ -50,6 +53,7 @@ def painted(age: str) -> list:
         if age == "middle":
             for which, gain in ((0, LEATHER), (1, BUCKLE)):
                 row = [np.dstack([p[..., :3] * (1 + (gain - 1) * m[..., None]), p[..., 3]]) for p, m in zip(row, marks.carried(drawn, marks.BELT, which))]
+            row = [S.shifted(p, 0, jogger.sinks(k)) for k, p in enumerate(row)]
         if age == "child":                                                       # a flat little line in the pack; he runs because he is glad
             lie, _ = face.lies([*row[-4:], *row, *row[:4]])
             row = [face.smiling(face.wiped(p, m), m) for p, m in zip(row, lie[4:-4])]
@@ -85,6 +89,8 @@ def rounds(age: str) -> tuple[list, list]:
 
 def bridged(age: str, which: str) -> tuple[list, list, list]:
     """The pictures between the walk and the run (`into`) or the run and the walk (`out`), their names, and where the planted far heel is in each."""
+    if age == "middle":
+        return jogger.bridged(which)
     table = RUNS[age][which]
     walk = B.followed_through(age, "walk", min(int(r[1]) for r in table), max(int(r[1]) + 1 for r in table))
     run = B.followed_through(age, "run", min(int(r[2]) for r in table), max(int(r[2]) + 1 for r in table))
@@ -105,8 +111,15 @@ def bridged(age: str, which: str) -> tuple[list, list, list]:
 
 
 #: How far the ground goes back in the run from one drawing to the next (px: the middle of the steps in which a shoe stands flat), and on the way out while he is in the air.
-PACE = {"child": 50.6}
-SLOWING = {"child": (50.0, 48.0, 45.0)}
+PACE = {"child": 50.6, "middle": 38.3}
+SLOWING = {"child": (50.0, 48.0, 45.0), "middle": (37.0, 35.0)}
+
+
+def far_heel(age: str, kind: str, k: int) -> float:
+    """Where the heel of the far shoe stands in a drawing of the walk or the run (px)."""
+    if age == "middle":
+        return jogger.pose(kind, k)["far heel"][0] if kind == "walk" or k <= 23 else jogger.pose(kind, 23)["far heel"][0] - PACE[age] * (k - 23)
+    return B.followed_through(age, kind, k, k)[k]["far heel low"][0]
 
 
 def through(age: str, word: str, turns: int = 0, half: str = ""):
@@ -116,17 +129,18 @@ def through(age: str, word: str, turns: int = 0, half: str = ""):
     row, names_ = rounds(age)
     n = len(row)
     ks = list(range(run["begin"], n * (1 + turns) + run["end"] + 1))
+    joint = run["joint"]
     if half == "in":
-        ks = [k for k in ks if k <= n]
+        ks = [k for k in ks if k < n + joint]
     if half == "out":
-        ks = [k for k in ks if k > n]
+        ks = [k for k in ks if k >= n + joint]
     lift = {k if k < n else k + n * turns: v for k, v in run["up"].items()}
     made, names, into = [S.shifted(row[k % n], 0, -lift.get(k, 0)) for k in ks], [names_[k % n] for k in ks], [PACE[age]] * len(ks)
-    walk_at = lambda k: B.followed_through(age, "walk", k, k)[k]["far heel low"][0]
+    walk_at = lambda k: far_heel(age, "walk", k)
     after = PACE[age]
     if half != "out":
         one, one_names, heel = bridged(age, "into")
-        begin = B.followed_through(age, "run", run["begin"], run["begin"])[run["begin"]]["far heel low"][0]
+        begin = far_heel(age, "run", run["begin"])
         steps = -np.diff([walk_at(run["last"]), *heel, begin])
         made, names, into = one + made, one_names + names, [*steps[:-1], steps[-1], *into[1:]]
     if half != "in":
@@ -134,8 +148,8 @@ def through(age: str, word: str, turns: int = 0, half: str = ""):
         steps = -np.diff([*heel[len(SLOWING[age]) - 1:], walk_at(run["then"])])
         made, names, into, after = made + two, names + two_names, [*into, *SLOWING[age], *steps[:-1]], steps[-1]
     size = S.ROUND[age]
-    return clips.Made(age, word, "run" if half == "out" else "walk", "run" if half == "in" else "walk", made, names, 1 if half == "out" else (run["last"] + 1) % size, 1 if half == "in" else run["then"], "",
-                      row[0] if half == "out" else S.walk(age, run["last"]), row[1] if half == "in" else S.walk(age, run["then"]),
+    return clips.Made(age, word, "run" if half == "out" else "walk", "run" if half == "in" else "walk", made, names, joint if half == "out" else (run["last"] + 1) % size, joint if half == "in" else run["then"], "",
+                      row[joint - 1] if half == "out" else S.walk(age, run["last"]), row[joint] if half == "in" else S.walk(age, run["then"]),
                       {"road": ([round(float(v) / S.PX[age], 2) for v in into], round(float(after) / S.PX[age], 2))})
 
 

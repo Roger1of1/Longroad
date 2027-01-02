@@ -563,6 +563,8 @@ def washed(pictures: list, age: str, sigma: float = 4.0, ring: bool = False) -> 
         shoe = where[i]["shoes"][..., None]
         gain = np.clip(goal["shoes"] / np.maximum(mid["shoes"][i], 0.05), 0.5, 1.5).astype(np.float32)
         c2 = np.clip((c + add) * (1 + (gain - 1) * shoe), 0, 1)
+        if age == "middle":                                                      # one shoe is olive, the other plum: both the walk's brown grey, each spot as light as it is
+            c2 = c2 * (1 - 0.85 * shoe) + np.clip(c2 @ LUMA, 0, 1)[..., None] * (goal["shoes"] / float(goal["shoes"] @ LUMA)) * 0.85 * shoe
         made.append(S.tidy(np.dstack([c2 * a, a])))
     return made
 
