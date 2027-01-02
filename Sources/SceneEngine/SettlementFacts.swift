@@ -44,6 +44,10 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
     /// Why it has that level (SceneEngine 3.15.0): the reason of the same record. nil whenever `figureAge` is. Older encodings lack
     /// the key and decode nil; nil is not encoded.
     public let figureAgeCause: FigureAgeCause?
+    /// Who he was last (SceneEngine 3.16.0, D-UI-35): while today's level is not known, the level of the newest morning that has one,
+    /// so that an age that is not known changes nobody. nil whenever `figureAge` is known, and where no morning ever had a level.
+    /// Older encodings lack the key and decode nil; nil is not encoded.
+    public let lastFigureAge: FigureAgeLevel?
 
     public init(
         statusTier: StatusTier?,
@@ -59,7 +63,8 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         bodyAgeOptOut: Bool = false,
         isAcuteStrain: Bool = false,
         figureAge: FigureAgeLevel? = nil,
-        figureAgeCause: FigureAgeCause? = nil
+        figureAgeCause: FigureAgeCause? = nil,
+        lastFigureAge: FigureAgeLevel? = nil
     ) {
         self.statusTier = statusTier
         self.isProvisional = isProvisional
@@ -75,11 +80,12 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         self.isAcuteStrain = isAcuteStrain
         self.figureAge = figureAge
         self.figureAgeCause = figureAge == nil ? nil : figureAgeCause
+        self.lastFigureAge = figureAge == nil ? lastFigureAge : nil
     }
 
     private enum CodingKeys: String, CodingKey {
         case statusTier, isProvisional, isScored, hasSleepRecord, watchWornYesterday, isAgeCalibrating, ageDisplayDelta, ageHalfWidth
-        case ageLine, isTravel, bodyAgeOptOut, isAcuteStrain, figureAge, figureAgeCause
+        case ageLine, isTravel, bodyAgeOptOut, isAcuteStrain, figureAge, figureAgeCause, lastFigureAge
     }
 
     public init(from decoder: any Decoder) throws {
@@ -98,6 +104,7 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         isAcuteStrain = try container.decodeIfPresent(Bool.self, forKey: .isAcuteStrain) ?? false
         figureAge = try container.decodeIfPresent(FigureAgeLevel.self, forKey: .figureAge)
         figureAgeCause = try container.decodeIfPresent(FigureAgeCause.self, forKey: .figureAgeCause)
+        lastFigureAge = try container.decodeIfPresent(FigureAgeLevel.self, forKey: .lastFigureAge)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -116,9 +123,11 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         if bodyAgeOptOut { try container.encode(bodyAgeOptOut, forKey: .bodyAgeOptOut) }
         // false is not encoded either: facts of an ordinary day encode as before 3.11.0.
         if isAcuteStrain { try container.encode(isAcuteStrain, forKey: .isAcuteStrain) }
-        // nil is not encoded: facts without a level encode as before 3.12.0, and without its cause as before 3.15.0.
+        // nil is not encoded: facts without a level encode as before 3.12.0, without its cause as before 3.15.0, and with today's own
+        // level as before 3.16.0.
         try container.encodeIfPresent(figureAge, forKey: .figureAge)
         try container.encodeIfPresent(figureAgeCause, forKey: .figureAgeCause)
+        try container.encodeIfPresent(lastFigureAge, forKey: .lastFigureAge)
     }
 
     /// 状态档是否可用于坡度与精神头：临时结算、未 SCORED、TRAVEL 都按「缺档」处理（规格 10.6 线稿态表第一行）。Public since 3.9.0: the

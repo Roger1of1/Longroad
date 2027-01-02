@@ -77,7 +77,7 @@ The proof of 26 December ([coast-widget.md](../handoffs/coast-widget.md), "The g
 
 ### 3.5 The change of the person
 
-The night makes the person younger or older, once a morning (the age is fixed for the day; energy in the day changes what the person does, not who it is). A day whose age is not known yet changes nobody: the person of the last known day stays. Until 1 January 2027 the widget drew the child then, which is very likely the sudden child Roger saw. Nobody is ever swapped on the spot. Two short scenes, both with the drawings there are:
+The night makes the person younger or older, once a morning (the age is fixed for the day; energy in the day changes what the person does, not who it is). A day whose age is not known yet changes nobody: the person of the last known day stays. Until 1 January 2027 the widget and Home drew the child then, which is very likely the sudden child Roger saw (mended in SceneEngine 3.16.0: the picture carries who he was last). Nobody is ever swapped on the spot. Two short scenes, both with the drawings there are:
 
 - **Somebody younger comes up from behind** (a good night). The one who is there stops. The next one walks in from the left over the still ground, comes level, and from that moment the picture goes with the next one: the ground begins to go back, and the one who stands on it stays behind and is
   out of the picture at the left edge in one or two seconds. The next one never breaks step.

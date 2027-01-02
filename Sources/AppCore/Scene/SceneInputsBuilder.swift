@@ -20,10 +20,11 @@ public enum SceneInputsBuilder {
     /// `figureAge` (SceneEngine 3.12.0, the daily age's phase 2): the level of the settlement's cycle's `figureAgeShadow` record
     /// (`SceneService` reads it, while the settled night is last night, `LastNight`; never recomputed for display). It reaches the facts
     /// only while the settlement is current: a pending or stale picture keeps the reference figure, as its slope keeps the steady line.
-    /// `figureAgeCause` (SceneEngine 3.15.0) is the same record's reason and goes with it.
+    /// `figureAgeCause` (SceneEngine 3.15.0) is the same record's reason and goes with it. `lastFigureAge` (SceneEngine 3.16.0) is who he was
+    /// last, whatever the freshness: it stands only while no `figureAge` reaches the facts.
     public static func facts(
         settlement: DailySettlementSnapshot, freshness: SettlementFreshness, language: CopyLanguage, bodyAgeOptOut: Bool = false,
-        figureAge: FigureAgeLevel? = nil, figureAgeCause: FigureAgeCause? = nil
+        figureAge: FigureAgeLevel? = nil, figureAgeCause: FigureAgeCause? = nil, lastFigureAge: FigureAgeLevel? = nil
     ) -> SettlementFacts {
         let isScored: Bool
         let isProvisional: Bool
@@ -55,7 +56,8 @@ public enum SceneInputsBuilder {
             isTravel: settlement.contextLabels.contains(ContextLabel.travel.rawValue),
             bodyAgeOptOut: bodyAgeOptOut,
             figureAge: freshness == .current ? figureAge : nil,
-            figureAgeCause: freshness == .current ? figureAgeCause : nil
+            figureAgeCause: freshness == .current ? figureAgeCause : nil,
+            lastFigureAge: lastFigureAge
         )
     }
 
@@ -71,12 +73,13 @@ public enum SceneInputsBuilder {
     /// 没有报告（旧周期、报告核心没建成或还没落）→ 与 `facts(settlement:freshness:language:bodyAgeOptOut:)` 相同：两边都是结算写的那一档。
     public static func facts(
         settlement: DailySettlementSnapshot, report: DailyReport?, freshness: SettlementFreshness, language: CopyLanguage,
-        bodyAgeOptOut: Bool = false, figureAge: FigureAgeLevel? = nil, figureAgeCause: FigureAgeCause? = nil
+        bodyAgeOptOut: Bool = false, figureAge: FigureAgeLevel? = nil, figureAgeCause: FigureAgeCause? = nil,
+        lastFigureAge: FigureAgeLevel? = nil
     ) -> SettlementFacts {
         guard let report else {
             return facts(
                 settlement: settlement, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut, figureAge: figureAge,
-                figureAgeCause: figureAgeCause
+                figureAgeCause: figureAgeCause, lastFigureAge: lastFigureAge
             )
         }
         let reasons = Set(report.haze.reasons)
@@ -109,7 +112,8 @@ public enum SceneInputsBuilder {
             bodyAgeOptOut: bodyAgeOptOut,
             isAcuteStrain: freshness == .current && isAcuteStrain(report),
             figureAge: freshness == .current ? figureAge : nil,
-            figureAgeCause: freshness == .current ? figureAgeCause : nil
+            figureAgeCause: freshness == .current ? figureAgeCause : nil,
+            lastFigureAge: lastFigureAge
         )
     }
 

@@ -43,7 +43,7 @@ Who it is comes from the night, once a morning, as now. The ground is Roger's se
 | **Grown-up** | jogs a few steps, stops, **a hand at the waist**, goes on; sits down a moment, gets up, stretches, goes on | yawns, sits down longer; gets up, a hand at the waist, goes on |
 | **Older man** | stops, **both hands on the cane**, sits down by the road, gets up with the cane, finds the balance, goes on | the same, and sits longer; a yawn before it |
 
-In ten minutes (the table `ROTA` in `tools/widget-film/compose.py` holds it):
+In ten minutes (the table `ROTA` in `tools/widget-film/rules.py` holds it):
 
 | | runs or jogs | and then gets the breath back | sits (for) | yawns | stands resting |
 | --- | --- | --- | --- | --- | --- |
@@ -56,7 +56,8 @@ In ten minutes (the table `ROTA` in `tools/widget-film/compose.py` holds it):
 
 **How often.** Plain walk never lasts longer than 28 seconds, about 20 on average; then comes a scene of several movements joined together. Today's widget has one single act every 30 seconds, over a road that stands still. "Something every 5 to 12 seconds" (D-UI-35, our wording, not Roger's) is given up: with the
 acts that have a cause it could only be kept by repeating them like a tic. The same scene does not come back within a minute and a half, nobody sits longer than half a minute, and nobody is stopped for more than 45 % of the time (the older man 55 %, the ceiling of
-[November's matrix](2026-11-24-action-packs-matrix.md)). The numbers are judgement, to be counted on the finished pages and judged by Roger on the film.
+[November's matrix](2026-11-24-action-packs-matrix.md)). The numbers are judgement, to be counted on the finished pages and judged by Roger on the film. Tried out in the evening of 1 January with stand-ins for the clips still being made: the child runs 13 to 15 times in ten minutes, not 16 (25 seconds lie between two runs), and the older man leans on his cane alone five times, not three,
+because his stretches of walk can only be 9 or 22.5 seconds long.
 
 ## 4. The day's moments: once, when it happens
 
@@ -66,10 +67,12 @@ acts that have a cause it could only be kept by repeating them like a tic. The s
 | **A hard or long workout is over** | its end (`recoveringUntil`), when the phone is unlocked | runs, stops, **bends, hands on the knees**, walks on. The older man stops and sits down | the low day's page for the hour the body takes |
 | **Energy drops** | forecast, to the minute | a yawn, sits down, while the sky changes | the low day's page |
 | **The owner says how they feel** | at once | good: the child jumps, the grown-up dances a few steps, the older man bows. Tired: a yawn, sits down. Two or three times within five minutes, since it is said in the app and seen on the Home Screen | the page that goes with the answer |
-| **Bedtime is near** | the usual bedtime | the hour before: sits, the head sinks and comes up again. Then asleep: still, and every minute or two the head comes up a little and sinks | |
+| **Bedtime is near** | the usual bedtime | the hour before: sits, the head sinks and comes up again. Then asleep: **the head sunk**, a still picture, and every minute or two, never in a rhythm, the head comes up a little and sinks | |
 | **Another age** | the night's record | the change of the person: one comes along the road, the other stays behind or goes ahead | |
 
 And at any time **a finger**: wave, laugh, trick, enough, as Roger likes it. Joy lives here and in "the owner says how they feel", because there its cause is the owner.
+
+**Asleep means the head sunk** (settled in the evening of 1 January, on the first film of it): with the head up and the lids closed the person looked awake all night, because nobody sees lids at a widget's size. The sleeping picture is one of the nodding off, held; no breathing (Roger, 15 December: "A rest is a still picture").
 
 Nothing new has to be stored or handed over for this. Two rules change in the widget: in the morning the person sleeps until the new day's record is there (and gets up alone two hours after the last known waking time if it does not come), instead of walking from 6:00 on; and a change of band counts as a drop only between two forecast bands, not when the owner's answer runs out.
 

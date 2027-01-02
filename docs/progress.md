@@ -63,7 +63,7 @@
   `claude/living-actions-in`, `claude/instant-answer`, `claude/widget-mends`, `claude/launch-papers-26`, `claude/release-is-beta` and
   `claude/v4-integration` are wholly
   in the branch in front.
-- **Versions** on the branch in front: ModelEngine 2.19.0, AgeEngine 3.8.0, SceneEngine 3.15.0, SceneRendering 3.47.0, Insights 1.4.0,
+- **Versions** on the branch in front: ModelEngine 2.19.0, AgeEngine 3.8.0, SceneEngine 3.16.0, SceneRendering 3.47.0, Insights 1.4.0,
   FocusSession 3.3.0, Experiment 1.3.0 (`rhythm-2x2-v2`), ActionEngine 1.2.0. What each step changed: [CHANGELOG.md](../CHANGELOG.md). The work
   branch is at AgeEngine 3.7.0, SceneEngine 3.14.0, SceneRendering 3.38.0, FocusSession 3.2.0 and Experiment 1.2.0.
 - **Checks:**
@@ -292,10 +292,15 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **The new design** ([plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md), D-UI-36): three agents on the market, the body and our own drawings and signals; a first draft that all three were asked to break, and did; twelve acts shown without a word to a fourth. An act is
   understood when its cause stands just before it in the same scene. Nothing has to be bought and nothing new stored. Not built; Roger sees it as film first.
 - **The sudden child.** Whenever a day has no age yet, the widget draws the child (`DrawnFigureLife.level(at:)`, `age(shown) ?? .child`): from the moment a newer night is in the store until it is scored, from twenty hours after waking, and on a day without the watch. Very likely what Roger
-  saw on 1 January as "突然从老人变成小孩"; not proven, for want of the phone's report. On `claude/widget-film-swift` (`e96db85b`) an unknown age changes nobody. **The scene Home has the same rule and still has to get the mend** (`SceneFigureBody.resolved(level: nil)`).
+  saw on 1 January as "突然从老人变成小孩"; not proven, for want of the phone's report. On `claude/widget-film-swift` (`e96db85b`) an unknown age changes nobody.
+- **Mended for Home and for the widget as it is today, too** (this branch and the one in front, SceneEngine 3.16.0): a picture without an age of today carries who he was last, from the newest morning's record (`SceneParameters.lastFigureAge`), and whoever draws him asks `drawnFigureAge`: Home and its pages, his walk, every widget, the no-data
+  sketch. Nothing is said of an age that is not today's (`figureAge` is as it was). The film's engine takes it over through `WidgetStoreAccess.figureAge`. It changes no motion, so it may go into the next package without waiting for the film.
 - **The plan said one thing wrong:** the person is not made younger or older by energy during the day, only by the night, once a morning ([widget-film.md](plans/2027-01-01-widget-film.md), 3.5, corrected).
-- **Where the lanes are:** the film `claude/widget-film` (`97a61842`, six chapters, the second to be made anew with the new scenes), the acts `claude/widget-film-acts` (`e88289b1`, the child's run joined to his walk), the engine `claude/widget-film-swift` (`e96db85b`). None of it has run on a
-  Mac or a phone.
+- **Two tests that hung on luck** (`TriggerHubTests`, two triggers at once share one refresh): the second trigger now and then began after the first one's refresh was over, one run in ten on a busy machine. They wait for each other now; the app is as it was.
+- **Checked on Linux for the person who is kept:** the whole suite (4,054 tests, none red), the seven Mac-only packages' tests (the 18 known gaps and nothing new), the types of the app, the widget and the UI tests in every build, the release needles. Not yet run on a Mac.
+- **Where the lanes are** (20:05): the film `claude/widget-film` (`0de67f9c`: the pages of the child's walks, the seats, the answers and the moments; chapter 2 made anew as one day), the acts `claude/widget-film-acts` (`91b081ac`: nodding off whole, hands on the knees, the child's
+  with the head up, the grown-up's hand at the waist), the engine `claude/widget-film-swift` (`7c777f68`: the widget plays from the film's table and gives less to a phone that does not draw it, the clips' engine is out of that branch; still to come the change of the person and the simulator's
+  check), the film as fonts `claude/widget-film-fonts` (`134993e7`: weighed, about 41 MB in some 32 files with 127 colours an age; nothing of it goes into the app before Roger's yes). None of it has run on a Mac or a phone.
 
 ## The widget moves on the phone, and what is wrong with how it moves (1 January 2027, 14:43 to about 15:40, Seattle; branch `claude/widget-film`)
 
