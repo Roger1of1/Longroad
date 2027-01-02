@@ -15,8 +15,8 @@ Done:
   average (three pixels are a point), at the most 1.8 on the level and 2.1 on a hill: three pictures of the child's on the steepest road and one of the older man's are above 1.8.
 - **The score's words** (`score.py`): a page of text a channel, `5, kneesRest, 4, start, walk 6, blinkWalk, walk 5, dashWalk, walk 2, stop`; out of it the picture, the offset, the ground's place and the parts of every tenth.
 - **What he does, how often and why** (`rules.py`): the list of his scenes by channel and age (`ROTA`), the rules every page keeps, and for each page what is in it beside what is wanted. **The composer** (`compose.py`) drafts a page out of that list. For a new scene one word is added to the list.
-- **The pages** (`score/<age>.<channel>.txt`): the child's walk (20 minutes), tired walk (10) and run (1); the grown-up's tired walk; for all three ages `seat`, `seatTired` and `sleep` (10 each), the answers to a finger (`walkAnswers` 12, 15 and 20, `seatAnswers` and `sleepAnswers` 1 each), the moments of the day (`moments`, 10 and 15) and
-  the stretch in which the next person comes (`arrive`, 1).
+- **The pages** (`score/<age>.<channel>.txt`): the walk (20 minutes), the tired walk (10) and the run (1) of the child and the grown-up; for all three ages `seat`, `seatTired` and `sleep` (10 each), the answers to a finger (`walkAnswers` 12, 15 and 20, `seatAnswers` and `sleepAnswers` 1 each) and the moments of the day (`moments`, 15 each); for the child and
+  the grown-up the stretch in which they come up from behind (`arrive`, 1).
 - **The ground** (`strip.py`): one strip for each age and light that joins itself. All three show the same first 1,160 px.
 - **The preview** (`film.py`, `chapters.py`, `sheets.py`): one picture a tenth straight out of the score. `chapters.py --pools <file> --only 1 OUT` makes a chapter and joins `film.mp4` anew out of the files that lie in OUT; the words of the takes that are no stretch of a page are in its table `WORDS`.
 - **The change of the person** (`passage.py`), both ways, tenth by tenth. Chapter 5.
