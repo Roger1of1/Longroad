@@ -1,0 +1,380 @@
+#!/usr/bin/env python3
+"""The score of the one film (docs/plans/2027-01-01-widget-film.md, sections 3.2 to 5): what the person does, tenth by tenth, and where the
+ground lies under the feet.
+
+    P=<bake.sh's python: Pillow, numpy>
+    $P -I -B tools/widget-film/score.py                      # the faults of every channel (exit 1), or its numbers
+    $P -I -B tools/widget-film/score.py --print child walk    # the film of a channel, one line a part, with its times
+
+The source is a page of text for each channel, `score/<age>.<channel>.txt`: one line for each stretch of his life, the words in their order,
+commas between them:
+
+    12, lookFar, 10, start, walk 3, lookUpWalk, walk 5, stop
+
+- a number: he rests where he is for so many tenths of a second (stands, sits, sleeps);
+- `walk 3`: three rounds of his walk;
+- any other word: a clip, a way (`start`, `stop`, `sit`, ...) or an act. An act out of the walk stands between two rounds.
+
+`#` begins a remark. The last line goes over into the first. Everything else follows from that: `film()` gives the picture of each tenth by a name
+that stays (`walk.09`, `lookFar.07`, `stand`), how far it lies beside his place, the ground's place under it, and the parts of section 5. An act
+begins and ends in the very picture its neighbours show, so its first picture goes by their name and its last is the next one's first: no
+picture is doubled at a seam and none is left out.
+
+The clips are life.json's and acts.json's (the small acts, made by small_acts.py). The walk, the stop and the setting-off are footing.json's.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from functools import cached_property, lru_cache
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import footing  # noqa: E402
+import life  # noqa: E402
+
+ACTS = HERE / "acts.json"
+SCORE = HERE / "score"
+AGES = footing.AGES
+FPS = 10
+#: The film's length by channel, in minutes (section 4).
+MINUTES = {"walk": 20, "walkTired": 10, "seat": 10, "seatTired": 10, "sleep": 10, "run": 1}
+#: A rest an entry of the day may change in (section 5): this long at least.
+DOOR = 15
+POSTURES = ("walk", "stand", "seat", "sleep", "run")
+
+
+@dataclass(frozen=True)
+class Shot:
+    """One picture of the film: the name it always goes by, its drawing, and how far it lies beside his place along the road (px of the
+    widget, to the right)."""
+    name: str
+    pack: str
+    frame: int | str
+    offset: int = 0
+
+    @property
+    def picture(self) -> life.Picture:
+        return life.Picture(self.pack, self.frame)
+
+
+@dataclass(frozen=True)
+class Clip:
+    """One clip: the picture of each of its tenths and how far the ground goes back after each. `last`: the picture it ends in, the next
+    clip's first."""
+    name: str
+    kind: str
+    start: str
+    end: str
+    shots: tuple[Shot, ...]
+    ground: tuple[int, ...]
+    last: Shot
+
+    @property
+    def walks(self) -> bool:
+        return self.start == self.end == "walk"
+
+
+@dataclass
+class Part:
+    """A part of the film (section 5). `clip`: the word it came from."""
+    at: int
+    long: int
+    kind: str
+    name: str
+    walks: bool = False
+    place: int | None = None
+    road: int | None = None
+
+
+@dataclass
+class Film:
+    """A channel's film: for each tenth the picture, the ground's place under it and how far it goes back after it; and its parts."""
+    age: str
+    channel: str
+    shots: list[Shot] = field(default_factory=list)
+    places: list[int] = field(default_factory=list)
+    speeds: list[int] = field(default_factory=list)
+    parts: list[Part] = field(default_factory=list)
+
+    def __len__(self) -> int:
+        return len(self.shots)
+
+
+class Library:
+    """Everything one age can do."""
+
+    def __init__(self, age: str):
+        self.age = age
+        self.foot = footing.read()[age]
+        self.clips = dict(life.read().clips)
+        rows = json.loads(ACTS.read_text(encoding="utf-8"))["clips"] if ACTS.is_file() else {}
+        for name, row in rows.items():
+            self.clips[name] = life.Clip(name, row["kind"], row["from"], row["to"], row["frames"], tuple(row["road"]),
+                                         tuple(life.Picture(row["pack"], k) for k in row["take"]), row["what"])
+
+    @cached_property
+    def offsets(self) -> dict[str, int]:
+        return self.foot.offsets()
+
+    def has(self, word: str) -> bool:
+        return word in ("walk", "stop", "start") or f"{self.age}.{word}" in self.clips
+
+    @lru_cache(None)
+    def rest(self, posture: str) -> Shot:
+        """The one picture of a rest; of the walk its first."""
+        if posture in ("walk", "stand"):
+            name = "walk.00" if posture == "walk" else "stand"
+            picture = self.foot.picture(name)
+            return Shot(name, picture.pack, picture.frame, self.offsets[name])
+        picture = self.clips[f"{self.age}.{posture}"].pictures[0]
+        return Shot(posture, picture.pack, picture.frame, self.offsets["stand"])
+
+    @lru_cache(None)
+    def clip(self, word: str) -> Clip:
+        """A clip by its word."""
+        if word in self.foot.takes:
+            take = self.foot.takes[word]
+            shots = []
+            for step in take:
+                picture = self.foot.picture(step.name)
+                shots.append(Shot(step.name, picture.pack, picture.frame, step.offset))
+            if word == "walk":
+                return Clip(word, "walk", "walk", "walk", tuple(shots), tuple(step.ground for step in take), shots[0])
+            start, end = ("walk", "stand") if word == "stop" else ("stand", "walk")
+            return Clip(word, "way", start, end, tuple(shots[:-1]), tuple(step.ground for step in take[:-1]), shots[-1])
+        row = self.clips[f"{self.age}.{word}"]
+        walk = self.foot.takes["walk"]
+        shots = [self.rest(row.start)]
+        for k, picture in enumerate(row.pictures[1:row.frames], 1):
+            offset = walk[k % len(walk)].offset if row.start == row.end == "walk" else self.offsets["stand"]
+            shots.append(Shot(f"{word}.{k:02d}", picture.pack, picture.frame, offset))
+        walks = row.start == row.end == "walk"
+        ground = tuple(walk[k % len(walk)].ground if walks else 0 for k in range(row.frames))
+        return Clip(word, "way" if word in life.WAYS else "act", row.start, row.end, tuple(shots), ground, self.rest(row.end))
+
+
+@lru_cache(None)
+def library(age: str) -> Library:
+    return Library(age)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# From the page to the film
+
+def phrases(text: str) -> list[list[str]]:
+    """The words of each line of a page."""
+    lines = (line.partition("#")[0].strip() for line in text.splitlines())
+    return [[word.strip() for word in line.split(",") if word.strip()] for line in lines if line]
+
+
+def film(age: str, channel: str, lines: list[list[str]], posture: str = "stand") -> Film:
+    """Plays the words one after the other. Faults of the words themselves are raised; the rules are `faults`' matter."""
+    shelf, made = library(age), Film(age, channel)
+    place = 0
+
+    def part(kind: str, name: str, long: int, **more) -> None:
+        last = made.parts[-1] if made.parts else None
+        if last and kind == last.kind == "walk" and last.name == name:
+            last.long += long                                          # one stretch of walk, however many words it took
+            last.road = (last.road or 0) + more["road"]
+            return
+        made.parts.append(Part(len(made.shots), long, kind, name, **more))
+
+    for line in lines:
+        for word in line:
+            head, _, count = word.partition(" ")
+            if head.isdigit():
+                shot = shelf.rest(posture)
+                if posture == "walk":
+                    raise ValueError(f"{age}.{channel}: he cannot rest in the walk ({', '.join(line)})")
+                part("rest", posture, int(head), place=place)
+                made.shots += [shot] * int(head)
+                made.places += [place] * int(head)
+                made.speeds += [0] * int(head)
+                continue
+            if not shelf.has(head):
+                raise ValueError(f"{age}.{channel}: there is no {head}")
+            clip = shelf.clip(head)
+            if clip.start != posture:
+                raise ValueError(f"{age}.{channel}: {head} begins in {clip.start}, and he is in {posture} ({', '.join(line)})")
+            for _ in range(int(count) if count else 1):
+                moves = clip.walks or clip.kind == "walk"
+                part(clip.kind, "walk" if clip.kind == "walk" else head, len(clip.shots), walks=clip.walks and clip.kind == "act",
+                     **({"place": place, "road": sum(clip.ground)} if moves else {}))
+                made.shots += clip.shots
+                for speed in clip.ground:
+                    made.places.append(place)
+                    made.speeds.append(speed)
+                    place = (place + speed) % shelf.foot.strip
+            posture = clip.end
+    if made.shots and (posture, place) != (_posture_of(made), 0):
+        raise ValueError(f"{age}.{channel}: the film does not close: it ends in {posture}, the ground at {place}")
+    return made
+
+
+def _posture_of(made: Film) -> str:
+    first = made.parts[0]
+    return first.name if first.kind == "rest" else library(made.age).clip(first.name).start
+
+
+def page(age: str, channel: str) -> Path:
+    return SCORE / f"{age}.{channel}.txt"
+
+
+@lru_cache(None)
+def read(age: str, channel: str) -> Film:
+    """The film of a channel, from its page."""
+    lines = phrases(page(age, channel).read_text(encoding="utf-8"))
+    first = lines[0][0].partition(" ")[0]
+    posture = {"seat": "seat", "seatTired": "seat", "sleep": "sleep"}.get(channel, "stand")
+    return film(age, channel, lines, posture if first.isdigit() else library(age).clip(first).start)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# The rules (section 4)
+
+#: Something every so often, in tenths: from the start of an act to the start of the next, awake and asleep. A blink is no such thing.
+OFTEN, OFTEN_ASLEEP = (50, 120), (80, 250)
+#: From the moment he sets off to the stand: 14 to 26 s, the older man 18 to 30; the whole rounds there are come to a little less
+#: at the lower end (the lead's yes of 1 January 2027).
+STRETCH = {"child": (136, 260), "middle": (136, 260), "old": (153, 300)}
+#: The longest time on the spot between two stretches of walk, and the rests before and after an act there; every third stop at the
+#: latest has one in which an entry may change.
+ON_THE_SPOT, REST, LONG_REST, LATEST_LONG = 90, (8, 15), 30, 3
+#: No act again within a minute, no small act of the walk within 25 s, the look at us at most once in 45 s.
+AGAIN, AGAIN_WALKING, AGAIN_GLANCE = 600, 250, 450
+#: What a day may not show.
+NOT_FINE, NOT_TIRED = {"yawn", "seatYawn", "nodOff"}, {"stretch", "run", "trick"}
+#: The older man does not turn to us by himself (section 3.6).
+NOT_OLD = {"glance", "turnToUs", "standLaugh", "seatTurnToUs", "seatLaugh", "faceWalk"}
+
+
+def small(word: str) -> bool:
+    """A blink: a sign of life, and nothing that happens."""
+    return "blink" in word.lower()
+
+
+def acts(made: Film) -> list[Part]:
+    return [part for part in made.parts if part.kind == "act" and not small(part.name)]
+
+
+def faults(made: Film) -> list[str]:
+    """What in a film is against the rules, one sentence each."""
+    wrong, whole = [], len(made)
+    who = f"{made.age}.{made.channel}"
+    shelf = library(made.age)
+
+    def at(tenth: int) -> str:
+        return f"{tenth // 600}:{tenth % 600 / 10:04.1f}"
+
+    minutes = MINUTES.get(made.channel)
+    if minutes and whole != minutes * 600:
+        wrong.append(f"{who}: {whole} tenths, not {minutes} minutes")
+    for part in made.parts:
+        if part.kind == "rest" and part.place:
+            wrong.append(f"{who}: he rests at {at(part.at)} with the ground at {part.place}")
+    happens = acts(made)
+    for one, other in zip(happens, [*happens[1:], *happens[:1]]):
+        apart = (other.at - one.at) % whole or whole
+        least, most = OFTEN_ASLEEP if made.channel == "sleep" else OFTEN
+        if not least <= apart <= most:
+            wrong.append(f"{who}: {apart / 10:.1f} s from {one.name} ({at(one.at)}) to {other.name}")
+    for n, one in enumerate(happens):
+        for other in [*happens[n + 1:], *happens[:n]]:
+            if other.name == one.name:
+                apart = (other.at - one.at) % whole
+                least = AGAIN_GLANCE if one.name == "glance" else AGAIN_WALKING if one.walks else AGAIN
+                if apart < least:
+                    wrong.append(f"{who}: {one.name} again after {apart / 10:.1f} s ({at(one.at)})")
+                break
+    orders: dict[tuple, int] = {}
+    for n in range(len(happens)):
+        trio = tuple(happens[(n + k) % len(happens)].name for k in range(3))
+        if trio in orders and len(happens) > 3:
+            wrong.append(f"{who}: {' - '.join(trio)} twice ({at(orders[trio])} and {at(happens[n].at)})")
+        orders.setdefault(trio, happens[n].at)
+    barred = (NOT_TIRED if "Tired" in made.channel else NOT_FINE) | (NOT_OLD if made.age == "old" else set())
+    wrong += [f"{who}: {part.name} at {at(part.at)} has no place here" for part in happens if part.name in barred]
+    if made.channel.startswith("walk") and made.channel in MINUTES:
+        wrong += _stops(made, who, at)
+    for tenth in range(whole):                                         # the ground never jumps
+        place = made.places[tenth]
+        if (place + made.speeds[tenth]) % shelf.foot.strip != made.places[(tenth + 1) % whole]:
+            wrong.append(f"{who}: the ground jumps at {at(tenth)}")
+    return wrong
+
+
+def _stops(made: Film, who: str, at) -> list[str]:
+    """Out walking: the stretches, the stops and their rests."""
+    wrong, parts = [], made.parts
+    sets_off = [n for n, part in enumerate(parts) if part.name == "start"]
+    since = 0
+    for one, other in zip(sets_off, [*sets_off[1:], sets_off[0] + len(parts)]):
+        run = [parts[n % len(parts)] for n in range(one, other)]
+        stop = next(n for n, part in enumerate(run) if part.name == "stop")
+        walked, stands = sum(part.long for part in run[:stop + 1]), run[stop + 1:]
+        least, most = STRETCH[made.age]
+        if not least <= walked <= most:
+            wrong.append(f"{who}: {walked / 10:.1f} s of walk from {at(parts[one].at)}")
+        if sum(part.long for part in stands) > ON_THE_SPOT:
+            wrong.append(f"{who}: {sum(part.long for part in stands) / 10:.1f} s on the spot after the walk from {at(parts[one].at)}")
+        if not any(part.kind == "act" and not small(part.name) for part in stands):
+            wrong.append(f"{who}: a stop without an act after the walk from {at(parts[one].at)}")
+        for n, part in enumerate(stands):
+            if part.kind == "rest" and not REST[0] <= part.long <= REST[1] and part.long < LONG_REST:
+                wrong.append(f"{who}: a rest of {part.long / 10:.1f} s at {at(part.at)}")
+            if part.kind == "act" and not small(part.name) and not all(0 <= k < len(stands) and stands[k].kind == "rest" for k in (n - 1, n + 1)):
+                wrong.append(f"{who}: no rest beside {part.name} at {at(part.at)}")
+        since = 0 if any(part.kind == "rest" and part.long >= LONG_REST for part in stands) else since + 1
+        if since >= LATEST_LONG:
+            wrong.append(f"{who}: {since} stops without a long rest by {at(parts[one].at)}")
+    return wrong
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# To read
+
+def told(made: Film) -> list[str]:
+    """The film in lines, one a part."""
+    found = []
+    for part in made.parts:
+        moves = f", the ground from {part.place}, {part.road} px" if part.road else ""
+        found.append(f"{part.at // 600:2d}:{part.at % 600 / 10:04.1f}  {part.long / 10:5.1f} s  {part.kind:4s} {part.name}{moves}")
+    return found
+
+
+def channels(age: str) -> list[str]:
+    """The channels `age` has a page for."""
+    return [name for name in MINUTES if page(age, name).is_file()]
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--print", nargs=2, metavar=("AGE", "CHANNEL"))
+    args = parser.parse_args(argv)
+    if args.print:
+        print("\n".join(told(read(*args.print))))
+        return 0
+    wrong = []
+    for age in AGES:
+        for channel in channels(age):
+            made = read(age, channel)
+            found = faults(made)
+            wrong += found
+            happens = acts(made)
+            shots = {shot.name for shot in made.shots}
+            counted = {name: sum(part.name == name for part in happens) for name in sorted({part.name for part in happens})}
+            print(f"{age}.{channel}: {len(made) / 600:g} min, {len(shots)} pictures, {len(happens)} acts ({', '.join(f'{name} {n}' for name, n in counted.items())}), "
+                  f"{len(found)} faults")
+    for one in wrong[:60]:
+        print("FAIL:", one)
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
