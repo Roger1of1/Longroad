@@ -14,7 +14,8 @@ the drawings"). The packs they are in stay as they are; each mended one has a na
   has the number, the canvas and the ground point of the picture it stands in for.
 - `drawn-ages/trans-old-rise-mended`: while the older man gets up his cane grew to half as long again, over his head, and sank back through his
   hand. In the pictures here it keeps the length it has on the ground and under his hand (cane.py); they too have the number, the canvas and the
-  ground point of those they stand in for.
+  ground point of those they stand in for. From the moment he draws his foot in until he half stands a dark blotch lay on his trouser leg below the
+  knee: there is the brown of his trousers now, and the folds stay (knee.py).
 - `drawn-sequences/walkStopStretch-mended`: the child's smile was gone from one picture of his stop to the next, in the middle of a step, and there again in
   one picture of his setting-off. It stays till he blinks, goes behind his lids, and grows as he sets off (mouths.py). The pictures are numbered as they are
   played (life.py, `frame_file`).
@@ -45,9 +46,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import cane  # noqa: E402
 import hands  # noqa: E402
+import knee  # noqa: E402
 import mouths  # noqa: E402
 import run_arms  # noqa: E402
 import small_acts as sa  # noqa: E402
+from drawing import dense, followed  # noqa: E402
 
 #: The older man's getting-up.
 RISES = "drawn-ages/trans-old-rise"
@@ -81,28 +84,6 @@ ROUND = {
 }
 #: So far on either side of a line its ink reaches (px).
 INK = 2.1
-
-
-def dense(points, step: float = 0.5) -> np.ndarray:
-    """The polyline with a point every `step` px."""
-    line = np.array(points, np.float64)
-    along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
-    steps = np.linspace(0, along[-1], max(2, int(along[-1] / step) + 1))
-    return np.stack([np.interp(steps, along, line[:, axis]) for axis in (0, 1)], axis=1)
-
-
-def followed(green: np.ndarray, points, reach: float = 2.4) -> np.ndarray:
-    """The line as it is drawn: every point of the polyline goes across it to where the picture is darkest, and the whole is made smooth."""
-    line = dense(points)
-    along = np.gradient(line, axis=0)
-    across = np.stack([-along[:, 1], along[:, 0]], axis=1) / np.hypot(*along.T)[:, None]
-    far = np.arange(-reach, reach + 0.01, 0.2)
-    at = line[:, None] + across[:, None] * far[None, :, None]
-    light = sa.at(green[..., None], at[..., 0], at[..., 1])[..., 0]
-    ink = np.clip(light.max(axis=1, keepdims=True) - 25 - light, 0, None) ** 2 + 1e-3
-    move = (ink * far).sum(axis=1) / ink.sum(axis=1)
-    smooth = np.convolve(np.pad(move, 6, mode="edge"), np.hanning(15)[1:-1] / np.hanning(15)[1:-1].sum(), mode="valid")
-    return line + across * smooth[:, None]
 
 
 def filled(shape: tuple[int, int], points: np.ndarray, fine: int = 8) -> np.ndarray:
@@ -206,20 +187,27 @@ def sitting_eye() -> dict[str, bytes]:
     return {f"frame-{k:03d}.png": out.getvalue(), "build.json": written(note)}
 
 
-# MARK: - A cane of one length
+# MARK: - A cane of one length, and a knee without a blotch
 
 def getting_up() -> dict[str, bytes]:
-    """The files of trans-old-rise-mended: the pictures in which the cane was longer (cane.py)."""
+    """The files of trans-old-rise-mended: the pictures in which the cane was longer (cane.py), and those with the blotch on his knee (knee.py)."""
     source, files = sa.BAKE / RISES, {}
     build = json.loads((source / "build.json").read_text(encoding="utf-8"))
     ground = tuple(v + sa.ROOM for v in build["originPx"])
-    for k in cane.HELD:
-        picture = cane.of_one_length(k, lambda i: sa.read(sa.life.frame_file(source, i)), ground)[sa.ROOM:-sa.ROOM, sa.ROOM:-sa.ROOM]
+    mended = sorted({*cane.HELD, *knee.KNEE})
+
+    def drawn(k: int) -> np.ndarray:
+        return sa.read(sa.life.frame_file(source, k))
+    for k in mended:
+        picture = cane.of_one_length(k, drawn, ground) if k in cane.HELD else drawn(k)
+        if k in knee.KNEE:
+            picture = knee.without_the_blotch(picture, k, ground)
         out = io.BytesIO()
-        Image.fromarray(picture, "RGBA").save(out, "PNG", optimize=True)
+        Image.fromarray(picture[sa.ROOM:-sa.ROOM, sa.ROOM:-sa.ROOM], "RGBA").save(out, "PNG", optimize=True)
         files[f"frame-{k:03d}.png"] = out.getvalue()
-    note = {"action": "trans-old-rise-mended", "made": "tools/widget-film/mends.py", "mended": list(cane.HELD), "canePx": cane.LONG,
-            "source": f"{RISES}, the pictures in which the cane was longer than on the ground and under his hand",
+    note = {"action": "trans-old-rise-mended", "made": "tools/widget-film/mends.py", "mended": mended, "canePx": cane.LONG,
+            "source": f"{RISES}, pictures {min(cane.HELD)} to {max(cane.HELD)} with the cane no longer than on the ground and under his hand, "
+                      f"{min(knee.KNEE)} to {max(knee.KNEE)} without the blotch on his knee",
             **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx") if key in build}}
     return files | {"build.json": written(note)}
 

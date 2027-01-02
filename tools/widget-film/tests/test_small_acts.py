@@ -21,6 +21,8 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import small_acts as sa  # noqa: E402
+import cane  # noqa: E402
+import knee  # noqa: E402
 import mends  # noqa: E402
 import mouths  # noqa: E402
 import on_his_cane  # noqa: E402
@@ -154,6 +156,27 @@ class SmallActs(unittest.TestCase):
                     away = np.abs(was * (was[..., 3:] > 0) - now * (now[..., 3:] > 0))
                     away[max(top - 4, 0):bottom + 4, max(left - 4, 0):right + 4] = 0
                     self.assertLessEqual(int(away[..., 3].max()), 60, "his outline elsewhere")
+
+    def test_no_blotch_lies_on_his_knee_as_he_gets_up(self):
+        """From the foot drawn in till he half stands the cloth in the hollow of his knee is nearly as light as the cloth round it (it was darker by 14 to 20 of 255);
+        his outline is the one that was drawn, and beside the hollow and its folds nothing is new."""
+        source = sa.BAKE / mends.RISES
+        left, down = json.loads((source / "build.json").read_text())["originPx"]
+        for k, at in knee.KNEE.items():
+            with self.subTest(k):
+                was, now = (np.asarray(Image.open(life.frame_file(folder, k)).convert("RGBA")).astype(int) for folder in (source, sa.BAKE / f"{mends.RISES}-mended"))
+                y, x = np.indices(was.shape[:2])
+                x, y = x - left, y - down
+                away = np.hypot((x - at.x) / at.wide, (y - at.y) / at.high)
+                cloth = (now[..., 3] == 255) & (now[..., 0] > 95) & (now[..., 0] < 160)
+                hollow, round_it = (now[..., 0][cloth & (away > low) & (away < high)] for low, high in ((0, 0.8), (1.3, 1.7)))
+                self.assertGreater(np.median(hollow) - np.median(round_it), -8 if at.gone == 1 else -12, "a dark patch")
+                if k in cane.HELD:
+                    continue
+                self.assertTrue((was[..., 3] == now[..., 3]).all(), "his outline")
+                points = np.array([(at.x + i * at.wide, at.y + j * at.high) for i, j in ((-1, -1), (1, 1))] + [point for fold in at.folds for point in fold])
+                (x0, y0), (x1, y1) = points.min(axis=0) - 6, points.max(axis=0) + 6
+                self.assertFalse(((was != now).any(axis=2) & (was[..., 3] > 0) & ((x < x0) | (x > x1) | (y < y0) | (y > y1))).any(), "beside the hollow")
 
     def test_the_childs_smile_grows_and_goes(self):
         """In his stop and his setting-off nothing but the line of his mouth is new, and it is there, as large as it should be, till he blinks and from his first

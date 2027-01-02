@@ -1,9 +1,9 @@
 {
  "action": "trans-old-rise-mended",
  "made": "tools/widget-film/mends.py",
- "mended": [54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93],
+ "mended": [54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96, 99, 102, 105, 108, 111, 114, 117, 120, 123, 126],
  "canePx": 286,
- "source": "drawn-ages/trans-old-rise, the pictures in which the cane was longer than on the ground and under his hand",
+ "source": "drawn-ages/trans-old-rise, pictures 54 to 93 with the cane no longer than on the ground and under his hand, 78 to 126 without the blotch on his knee",
  "fps": 30,
  "canvas": [439, 690],
  "pxPerUnit": 0.48,
