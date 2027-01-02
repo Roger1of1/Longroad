@@ -106,33 +106,33 @@ struct SceneLivingLayoutTests {
         return hypot(across, down) - corner
     }
 
-    @Test("Whatever he does is whole in the picture and keeps 2 of 170 pt from the sky's piece, the sun half sunk too: every clip in the widget's table, at every place on every road")
+    /// In the posture he mostly has in each film. What he does in between, a jump or an arm that waves, is held to the same picture by picture
+    /// where they are at hand (`tools/widget-film/phone.py`).
+    @Test("Whatever film he is in, its pictures are whole in the widget's, and he keeps 2 of 170 pt from the sky's piece, the sun half sunk too, at the place where he always is, on every road")
     func whateverHeDoes() throws {
-        let clips = try #require(HomeScreenWidgets.clips)
-        #expect(clips.clips.count >= 35)
+        let film = try #require(HomeScreenWidgets.film)
+        #expect(film.channels.count >= 24)
         for (canvas, size) in HomeScreenWidgets.sizes {
             let least: CGFloat = 2 * size.height / 170 - 1e-6
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(canvas, size, slope)
-                for step in 0...20 {
-                    let u = Double(step) / 20
-                    let place: WeatherPlace = layout.weatherPlace(figureAt: u)
-                    // On the small picture he never comes so far that the piece would have to stand on his other side.
-                    #expect(canvas == .systemMedium || place.side == 1, "\(size) \(slope) u = \(u)")
-                    for name in clips.clips.keys {
-                        let ink: [CGRect] = HomeScreenWidgets.ink(name, of: clips, on: layout, at: u)
-                        let isWhole: Bool = ink.allSatisfy { $0.minX >= -1 && $0.maxX <= size.width && $0.minY >= 0 }
-                        #expect(isWhole, "\(name) on \(canvas) \(size.width) \(slope) u = \(u): cut at the picture's edge")
-                        var air: CGFloat = .infinity
-                        for column in ink {
-                            for room in Sky.rooms {
-                                // The sun fades as it sinks 0.35 of its size at dusk: half gone, it has sunk half of that.
-                                let sunk: [CGFloat] = room == Sky.light ? [0, 0.175] : [0]
-                                for sink in sunk { air = min(air, Self.air(from: column, to: room, sunk: sink, at: place, in: layout)) }
-                            }
+                let u: Double = SceneLivingStand.position(canvas: canvas, slope: slope, size: size)
+                let place: WeatherPlace = layout.weatherPlace(figureAt: u)
+                // The piece stands before him, where he looks.
+                #expect(place.side == 1, "\(size) \(slope)")
+                for name in film.channels.keys {
+                    let tile = try #require(HomeScreenWidgets.tile(name, of: film, on: layout, at: u))
+                    let isWhole: Bool = tile.minX >= -1 && tile.maxX <= size.width && tile.minY >= 0
+                    #expect(isWhole, "\(name) on \(canvas) \(size.width) \(slope): \(tile) is cut at the picture's edge")
+                    var air: CGFloat = .infinity
+                    for column in HomeScreenWidgets.ink(name, of: film, on: layout, at: u) {
+                        for room in Sky.rooms {
+                            // The sun fades as it sinks 0.35 of its size at dusk: half gone, it has sunk half of that.
+                            let sunk: [CGFloat] = room == Sky.light ? [0, 0.175] : [0]
+                            for sink in sunk { air = min(air, Self.air(from: column, to: room, sunk: sink, at: place, in: layout)) }
                         }
-                        #expect(air >= least, "\(name) on \(canvas) \(size.width) \(slope) u = \(u): \(air) pt from the sky's piece")
                     }
+                    #expect(air >= least, "\(name) on \(canvas) \(size.width) \(slope): \(air) pt from the sky's piece")
                 }
             }
         }
