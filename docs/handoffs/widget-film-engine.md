@@ -48,7 +48,9 @@ Done:
 
 8. **The simulator's check** watches the film (`tools/widget-sim-check`): "What the simulator's check looks at" below. The widget logs every entry it gives the system, and shows what a day seldom has on demand. The recorder, the reader and the judge are tested on Linux, on made-up movies; no real one has been read yet, because there is no Mac here.
 
-9. **The day's moments** (D-UI-36), each a commit of its own; one that is not wanted goes by taking its row out of the table's `moments`, and his page changes without it: **getting up** (the hours of his night, `DrawnFigureDayClock`; the two ways of waking, `DrawnFilmWays.waking`; a finger in the morning wakes him); **the owner's answer** (`DrawnFilmCall`, `DrawnFilmDay.said`, `DrawnFilmLife.says`); **the workout that is over** (`DrawnFilmDay.calls`, `DrawnFilmCourse.called`, `DrawnFilmWays.turn(to:from:after:)`); **the energy that drops** (`SceneWidgetPersonDay.drops`, `DrawnFilmCall.isTooSoon`). The two made-up days of 24 stories have all of them in them: no change seen, none played twice, none outside its time.
+9. **The day's moments** (D-UI-36), each a commit of its own; one that is not wanted goes by taking its row out of the table's `moments`, and his page changes without it: **getting up** (the hours of his night, `DrawnFigureDayClock`; the two ways of waking, `DrawnFilmWays.waking`; a finger in the morning wakes him);
+   **the owner's answer** (`DrawnFilmCall`, `DrawnFilmDay.said`, `DrawnFilmLife.says`); **the workout that is over** (`DrawnFilmDay.calls`, `DrawnFilmCourse.called`, `DrawnFilmWays.turn(to:from:after:)`); **the energy that drops** (`SceneWidgetPersonDay.drops`, `DrawnFilmCall.isTooSoon`). "The moments" below.
+   The two made-up days of 24 stories have all of them in them: no change seen, none played twice, none outside its time.
 
 **The tests play the baked film as soon as there is one:** the day, the touch and the change of the person run on the made-up film and on `Widget/DrawnFigure/drawn-film.json`, or on the table that `LONGROAD_DRAWN_FILM` names (`DrawnFilmBaked.swift`). On the whole bake of the same night (`4673c91b`, 23:34) all of it passes.
 
