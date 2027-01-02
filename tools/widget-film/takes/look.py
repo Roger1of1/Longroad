@@ -61,8 +61,10 @@ def loop_road(age: str) -> tuple[float, ...]:
 
 
 def own(age: str, folder: str, frame) -> tuple[np.ndarray, tuple, float]:
-    """A drawing of the widget's as it lies in its pack."""
+    """A drawing of the widget's as it lies in its pack; the walk as colour.even_walk has made it, where it has."""
     info = S.build(folder)
+    if folder == S.WALK[age] and (S.OUT / f"{age}.walk" / f"frame-{frame:02d}.png").is_file():
+        return np.asarray(Image.open(S.OUT / f"{age}.walk" / f"frame-{frame:02d}.png").convert("RGBA")), tuple(info["originPx"]), info["pxPerUnit"]
     for place in (f"{folder}-mended", folder):
         for form in ([f"{frame}.png"] if isinstance(frame, str) else [f"frame-{frame:02d}.png", f"frame-{frame:03d}.png", f"frame-{frame:02d}.webp", f"frame-{frame:03d}.webp"]):
             if (S.BAKE / place / form).is_file():
@@ -78,13 +80,23 @@ def row(name: str, rounds: int = 2, still: int = 24):
     clip = [(np.asarray(Image.open(f).convert("RGBA")), tuple(info["originPx"]), info["pxPerUnit"]) for f in sorted(folder.glob("[0-9]*.webp"))]
     n, road = S.ROUND[age], loop_road(age)
     before, after, lead, tail = [], [], [], []
-    if info["from"] == "walk":
+    if "run" in (info["from"], info["to"]):                                                      # a round of the run before it or after it
+        run = json.loads((S.OUT / f"{age}.run" / "build.json").read_text(encoding="utf-8"))
+        ran = [(np.asarray(Image.open(S.OUT / f"{age}.run" / f"frame-{k:02d}.png").convert("RGBA")), tuple(run["originPx"]), run["pxPerUnit"]) for k in range(run["frames"])]
+        size = len(ran)
+    if info["from"] == "run":
+        ks = [(info["first"] - size + j) % size for j in range(size)]
+        before, lead = [ran[k] for k in ks], [run["road"][k] for k in ks]
+    elif info["from"] == "walk":
         ks = [(info["first"] - rounds * n + j) % n for j in range(rounds * n)]
         before, lead = [own(age, S.WALK[age], k) for k in ks], [road[(k - 1) % n] for k in ks]
     else:
         pack = {"stand": S.STAND, "seat": S.SEAT}[info["from"]][age]
         before, lead = [own(age, *pack)] * still, [0] * still
-    if info["to"] == "walk":
+    if info["to"] == "run":
+        ks = [(info["then"] + j) % size for j in range(size)]
+        after, tail = [ran[k] for k in ks], [info["roadAfter"], *[run["road"][k] for k in ks[1:]]]
+    elif info["to"] == "walk":
         ks = [(info["then"] + j) % n for j in range(rounds * n)]
         after, tail = [own(age, S.WALK[age], k) for k in ks], [info["roadAfter"], *[road[(k - 1) % n] for k in ks[1:]]]
     else:

@@ -156,7 +156,17 @@ def build(folder: str) -> dict:
     return json.loads((BAKE / folder / "build.json").read_text(encoding="utf-8"))
 
 
-@lru_cache(400)
+def laid(age: str, f: np.ndarray, info: dict) -> np.ndarray:
+    """A drawing of a pack (straight alpha, 0 to 1), as large as the age's takes, on the canvas."""
+    f = np.dstack([f[..., :3] * f[..., 3:], f[..., 3]])
+    s = PX[age] / info["pxPerUnit"]
+    ox, oy = info["originPx"]
+    # pixel centres: (x + 0.5) * s
+    m = np.float32([[s, 0, ORIGIN[0] - ox * s + 0.5 * s - 0.5], [0, s, ORIGIN[1] - oy * s + 0.5 * s - 0.5]])
+    return tidy(cv2.warpAffine(f, m, (W, H), flags=cv2.INTER_CUBIC, borderValue=0))
+
+
+@lru_cache(160)
 def drawing(age: str, folder: str, frame: int | str) -> np.ndarray:
     """A drawing of the widget's (the mended one, where there is one), as large as the age's takes."""
     info = build(folder)
@@ -164,25 +174,26 @@ def drawing(age: str, folder: str, frame: int | str) -> np.ndarray:
         for form in ([f"{frame}.png"] if isinstance(frame, str) else [f"frame-{frame:02d}.png", f"frame-{frame:03d}.png", f"frame-{frame:02d}.webp", f"frame-{frame:03d}.webp"]):
             path = BAKE / place / form
             if path.is_file():
-                f = np.asarray(Image.open(path).convert("RGBA"), np.float32) / 255
-                f = np.dstack([f[..., :3] * f[..., 3:], f[..., 3]])
-                s = PX[age] / info["pxPerUnit"]
-                ox, oy = info["originPx"]
-                # pixel centres: (x + 0.5) * s
-                m = np.float32([[s, 0, ORIGIN[0] - ox * s + 0.5 * s - 0.5], [0, s, ORIGIN[1] - oy * s + 0.5 * s - 0.5]])
-                big = cv2.warpAffine(f, m, (W, H), flags=cv2.INTER_CUBIC, borderValue=0)
-                return tidy(big)
+                return laid(age, np.asarray(Image.open(path).convert("RGBA"), np.float32) / 255, info)
     raise FileNotFoundError(f"{folder} {frame}")
+
+
+@lru_cache(60)
+def round_of_walk(age: str, k: int) -> np.ndarray:
+    """A drawing of the walk as the film shows it: without the brown patch (colour.even_walk), where that has been made."""
+    path = OUT / f"{age}.walk" / f"frame-{k:02d}.png"
+    if not path.is_file():
+        return drawing(age, WALK[age], k)
+    return laid(age, np.asarray(Image.open(path).convert("RGBA"), np.float32) / 255, build(WALK[age]))
 
 
 def walk(age: str, n: float) -> np.ndarray:
     """The walk's drawing `n` of its round (30 a second); between two of them, moved by their flow."""
     k, part = int(np.floor(n)), float(n - np.floor(n))
-    one = drawing(age, WALK[age], k % ROUND[age])
+    one = round_of_walk(age, k % ROUND[age])
     if part < 0.02:
         return one
-    other = drawing(age, WALK[age], (k + 1) % ROUND[age])
-    return between(one, other, part)
+    return between(one, round_of_walk(age, (k + 1) % ROUND[age]), part)
 
 
 def stand(age: str) -> np.ndarray:

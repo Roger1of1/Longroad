@@ -23,6 +23,10 @@ def neighbours(made, n: int = 6) -> tuple[list, list]:
         if posture == "walk":
             size = S.ROUND[made.age]
             return [S.walk(made.age, (k + j) % size) for j in (range(-n, 0) if back else range(n))]
+        if posture == "run":
+            import runs
+            whole = runs.rounds(made.age)[0]
+            return [whole[(k + j) % len(whole)] for j in (range(-n, 0) if back else range(n))]
         if posture in ("stand", "seat"):
             return [getattr(S, posture)(made.age)] * n
         return [made.before if back else made.after] * n

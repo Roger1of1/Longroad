@@ -21,6 +21,7 @@ import cv2
 import feet
 import heads
 import join
+import runs
 import stage as S
 
 
@@ -169,6 +170,10 @@ def child_jump() -> Made:
 CLIPS = {
     "child.waveWalk": lambda: even(out_of_walk("child", "waveWalk", "child-wave-walk-1", 78, 88, 1.5, 10, 5, (0.0, 9.5), whole=(10, 11, 66, 67)), legs=True),
     "child.jump": child_jump,
+    "child.dash": lambda: runs.through("child", "dash"),
+    "child.dashLong": lambda: runs.through("child", "dashLong", 1),
+    "child.runIn": lambda: runs.through("child", "runIn", half="in"),
+    "child.runOut": lambda: runs.through("child", "runOut", half="out"),
 }
 
 if __name__ == "__main__":
