@@ -1,5 +1,10 @@
 # New acts for the widget: a proposal (not approved)
 
+**Withdrawn. Roger threw the list below out the same afternoon (1 January 2027, about 16:50, Seattle):** "我觉得你是有点凭空捏造，没有根据我们 widget 的特点和这个我们出发的本愿去设计 … 像大人都没有设计鞋带，你怎么去系？ … 它根本就没有海 … 拐杖点两下地，它点两下干嘛呢？根本就没有动机 … 它是个健康 app，
+我们想把这个 widget 里的人做的活灵活现，而不是说做的莫名其妙就卡顿 … 仔细想，然后跟其他 subagent 讨论，然后去看一下市面上的好的设计是怎么做的" (made up out of thin air, not from what our widget is or what we set out to do; the grown-up is drawn without laces; there is no sea to throw at; the cane taps for no motive; it is a health app;
+think it through, discuss it, look at how good designs on the market do it). What went wrong: it was written without looking at the drawings, and without the two papers that already held Roger's answer, the audit of 14 November ([2026-11-14-action-pruning.md](../research/2026-11-14-action-pruning.md): an act stays only if it shows the body's state and a signal
+the app really has can start it; pointing at the sky and tying a shoe were struck out there) and the matrix of 23 November. A new list, built on those, on a look at the market and on the evidence, takes its place here.
+
 **Roger, 1 January 2027, about 16:24 (Seattle),** to the question whether to make 24 new acts for at most 20 US dollars: "先不花钱，你把想法写出来，再找我批准" (no money yet; write the idea out, then come to me for approval). So nothing is generated before a yes to a stated sum. The idea was sent to Roger in the chat the same hour; this
 page keeps it.
 

@@ -362,6 +362,8 @@ preference.
 
 Summaries in Roger's words where possible; the decisions themselves are in the linked documents.
 
+- 1 January 2027, on a list of 24 new acts for the widget's person: "你是有点凭空捏造，没有根据我们 widget 的特点和这个我们出发的本愿去设计" (made up out of thin air, not from what our widget is and what we set out to do). Laces the shoes do not have, a stone thrown where there is no sea, a cane tapped twice: "它点两下干嘛呢？根本就没有动机"
+  (what for? there is no motive). **Before proposing an act: look at the drawing; read what Roger has already said about acts (14 November, 23 November, 1 and 15 December, below); name the state of the owner's body that causes it and the signal the app has for it; look at how the best designs do it; have others attack the list.** Only then does Roger see it.
 - 28 December 2026, on hearing that the living widget was not in the build that will be sold: "测试版总是要放到正式版上的，这是不用商量的". The official version is the test version plus the purchase. Nothing
   is held back from it by a switch, and nobody asks him about it again; what is not ready stays off the branch (D-UI-34).
 - 24 December 2026, after watching people use the app: "用户点进去，那些操作系统莫名其妙的，然后解释也有点沉浸在自己的世界里" (they open it, the controls make no
