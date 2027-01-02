@@ -6,6 +6,10 @@ straight down on his knee. Where the arm hung, the coat, its hem and the thigh g
 scarf, which swings out there, hangs on his back instead. Nothing fades into anything. Three more pictures are two of these, a few pixels higher
 (`swayed`): with them he does not set off or stop dead.
 
+So he bows his head with his eyes shut, which looks sad or unwell. In `LOOKING` he has the head he stands with instead, his eye open, turned only
+a little: he looks ahead, where the way goes on. It is set behind the collar of the bent scarf (`head_up`), his arm turns farther forward, so that
+the hand lies on the front of the thigh above the knee, and his hips go a little lower.
+
 In the grown-up's sitting-down his hand lies on his knee as it is: of him there is one picture more before the last, and lids (`MIDDLE`).
 """
 from __future__ import annotations
@@ -14,7 +18,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from drawing import at, curve, inked, over, premultiplied, straight, stroke, tidy, turned
+from drawing import at, curve, inked, one_piece, over, premultiplied, straight, stroke, tidy, turned
 from run_arms import filled, wider
 
 
@@ -193,9 +197,9 @@ YELLOW = (lambda r, g, b: (r > 0.82) & (g > 0.62) & (b < 0.6))
 BROWN = (lambda r, g, b: (r > 0.33) & (r < 0.66) & (g < 0.42) & (b > 0.14) & (g - b < 0.1) & (r - g > 0.1))
 
 
-def bent(k: int, picture: np.ndarray) -> np.ndarray:
-    """Picture k of the sitting-down (bytes) with the near hand on its way to the knee."""
-    bend, own, shape = BENDS[k], premultiplied(picture), picture.shape[:2]
+def bent(bend: Bend, picture: np.ndarray) -> np.ndarray:
+    """The picture of the sitting-down (bytes) whose outlines are `bend`, with the near hand on its way to the knee."""
+    own, shape = premultiplied(picture), picture.shape[:2]
     gx, gy = np.meshgrid(np.arange(shape[1], dtype=np.float32), np.arange(shape[0], dtype=np.float32))
 
     def line(points):
@@ -253,7 +257,82 @@ BENDING = (
 def on_the_knees(k: int, drawn, ground: float) -> np.ndarray:
     """Picture k of `BENDING` (bytes). `drawn(i)` gives picture i of the sitting-down, `ground` is the row he stands on."""
     i, rows = BENDING[k]
-    picture = bent(i, drawn(i))
+    picture = bent(BENDS[i], drawn(i))
+    return swayed(picture, [(ground + row, right, down) for row, right, down in rows]) if rows else picture
+
+
+# MARK: - The child's, his head up
+
+class Collar(NamedTuple):
+    """Where a picture of `BENDS`, as it comes out of `bent`, is cut for another head: the ink line of the collar's upper edge, from well behind
+    its back corner on, its front corner last; and where on it his nape begins, with the collar's slope there (degrees, down to the front). The head
+    he stands with is turned forward by `turn` degrees and moved by `by` px more."""
+    line: tuple
+    nape: tuple[float, float]
+    slope: float
+    turn: float
+    by: tuple[float, float] = (0, 0)
+
+
+COLLARS = {
+    1: Collar(((250, 130), (288, 166), (292, 169.5), (300, 171.5), (310, 173.5), (320, 175), (330, 176), (340, 176), (345, 175.5), (350, 175), (358, 175),
+               (361, 176.5), (364, 181)), (310, 173.5), 8, 2),
+    2: Collar(((250, 130), (286, 166), (292, 168), (300, 172), (310, 177), (320, 181), (330, 184.5), (340, 187), (350, 189), (360, 190.5), (367, 191.5),
+               (370.5, 194)), (320, 181), 19, 5, (0, 0.5)),
+    3: Collar(((250, 130), (296, 170), (302, 174), (310, 181), (320, 188), (330, 192), (340, 197), (350, 201), (360, 206), (370, 209), (376, 210),
+               (378.5, 213)), (328.5, 191.5), 27, 8, (0.3, 1)),
+    4: Collar(((250, 140), (305, 180), (311, 181), (316, 183), (320, 185.5), (330, 196), (340, 205), (350, 213), (360, 219.5), (370, 225), (380, 229),
+               (385.5, 231)), (339, 204.5), 38, 10.5, (0.6, 1.5)),
+    5: Collar(((250, 150), (316, 195), (322, 193), (326, 195), (330, 200), (338, 210), (345, 217.5), (350, 222), (360, 232), (370, 240), (380, 246),
+               (390, 251), (392.5, 252)), (346, 218.5), 42, 13, (1, 2)),
+}
+#: So far before his nape the head's joint lies (px).
+NECK = 13.2
+#: The arm turns farther forward, so there is more to go on behind it.
+BENDS_UP = {
+    1: BENDS[1],
+    2: BENDS[2]._replace(forward=9.5),
+    3: BENDS[3]._replace(forward=15),
+    4: BENDS[4]._replace(forward=22.5, hem=BENDS[4].hem + ((336, 444.3),),
+                         shade=((306, 462), (314, 400), (322, 372), (340, 372), (345, 440), (342, 466), (318, 468), (306, 468))),
+    5: BENDS[5]._replace(forward=31, hem=BENDS[5].hem + ((338, 445.3),),
+                         shade=((302, 454), (312, 390), (322, 350), (345, 350), (352, 400), (352, 444), (345, 470), (322, 470), (306, 471), (298, 471))),
+}
+
+
+def head_up(picture: np.ndarray, collar: Collar, head: np.ndarray, joint: tuple[float, float]) -> np.ndarray:
+    """The bent picture (bytes) with another head (premultiplied, drawn on behind the collar): what is above the collar's line goes, and the head
+    comes behind it, turned about its `joint` in the neck."""
+    own, (height, width) = premultiplied(picture), picture.shape[:2]
+    gx, gy = np.meshgrid(np.arange(width, dtype=np.float32), np.arange(height, dtype=np.float32))
+    edge, (front, low) = np.interp(gx[0], *zip(*collar.line))[None], collar.line[-1]
+    # Where the old head touched the collar not even half of its line's soft edge may stay, or the old skin is a pale rim on it.
+    above = np.interp(gx[0], [collar.nape[0] - 4, collar.nape[0] + 2, front - 8, front - 1], [1.8, 0.5, 0.3, 1])[None]
+    body = own * (np.clip(gy - edge + above + 0.5, 0, 1) * (1 - np.clip(gx - front - 0.2, 0, 1) * (gy < low + 14)))[..., None]
+    slope = np.radians(collar.slope)
+    there = (collar.nape[0] + NECK * np.cos(slope) + collar.by[0], collar.nape[1] + NECK * np.sin(slope) + collar.by[1])
+    laid = np.zeros_like(own)
+    high, wide = min(height, head.shape[0]), min(width, head.shape[1])
+    laid[:high, :wide] = head[:high, :wide]
+    return straight(over(body, one_piece(turned(laid, -collar.turn, joint, tuple(np.subtract(there, joint))))))
+
+
+def parts_of(rows, share: float) -> tuple:
+    """The rows of `swayed`, each moved only by this share."""
+    return tuple((row, right * share, down * share) for row, right, down in rows)
+
+
+#: So much the last picture is lower at the hips and the knees farther forward; less of it, and the other way, in the pictures before it.
+LOWER = ((-521, 5, 9), (-400, 3.5, 8), (-190, -3, 5), (-130, 1, 2.5), (-60, 0, 0), (0, 0, 0))
+#: The pictures of his bending down with the head up, as `BENDING`, and the last once more, for the blink while he stands so.
+LOOKING = ((1, ()), (2, parts_of(BENDING[1][1], 0.6)), (2, ()), (3, ()), (4, ()), (5, parts_of(LOWER, -0.5)), (5, parts_of(LOWER, 0.4)),
+           (5, parts_of(LOWER, 0.85)), (5, LOWER), (5, LOWER))
+
+
+def looking_ahead(k: int, drawn, ground: float, head: np.ndarray, joint: tuple[float, float]) -> np.ndarray:
+    """Picture k of `LOOKING` (bytes), as `on_the_knees`; the head as for `head_up`."""
+    i, rows = LOOKING[k]
+    picture = head_up(bent(BENDS_UP[i], drawn(i)), COLLARS[i], head, joint)
     return swayed(picture, [(ground + row, right, down) for row, right, down in rows]) if rows else picture
 
 
