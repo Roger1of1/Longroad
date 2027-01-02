@@ -5,9 +5,9 @@ feet, and the film that shows it before anything is built. Branch `claude/widget
 
 ## State
 
-**1 January 2027, 22:01. The film (three minutes, six chapters) is with Roger since 21:11, and every page is there, the older man's two walking pages too.** The unit of what the person does is a scene, with its cause just before it; the livelier pace, B below, is the pace of all pages.
+**1 January 2027, 23:01. The film (three minutes, six chapters) is with Roger since 21:11, and every page is there, the older man's two walking pages too.** The unit of what the person does is a scene, with its cause just before it; the livelier pace, B below, is the pace of all pages.
 Since the film was drawn a second reader has seen it without words, and the pages have changed after that: no picture stands still for a second where he stands for something, a run's stop is followed by three tenths in which a finger finds him, the hand at the grown-up's waist comes out of the knees and never by itself,
-the older man leans on his cane, and all seats in the walk are shorter. What of this Roger has not seen yet is in a clip of 43 s, `chapters.py --clip morning`. The film itself stays as it is until Roger asks for a change; drawn again it would show the new scenes. From which commit the fonts are baked is the lead's word.
+the older man draws a breath of sea air on his good day and leans on his cane on a low one, and all seats in the walk are shorter. What of this Roger has not seen yet is in a clip of five short takes, `chapters.py --clip morning`. The film itself stays as it is until Roger asks for a change; drawn again it would show the new scenes. From which commit the fonts are baked is the lead's word.
 
 Done:
 
@@ -16,7 +16,7 @@ Done:
   average (three pixels are a point), at the most 1.8 on the level and 2.1 on a hill: three pictures of the child's on the steepest road and one of the older man's are above 1.8.
 - **The score's words** (`score.py`): a page of text a channel, `5, kneesRest, 4, start, walk 6, blinkWalk, walk 5, dashWalk, walk 2, stop`; out of it the picture, the offset, the ground's place and the parts of every tenth.
 - **What he does, how often and why** (`rules.py`): the list of his scenes by channel and age (`ROTA`), the rules every page keeps, and for each page what is in it beside what is wanted. **The composer** (`compose.py`) drafts a page out of that list. For a new scene one word is added to the list.
-- **The pages** (`score/<age>.<channel>.txt`): for all three ages the walk (20 minutes), the tired walk (10), `seat`, `seatTired` and `sleep` (10 each); the run (1) of the child and the grown-up; for all three, the answers to a finger (`walkAnswers` 12, 15 and 20, `seatAnswers` and `sleepAnswers` 1 each) and the moments of the day (`moments`, 15 each); for the child and
+- **The pages** (`score/<age>.<channel>.txt`): for all three ages the walk (20 minutes), the tired walk (10), `seat`, `seatTired` and `sleep` (10 each); the run (1) of the child and the grown-up; for all three, the answers to a finger (`walkAnswers` 20, 20 and 30, `seatAnswers` 2 and `sleepAnswers` 1 each) and the moments of the day (`moments` 20, 15 and 20); for the child and
   the grown-up the stretch in which they come up from behind (`arrive`, 1).
 - **The ground** (`strip.py`): one strip for each age and light that joins itself. All three show the same first 1,160 px.
 - **The preview** (`film.py`, `chapters.py`, `sheets.py`): one picture a tenth straight out of the score. `chapters.py --pools <file> --only 1 OUT` makes a chapter and joins `film.mp4` anew out of the files that lie in OUT; the words of the takes that are no stretch of a page are in its table `WORDS`.
@@ -39,7 +39,7 @@ Numbers the score stands on:
 | the strip | 1,440 px, 6 rounds | 1,498 px, 7 rounds | 1,278 px, 9 rounds |
 | setting off | 3.2 s | 1.5 s | 2.8 s |
 | stopping | 2.3 s | 1.5 s | 2.8 s |
-| stopping to do something at once (`stopShort`) | 1.0 s | 1.4 s | 2.3 s |
+| stopping to do something at once (`stopShort`) | 0.9 s | 1.0 s | 2.2 s |
 | setting off and stopping together | 4 rounds; 3 with the short stop | 2 rounds | 3 rounds |
 | rounds of plain walk between them | 2, 8, 14, 20; 3, 9, 15, 21 | 5, 12, 19 | 6, 15 |
 | a stretch of walk | 7.5, 13.5, 19.5, 25.5 s | 8, 15, 22 s | 14.6, 28.1 s |
@@ -71,28 +71,34 @@ clips) it finds 166; the other 50 lie where he hardly moves. The older man's for
 step.
 
 **What happens, and why.** Three critics and a blind reader found on 1 January 2027: an act is understood when its cause stands just before it in the same scene, and a stop at which nothing happens looks like the stutter Roger saw. So the looks, the nods, the scratching and the bare stops are gone for good,
-whoever stops does something at once (0.3 to 0.5 s later, the older man as soon as he stands), and nobody turns to us by himself. What each age does, and how often against the rest, is the table `ROTA` in `rules.py`; `rules.py` prints beside it what is in the pages.
+whoever stops does something at once (0.3 to 0.5 s later), and nobody turns to us by himself. What each age does, and how often against the rest, is the table `ROTA` in `rules.py`; `rules.py` prints beside it what is in the pages.
 
-**At once.** From a run he goes straight into the stop, without a round of plain walk, and bends down or sits down three tenths after he stands; a finger that stops him has its answer without any rest. Why exactly three tenths (the lead, this evening): out of a rest that short the widget can just take him up for an answer, and in a run there is no such place. Without it a finger at the run's first step had to wait 7.3 to 10.2 s for the next one (the grown-up 7.6 to 10.9), now it is 4.0 to 6.1 and 4.4 to 6.4. What it takes was taken out of the seats; the scenes and their times are the same. For both there is a shorter stop, `stopShort`: with the second picture in which the ground lies still it is over (`SHORT`; the whole stop
-has four such pictures, three, and the older man's seven).
+**At once.** From a run he goes straight into the stop, without a round of plain walk, and bends down or sits down three tenths after he stands; a finger that stops him has its answer without any rest. Why exactly three tenths (the lead, this evening): out of a rest that short the widget can just take him up for an answer, and in a run there is no such place. Without it a finger at the run's first step had to wait 7.3 to 10.2 s for the next one (the grown-up 7.6 to 10.9), now it is 3.9 to 6.0 and 4.0 to 6.0. What it takes was taken out of the seats; the scenes and their times are the same. For both there is a shorter stop, `stopShort`, without the last pictures of the whole stop,
+which look like the one of the stand (`SHORT`).
+An answer out of a rest begins with the first picture in which one sees it. The waves, the dance, the bow and "enough" of the grown-up and the older man, and everybody's seated wave, began with one to four pictures like the rest, and the older man, woken in the night, did not stir for 1.4 s.
+After the two seconds the system takes, that looks like a widget that has not noticed. Now something shows after 0.1 to 0.5 s (`LEAVES_OUT`, `WAKES`), and check.py refuses more (`late`).
 
-**The child brakes hard.** His whole stop has one more round of plain walk in it before he slows down, so after a run he went on walking for a second and a half, and the run was forgotten again. His short stop begins where his legs are the same one round later, and has places and a ground of its own (`BRAKES`): 23, 22, 20, 17, 14, 11, 7, 3, 1, 0 px
-a tenth, after the run's 45, 45, 33. He begins to bend 1.6 s after the last picture of the run (about 4.5 s in the first version, 2.4 in the second, 1.3 in the third, which is in film.mp4), and a finger has its jump 1.1 s sooner than before. His shoes slide 1.5 px at the most on the level and 1.7 on a hill, out of the walk and out of every run (`check.braking`). It takes exactly one round less than
-the whole stop, so a stretch that ends in it needs one round of walk more. The grown-up's stop has no such round: one step of 0.6 s, and the feet come together.
+**Nobody stands like a post.** A third reader without words, told nothing, said of the grown-up after his run: "standing straight as a post first and only then folding. Nobody out of breath does that." It was 0.7 s: two pictures at the end of the short stop, the three tenths, and two at the beginning of the bend, all seven the same to the eye.
+Now the child and the grown-up are on both feet with their last step, the first pictures of the bend are left out (`LEAVES_OUT`), and what is left is 0.4 s, the three tenths and one. The older man's stop has lost one still picture and his leaning, his sitting down and his yawn the first two; with the three tenths it is 0.4 to 0.5 s for him, too. check.py counts the pictures that look like the stand after every short stop and refuses more than five (`posted`).
+
+**The child brakes hard.** His whole stop has one more round of plain walk in it before he slows down, so after a run he went on walking for a second and a half, and the run was forgotten again. His short stop begins where his legs are the same one round later, and has places and a ground of its own (`BRAKES`): 23, 22, 20, 17, 14, 11, 7, 3, 1 px
+a tenth, after the run's 45, 45, 33. One sees him bend 1.4 s after the last picture of the run (about 4.5 s in the first version), and a finger has its jump 1.1 s sooner than before. His shoes slide 1.5 px at the most on the level and 1.7 on a hill, out of the walk and out of every run (`check.braking`). It takes exactly one round less than
+the whole stop, so a stretch that ends in it needs one round of walk more. The grown-up's stop has no such round. His short one has places and a ground of its own, too: 21, 20, 20, 19, 17, 14, 11, 8, 5, 3 px, the same way as the whole stop in five tenths less; his shoes slide 0.8 px at the most on the level, 1.7 on a hill. One sees him bend 1.5 s after the run.
 
 **No pulse.** The first livelier page had one: the same dash in four scenes of five, and half of all scenes 15 to 17 s after the last. Now the child's run has three lengths, out of the drawings there are (`dashWalk` 3.0 s, `dashLongWalk` 5.1 s, and two dashes with a round or two of walk between), none like the last one, and each may end in the walk, in the hand on
 his knee, or on the seat. The grown-up's jog has the same three (3.0 s, 5.0 s, twice). The plain walk between two scenes is thrown freely between 6 and 14 s, and no three of them running are alike, nor three times from scene to scene.
 
 **Nothing stands still for a second.** The second reader without words named it twice beside the older man: "nothing moves for about a second", just before he leans on his cane and just after it, and took the grown-up with a hand at the waist for a picture that had stuck. Measured on the pictures (fewer than 25 cells of him new in a tenth, and the
-ground at rest), that was up to 1.1 s at the grown-up's stops and 0.9 at the child's: the still pictures at the end of a stop, the rest, and the still ones at the beginning of an act. Now it is 0.8 at the most on every page, and check.py refuses more (`hushed`). The rests between two things are 3 to 5 tenths (`QUICK`), not 3 to 7; the child's two pages
-keep their scenes and their times to 0.4 s. The older man's stop ends in half a second in which nothing moves, so he does what he does out of the short stop and without a rest, and sets off three tenths after it (`comes`, `rests`).
+ground at rest), that was up to 1.1 s at the grown-up's stops and 0.9 at the child's: the still pictures at the end of a stop, the rest, and the still ones at the beginning of an act. Now it is 0.8 at the most on every page, and check.py refuses more (`hushed`). It counts for how long he looks as he did, and not only what is new in a tenth: the older man breathes in so slowly that no tenth of it shows, and his head has gone back by four points after a second of it. The rests between two things are 3 to 5 tenths (`QUICK`), not 3 to 7; the child's two pages
+keep their scenes and their times to 0.4 s. The older man's whole stop ends in half a second in which nothing moves, so he always stops short; three tenths after he stands he does what he has stopped for, and three tenths after that he sets off (`comes`, `rests`). Without the first three a finger had to wait up to 9.2 s on his pages (the engine's review), with them 6.9 at the most.
 
 **The hand at the waist** comes only out of the knees, without a rest: he straightens up, the hand is there for 0.9 s (the acts lane made it 2.1 s long, from 3.6), and on he goes; or once he has got up from the seat on a low day. By itself, after a run, nothing had caused it (`JOINED`).
 
-**The older man** leans on his cane to get his breath back (`caneRest`, 3.7 s: head and shoulders go down, the lids for 1.5 s, and up again) or sits down, on a low day also after a yawn. On his good day he has only these two things to do, so he goes to and fro between them, and only he may; no scene comes twice running on any page.
+**The older man** stops on his good day and draws a breath of sea air (`deepBreath`, 2.8 s: in with the head back and the lids down, out over his cane, and up), or sits down, or does both: he has sat, gets up, and draws a breath. So there are three scenes, and no breath comes like a clock: from one to the next it is 31 to 88 s. On a low day he leans on his cane to
+get his breath back instead (`caneRest`, 3.3 s, the lids down for 0.9 s), sits down, or yawns and sits down. The leaning on a good day is gone: a reader without words, who saw it nine times in ten minutes, took him for frail or unwell. No scene comes twice running on any page.
 By the table of 23 November 2026 nobody stands still for more than about 55 % of the time, and that holds for him too. Sitting down and getting up take him eleven seconds and his stretches of walk can only be 9 or 22.5 s long (the strip), so his seats are short: 8 to 12 s on a good day, 15 to 17 on a low one.
 
-The rules (`FINE`, `TIRED`, `SLOW`): plain walk lasts 6 to 14 s on a fine day, 5 to 20 on a tired one, 6 to 28 for the older man; the same thing at a stop comes again after 45, 40 and 45 s at the earliest, a run after 14, 20 and 25; never the same two scenes twice running; on a good day the child and the older man sit 8 to 12 s and the grown-up 10 to 15, on a tired one the child
+The rules (`FINE`, `TIRED`, `SLOW`): plain walk lasts 6 to 14 s on a fine day, 5 to 20 on a tired one, 6 to 28 for the older man; the same act at a stop comes again after 45, 40 and 30 s at the earliest (from the act's own beginning to its next; the older man's is shorter, for two of his three scenes have a breath in them and two a seat), a run after 14, 20 and 25; never the same two scenes twice running; on a good day the child and the older man sit 8 to 12 s and the grown-up 10 to 15, on a tired one the child
 and the grown-up 16 to 28 and the older man 15 to 22. He is stopped for 45 % of a page at the most, for 55 on a tired day and where he is the older man (from the first tenth of the stop to the last of the setting-off). At the stops he goes to and fro between two things no more than seven times, because there are only two or three things to do.
 The day finds a seat to change in after 180 s at the latest.
 
@@ -100,18 +106,18 @@ How much one sees, in ten minutes (`pace.py --numbers`; "a look" is ten seconds)
 
 | | scenes | looks with more than plain walk | stopped | nothing but his lids moves for, at the most | plain walk, mean | from scene to scene, and the middle one | a run: short, long, twice, none |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **B: child, a fine day** | 27 | 89 % | 32 % | 12.0 s | 10 s | 11 to 40 s, 20 | 20, 37, 30, 13 % |
+| **B: child, a fine day** | 27 | 89 % | 32 % | 12.0 s | 10 s | 11 to 42 s, 19 | 20, 37, 30, 13 % |
 | A: the quieter page, only for `pace.py` | 18 | 64 % | 27 % | 11.6 s | 20 s | 16 to 50 s, 32 | 25, 28, 25, 22 % |
-| grown-up, a fine day | 26.5 | 90 % | 38 % | 14.4 s | 10 s | 9 to 37 s, 21 | 30, 32, 17, 21 % |
-| older man, a fine day | 18 | 78 % | 53 % | 12.0 s | 16 s | 18 to 50 s, 33 | no run |
-| child, a tired day | 15 | 77 % | 55 % | 24.0 s | 17 s | 26 to 53 s, 43 | 27, 0, 0, 73 % |
-| grown-up, a tired day | 17 | 77 % | 51 % | 18.6 s | 16 s | 18 to 51 s, 30 | 29, 0, 0, 71 % |
-| older man, a tired day | 15 | 76 % | 55 % | 17.2 s | 18 s | 18 to 58 s, 40 | no run |
+| grown-up, a fine day | 26.5 | 90 % | 38 % | 15.0 s | 10 s | 9 to 38 s, 20 | 30, 32, 17, 21 % |
+| older man, a fine day | 16.5 | 76 % | 53 % | 10.7 s | 17 s | 17 to 52 s, 33 | no run |
+| child, a tired day | 15 | 77 % | 55 % | 24.3 s | 17 s | 26 to 53 s, 44 | 27, 0, 0, 73 % |
+| grown-up, a tired day | 17 | 77 % | 51 % | 19.3 s | 16 s | 18 to 51 s, 29 | 29, 0, 0, 71 % |
+| older man, a tired day | 15 | 76 % | 55 % | 17.5 s | 18 s | 18 to 58 s, 40 | no run |
 
 **Why B.** One looks at a widget for a moment. With A every third look of ten seconds sees nothing but plain walking, with B every ninth, and he is stopped hardly longer for it. What is left of the pulse: 16 of B's 54 gaps are 14 to 17 s long (the first livelier page had 26 of 53 at 15 to 17 s, and the same dash in 43 of 54 scenes).
 
 **Short seats on a good day** (the lead, this evening). Where he sits nothing moves but his lids, and a picture that stands still for 17 s reads as one that has stopped again, which is what Roger saw on the phone. So the child is up again after 12 s at the latest and the grown-up after 15 (`SEATS`; check.py refuses a longer one, `rules.still` measures it).
-On the pictures themselves, with the last ones of sitting down in which the grown-up hardly moves, it is 12.0 and 14.8 s. On a low day the long rest is what there is to see; so it is on the pages `seat` and `seatTired`, where it lasts up to 30 and 40 s.
+On the pictures themselves it is half a second more for the grown-up, because he hardly moves in the last ones of sitting down. On a low day the long rest is what there is to see; so it is on the pages `seat` and `seatTired`, where it lasts up to 30 and 40 s.
 
 What gave way for it: on a tired day one is stopped for more than 45 %, and the same thing at a stop may come again after 40 or 45 s, not 90.
 
@@ -124,7 +130,7 @@ among the tenths in which he is in the air (`GIVES`), one to three pixels each, 
 again, and now and then he gets up and yawns. In both he stands for a second and a half at least every four minutes, so that another person can come.
 
 **Answers and moments** are no film that goes round but stretches, each for itself: `Film.stretches` has the name, the touch of a row it answers, the posture and the ground's place in the lead-in, and the tenths at which it begins (`at`), he answers (`act`) and the day takes over (`calm`). An answer out of the walk stands there once for each
-round of the strip (6, 7, 9 times); he then walks as many rounds as he needs to stop with the ground at 0. Every stretch ends on the seat, because nobody stands for three seconds and does nothing. The older man does not turn to us and laugh: he waves, bows, or wags a finger.
+round of the strip (6, 7, 9 times); he then walks as many rounds as he needs to stop with the ground at 0. Every stretch ends on the seat, because nobody stands for three seconds and does nothing, and there in a rest of 15 s (`CALM`). The day takes over after three or four of them, as before; the others are for a phone that is late, on which he went through all his answers again though nobody had touched him (the engine's review). The older man does not turn to us and laugh: he waves, bows, or wags a finger.
 
 Each moment has a row out of the seat, because while he walks the day finds him only there, and one out of the stand, where the seated pages have a door as well. The names are those of section 5 of the plan.
 
@@ -147,7 +153,7 @@ page `arrive` (the child and the grown-up): nobody for nine seconds, the tenths 
 **Asleep his head has sunk.** With the head up and the eyes shut he looked awake all night, because nobody sees lids at a widget's size. He sleeps in a picture of nodding off, held (`SUNK`: the child's 11, the grown-up's 10, the older man's 13); falling asleep is that clip up to it in 2.1 to 2.7 s, waking up the same backwards, and every minute
 or two, never in a rhythm, the head comes up by four pictures and sinks again (`stir`). Nothing else moves, no breathing.
 
-**The smile stays.** After the jump, the wave and the laugh the child smiles on, 0.5 s standing and 1 s seated, blinks, and sets off with the smile of his walk (the acts lane's pictures). These clips hold the rest that the pages had behind them, so no number stands there any more; after the seated two the calm is 12 tenths shorter.
+**The smile stays.** After the jump, the wave and the laugh the child smiles on, 0.5 s standing and 1 s seated, blinks, and sets off with the smile of his walk (the acts lane's pictures). These clips hold the rest that the pages had behind them, so no number stands there any more.
 
 **What hung.** At the end of both yawns and of the grown-up's getting up he had finished one thing and not begun the next, for half a second to a second. Those pictures are left out (`LEAVES_OUT`).
 

@@ -1,6 +1,8 @@
 {
  "action": "child-wave-stand-mended",
  "made": "tools/widget-film/mends.py",
+ "mended": [14, 15],
+ "blink": "the shut eyes of drawn-actions/child-trick, picture 20 (blink.py)",
  "more": [31, 32, 33],
  "source": "drawn-frames/stand, as he is at the end of child-wave-stand, with his smile (mouths.py); the numbers go on from that pack's",
  "fps": 10,
