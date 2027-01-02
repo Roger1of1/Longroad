@@ -115,7 +115,8 @@ def of_page(age: str, name: str) -> Channel:
 
 
 def frames(age: str) -> tuple[Channel, dict]:
-    """The single pictures, and what the table says of them and of the page `arrive`. (The stand itself is there too: so who waits for the next one is drawn from this small font.)"""
+    """The single pictures, and what the table says of them and of the page `arrive`. (The stand itself is there too: so who waits for the next one is drawn from this
+    small font.)"""
     made, stand = Channel("frames", [], {"stand": still(age, "stand")}), score.library(age).rest("stand")
 
     def add(way: passage.Way, before: score.Shot | None = None) -> dict:

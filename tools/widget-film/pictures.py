@@ -35,7 +35,8 @@ MOST = 5 * 1024 * 1024 - 60_000
 #: What his sixty layers may take (bytes, section 6): the medium widget's 35 MB less the ground's 16.8.
 LAYERS, TEXTS = 18.2e6, 60
 ALONE = ("arrive", "frames")
-#: Two cuts weigh about the same when the one is no heavier than this much of the other; then the one with the smaller largest font is better: no phone has shown one over 0.6 MB yet.
+#: Two cuts weigh about the same when the one is no heavier than this much of the other; then the one with the smaller largest font is better: no phone has shown one
+#: over 0.6 MB yet.
 ABOUT = 1.05
 #: What a picture takes in a font beside its PNG: the words of its document, and its row in the tables.
 WORDS = 380

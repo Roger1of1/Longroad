@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests for the film's fonts (tools/widget-film/fonts.py and what it stands on, phone.py): a font reads a whole timer, the strip's pieces make up every place of it,
-channels share fonts as their weight asks; a small bake of the child in one light is read back as the film, and what is wrong in one is found; and a bake
-goes into a copy of the app. Needs numpy, Pillow, fontTools (the environment of tools/widget-bake/bake.sh) and HarfBuzz; less than a minute.
+channels share fonts as their weight asks, and a change of the person is put together as passage.py has it; a small bake of the child in one light is read back as the
+film, and what is wrong in one is found; and a bake goes into a copy of the app. Needs numpy, Pillow, fontTools (the environment of tools/widget-bake/bake.sh) and
+HarfBuzz; less than a minute.
 
     python -I -B tools/widget-film/tests/test_fonts.py
 """
@@ -14,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -126,6 +128,17 @@ class Table(unittest.TestCase):
         self.assertEqual(row["passage"], passage)
 
 
+class Changes(unittest.TestCase):
+    def test_who_goes_and_who_comes_are_where_passage_has_them(self) -> None:
+        bake = SimpleNamespace(ages={age: {"passage": ch.channels(age)[1]} for age in score.AGES})
+        every = [(one.goes, one.comes) for age in score.AGES for one in phone.changes(bake, age)]
+        self.assertEqual(sorted(every), sorted((one, other) for one in score.AGES for other in score.AGES if one != other))
+        for age in score.AGES:
+            self.assertEqual([phone.steps(change) for change in phone.changes(bake, age)], [[], []])
+        bake.ages["child"]["passage"]["comeUp"]["x"][-1] += 1
+        self.assertEqual([len(phone.steps(change)) for change in phone.changes(bake, "child")], [1, 1])
+
+
 @unittest.skipUnless(SHAPES, "no HarfBuzz")
 class Bake(Table):
     """The child asleep, and the one who comes, in one light."""
@@ -168,6 +181,11 @@ class Bake(Table):
             arrive["parts"][2]["place"] += 1
             self.assertEqual(len(phone.numbers(bake, "child")), 1)
             arrive["parts"][2]["place"] -= 1
+        with self.subTest("a finger that looks for him where he is not"):
+            tops = bake.ages["child"]["channels"]["sleepAnswers"]["tops"]
+            before, tops["heights"] = tops["heights"], [0, 263, 0]
+            self.assertEqual(len(phone.touched(bake, "child")), 1)
+            tops["heights"] = before
         with self.subTest("a tile beside the place he stands at, on the screen"):
             arrive["originPx"][0] += phone.SQUARE
             self.assertTrue(phone.compare(bake, "child", found, 8)[0])

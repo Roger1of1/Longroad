@@ -120,14 +120,12 @@ def shutters(out: Path) -> None:
 # The table
 
 def tops(age: str, channel: ch.Channel, drawn: dict[tuple, cb.Drawn]) -> dict:
-    """How high he comes over the place he stands at: walking and standing where he walks, seated where he sits, and in the day's moments in all his rests."""
-    found = list(channel.stills)
+    """How high he comes over the place he stands at, as a finger finds him: walking and standing in the films of the walk (and in its answers, though he sits longer
+    there), seated in those of the seat, and in the day's moments in all his rests."""
     if channel.name == "moments":
-        seen = [posture for posture in found if posture != "walk"]
-    elif channel.name in pictures.ALONE or found[0] == "walk":              # (Who comes stands only to fill the minute.)
-        seen = ["walk", "stand"]
+        seen = [posture for posture in channel.stills if posture != "walk"]
     else:
-        seen = found[:1]
+        seen = next(([posture] for posture in ("seat", "sleep") if channel.name.startswith(posture)), ["walk", "stand"])
     walk = [ch.Look.of(shot) for shot in score.library(age).clip("walk").shots]
     looks = [look for posture in seen for look in (walk if posture == "walk" else [ch.still(age, posture)])]
     tile = pictures.tile_of(reduce(or_, (pictures.box(look, drawn) for look in looks)))

@@ -2,7 +2,7 @@
 """What a phone reads out of the film's fonts is the film: the proof of what fonts.py has baked (docs/handoffs/widget-film-fonts.md, "Checks").
 
     P=<bake.sh's python: fontTools, Pillow, numpy; and HarfBuzz>
-    $P -I -B tools/widget-film/phone.py OUT [--moments 300] [--pictures DIR]           # exit 1 on a fault; DIR: the worst moments, to look at
+    $P -I -B tools/widget-film/phone.py OUT [--moments 300] [--pictures DIR]      # exit 1 on a fault; DIR: what to look at, the worst moments and the changes of the person
 
 Everything is read from OUT: a text goes through the font's own rules as HarfBuzz runs them (CoreText's stand-in off the Mac), and what stands at the line's end is
 the PNG in that letter's SVG document. Then:
@@ -10,9 +10,11 @@ the PNG in that letter's SVG document. Then:
 1. **Texts** (`texts`). At every tenth of an hour, in every channel, the two lanes that are open then show the score's picture, and the ground its place.
 2. **Pictures** (`pictures_of`, `strips_of`). Every picture is the drawing it stands for, pixel for pixel in its shape and in the nearest of the age's colours; and
    the running strip covers the cut one under it at every place.
-3. **The table** (`numbers`, `changes`). The ground lies where the table says; and who comes, goes and stays behind stands where passage.py has them.
-4. **The widget** (`Player`, `compare`): what the widget's views do, done here out of the fonts and the table: the dates of a hundred and twenty timers, their texts
-   at a moment, the shutters, the tile's place on the road and the strip's. Its picture is held against the film lane's own of the same tenth (film.py).
+3. **The table** (`numbers`, `touched`, `steps`). The ground lies where it says, and a finger finds him where he is; who comes, goes and stays behind stands where
+   passage.py has them.
+4. **The widget** (`Player`, `compare`, `compare_change`): what the widget's views do, done here out of the fonts and the table: the dates of a hundred and twenty
+   timers, their texts at a moment, the shutters, the tile's place on the road and the strip's. Its picture is held against the film lane's own of the same tenth
+   (film.py).
 5. **Shutters and budgets** (`shutters`, `budgets`).
 """
 from __future__ import annotations
@@ -56,9 +58,16 @@ LIGHTS = {"clear": ("clear", False, True), "cloudy": ("cloudy", False, True), "r
 #: The scenes the moments are seen in: every road, both sizes, one light each.
 SCENES = (("systemSmall", "steady", "clear"), ("systemMedium", "go", "cloudy"), ("systemSmall", "recover", "rain"), ("systemMedium", "care", "night"),
           ("systemSmall", "go", "pale"), ("systemMedium", "recover", "pale-night"))
+#: So much his pictures rise and sink in the walk at the most (px).
+BOB = 12
+#: A change of the person fills the medium widget the most: where in it somebody stands, how wide it is (px), and how far from the place somebody is out of it,
+#: behind it and before it.
+STANDS, WIDE = film.STANDS["systemMedium"], 3 * film.living.sp.REFERENCE_SIZE["systemMedium"][0]
+EDGES = passage.room(STANDS, WIDE / 3)
 #: Two pictures are held against each other as an eye sees them at arm's length: in squares of so many pixels at three a point, in levels of 255.
 SQUARE = 6
-#: So far a square may be off: his outline has a binary alpha in the fonts and a smooth one in the film lane's pictures, and the widget puts him and the ground on whole pixels.
+#: So far a square may be off: his outline has a binary alpha in the fonts and a smooth one in the film lane's pictures, and the widget puts him and the ground on
+#: whole pixels.
 FAR = 60
 #: The moments farthest off, whose pictures are kept to be looked at.
 KEPT = 12
@@ -189,7 +198,8 @@ def texts(bake: Bake, age: str) -> tuple[list[str], dict[str, Meaning]]:
                 read_lanes(one, row, films(age)[name].lies, meaning)
         said += [f"{name} has other rules than {names[0]}" for name in names if bake.font(name).rules != one.rules]
         found |= dict.fromkeys(names, meaning)
-    return said + [f"{name}: {meaning.wrong} of {meaning.texts} texts show another picture, or two share one" for name, meaning in found.items() if not meaning.is_right], found
+    wrong = [name for name, meaning in found.items() if not meaning.is_right]
+    return said + [f"{name}: {found[name].wrong} of {found[name].texts} texts show another picture, or two share one" for name in wrong], found
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -278,51 +288,100 @@ def numbers(bake: Bake, age: str) -> list[str]:
     return said
 
 
-def single(who: str, row: dict, tenth: int, edges: tuple[int, int]) -> list[ch.Look]:
-    """Who is to be seen out of one of the lists of a passage, `tenth` tenths after its first picture, where the widget puts him: of a picture's two seconds it is the second that counts.
-    Nobody who is farther behind the place, or before it, than `edges`: there he is out of the picture."""
-    if not 0 <= tenth < row["for"]:
+def due(row: dict, at: int) -> str:
+    """The text that shows picture `at` of a channel: of the lane whose picture it is, or of the one timer of the single pictures."""
+    lane, second = open_lanes(at)[0] if row.get("parts") else (0, at)
+    return clock(3600 * (row["hour"] + row["hours"] * lane) + second)
+
+
+def touched(bake: Bake, age: str) -> list[str]:
+    """Where a finger finds him (`tops`): as an answer begins, he is as high as the table says."""
+    said, table = {}, bake.ages[age]
+    for one in table["answers"]:
+        row = table["channels"][one["channel"]]
+        font, says = bake.font(row["font"]), max(row["tops"]["heights"])
+        high = row["originPx"][1] - font.pictures[font.read(due(row, one["lead"]))[-1]].y
+        if abs(says - high) > BOB:
+            said[one["channel"]] = f"{one['channel']}: a finger finds him {high:.0f} px high, and `tops` has {says}"
+    return list(said.values())
+
+
+@dataclass(frozen=True)
+class There:
+    """Somebody in a change of the person, as the widget puts him there: whose picture, out of which channel, which of its row (None: the one that stands still), and
+    how far from the place its tile stands (px along the road)."""
+    age: str
+    channel: str
+    at: int | None
+    x: int = 0
+
+    def look(self) -> ch.Look:
+        """What is to be seen, and where."""
+        channel = films(self.age)[self.channel]
+        one = channel.stills["stand"] if self.at is None else channel.shows[self.at]
+        return replace(one, x=one.x + self.x)
+
+    def text(self, bake: Bake) -> str:
+        """What shows it."""
+        row = bake.ages[self.age]["channels"][self.channel]
+        return row["stills"]["stand"] if self.at is None else due(row, self.at)
+
+
+@dataclass
+class Change:
+    """A change of the person: who goes, or stays behind, and who comes. `made`: tenth by tenth as passage.py has it. `told`: as the widget puts it together out of the
+    table, for each tenth in which whoever moves has a picture of its own: its number in `made`, who is there, and the tenth of the film `arrive` by which the ground
+    goes (None: it rests)."""
+    goes: str
+    comes: str
+    made: list[passage.Moment]
+    told: list[tuple[int, list[There], int | None]]
+
+
+def single(age: str, way: dict, tenth: int) -> list[There]:
+    """Who is to be seen out of a way of the table, `tenth` tenths after its first picture; nobody who is out of the widget. Of a picture's two seconds it is the
+    second that counts."""
+    if not 0 <= tenth < way["for"]:
         return []
-    n = bisect_right(row.get("at", range(row["for"])), tenth) - 1
-    look = films(who)["frames"].shows[row["first"] + 2 * n + 1]
-    return [replace(look, x=look.x + row["x"][n])] * (-edges[0] <= row["x"][n] <= edges[1])
+    n = bisect_right(way.get("at", range(way["for"])), tenth) - 1
+    return [There(age, "frames", way["first"] + 2 * n + 1, way["x"][n])] * (-EDGES[0] <= way["x"][n] <= EDGES[1])
 
 
-def changes(bake: Bake, age: str) -> list[str]:
-    """The changes of the person in which `age` comes, tenth by tenth, as the widget puts them together out of the table and the fonts' channels: who stands where in which picture, and how
-    the ground lies, against passage.py."""
-    said, edges = [], passage.room(0.32, 364)
-    for other in (one for one in bake.ages if one != age and "passage" in bake.ages[one]):
-        is_ahead = score.AGES.index(other) < score.AGES.index(age)       # The younger one goes ahead; or he stays, and a younger one comes up from behind.
-        made = (passage.follows if is_ahead else passage.passes)(other, age, edges, rest=0)
-        for n, found, place in (goes_ahead if is_ahead else comes_up)(bake, other, age, made, edges):
-            wanted = {ch.Look.of(shot, x) for _, shot, x in made[n].people if -edges[0] <= x <= edges[1]}
-            if {*found} != wanted or place != made[n].place:
-                said.append(f"{other} to {age}: after {n} tenths somebody, or the ground, is not where passage.py has them")
-                break
-    return said
-
-
-def goes_ahead(bake: Bake, goes: str, comes: str, made: list[passage.Moment], edges: tuple[int, int]):
-    """(tenth of the story, who is there, the ground's place) from the first picture of who goes on (a picture or two before it, in which he has hardly moved, are left out), without the
-    tenths in which the one who comes has no picture of his own: there the one before still stands."""
-    out, into = bake.ages[goes]["passage"]["walkOut"], bake.ages[comes]["passage"]["walkIn"]
-    begins, stops = next(n for n, one in enumerate(made) if one.people[0][2] == out["x"][0]), len(made) - passage.waits(comes)
+def goes_ahead(bake: Bake, goes: str, comes: str) -> Change:
+    """The younger one goes ahead: from his first picture on (a tenth or two before it, in which he has hardly moved, have none)."""
+    made, out, into = passage.follows(goes, comes, EDGES, rest=0), bake.ages[goes]["passage"]["walkOut"], bake.ages[comes]["passage"]["walkIn"]
+    begins, comes_in = next(n for n, one in enumerate(made) if one.people[0][2] == out["x"][0]), len(made) - passage.waits(comes) - into["for"]
     between = {*range(into["for"])} - {*into.get("at", range(into["for"]))}
-    for n in range(begins, len(made)):
-        if (tenth := n - stops + into["for"]) not in between:
-            yield n, single(goes, out, n - begins, edges) + (single(comes, into, tenth, edges) if n < stops else [ch.still(comes, "stand")]), 0
+    told = [(n, single(goes, out, n - begins) + (single(comes, into, n - comes_in) if n - comes_in < into["for"] else [There(comes, "frames", None)]), None)
+            for n in range(begins, len(made)) if n - comes_in not in between]
+    return Change(goes, comes, made, told)
 
 
-def comes_up(bake: Bake, stays: str, comes: str, made: list[passage.Moment], edges: tuple[int, int]):
-    """The same for who comes up from behind. The last of his single pictures is the one with which the film begins to show him."""
-    told, film = bake.ages[comes]["passage"], films(comes)["arrive"]
-    up, behind, arrive = told["comeUp"], bake.ages[stays]["passage"]["behind"][comes], told["arrive"]
-    gathers = next(n for n, one in enumerate(made) if one.speed)
+def comes_up(bake: Bake, stays: str, comes: str) -> Change:
+    """Somebody younger comes up from behind: the last of his single pictures is the one with which the film begins to show him."""
+    made, up, behind = passage.passes(stays, comes, EDGES, rest=0), bake.ages[comes]["passage"]["comeUp"], bake.ages[stays]["passage"]["behind"][comes]
+    arrive, shows, told = bake.ages[comes]["passage"]["arrive"], films(comes)["arrive"].shows, []
+    sets_off = next(n for n, one in enumerate(made) if one.speed)
     for n in range(len(made)):
-        tenth = n - gathers + arrive["comes"]
-        found = single(comes, up, tenth - arrive["film"] + up["for"] - 1, edges) + [film.shows[tenth]] * (film.shows[tenth] is not None)
-        yield n, found + ([ch.still(stays, "stand")] if tenth <= arrive["comes"] else single(stays, behind, tenth - arrive["comes"] - 1, edges)), film.lies[tenth].place
+        tenth = n - sets_off + arrive["comes"]
+        there = [There(stays, "frames", None)] if n <= sets_off else single(stays, behind, n - sets_off - 1)
+        told.append((n, there + single(comes, up, tenth - arrive["film"] + up["for"] - 1) + [There(comes, "arrive", tenth)] * (shows[tenth] is not None), tenth))
+    return Change(stays, comes, made, told)
+
+
+def changes(bake: Bake, age: str) -> list[Change]:
+    """Those in which `age` comes: whoever is younger goes ahead, whoever is older stays behind."""
+    others = [one for one in bake.ages if one != age and "passage" in bake.ages[one] and "passage" in bake.ages[age]]
+    return [(goes_ahead if score.AGES.index(one) < score.AGES.index(age) else comes_up)(bake, one, age) for one in others]
+
+
+def steps(change: Change) -> list[str]:
+    """At every tenth whoever is there has the picture and the place that passage.py gives him, and the ground lies as it does there."""
+    for n, there, tenth in change.told:
+        one, place = change.made[n], 0 if tenth is None else films(change.comes)["arrive"].lies[tenth].place
+        if {who.look() for who in there} != {ch.Look.of(shot, x) for _, shot, x in one.people if -EDGES[0] <= x <= EDGES[1]} or place != one.place:
+            return [f"{change.goes}, then {change.comes}: after {n} tenths somebody, or the ground, is not where passage.py has them"]
+    return []
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -365,13 +424,14 @@ class Player:
 
         return [line(font, lane.picture) for lane in lanes(row, origin) if all(line(shutter, date)[-1] in shutter.squares for date in (lane.opens, lane.closes))]
 
-    def picture(self, row: dict, his: list[tuple[int, ...]], ground: list[tuple[int, ...]]) -> Image.Image:
-        """The widget with these lines in it, of every lane that is open: him, and the ground's (none: the strip stands still, whole)."""
+    def picture(self, people: list[tuple[str, str, tuple[int, ...], int]], ground: list[tuple[int, ...]]) -> Image.Image:
+        """The widget with these lines in it, of every lane that is open: the ground's (none: the strip stands still, whole), and the people's, the last in front: whose,
+        of which channel, the line, and how far from the place its tile stands (px along the road)."""
         made, strip_of = self.stage.still.copy(), self.table["ground"]
         for line in [self.ground.read(strip_of["stills"]["cut" if ground else "full"]), *ground]:
             made.alpha_composite(self._ground(line, strip_of))
-        for line in his:
-            made.alpha_composite(self._him(self.bake.font(row["font"]), line, row))
+        for one in people:
+            made.alpha_composite(self._person(*one))
         return made
 
     def _ground(self, line: tuple[int, ...], tile: dict) -> Image.Image:
@@ -382,12 +442,13 @@ class Player:
         top = round(down - tile["originPx"][1] * self.pixel) - fall * across
         return layer.transform(size, Image.AFFINE, (1 / growth, 0, 0, -fall / growth, 1 / growth, -top / growth), Image.BILINEAR).convert("RGBA")
 
-    def _him(self, font: Font, line: tuple[int, ...], row: dict) -> Image.Image:
-        """SceneDrawnLightView: the tile's corner on a whole pixel, then bent to the road about the point he stands on."""
-        foot = self.stage.foot
-        layer = _text(font, line, row, (round(row["widthPx"] * self.pixel), round(row["heightPx"] * self.pixel)), self.pixel)
+    def _person(self, age: str, channel: str, line: tuple[int, ...], x: int) -> Image.Image:
+        """SceneDrawnLightView: the tile's corner on a whole pixel, then bent to the road about the point its `originPx` stands on."""
+        table, (across, down), fall = self.bake.ages[age], self.stage.foot, self.stage.fall
+        row, foot = table["channels"][channel], (across + x, down + x * fall)
+        layer = _text(self.bake.font(row["font"]), line, row, (round(row["widthPx"] * self.pixel), round(row["heightPx"] * self.pixel)), self.pixel)
         corner = [round(at - origin * self.pixel) for at, origin in zip(foot, row["originPx"])]
-        back = film.living.bend(self.stage.fall, self.table["tall"] * self.stage.unit, foot, 1, (foot[0] - corner[0], foot[1] - corner[1]))
+        back = film.living.bend(fall, table["tall"] * self.stage.unit, foot, 1, (foot[0] - corner[0], foot[1] - corner[1]))
         return layer.transform(self.stage.size, Image.PERSPECTIVE, back, Image.BILINEAR).convert("RGBA")
 
 
@@ -413,16 +474,30 @@ def apart(one: Image.Image, other: Image.Image) -> float:
 
 @dataclass
 class Moment:
-    """A tenth of a film, seen: how far the fonts' picture is from the film lane's of that tenth (`apart`), and both pictures."""
-    age: str
-    channel: str
+    """A tenth of a film, or of a change of the person, seen: how far the fonts' picture is from the film lane's of that tenth (`apart`), and both pictures."""
+    what: str
     tenth: int
     scene: tuple[str, str, str]
     apart: float
     pictures: tuple[Image.Image, Image.Image] | None
 
     def __str__(self) -> str:
-        return f"{self.age}.{self.channel} at {self.tenth} ({', '.join(self.scene)})"
+        return f"{self.what} at {self.tenth} ({', '.join(self.scene)})"
+
+
+def keep(seen: list[Moment]) -> None:
+    """Of the pictures only the worst are kept."""
+    for one in sorted(seen, key=lambda one: -one.apart)[KEPT:]:
+        one.pictures = None
+
+
+def far(seen: list[Moment]) -> list[str]:
+    return [f"{one} is another picture: {one.apart:.0f} levels off" for one in seen if one.apart > FAR]
+
+
+def lit(bake: Bake, age: str) -> list[tuple[str, str, str]]:
+    """The scenes in whose light the bake has the ground."""
+    return [scene for scene in SCENES if scene[2] in bake.ages[age]["ground"]["fonts"]]
 
 
 def tenths(channel: ch.Channel, count: int, choose: random.Random) -> list[int]:
@@ -440,7 +515,7 @@ def compare(bake: Bake, age: str, found: dict[str, Meaning], count: int, seed: i
     names = [name for name, row in table["channels"].items() if row.get("parts")]
     wanted = [(name, tenth) for name in names for tenth in tenths(films(age)[name], max(round(count / len(names)), 1), choose)]
     choose.shuffle(wanted)
-    scenes = [scene for scene in SCENES if scene[2] in table["ground"]["fonts"]]
+    scenes = lit(bake, age)
     for n, scene in enumerate(scenes):
         player = Player(bake, age, *scene)
         for name, tenth in wanted[n::len(scenes)]:
@@ -450,20 +525,31 @@ def compare(bake: Bake, age: str, found: dict[str, Meaning], count: int, seed: i
                 lines["ground"] = (player.ground, player.wide_shutter, films(age)[name].lies)
             seen = {}
             for what, (font, shutter, film_of) in lines.items():
-                # In the middle of a tenth, every timer on time: two lanes, and both show its picture. Each timer up to a tenth late, at any moment: that one or the one before, never none.
+                # In the middle of a tenth, every timer on time: two lanes, and both show its picture. Each timer up to a tenth late, at any moment: that one or the one
+                # before, never none.
                 before, right = (found[font.name].lines[film_of[at % len(film_of)]] for at in (moment - 1 - origin, moment - origin))
                 now = player.seen(font, shutter, row, origin, moment + 0.5)
                 late = [player.seen(font, shutter, row, origin, moment + choose.random(), choose.random) for _ in range(3)]
                 if now != [right, right] or not all(one and {*one} <= {before, right} for one in late):
                     said.append(f"{name} at {tenth}: the lanes show nothing, or something else")
                 seen[what] = now
-            picture = player.picture(row, seen["his"], seen.get("ground", []))
+            picture = player.picture([(age, name, line, 0) for line in seen["his"]], seen.get("ground", []))
             page = score.read(age, name)
             theirs = player.stage.picture(page.places[tenth], page.speeds[tenth], [(age, page.shots[tenth], 0)])
-            made.append(Moment(age, name, tenth, scene, apart(theirs, picture), (theirs, picture)))
-            for one in sorted(made, key=lambda one: -one.apart)[KEPT:]:
-                one.pictures = None
-    return said + [f"{one} is another picture: {one.apart:.0f} levels off" for one in made if one.apart > FAR], made
+            made.append(Moment(f"{age}.{name}", tenth, scene, apart(theirs, picture), (theirs, picture)))
+            keep(made)
+    return said + far(made), made
+
+
+def compare_change(bake: Bake, change: Change, scene: tuple[str, str, str], count: int = 6) -> list[Moment]:
+    """The same for `count` tenths of a change of the person, from the first to the last."""
+    player, made = Player(bake, change.comes, *scene), []
+    for n, there, tenth in (change.told[round(k * (len(change.told) - 1) / (count - 1))] for k in range(count)):
+        people = [(one.age, one.channel, bake.font(bake.ages[one.age]["channels"][one.channel]["font"]).read(one.text(bake)), one.x) for one in there]
+        picture = player.picture(people, [] if tenth is None else [player.ground.read(due(bake.ages[change.comes]["channels"]["arrive"], tenth))])
+        theirs = player.stage.picture(change.made[n].place, change.made[n].speed, change.made[n].people)
+        made.append(Moment(f"{change.goes}, then {change.comes},", n, scene, apart(theirs, picture), (theirs, picture)))
+    return made
 
 
 def _entry(row: dict, tenth: int, choose: random.Random) -> tuple[int, int]:
@@ -476,7 +562,10 @@ def _entry(row: dict, tenth: int, choose: random.Random) -> tuple[int, int]:
 
 def sheet(seen: list[Moment]) -> Image.Image:
     """Moments under each other: the film lane's picture, the fonts', and what is between them, four times as strong."""
-    gap, rows = 12, [(*one.pictures, ImageOps.invert(ImageChops.difference(*(picture.convert("RGB") for picture in one.pictures)).point(lambda level: 4 * level))) for one in seen]
+    def between(one: Image.Image, other: Image.Image) -> Image.Image:
+        return ImageOps.invert(ImageChops.difference(one.convert("RGB"), other.convert("RGB")).point(lambda level: 4 * level))
+
+    gap, rows = 12, [(*one.pictures, between(*one.pictures)) for one in seen]
     made = Image.new("RGB", (max(sum(one.width + gap for one in row) for row in rows), sum(row[0].height + gap for row in rows)), "white")
     top = 0
     for row in rows:
@@ -494,7 +583,8 @@ def sheet(seen: list[Moment]) -> Image.Image:
 def shutters(bake: Bake) -> list[str]:
     """Full in every even second, whatever the hours are; and the one over what is seen once, full in its second and between its two hours."""
     said, once = [], bake.table["once"]
-    wide = {bake.table["shutter"]["font"]: None} | {one["font"]: one["widthPx"] for age in bake.ages.values() for one in age.get("ground", {"shutters": ()})["shutters"]}
+    wide = {bake.table["shutter"]["font"]: None}
+    wide |= {one["font"]: one["widthPx"] for age in bake.ages.values() for one in age.get("ground", {"shutters": ()})["shutters"]}
     for name, width in wide.items():
         font = bake.font(name)
         width = width or font.em
@@ -541,7 +631,8 @@ def budgets(bake: Bake) -> tuple[list[str], list[str]]:
                f"at the most ({weights[family][1]})" for family in LAYERS)]
     for goes, comes in ((one, other) for one in bake.ages for other in bake.ages if one != other and {"passage"} <= {*bake.ages[one]} & {*bake.ages[other]}):
         timers, size, mine = passing(bake, goes, comes, sizes)
-        lines.append(f"{goes} goes, {comes} comes: {timers} timers, {size / 1e6:.1f} MB of layers on the medium widget, out of fonts of {sum(map(sizes.get, mine)) / 1e6:.2f} MB")
+        lines.append(f"{goes} goes, {comes} comes: {timers} timers, {size / 1e6:.1f} MB of layers on the medium widget, out of fonts of "
+                     f"{sum(map(sizes.get, mine)) / 1e6:.2f} MB")
         if timers > PASSING[0] or size > PASSING[1]:
             said.append(f"{goes} goes, {comes} comes: too much for an entry")
     return said, lines
@@ -568,8 +659,9 @@ def heaviest(files: list[str], sizes: dict[str, int]) -> list[str]:
 
 def passing(bake: Bake, goes: str, comes: str, sizes: dict[str, int]) -> tuple[int, float, set[str]]:
     """An entry in which one goes, or stays behind, and another one comes, on the medium widget (sections 3.5 and 6): its timers, its layers and its fonts."""
-    there, here, wide = bake.ages[goes], bake.ages[comes], 364 * 3
-    timers, size, files = 0, 0.0, {bake.table["once"]["file"], there["channels"]["frames"]["file"], here["channels"]["frames"]["file"], *heaviest(grounds(here), sizes)}
+    there, here = bake.ages[goes], bake.ages[comes]
+    timers, size = 0, 0.0
+    files = {bake.table["once"]["file"], *(age["channels"]["frames"]["file"] for age in (there, here)), *heaviest(grounds(here), sizes)}
     if is_ahead := score.AGES.index(goes) < score.AGES.index(comes):
         lists = [(there, there["passage"]["walkOut"]), (here, here["passage"]["walkIn"])]
     else:
@@ -579,25 +671,34 @@ def passing(bake: Bake, goes: str, comes: str, sizes: dict[str, int]) -> tuple[i
     for age, row in lists:
         tile = age["channels"]["frames"]
         left, right = tile["tops"]["from"], tile["tops"]["from"] + tile["tops"]["column"] * len(tile["tops"]["heights"])
-        texts = 3 * sum(x + right > -0.32 * wide and x + left < 0.68 * wide for x in row["x"])
+        texts = 3 * sum(x + right > -STANDS * WIDE and x + left < (1 - STANDS) * WIDE for x in row["x"])
         timers, size = timers + texts, size + texts * 4 * tile["widthPx"] * tile["heightPx"] * (2 / bake.table["scale"]) ** 2
     return timers + is_ahead, size, files                            # (One timer more: his shadow comes as he does.)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
 
-def check_age(folder: Path, age: str, count: int) -> tuple[list[str], str, list[Moment]]:
-    """All that is to be proved of an age: what is wrong, the numbers in a line, and the moments seen."""
+def check_age(folder: Path, age: str, count: int, shows: Path | None) -> tuple[list[str], str, list[Moment]]:
+    """All that is to be proved of an age: what is wrong, the numbers in a line, and the moments seen. Into `shows` go the changes of the person in which this one
+    comes."""
     bake, seen, error = Bake(folder), [], 0.0
     said, found = texts(bake, age)
     if not said:                                                     # (Otherwise no letter stands for anything.)
         said, error = pictures_of(bake, age, found)
+        said += touched(bake, age)
         if "ground" in bake.ages[age]:
             said += strips_of(bake, age, found) + numbers(bake, age)
             wrong, seen = compare(bake, age, found, count)
             said += wrong
-        if "passage" in bake.ages[age]:
-            said += changes(bake, age)
+        for n, change in enumerate(changes(bake, age)):
+            said += steps(change)
+            if "ground" in bake.ages[age]:
+                scenes = sorted(lit(bake, age), key=lambda scene: scene[0] != "systemMedium")
+                made = compare_change(bake, change, scenes[n % len(scenes)])
+                said, seen = said + far(made), seen + made
+                if shows:
+                    sheet(made).save(shows / f"{change.goes}-{change.comes}.png")
+        keep(seen)
     each = {id(one): one for one in found.values()}.values()
     return [f"{age}: {one}" for one in said], (
         f"{age}: {sum(one.texts for one in each):,} texts, {sum(one.wrong for one in each)} wrong; {sum(len(one.lines) for one in each):,} pictures and places of the ground; "
@@ -610,17 +711,19 @@ def check(folder: Path, count: int, shows: Path | None = None, jobs: int = 1) ->
     said, lines = budgets(bake)
     print(*lines, sep="\n", flush=True)
     said, seen = said + shutters(bake), []
+    if shows:
+        shows.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(jobs) as pool:
-        for wrong, line, moments in pool.map(check_age, *zip(*((folder, age, count // len(bake.ages)) for age in bake.ages))):
+        for wrong, line, moments in pool.map(check_age, *zip(*((folder, age, count // len(bake.ages), shows) for age in bake.ages))):
             print(line, flush=True)
             said, seen = said + wrong, seen + moments
     seen.sort(key=lambda one: -one.apart)
     if seen:
-        print(f"{len(seen)} moments: in the worst one, {seen[0]}, a square of {SQUARE} px is {seen[0].apart:.1f} levels off, in the middle one {seen[len(seen) // 2].apart:.1f}")
+        print(f"{len(seen)} moments: in the worst one, {seen[0]}, a square of {SQUARE} px is {seen[0].apart:.1f} levels off, "
+              f"in the middle one {seen[len(seen) // 2].apart:.1f}")
     if shows:
-        shows.mkdir(parents=True, exist_ok=True)
         for n in range(0, min(KEPT, len(seen)), 3):
-            sheet([one for one in seen[n:n + 3] if one.pictures]).save(shows / f"worst-{n // 3 + 1}.png")
+            sheet(seen[n:n + 3]).save(shows / f"worst-{n // 3 + 1}.png")
         (shows / "moments.txt").write_text("".join(f"{one.apart:5.1f}  {one}\n" for one in seen), encoding="utf-8")
     return said
 
