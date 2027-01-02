@@ -15,6 +15,12 @@ the drawings"). The packs they are in stay as they are; each mended one has a na
 - `drawn-ages/trans-old-rise-mended`: while the older man gets up his cane grew to half as long again, over his head, and sank back through his
   hand. In the pictures here it keeps the length it has on the ground and under his hand (cane.py); they too have the number, the canvas and the
   ground point of those they stand in for.
+- `drawn-sequences/walkStopStretch-mended`: the child's smile was gone from one picture of his stop to the next, in the middle of a step, and there again in
+  one picture of his setting-off. It stays till he blinks, goes behind his lids, and grows as he sets off (mouths.py). The pictures are numbered as they are
+  played (life.py, `frame_file`).
+- `drawn-actions/child-trick-mended`, `-wave-stand-`, `-stand-laugh-`, `-seat-wave-` and `-look-seat-laugh-mended`: after a jump for joy, a wave and a laugh his face
+  was blank within a tenth of a second. Here are the pictures in which he smiles on, as he stands or sits, and blinks; they have the numbers behind the pack's own.
+  small_acts.py (`TAKEN`) shows them.
 
     python -I -B tools/widget-film/mends.py             # all, into tools/widget-bake
     python -I -B tools/widget-film/mends.py --check     # the files there are exactly these
@@ -29,6 +35,7 @@ import argparse
 import io
 import json
 import sys
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -38,6 +45,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import cane  # noqa: E402
 import hands  # noqa: E402
+import mouths  # noqa: E402
+import run_arms  # noqa: E402
 import small_acts as sa  # noqa: E402
 
 #: The older man's getting-up.
@@ -212,6 +221,55 @@ def getting_up() -> dict[str, bytes]:
     note = {"action": "trans-old-rise-mended", "made": "tools/widget-film/mends.py", "mended": list(cane.HELD), "canePx": cane.LONG,
             "source": f"{RISES}, the pictures in which the cane was longer than on the ground and under his hand",
             **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx") if key in build}}
+    return files | {"build.json": written(note)}
+
+
+# MARK: - A smile that grows and goes
+
+#: The child's stop and setting-off: the pictures in which his drawings had no smile, how much of it there is now (mouths.py), and how the head he stands with lies
+#: in each: turned by so many degrees, moved by so many px to the right and down.
+STOPS = "drawn-sequences/walkStopStretch"
+SMILES = {30: (3, 9.0, 57.7, 11.5), 31: (3, 8.7, 56.0, 7.4), 32: (3, 8.3, 52.7, 7.8), 33: (3, 7.4, 52.1, 12.3), 34: (3, 7.1, 55.2, 15.7), 35: (3, 7.5, 58.4, 13.7),
+          36: (3, 7.9, 57.2, 9.2), 37: (3, 7.9, 52.9, 4.6), 38: (2, 6.2, 42.9, 1.8), 39: (1, 4.0, 27.8, 1.0),
+          76: (1, 0.0, 0.0, -0.5), 77: (2, 0.3, 0.0, 1.8), 78: (3, 0.6, 1.5, 4.0), 79: (3, 1.0, 4.3, 5.4), 80: (3, 1.2, 9.1, 8.6), 81: (3, 1.8, 15.2, 13.8),
+          82: (3, 2.5, 22.6, 17.2), 83: (3, 3.5, 29.2, 14.2), 84: (3, 4.1, 34.2, 9.3), 85: (3, 4.6, 37.9, 5.2), 86: (3, 5.5, 40.1, 7.9), 87: (3, 5.8, 43.0, 14.4),
+          88: (3, 6.1, 46.9, 19.6), 89: (3, 5.5, 51.1, 16.7), 90: (3, 4.7, 53.2, 10.9)}
+#: The acts after which he smiles on, by their packs, and where he does; and the pictures of it: how much of the smile, and his lids.
+JOYS = {"child-trick": "stand", "child-wave-stand": "stand", "child-stand-laugh": "stand", "child-seat-wave": "seat", "child-look-seat-laugh": "seat"}
+AFTER = ((3, "open"), (2, "shut"), (1, "shut"))
+#: Where he sits, his head is another drawing: so the one he stands with lies in it. It has a small straight mouth; there the skin grows (px from his ground point).
+SEATED, SMALL_MOUTH = (2.0, -63.7, 202.3), ((-20.5, -296.2), (-20.5, -299.6), (-14.5, -303), (-11.8, -302.2), (-11.9, -299.2), (-16.5, -296))
+
+
+def stays_till_he_stands() -> dict[str, bytes]:
+    """The files of walkStopStretch-mended."""
+    source, files = sa.BAKE / STOPS, {}
+    build = json.loads((source / "build.json").read_text(encoding="utf-8"))
+    ground = tuple(v + sa.ROOM for v in build["originPx"])
+    for k, (much, *lies) in SMILES.items():
+        picture = mouths.smiling(sa.read(sa.life.frame_file(source, k)), much, ground, lies)
+        files[f"frame-{k:03d}.webp"] = sa.encoded(picture[sa.ROOM:-sa.ROOM, sa.ROOM:-sa.ROOM], exactly=True)
+    note = {"action": "walkStopStretch-mended", "made": "tools/widget-film/mends.py", "mended": list(SMILES), "smile": {k: much for k, (much, *_) in SMILES.items()},
+            "source": f"{STOPS}, numbered as it is played: his smile stays till he blinks, and grows as he sets off",
+            **{key: build[key] for key in ("canvas", "pxPerUnit", "originPx")}}
+    return files | {"build.json": written(note)}
+
+
+def smiles_on(name: str) -> dict[str, bytes]:
+    """The files of <name>-mended: him at rest as the act leaves him, with his smile, then his lids shut and the smile going; numbered on from the pack's own."""
+    build, where = pack(name)[1], sa.posture("child", JOYS[name])
+    rest, lies, files = where.own(0), (0, 0, 0), {}
+    if JOYS[name] == "seat":
+        lies, mouth = SEATED, run_arms.filled(rest.shape[:2], [(x + where.origin[0], y + where.origin[1]) for x, y in SMALL_MOUTH]) > 0.02
+        skin = hands.filled_in(sa.premultiplied(rest), mouth, hands.SKIN)
+        rest = np.where(mouth[..., None], sa.straight(skin), rest)
+    (x, y), (wide, high) = (int(round(v)) for v in np.subtract(where.origin, build["originPx"])), build["canvas"]
+    for k, (much, lid) in enumerate(AFTER, build["frames"]):
+        picture = mouths.smiling(where.lidded(0, lid, rest) if lid != "open" else rest, much, where.origin, lies)
+        files[f"frame-{k:03d}.webp"] = sa.encoded(sa.cut(picture, (x, y, x + wide, y + high)), exactly=True)
+    note = {"action": f"{name}-mended", "made": "tools/widget-film/mends.py", "more": [build["frames"] + i for i in range(len(AFTER))],
+            "source": f"{where.source}, as he is at the end of {name}, with his smile (mouths.py); the numbers go on from that pack's",
+            **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx")}}
     return files | {"build.json": written(note)}
 
 
@@ -412,7 +470,8 @@ def written(build: dict) -> bytes:
 
 MENDED = {"drawn-actions/old-back-stretch-mended": back_stretch, "drawn-ages/old-walk-v4b-mended": walk_picture,
           "drawn-actions/child-nod-off-mended": child_nod_off, "drawn-actions/old-nod-off-mended": old_nod_off,
-          f"{hands.MIDDLE_BENDS}-mended": sitting_eye, f"{RISES}-mended": getting_up}
+          f"{hands.MIDDLE_BENDS}-mended": sitting_eye, f"{RISES}-mended": getting_up, f"{STOPS}-mended": stays_till_he_stands,
+          **{f"drawn-actions/{name}-mended": partial(smiles_on, name) for name in JOYS}}
 
 
 def main() -> int:

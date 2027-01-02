@@ -99,7 +99,7 @@ WORDS = {
     "older man rests": ("old", "stand", "5, start, walk 6, stop, 3, sit, 20, rise, 3, start, walk 6, stop"),
     "child is tired": ("child", "stand", "5, start, walk 2, stop, 3, yawn, 3, sit, 30, rise"),
     "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),
-    "child touched": ("child", "stand", "10, start, walk 8, stopShort, trick, 6, start, walk 3, stop"),
+    "child touched": ("child", "stand", "10, start, walk 8, stopShort, trick, start, walk 3, stop"),
     "older man touched": ("old", "stand", "10, start, walk 5, waveWalk, walk 8, stop"),
     "grown-up uphill": ("middle", "stand", "5, start, walk 3, jogWalk, walk 4, stop"),
     "child downhill": ("child", "stand", "5, start, walk 3, dashWalk, walk 6, stop"),

@@ -1,9 +1,14 @@
-"""A mouth that opens a little, for somebody who gets his breath back (small_acts.py, `kneesRest` and `kneesRestUp`).
+"""Mouths: one that opens a little, for somebody who gets his breath back (small_acts.py, `kneesRest` and `kneesRestUp`), and the child's smile, which grows and
+goes instead of being switched on and off (mends.py).
 
 Bent, a hand on his knee and his mouth shut, he only looks down the road: nothing says that he has run. The breath shows at the mouth alone, which opens,
 opens wider and shuts again; his chest, his back and his shoulders stay still. It is drawn as his own yawns show it. The grown-up's mouth stands in his
 cheek, and the line of the upper lip goes on towards the edge of his face (picture 2 of drawn-actions/middle-yawn); here it is turned as his head is. The
 child has no mouth while it is shut; it opens at the edge of his face (picture 35 of drawn-sequences/tiredYawn).
+
+The child smiles as he walks and has no mouth where he stands. In the drawings the smile is gone from one picture of his stop to the next, two steps before he
+stands, and there again in one picture of his setting-off; and after a jump for joy his face was blank within a tenth of a second. The smile here is the one the
+walk has, a line of ink at the same place of his head, and it has two smaller ones before it.
 """
 from __future__ import annotations
 
@@ -50,6 +55,23 @@ MOUTHS = {
 }
 
 
+class Smile(NamedTuple):
+    """A smile, in px from his ground point on the head he stands with: its line, and how wide that is in the middle and at its ends."""
+    line: tuple
+    wide: float
+    ends: float
+
+
+#: The child's smile, growing: a little, half and whole. The whole one is the drawings' own: in the walk, the stop and the setting-off it lies, to half a pixel, at
+#: this one place of his head.
+SMILES = (Smile(((36.4, -500.1), (39, -499.6), (41.5, -499.5), (44.2, -500)), 2.2, 1.4),
+          Smile(((34.6, -500.9), (38, -499.6), (41, -499.1), (43.5, -499.5), (45.8, -500.9)), 2.6, 1.7),
+          Smile(((33.2, -501.5), (37, -499.6), (41, -498.8), (44, -499.7), (47, -502.3)), 2.9, 1.9))
+WHOLE, SMILE_INK = len(SMILES), (14, 6, 2)
+#: Where his head turns (the point of his neck; px from his ground point).
+NECK = (-4.5, -480)
+
+
 def smooth(points, fine: int = 6, round_: bool = False) -> list[tuple[float, float]]:
     """A curve through the points (Catmull and Rom), `round_` closed."""
     p = [np.array(point, float) for point in points]
@@ -76,6 +98,17 @@ def opened(picture: np.ndarray, age: str, wide: int, ground: tuple[float, float]
     if mouth.lip:
         out = inked(out, stroke(shape, on(smooth(mouth.lip)), mouth.wide * 0.8, mouth.wide * 0.4), mouth.ink)
     out = straight(tidy(out))
+    same = np.abs(out.astype(int) - picture).max(axis=2) <= 1
+    out[same] = picture[same]
+    return out
+
+
+def smiling(picture: np.ndarray, much: int, ground: tuple[float, float], lies: tuple[float, float, float] = (0, 0, 0)) -> np.ndarray:
+    """The picture (bytes) of the child with a smile, a little (`much` 1) to the whole of it (3); his ground point is at `ground`. `lies`: how the head he stands
+    with lies in this picture, turned by so many degrees (clockwise on the page) about NECK and moved by so many px to the right and down."""
+    smile, (x, y) = SMILES[much - 1], NECK
+    line = turned([(a - x, b - y) for a, b in smooth(smile.line)], lies[0], (x + lies[1] + ground[0], y + lies[2] + ground[1]))
+    out = straight(tidy(inked(premultiplied(picture), stroke(picture.shape[:2], line, smile.wide, smile.ends), SMILE_INK)))
     same = np.abs(out.astype(int) - picture).max(axis=2) <= 1
     out[same] = picture[same]
     return out

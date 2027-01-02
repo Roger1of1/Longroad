@@ -45,8 +45,9 @@ ROTA = {
         "old": {"caneRest sit": 3, "sit": 2, "yawn sit": 2, "caneRest": 2},
     },
 }
-#: How long he sits, in tenths of a second.
-SEATS = {"walk": {"child": (100, 180), "middle": (100, 180), "old": (120, 220)},
+#: How long he sits, in tenths of a second. On a good day not for long: nothing moves there but his lids, and after a quarter of a minute of that one thinks the picture
+#: has stopped again. On a low day, and with the older man, the long rest is what there is to see.
+SEATS = {"walk": {"child": (80, 120), "middle": (100, 150), "old": (120, 220)},
          "walkTired": {"child": (160, 280), "middle": (160, 280), "old": (180, 300)}}
 #: So long he rests between two things on the spot: whoever stops does something at once. Where a run or a finger has made him stop he does it without a rest, or nearly.
 QUICK, AT_ONCE = (3, 8), 2
@@ -388,6 +389,16 @@ def looks(made: score.Film, long: int = 100, seen: int = 10) -> list[bool]:
 def glances(made: score.Film) -> float:
     """The share of these looks."""
     return sum(looks(made)) / len(made)
+
+
+def still(made: score.Film) -> int:
+    """The longest time in which nothing moves but his lids, in tenths."""
+    rests = [part.long if part.kind == "rest" or score.small(part.name) and not part.walks else 0 for part in made.parts]
+    longest = now = 0
+    for long in [*rests, *rests]:
+        now = now + long if long else 0
+        longest = max(longest, now)
+    return longest
 
 
 def doors(made: score.Film) -> int:

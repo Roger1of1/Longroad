@@ -1,0 +1,10 @@
+{
+ "action": "walkStopStretch-mended",
+ "made": "tools/widget-film/mends.py",
+ "mended": [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90],
+ "smile": {"30": 3, "31": 3, "32": 3, "33": 3, "34": 3, "35": 3, "36": 3, "37": 3, "38": 2, "39": 1, "76": 1, "77": 2, "78": 3, "79": 3, "80": 3, "81": 3, "82": 3, "83": 3, "84": 3, "85": 3, "86": 3, "87": 3, "88": 3, "89": 3, "90": 3},
+ "source": "drawn-sequences/walkStopStretch, numbered as it is played: his smile stays till he blinks, and grows as he sets off",
+ "canvas": [399, 741],
+ "pxPerUnit": 0.48,
+ "originPx": [162.0, 729.0]
+}

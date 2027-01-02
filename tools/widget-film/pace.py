@@ -73,7 +73,7 @@ def told(name: str, made: score.Film) -> str:
     gaps = Counter((then.at - one.at) // EVERY for one, then in zip(found, [*found[1:], rules.Scene(found[0].at + len(made), 0, "", 0)]))
     runs = Counter(" + ".join(rules.acts(one.does)[0]) or "no run" for one in found)
     return (f"{name}: {len(found) * per:g} scenes in ten minutes; {rules.glances(made):.0%} of all looks of ten seconds see something else than plain walking; stopped for "
-            f"{rules.stopped(made):.0%}; plain walk {min(plain) / 10:.0f} to {max(plain) / 10:.0f} s, {sum(plain) / len(plain) / 10:.0f} on average\n"
+            f"{rules.stopped(made):.0%}; nothing but his lids moves for {rules.still(made) / 10:.1f} s at the most; plain walk {min(plain) / 10:.0f} to {max(plain) / 10:.0f} s, {sum(plain) / len(plain) / 10:.0f} on average\n"
             f"  from scene to scene (s): " + ", ".join(f"{n * EVERY // 10}-{(n + 1) * EVERY // 10}: {gaps[n]}" for n in range(min(gaps), max(gaps) + 1))
             + "\n  of all scenes: " + ", ".join(f"{run} {many / len(found):.0%}" for run, many in runs.most_common()))
 

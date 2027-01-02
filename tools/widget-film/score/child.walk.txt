@@ -1,29 +1,29 @@
 # The child, out walking on a fine day, 20 minutes.
-# Written by compose.py (seed 2) and open to every change by hand; rules.py says what breaks a rule.
+# Written by compose.py (seed 1) and open to every change by hand; rules.py says what breaks a rule.
 # A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
 
-4, sit, 38, seatBlink, 26, seatBlink, 45, rise, 7, stretch, 4, start, walk 6, blinkWalkOther, walk 5, dashWalk, walk, dashWalk, walk 3, blinkWalkOther, walk 5, blinkWalkOther, walk 3, dashLongWalk, stopShort
-2, kneesRestUp, 6, start, walk 5, blinkWalkOther, walk 4, dashWalk, walk 5, blinkWalk, walk 3, blinkWalk, walk 2, dashLongWalk, walk 3, blinkWalk, walk 2, blinkWalkOther, walk 2, dashWalk, walk 2, dashWalk, stopShort
-1, kneesRestUp, 7, start, walk 3, blinkWalk, walk 4, dashLongWalk, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 3, dashWalk, walk 3, blinkWalkOther, walk 3, blinkWalkOther, walk 3, stop
-6, sit, 45, seatBlink, 68, seatBlink, 31, seatBlink, 19, rise, 4, stretch, 7, start, walk 3, blinkWalk, walk 3, dashWalk, walk, dashWalk, walk 6, blinkWalk, walk 2, blinkWalk, walk 2, dashLongWalk, stopShort
-kneesRestUp, 3, start, walk 3, blinkWalk, walk 5, dashWalk, walk, dashWalk, walk 4, blinkWalk, walk 2, blinkWalkOther, walk, dashWalk, walk 3, blinkWalkOther, walk 4, blinkWalkOther, walk 5, dashLongWalk, stopShort
-2, kneesRestUp, 3, start, walk 4, blinkWalkOther, walk 2, blinkWalk, walk 4, dashWalk, walk 3, blinkWalk, walk 4, blinkWalkOther, walk 4, dashLongWalk, stopShort
-sit, 27, seatBlink, 45, seatBlink, 38, rise, 4, start, walk 5, blinkWalkOther, walk 4, dashWalk, walk, dashWalk, stopShort
-1, kneesRestUp, 7, start, walk 2, blinkWalkOther, walk 4, blinkWalk, walk, dashLongWalk, walk 5, blinkWalkOther, walk 7, dashWalk, walk 5, blinkWalkOther, walk 3, blinkWalk, walk 2, dashLongWalk, stopShort
-2, kneesRestUp, 5, start, walk 3, blinkWalkOther, walk 4, stop
-4, sit, 37, seatBlink, 32, seatBlink, 54, seatBlink, 17, rise, 3, start, walk 4, blinkWalk, walk 5, dashWalk, stopShort
-1, kneesRestUp, 3, start, walk 4, blinkWalkOther, walk 5, dashLongWalk, walk 4, blinkWalkOther, walk 2, stop
-4, sit, 40, seatBlink, 19, seatBlink, 33, rise, 5, stretch, 3, start, walk 6, dashWalk, walk 4, blinkWalk, walk 2, blinkWalk, walk 3, dashLongWalk, walk 5, blinkWalk, walk 3, dashWalk, walk, dashWalk, stopShort
-2, kneesRestUp, 5, start, walk 2, blinkWalk, walk 3, dashLongWalk, walk 4, blinkWalkOther, walk 4, dashWalk, walk 2, dashWalk, walk 6, dashLongWalk, stopShort
-2, kneesRestUp, 4, start, walk 5, blinkWalk, walk 3, dashWalk, walk 2, dashWalk, stopShort
-2, sit, 51, seatBlink, 68, seatBlink, 23, rise, 4, start, walk 6, blinkWalkOther, walk 2, blinkWalk, walk 3, dashLongWalk, walk 3, blinkWalkOther, walk 4, blinkWalk, walk 2, dashWalk, walk, dashWalk, walk 7, blinkWalk, walk 3, blinkWalkOther, walk 2, dashWalk, stopShort
-kneesRestUp, 3, start, walk 2, blinkWalkOther, walk 7, blinkWalk, walk 3, dashWalk, walk, dashWalk, walk 4, blinkWalk, walk 2, dashWalk, walk 6, blinkWalkOther, walk 4, dashLongWalk, stopShort
-1, sit, 30, seatBlink, 61, seatBlink, 18, rise, 4, start, walk 5, blinkWalkOther, walk 4, dashWalk, walk 5, blinkWalk, walk 3, blinkWalkOther, walk 2, dashLongWalk, walk 4, blinkWalkOther, walk 3, stop
-3, sit, 39, seatBlink, 29, seatBlink, 36, seatBlink, 15, rise, 6, start, walk 4, blinkWalkOther, walk 4, dashWalk, walk 2, dashWalk, stopShort
-2, kneesRestUp, 6, start, walk 4, blinkWalk, walk 2, blinkWalk, walk 3, blinkWalk, walk 2, stop
-4, sit, 32, seatBlink, 33, seatBlink, 23, seatBlink, 45, rise, 3, stretch, 5, start, walk 4, blinkWalkOther, walk 7, dashLongWalk, stopShort
-1, kneesRestUp, 3, start, walk 3, blinkWalk, walk 5, dashWalk, walk 2, dashWalk, stopShort
-2, sit, 62, seatBlink, 34, rise, 7, start, walk 2, blinkWalkOther, walk 4, blinkWalk, walk 5, dashLongWalk, walk 5, blinkWalk, walk 4, blinkWalkOther, walk 3, dashWalk, walk, dashWalk, walk 3, blinkWalk, walk 3, dashLongWalk, stopShort
-kneesRestUp, 3, start, walk 2, blinkWalk, walk 3, blinkWalkOther, walk 7, dashWalk, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 5, stop
-6, sit, 31, seatBlink, 48, seatBlink, 41, seatBlink, 23, rise, 7, stretch, 5, start, walk 4, blinkWalkOther, walk 2, dashLongWalk, walk 3, blinkWalkOther, walk 3, blinkWalk, walk 2, stop
-3, sit, 47, seatBlink, 29, seatBlink, 50, seatBlink, 27, rise, 6, start, walk 7, dashWalk, walk 3, blinkWalkOther, walk 4, stop
+6, sit, 29, seatBlink, 28, seatBlink, 18, rise, 3, start, walk 4, blinkWalk, walk 3, blinkWalk, walk 4, dashWalk, walk 4, blinkWalk, walk 4, blinkWalkOther, walk 2, dashWalk, walk 2, dashWalk, walk 3, blinkWalk, walk 2, dashLongWalk, stopShort
+1, kneesRestUp, 3, start, walk 3, blinkWalkOther, walk 2, dashWalk, walk 6, blinkWalk, walk 5, blinkWalk, walk, dashLongWalk, walk 2, blinkWalkOther, walk 3, blinkWalk, walk 4, dashWalk, walk 2, dashWalk, stopShort
+1, sit, 56, seatBlink, 37, rise, 6, start, walk 5, blinkWalkOther, walk 3, dashLongWalk, walk 7, blinkWalk, walk 3, blinkWalk, walk 2, stop
+7, sit, 47, seatBlink, 32, seatBlink, 16, rise, 4, stretch, 5, start, walk 4, blinkWalk, walk 3, blinkWalkOther, walk 3, blinkWalk, walk, dashWalk, walk, dashWalk, walk 4, blinkWalkOther, walk 2, dashWalk, walk 5, blinkWalk, walk 3, blinkWalkOther, walk, dashLongWalk, stopShort
+2, kneesRestUp, 7, start, walk 4, blinkWalk, walk 2, blinkWalk, walk 3, blinkWalkOther, walk 2, dashWalk, walk 3, blinkWalk, walk 6, blinkWalk, walk, dashLongWalk, walk 2, blinkWalkOther, walk 2, blinkWalk, walk 5, dashWalk, walk 2, dashWalk, stopShort
+kneesRestUp, 3, start, walk 4, blinkWalk, walk 4, dashLongWalk, walk 3, blinkWalkOther, walk 4, stop
+7, sit, 33, seatBlink, 45, seatBlink, 19, rise, 4, stretch, 4, start, walk 4, blinkWalkOther, walk 6, dashWalk, walk 2, dashWalk, walk 3, blinkWalk, walk 2, blinkWalk, walk 6, dashLongWalk, stopShort
+2, kneesRestUp, 4, start, walk 6, dashWalk, walk 6, blinkWalkOther, walk 4, dashLongWalk, walk 6, blinkWalkOther, walk 4, blinkWalkOther, walk 2, dashWalk, walk 2, dashWalk, stopShort
+1, kneesRestUp, 3, start, walk 6, dashLongWalk, stopShort
+1, sit, 53, seatBlink, 63, rise, 6, start, walk 3, blinkWalk, walk 6, dashWalk, walk 2, dashWalk, walk 2, blinkWalk, walk 5, blinkWalk, walk 3, dashWalk, stopShort
+kneesRestUp, 4, start, walk 3, blinkWalk, walk 4, blinkWalk, walk 3, dashLongWalk, walk 4, blinkWalkOther, walk 5, dashWalk, walk 2, dashWalk, walk 3, blinkWalk, walk 7, dashLongWalk, stopShort
+2, kneesRestUp, 5, start, walk 4, blinkWalk, walk 4, blinkWalk, walk 3, dashWalk, walk 5, blinkWalk, walk 2, stop
+7, sit, 28, seatBlink, 35, seatBlink, 22, rise, 7, stretch, 6, start, walk 3, blinkWalk, walk 2, blinkWalk, walk 2, dashWalk, walk 2, dashWalk, stopShort
+1, kneesRestUp, 7, start, walk 6, blinkWalkOther, walk 3, blinkWalk, walk 3, dashLongWalk, walk 3, blinkWalk, walk 7, blinkWalkOther, walk, dashWalk, walk 3, blinkWalk, walk 3, blinkWalk, walk, stop
+4, sit, 37, seatBlink, 65, rise, 4, start, walk 2, blinkWalk, walk 3, dashLongWalk, stopShort
+kneesRestUp, 3, start, walk 4, blinkWalk, walk 5, dashWalk, walk, dashWalk, stopShort
+2, sit, 31, seatBlink, 56, rise, 6, start, walk 2, blinkWalk, walk 4, blinkWalk, walk, dashLongWalk, walk 3, blinkWalk, walk 4, blinkWalk, walk 4, dashWalk, walk, dashWalk, walk 5, blinkWalk, walk 4, blinkWalk, walk 3, stop
+6, sit, 30, seatBlink, 81, rise, 4, stretch, 7, start, walk 3, blinkWalkOther, walk 4, dashWalk, walk 4, blinkWalkOther, walk 6, dashLongWalk, stopShort
+2, kneesRestUp, 7, start, walk 3, blinkWalk, walk 2, dashWalk, walk, dashWalk, walk 5, blinkWalkOther, walk, dashLongWalk, walk 4, blinkWalkOther, walk 2, blinkWalk, walk 3, blinkWalkOther, walk, dashWalk, walk, dashWalk, stopShort
+1, kneesRestUp, 7, start, walk 4, blinkWalk, walk, dashLongWalk, stopShort
+sit, 47, seatBlink, 41, seatBlink, 18, rise, 5, start, walk 6, blinkWalk, walk 3, dashWalk, stopShort
+2, kneesRestUp, 7, start, walk 4, blinkWalk, walk 5, blinkWalk, walk, dashWalk, walk 2, dashWalk, walk 5, blinkWalkOther, walk, dashWalk, walk 6, blinkWalkOther, walk 3, blinkWalk, walk 3, stop
+7, sit, 23, seatBlink, 24, seatBlink, 33, rise, 7, stretch, 7, start, walk 3, blinkWalkOther, walk 5, blinkWalk, walk 2, dashLongWalk, stopShort
+kneesRestUp, 4, start, walk 5, blinkWalkOther, walk, dashWalk, walk 2, dashWalk, walk 7, blinkWalk, walk, dashLongWalk, walk 3, blinkWalk, walk 7, blinkWalk, walk 2, dashWalk, walk 2, dashWalk, stopShort
+kneesRestUp, 3, start, walk 6, dashLongWalk, walk 2, blinkWalk, walk 6, blinkWalkOther, walk, stop

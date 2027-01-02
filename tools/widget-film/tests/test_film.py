@@ -194,7 +194,7 @@ class Rules(unittest.TestCase):
                 self.assertRegex(self.found(words), f"{told}.* is not on the list")
 
     def test_what_is_too_long_or_too_soon_is_found(self) -> None:
-        for words, told in (("4, sit, 120, rise, 5, start, walk 32, stop", "32.0 s of plain walk"), ("4, sit, 250, rise, 5, start, walk 8, stop", "he sits for 25.0 s"),
+        for words, told in (("4, sit, 120, rise, 5, start, walk 32, stop", "32.0 s of plain walk"), ("4, sit, 130, rise, 5, start, walk 8, stop", "he sits for 13.0 s"),
                             ("4, sit, 120, rise, 30, start, walk 8, stop", "he stands for 3.0 s"), ("4, sit, 120, rise, 5, start, walk 8, stop", "and sit after"),
                             ("4, sit, 120, rise, 5, start, walk 2, stop", "2.0 s of plain walk"), ("4, sit, 120, rise, 5, start, walk 3, dashWalk, walk 9, dashWalk, walk 4, stop", "and dashWalk after"),
                             ("4, sit, 120, rise, 5, start, walk 3, dashWalk, walk 9, dashWalk, walk 4, stop", "as the last time he ran"),
@@ -224,6 +224,12 @@ class Rules(unittest.TestCase):
         self.assertAlmostEqual(rules.glances(made), (100 + 40 - 2 * 10 + 1) / 600)
         made.parts[1] = score.Part(560, 40, "act", "blinkWalk", walks=True)
         self.assertEqual(rules.glances(made), 0)
+
+    def test_how_long_nothing_moves_but_his_lids_is_measured(self) -> None:
+        made = score.film("child", "walk", score.phrases("4, sit, 50, seatBlink, 60, rise, 5, start, walk 8, blinkWalk, walk 5, stop"))
+        self.assertEqual(rules.still(made), 110 + len(score.library("child").clip("seatBlink").shots))
+        for age, most in (("child", 120), ("middle", 150)):
+            self.assertLessEqual(rules.still(score.read(age, "walk")), most, age)
 
     def test_asleep_only_his_head_comes_up(self) -> None:
         self.assertEqual(self.found("700, stir, 900, stir, 800, stir", "sleep"), "")
