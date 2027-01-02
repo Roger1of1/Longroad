@@ -114,7 +114,8 @@ class Names(unittest.TestCase):
         self.assertIn(f'static let pick = "-{key}"', ui_test)
         app = APP_ROW.read_text()
         self.assertIn(f'static let key = "{key}"', app)
-        self.assertIn("UserDefaults.standard.string(forKey: Self.key)", app)
+        # (Out of the arguments themselves: nothing here may look into the app's own defaults, DeletionGuardTests.)
+        self.assertIn('arguments.firstIndex(of: "-" + Self.key)', app)
         # Everybody for everybody, and both layers it leaves out.
         self.assertEqual(re.search(r'static let ages: \[String\] = \[(.*?)\]', app).group(1), ", ".join(f'"{age}"' for age in recording.AGES))
         layers = re.search(r"static let layers: \[String\] = \[(.*?)\]", app).group(1)
