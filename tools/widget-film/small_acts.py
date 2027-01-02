@@ -322,7 +322,7 @@ class Posture:
     def __init__(self, age: str, name: str):
         self.age, self.name, self.at = age, name, PLACES.get((age, name), {})
         clip = table().clips[f"{age}.{name}"]
-        self.files = [life.frame_file(BAKE / p.pack, p.frame) for p in clip.pictures]
+        self.files = [drawn(p) for p in clip.pictures]
         build = ground(clip.pictures[0].pack)
         self.origin = tuple(float(v) + ROOM for v in build["originPx"]) if name != "run" else posture(age, "walk").origin
         self.px_per_unit, self.source = build["pxPerUnit"], clip.pictures[0].pack
@@ -554,6 +554,11 @@ def table() -> life.Life:
     return life.read()
 
 
+def drawn(picture: life.Picture) -> Path:
+    """The picture's file; where mends.py has mended it, the one in the folder <pack>-mended."""
+    return life.frame_file(BAKE / f"{picture.pack}-mended", picture.frame) or life.frame_file(BAKE / picture.pack, picture.frame)
+
+
 def ground(pack: str) -> dict:
     """The pack's build.json, its parent's or, for the child's first loops, its entry in drawn-frames/loops.json."""
     folder = BAKE / pack
@@ -707,17 +712,19 @@ RUN_BESIDE = {1: -2, 2: -2, 3: -5, 4: -2, 5: -1, 6: -4, 7: -4, 8: -2, 9: -5, 10:
 ACTS = in_the_walk() + [DASH] + at_rest()
 
 
-class Answer(NamedTuple):
-    """An answer to a finger in a pack of its own that old_answers.py makes (it needs OpenCV, and the clip): here its row in acts.json is written."""
+class Ready(NamedTuple):
+    """A clip whose pack another tool makes; here its row in acts.json is written. It stands in for life.json's clip of the same name."""
     age: str
     name: str
     pack: str
     what: str
 
 
-#: They stand in for life.json's answers of the same name. The wave in the walk is there from three of the walk's pictures on.
-ANSWERS = [Answer("old", name, f"old-wave-walk-{first}", "walks on, turns his head to us, waves and laughs for joy")
+#: The older man's answers to a finger (old_answers.py: it needs OpenCV, and the clip). The wave in the walk is there from three of its pictures on.
+ANSWERS = [Ready("old", name, f"old-wave-walk-{first}", "walks on, turns his head to us, waves and laughs for joy")
            for name, first in (("waveWalk", 0), ("waveWalkFrom5", 5), ("waveWalkFrom10", 10))]
+#: Mended by hand (mends.py).
+MENDED = [Ready("old", "backStretch", "old-back-stretch-mended", "a hand on his back, straightens up")]
 
 
 # MARK: - The packs
@@ -799,22 +806,22 @@ def row_of(act: Act) -> dict:
             "road": road_of(act), "pack": f"{life.ACTIONS}/{act.pack}", "take": pictures_of(act)[1], "what": act.what, **whole}
 
 
-def row_of_answer(answer: Answer) -> dict:
-    """The answer as a row of clips, from its pack's build.json. `first`: the walk's picture it begins and ends on, where that is not its first."""
-    build = json.loads((PACKS / answer.pack / "build.json").read_text(encoding="utf-8"))
-    return {"kind": "act", "age": answer.age, "name": answer.name, "from": life.LETTERS.get(build["from"], build["from"]),
+def row_of_ready(clip: Ready) -> dict:
+    """The clip's row, from its pack's build.json. `first`: the walk's picture it begins and ends on, where that is not its first."""
+    build = json.loads((PACKS / clip.pack / "build.json").read_text(encoding="utf-8"))
+    return {"kind": "act", "age": clip.age, "name": clip.name, "from": life.LETTERS.get(build["from"], build["from"]),
             "to": life.LETTERS.get(build["to"], build["to"]), "frames": build["frames"] - 1,
-            "road": [round(px / build["pxPerUnit"], 1) for px in build["footTravelPxPerFrame"]], "pack": f"{life.ACTIONS}/{answer.pack}",
-            "take": build["take"], "what": answer.what, **({"first": build["first"]} if "first" in build else {})}
+            "road": [round(px / build["pxPerUnit"], 1) for px in build["footTravelPxPerFrame"]], "pack": f"{life.ACTIONS}/{clip.pack}",
+            "take": build["take"], "what": clip.what, **({"first": build["first"]} if "first" in build else {})}
 
 
 def acts_table() -> str:
     """acts.json."""
-    clips = [(act, row_of(act)) for act in ACTS] + [(answer, row_of_answer(answer)) for answer in ANSWERS]
+    clips = [(act, row_of(act)) for act in ACTS] + [(clip, row_of_ready(clip)) for clip in ANSWERS + MENDED]
     rows = ",\n".join(f"  {json.dumps(f'{clip.age}.{clip.name}')}: {json.dumps(row)}" for clip, row in clips)
-    note = ("The small acts made from the drawings there are (tools/widget-film/small_acts.py) and the older man's answers with a face that "
-            "lives (old_answers.py): the rows are clips as in tools/widget-bake/drawn-minutes/life.json, and an answer stands in for the one of "
-            "its name there. A pack under tools/widget-bake holds each picture once and take says which one each tenth of a second shows, the "
+    note = ("The small acts made from the drawings there are (tools/widget-film/small_acts.py), the older man's answers with a face that lives "
+            "(old_answers.py) and what is mended (mends.py): the rows are clips as in tools/widget-bake/drawn-minutes/life.json, and a clip stands "
+            "in for the one of its name there. A pack under tools/widget-bake holds each picture once and take says which one each tenth of a second shows, the "
             "first and the last the neighbour's own. Written by the script; change it there.")
     return ("{\n" + f' "format": "longroad-small-acts", "version": 1, "fps": {FPS},\n "note": {json.dumps(note)},\n "clips": {{\n{rows}\n }}\n' + "}\n")
 

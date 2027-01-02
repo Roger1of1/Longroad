@@ -20,6 +20,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import small_acts as sa  # noqa: E402
+import mends  # noqa: E402
 import old_answers  # noqa: E402  (its tools need OpenCV; its tables do not)
 import clip_bake  # noqa: E402  (tools/widget-bake, which small_acts puts on the path)
 import life  # noqa: E402
@@ -32,7 +33,9 @@ def in_place(pack: Path, i: int, build: dict, origin: tuple[float, float], shape
     assert abs(x - round(x)) < 0.02 and abs(y - round(y)) < 0.02, "between two pixels"
     whole = Image.new("RGBA", (shape[1], shape[0]))
     whole.paste(picture, (round(x), round(y)))
-    return np.asarray(whole)
+    out = np.asarray(whole).copy()
+    out[out[..., 3] == 0] = 0
+    return out
 
 
 class SmallActs(unittest.TestCase):
@@ -70,12 +73,12 @@ class SmallActs(unittest.TestCase):
                 self.assertTrue(np.array_equal(shown, own), f"picture {i} is not the neighbour's own")
         self.packs(check)
 
-    def answers(self, check):
-        """Calls `check` with each answer, its folder and its build.json."""
-        for answer in sa.ANSWERS:
-            folder = sa.PACKS / answer.pack
-            with self.subTest(answer.pack):
-                check(answer, folder, json.loads((folder / "build.json").read_text(encoding="utf-8")))
+    def ready(self, clips, check):
+        """Calls `check` with each of the clips whose pack another tool makes, its folder and its build.json."""
+        for clip in clips:
+            folder = sa.PACKS / clip.pack
+            with self.subTest(clip.pack):
+                check(clip, folder, json.loads((folder / "build.json").read_text(encoding="utf-8")))
 
     def test_an_answer_begins_and_ends_on_its_neighbours_pictures(self):
         def check(answer, folder, build):
@@ -92,7 +95,7 @@ class SmallActs(unittest.TestCase):
                 self.assertEqual((build["frames"] - 1) % walk.frames, 0, "whole rounds")
                 road = np.roll(walk.road * ((build["frames"] - 1) // walk.frames), -build.get("first", 0))
                 self.assertTrue(np.allclose([px / life.PACK_PX_PER_UNIT for px in build["footTravelPxPerFrame"]], road, atol=0.06), "the walk's own road")
-        self.answers(check)
+        self.ready(sa.ANSWERS + sa.MENDED, check)
 
     def test_the_face_of_an_answer_lives(self):
         """Where the older man looks at us no picture of his face stands longer than half a second, and he smiles no wider than in the wave."""
@@ -106,7 +109,29 @@ class SmallActs(unittest.TestCase):
             self.assertLessEqual({time for time, _ in heads if time in old_answers.LOOKS or not isinstance(time, (int, float))}, set(old_answers.LOOKS))
             looks = [k for k, (time, _) in enumerate(heads) if time in old_answers.LOOKS]
             self.assertTrue(heads[looks[0] - 1][0] in old_answers.LIDS_DOWN and heads[looks[-1] + 1][0] in old_answers.LIDS_DOWN, "he turns with his lids down")
-        self.answers(check)
+        self.ready(sa.ANSWERS, check)
+
+    def test_a_mend_changes_what_it_mends_and_nothing_else(self):
+        for name, made in mends.MENDED.items():
+            source = sa.BAKE / name.removesuffix("-mended")
+            files = made()
+            build = json.loads(files["build.json"])
+            with self.subTest(name):
+                self.assertEqual({path.name for path in (sa.BAKE / name).iterdir()}, set(files))
+                for file, data in files.items():
+                    self.assertEqual((sa.BAKE / name / file).read_bytes(), data, file)
+                    if not file.startswith("frame-"):
+                        continue
+                    if int(Path(file).stem[6:]) not in build["mended"]:
+                        self.assertEqual(data, (source / file).read_bytes(), file)
+                        continue
+                    was, now = (np.asarray(Image.open(folder / file).convert("RGBA")).astype(int) for folder in (source, sa.BAKE / name))
+                    gone = Image.fromarray(was[..., 3] - now[..., 3] > 100).getbbox()
+                    self.assertLessEqual((gone[2] - gone[0]) * (gone[3] - gone[1]), 3500, "the place that is mended")
+                    left, top, right, bottom = gone
+                    away = np.abs(was * (was[..., 3:] > 0) - now * (now[..., 3:] > 0))
+                    away[top - 4:bottom + 4, left - 4:right + 4] = 0
+                    self.assertLessEqual(int(away[..., 3].max()), 60, "his outline elsewhere")
 
     def test_he_sleeps_as_in_life_json_the_grown_up_with_a_drawn_lid(self):
         for age in life.AGES:
@@ -215,7 +240,7 @@ class SmallActs(unittest.TestCase):
         whole = json.loads(life.LIFE.read_text(encoding="utf-8"))
         for name, row in table["clips"].items():
             with self.subTest(name):
-                if name not in {f"{answer.age}.{answer.name}" for answer in sa.ANSWERS}:            # an answer stands in for the one there
+                if name not in {f"{answer.age}.{answer.name}" for answer in sa.ANSWERS + sa.MENDED}:     # they stand in for the ones there
                     self.assertNotIn(name, whole["clips"], "life.json has a clip of that name")
                 # A rest of the film stands in for life.json's rest of its posture.
                 self.assertEqual(life.check_row(name if row["kind"] == "act" else f"{row['age']}.{row['from']}", row, whole), [])
