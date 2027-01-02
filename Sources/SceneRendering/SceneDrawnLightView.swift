@@ -13,6 +13,9 @@ import SwiftUI
 ///   (`SceneDrawnLightCoast`), at rest, with the scene Home's soft pool of shadow on the path (`WatercolorPathShadow`) and, where the
 ///   road is not known, its dashes: also for a day not known at all, on which he waits in the pale light. One ink is drawn as before, and so
 ///   is everything where there is no coast:
+///   Since 1 January 2027 (D-UI-35) the host can give it the ground itself, a strip that goes back under his steps (`SceneDrawnGround`): it
+///   lies where the path and the grass lie, with his pool of shadow on it, and they are not drawn then, nor are the dashes (the pale strip has
+///   them painted in it: dashes that stand still over a path that goes back would march on the spot).
 /// - **The sky** (the watercolour's since 4 December 2026; Roger: "完全没有显示天气的效果"; until then a plain gradient in the
 ///   picture's sky colours and no piece): the sky's wash for the weather and the sky's piece (the sun or the moon, the cloud, the
 ///   rain) where the painted scene puts it (`WatercolorSky`: in the half of the sky the figure is not in), each one plain picture.
@@ -30,7 +33,8 @@ import SwiftUI
 ///   point at u, the reference's scale, so a tile baked at 3x is pixel for pixel on the 170 pt reference), its corner on whole
 ///   device pixels; on a slope, bent to it about its ground point, so the clips, drawn on level ground, stand on the line with their
 ///   uprights upright: the whole slope at the soles and, since 28 December 2026 (D-UI-33; Roger: "整个脸是歪着的"), none under the eyes
-///   (`SceneFigureBend`). Until then the whole clip was sheared at the road's gradient, and the face with it.
+///   (`SceneFigureBend`). Until then the whole clip was sheared at the road's gradient, and the face with it. Somebody else may be on the
+///   road with him for a moment (`SceneDrawnPerson`), each bent about the point he stands on himself.
 /// - **The pool of shadow under the figure** (since 7 December 2026; Roger: "小人坐着的时候，他没有影子"): the painted scene's
 ///   (`FigureGroundShadow`), where it lays one, as it lays one under a drawn figure: the rig's still pose of the environment's body
 ///   (`sceneFigureBody`; the widget names the clip's age), lit by the picture's light. Part of the backdrop, on the hill and under
@@ -49,7 +53,8 @@ import SwiftUI
 public struct SceneDrawnLightView: View {
     private let parameters: SceneParameters
     private let context: SceneRenderContext
-    private let motion: SceneDrawnFigure.Motion
+    private let people: [SceneDrawnPerson]
+    private let moving: SceneDrawnGround?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
@@ -59,10 +64,18 @@ public struct SceneDrawnLightView: View {
     /// The coast behind him; nil, the painted sky's wash and hill.
     @Environment(\.sceneCoast) private var sceneCoast
 
+    /// Him alone, on a ground that stands still.
     public init(parameters: SceneParameters, context: SceneRenderContext, motion: SceneDrawnFigure.Motion) {
+        self.init(parameters: parameters, context: context, people: [SceneDrawnPerson(motion)], ground: nil)
+    }
+
+    /// `people`: whoever is on the road, the one who passes before the others last. `ground`: the strip that goes back under them; nil, or in a
+    /// picture that has no coast, the ground stands still.
+    public init(parameters: SceneParameters, context: SceneRenderContext, people: [SceneDrawnPerson], ground: SceneDrawnGround?) {
         self.parameters = parameters
         self.context = context
-        self.motion = motion
+        self.people = people
+        self.moving = ground
     }
 
     public var body: some View {
@@ -87,23 +100,17 @@ public struct SceneDrawnLightView: View {
                         ),
                         coast: SceneDrawnLightCoast(
                             sceneCoast, behind: parameters, layout: layout, daylight: context.daylight,
-                            monochrome: context.drawsMonochrome
-                        )
+                            monochrome: context.drawsMonochrome, hasRoad: moving == nil
+                        ),
+                        ground: moving.map { ground in
+                            SceneDrawnGroundView(ground: ground, place: place(of: ground, in: layout), size: layout.size)
+                        }
                     )
                 }
                 if context.layers.contains(.figure) {
-                    let box: CGRect = Self.box(
-                        motion: motion, layout: layout, position: parameters.position, displayScale: Double(displayScale)
-                    )
-                    let placement: FigurePlacement = FigurePlacement.scene(layout, at: parameters.position).relative(to: box.origin)
-                    let style = WatercolorFigureStyle(parameters: parameters)
-                    let ground: CGPoint = layout.groundPoint(at: parameters.position)
-                    let foot = CGPoint(x: ground.x - box.minX, y: ground.y - box.minY)
-                    let tall: CGFloat? = motion.tall.map { CGFloat($0 * placement.pointsPerUnit) }
-                    SceneDrawnMotionView(motion: motion, style: style, placement: placement, size: box.size, silhouette: nil)
-                        .frame(width: box.width, height: box.height)
-                        .modifier(SceneDrawnBend(bend: SceneFigureBend(gradient: layout.figureShear, tall: tall), foot: foot))
-                        .offset(x: box.minX, y: box.minY)
+                    ForEach(people.indices, id: \.self) { index in
+                        view(of: people[index], in: layout)
+                    }
                 }
             }
             .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
@@ -112,6 +119,26 @@ public struct SceneDrawnLightView: View {
         .accessibilityLabel(Text(SceneVocabulary.accessibilityLabel(for: parameters, language: language)))
         // Laid as two views, only the backdrop's speaks, as `SceneView` does.
         .accessibilityHidden(!context.layers.contains(.backdrop))
+    }
+
+    private func place(of ground: SceneDrawnGround, in layout: PlaceholderLayout) -> SceneGroundPlace {
+        SceneGroundPlace(ground.strip, in: layout, at: parameters.position, displayScale: Double(displayScale))
+    }
+
+    /// One of the people on the road, bent to the slope about the point he stands on himself.
+    private func view(of person: SceneDrawnPerson, in layout: PlaceholderLayout) -> some View {
+        let motion: SceneDrawnFigure.Motion = person.motion
+        let stand: FigurePlacement = Self.placement(of: person, layout: layout, position: parameters.position)
+        let box: CGRect = Self.box(of: person, layout: layout, position: parameters.position, displayScale: Double(displayScale))
+        let foot = CGPoint(x: stand.origin.x - box.minX, y: stand.origin.y - box.minY)
+        let tall: CGFloat? = motion.tall.map { CGFloat($0 * stand.pointsPerUnit) }
+        return SceneDrawnMotionView(
+            motion: motion, style: WatercolorFigureStyle(parameters: parameters), placement: stand.relative(to: box.origin), size: box.size,
+            silhouette: nil
+        )
+        .frame(width: box.width, height: box.height)
+        .modifier(SceneDrawnBend(bend: SceneFigureBend(gradient: layout.figureShear, tall: tall), foot: foot))
+        .offset(x: box.minX, y: box.minY)
     }
 
     /// The pool of shadow under the figure standing at `parameters.position`, as the painted scene lays one under a drawn figure
@@ -150,12 +177,26 @@ public struct SceneDrawnLightView: View {
         return FigureGroundShadow.Light(side: side, glow: daylight.glow, night: daylight.night, weather: weather)
     }
 
-    /// Where the loop is drawn (points): `motion`'s picture placed as the still is (its origin pixel on the figure's ground point
-    /// at `position`), its top-left corner on the nearest whole device pixel at `displayScale` (left as placed for a scale that is
-    /// not positive).
+    /// Where somebody on the road stands: on the figure's ground point at `position`, or as far along the road from it as he is.
+    static func placement(of person: SceneDrawnPerson, layout: PlaceholderLayout, position: Double) -> FigurePlacement {
+        var placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
+        let along = CGFloat(person.along / person.motion.pixelsPerUnit * placement.pointsPerUnit)
+        guard along != 0, along.isFinite else { return placement }
+        placement.origin.x += along
+        placement.origin.y += layout.figureShear * along
+        return placement
+    }
+
     static func box(motion: SceneDrawnFigure.Motion, layout: PlaceholderLayout, position: Double, displayScale: Double) -> CGRect {
-        let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
-        let placed: CGRect = placement.rect(motion.figureRect)
+        box(of: SceneDrawnPerson(motion), layout: layout, position: position, displayScale: displayScale)
+    }
+
+    /// Where the loop is drawn (points): the person's picture placed as the still is (its origin pixel on the point he stands on,
+    /// `placement`), its top-left corner on the nearest whole device pixel at `displayScale` (left as placed for a scale that is
+    /// not positive).
+    static func box(of person: SceneDrawnPerson, layout: PlaceholderLayout, position: Double, displayScale: Double) -> CGRect {
+        let placement: FigurePlacement = placement(of: person, layout: layout, position: position)
+        let placed: CGRect = placement.rect(person.motion.figureRect)
         guard displayScale.isFinite, displayScale > 0 else { return placed }
         let x: Double = (Double(placed.minX) * displayScale).rounded() / displayScale
         let y: Double = (Double(placed.minY) * displayScale).rounded() / displayScale
@@ -196,6 +237,19 @@ private struct SceneDrawnBend: ViewModifier {
     }
 }
 
+/// Somebody on the road of the light picture: his moving picture, and how far along the road from the place where he stands by the day he is in
+/// it, in pixels of his own pictures, forward above 0. The widget's own person is at that place, always; somebody who comes or goes has a place of his
+/// own in every picture of his steps.
+public struct SceneDrawnPerson: Sendable {
+    let motion: SceneDrawnFigure.Motion
+    let along: Double
+
+    public init(_ motion: SceneDrawnFigure.Motion, along: Double = 0) {
+        self.motion = motion
+        self.along = along
+    }
+}
+
 /// The pool of shadow the light picture lays under its figure (`SceneDrawnLightView.shadow`): the pool as the light shows it, and
 /// figure space to the scene's points (the figure's ground point, the body's scale).
 struct SceneDrawnLightShadow: Sendable, Equatable {
@@ -220,6 +274,8 @@ struct SceneDrawnLightBackdrop: View {
     var shadow: SceneDrawnLightShadow? = nil
     /// The coast in place of the sky's wash and the hill, or nil.
     var coast: SceneDrawnLightCoast? = nil
+    /// The ground that goes back under him in place of the coast's path and grass, or nil. Drawn on the coast only.
+    var ground: SceneDrawnGroundView? = nil
 
     var body: some View {
         let size: CGSize = layout.size
@@ -243,7 +299,8 @@ struct SceneDrawnLightBackdrop: View {
         .frame(width: size.width, height: size.height, alignment: .topLeading)
     }
 
-    /// The scene Home's order (`WatercolorCoast`), all of it behind him: the grass too, which stands before him there.
+    /// The scene Home's order (`WatercolorCoast`), all of it behind him: the grass too, which stands before him there. On a ground that goes
+    /// back under him the grass is in the strip, so his pool of shadow lies over both.
     @ViewBuilder
     private func onTheCoast(_ coast: SceneDrawnLightCoast) -> some View {
         coast.bay
@@ -251,14 +308,24 @@ struct SceneDrawnLightBackdrop: View {
             pieces(weather)
         }
         coast.dunes
-        coast.path
-        if let dashes = coast.dashes {
-            ground(SceneColor(hex: dashes.ink), opacity: dashes.strength)
+        if let ground {
+            ground
+            pathShadow
+        } else {
+            coast.path
+            if let dashes = coast.dashes {
+                line(SceneColor(hex: dashes.ink), opacity: dashes.strength)
+            }
+            pathShadow
+            coast.grass
         }
+    }
+
+    @ViewBuilder
+    private var pathShadow: some View {
         if let shadow {
             WatercolorPathShadow(pool: shadow.pool.onPath, placement: shadow.placement, layout: layout)
         }
-        coast.grass
     }
 
     /// One ink (the palette paints no sky colour at all).
@@ -361,11 +428,11 @@ struct SceneDrawnLightBackdrop: View {
     /// The ground line in pencil (ink in one ink, dashed in a sketch).
     private var groundLine: some View {
         let pencil: SceneColor = palette.paintsWash ? WatercolorArt.Daylight.pencil(daylight) : WatercolorArt.pencil(dark: dark)
-        return ground(monochrome ? palette.line : pencil, opacity: palette.lineOpacity * (monochrome ? 1 : WatercolorArt.pencilOpacity))
+        return line(monochrome ? palette.line : pencil, opacity: palette.lineOpacity * (monochrome ? 1 : WatercolorArt.pencilOpacity))
     }
 
     /// The line he walks on, dashed where the road is not known.
-    private func ground(_ color: SceneColor, opacity: Double) -> some View {
+    private func line(_ color: SceneColor, opacity: Double) -> some View {
         let dashed: Bool = parameters.sketch.contains(.dashedGround)
         let plainWidth: CGFloat = monochrome ? SceneTheme.strokeWidth : WatercolorArt.pencilWidth
         let width: CGFloat = dashed ? SceneTheme.sketchStrokeWidth : plainWidth

@@ -53,7 +53,7 @@ let pureSceneRendering = [
     "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
     "DrawnFigureReceipt.swift", "DrawnFigureStopwatch.swift", "SceneFrameGround.swift", "SceneFrameReels.swift", "SceneMoves.swift", "SceneIdleTimeline.swift",
     "SceneFrameTransitions.swift", "SceneFigurePlayer.swift", "SceneCoastTable.swift", "SceneCoastLayout.swift",
-    "SceneCoastLayout+Widget.swift", "SceneCoastStore.swift", "SceneStepStill.swift",
+    "SceneCoastLayout+Widget.swift", "SceneCoastStore.swift", "SceneStepStill.swift", "SceneLivingStand.swift", "SceneGroundStrip.swift",
     "SceneVocabulary.swift", "SceneSymbols.swift",
 ]
 let pureSceneRenderingTests = [
@@ -65,6 +65,7 @@ let pureSceneRenderingTests = [
     "SceneStraightHillTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "HomeScreenWidgets.swift",
     "SceneFigureBendTests.swift", "SceneTouchPlaceTests.swift", "SceneSkyClearanceTests.swift", "SceneLivingLayoutTests.swift", "SceneRoadTests.swift",
     "SceneCoastLayoutTests.swift", "SceneCoastWidgetTests.swift", "SceneCoastStoreTests.swift", "SceneStepStillTests.swift",
+    "SceneGroundStripTests.swift",
 ]
 
 /// WidgetCore's drawn-figure arithmetic (27 November 2026; since 26 December 2026 the widget in which he lives): the table of his
