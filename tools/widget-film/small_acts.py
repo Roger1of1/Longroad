@@ -22,7 +22,8 @@ picture's road is the walk's own at that step.
 Some acts are of another kind (`OTHERS`). The child runs a few steps: the pictures are the walk's and those of his run, in the walk's
 colours (run_colours.py), joined where the legs and the planted shoe go on; at both joins his arms bend and open over three tenths of a second
 (run_arms.py). He and the grown-up stand bent with a hand on the knee and get their breath back: pictures of their sitting-down, the child's arm
-turned to the knee (hands.py). And the grown-up stands a while with a hand at his waist.
+turned to the knee (hands.py). And the grown-up stands a while with a hand at his waist. He runs a few steps too, with three pictures between his
+walk and his run on either side (jog.py).
 
     python -I -B tools/widget-film/small_acts.py                      # every pack into tools/widget-bake/drawn-actions/, and acts.json
     python -I -B tools/widget-film/small_acts.py --only old-look-up-walk,child-nod-walk --out DIR      # some of them, somewhere else
@@ -48,6 +49,7 @@ HERE = Path(__file__).resolve().parent
 BAKE = HERE.parent / "widget-bake"
 sys.path[:0] = [str(BAKE), str(HERE)]
 import hands  # noqa: E402
+import jog  # noqa: E402
 import life  # noqa: E402
 import run_arms  # noqa: E402
 import run_colours  # noqa: E402
@@ -450,14 +452,14 @@ def ground(pack: str) -> dict:
 
 
 class Made:
-    """Pictures that are made for an act out of drawings of his (hands.py), and shown as they are."""
+    """Pictures that are made for an act out of drawings of his (hands.py, jog.py), and shown as they are."""
 
     def __init__(self, age: str, name: str):
         self.age, self.name = age, name
-        self.packs, self.count, self.make = MADE[age, name]
+        self.packs, self.count, self.make, room = MADE[age, name]
         self.source = self.packs[0]
         build = ground(self.source)
-        self.origin, self.px_per_unit = tuple(float(v) + ROOM for v in build["originPx"]), build["pxPerUnit"]
+        self.origin, self.px_per_unit = tuple(float(v) + ROOM + more for v, more in zip(build["originPx"], room)), build["pxPerUnit"]
 
     def __len__(self) -> int:
         return self.count
@@ -497,11 +499,26 @@ def at_the_waist(k: int, drawn, ground: float) -> np.ndarray:
     return stand.lidded(0, "shut", picture) if k == len(hands.WAIST) - 1 else picture
 
 
-#: What is made: the packs the drawings are in, the first one that by whose ground the pictures lie; how many pictures; and what makes picture k.
-MADE = {("child", "kneesRest"): ((hands.CHILD_BENDS,), len(hands.BENDING), hands.on_the_knees),
-        ("child", "kneesRestUp"): ((hands.CHILD_BENDS,), len(hands.LOOKING), looking_ahead),
-        ("middle", "kneesRest"): ((hands.MIDDLE_BENDS,), len(hands.MIDDLE), hands.grown_up_bends),
-        ("middle", "waist"): ((hands.MIDDLE_STANDS, hands.STRETCHES, hands.RUNS), len(hands.WAIST), at_the_waist)}
+#: So much room the pictures of the grown-up's run have beyond that of the walk's: on either side, above, below (px).
+RUNS_ROOM = (110, 60, 20)
+
+
+@lru_cache(maxsize=None)
+def jogging() -> jog.Jog:
+    """What makes the grown-up's pictures of a run, laid where the walk's lie."""
+    walk, (side, above, below) = posture("middle", "walk"), RUNS_ROOM
+    height, width = walk.own(0).shape[:2]
+    return jog.Jog(lambda i: read(life.frame_file(BAKE / hands.RUNS, i)), np.add(ground(hands.RUNS)["originPx"], ROOM).tolist(),
+                   posture("middle", "stand").own(0), (height + above + below, width + 2 * side), (walk.origin[0] + side, walk.origin[1] + above))
+
+
+#: What is made: the packs the drawings are in, the first one that by whose ground the pictures lie; how many pictures; what makes picture k; and the
+#: room on its left and above beyond that of `read`.
+MADE = {("child", "kneesRest"): ((hands.CHILD_BENDS,), len(hands.BENDING), hands.on_the_knees, (0, 0)),
+        ("child", "kneesRestUp"): ((hands.CHILD_BENDS,), len(hands.LOOKING), looking_ahead, (0, 0)),
+        ("middle", "kneesRest"): ((hands.MIDDLE_BENDS,), len(hands.MIDDLE), hands.grown_up_bends, (0, 0)),
+        ("middle", "waist"): ((hands.MIDDLE_STANDS, hands.STRETCHES, hands.RUNS), len(hands.WAIST), at_the_waist, (0, 0)),
+        ("middle", "jog"): ((WALKS["middle"], hands.RUNS, hands.MIDDLE_STANDS), jog.COUNT, lambda k, drawn, ground: jogging().picture(k), RUNS_ROOM[:2])}
 
 
 @lru_cache(maxsize=None)
@@ -644,7 +661,11 @@ DASH = Act("child", "dashWalk", "walk", (0.0,) * 31, "", "runs a few steps, and 
 #: How far beside his place each picture of the run is laid in the film (px of the widget), so that the planted shoe goes with the ground to
 #: about a pixel and his head stays where it is on the screen.
 RUN_BESIDE = {1: -2, 2: -2, 3: -5, 4: -2, 5: -1, 6: -4, 7: -4, 8: -2, 9: -5, 10: -5, 11: -1, 12: -2, 13: -4, 14: -2, 15: -1, 16: -4}
-
+#: The grown-up's: seven steps too, out of the walk's picture 6 and back into its first, three rounds of time and five of his walk's road. In the middle
+#: is one whole round of his run at an even 40 px a tenth, which may be shown as often as one likes. Its pictures lie where they belong as they are.
+JOG = Act("middle", "jogWalk", "walk", (0.0,) * 31, "", "runs a few steps, and walks on",
+          steps=tuple([("walk", k) for k in range(7)] + [("jog", k) for k in (10, 11, 12, *range(10), *range(7), 13, 14, 15)] + [("walk", 0)]),
+          ground=(21, 22, 21, 22, 21, 21, 30) + (40,) * 22 + (32,))
 
 
 def rested(age: str, name: str, last: int, hold: int, what: str, blink: int = 0) -> Act:
@@ -659,7 +680,7 @@ def rested(age: str, name: str, last: int, hold: int, what: str, blink: int = 0)
 
 #: The last pictures before the hold are close to it: he settles, and sets off as softly. The grown-up's hand lies on his knee in picture 22 of his
 #: sitting-down; lower it would read as squatting.
-OTHERS = [DASH, rested("child", "kneesRest", 7, 22, "stands bent, a hand on his knee, and gets his breath back"),
+OTHERS = [DASH, JOG, rested("child", "kneesRest", 7, 22, "stands bent, a hand on his knee, and gets his breath back"),
           rested("child", "kneesRestUp", 8, 22, "stands bent, a hand on his knee, gets his breath back and looks ahead", blink=10),
           rested("middle", "kneesRest", 9, 24, "stands bent, a hand on his knee, and gets his breath back", blink=10),
           rested("middle", "waist", 6, 23, "puts a hand to his waist and stands so for a while", blink=11)]
@@ -743,13 +764,16 @@ def pack_of(act: Act) -> dict[str, bytes]:
         if left <= 0 or top <= 0 or right >= x1 - x0 or bottom >= y1 - y0:
             raise SystemExit(f"{act.pack}: picture {i} does not fit into the canvas of its posture")
         # Where he stands or sits only his head moves. With loss his body would change a little in every picture and seem to simmer.
-        files[f"frame-{i:03d}.webp"] = encoded(picture, exactly=name not in ("walk", "run") or name == "walk" and key[1:] == [0, "open"])
+        files[f"frame-{i:03d}.webp"] = encoded(picture, exactly=name not in ("walk", "run", "jog") or name == "walk" and key[1:] == [0, "open"])
     begins, ends = (LETTERS.get(on, on) for on in (act.begins, act.ends))
     road = [round(units * where.px_per_unit, 2) for units in road_of(act)]
     source = f"{where.source}: his own pictures there, the head turned in its plane behind the collar"
     if act.on == "stand" and act.steps:
         *packs, last = dict.fromkeys((where.source, *posture(act.age, act.steps[1][0]).packs))
         source = f"{', '.join(packs)} and {last}: his own pictures, the arm turned to where the hand lies (hands.py)"
+    elif act is JOG:
+        source = f"{', '.join(posture(act.age, 'jog').packs)}: his own pictures, those of the run as large as the walk's and in its colours, and three on " \
+                 "either side between the two (jog.py)"
     elif act.steps:
         source = f"{where.source} and {posture(act.age, 'run').source}: his own pictures, those of the run in the walk's colours (run_colours.py), at the joins " \
                  "the arms, the coat and the scarf's tail between the two (run_arms.py)"
@@ -775,9 +799,10 @@ def road_of(act: Act) -> list[float]:
 
 
 def row_of(act: Act) -> dict:
-    """The act as a row of clips, in the form of life.json's. The child's few steps of a run say besides how far the ground goes after each
-    picture and how far beside his place it lies, in whole px of the widget (null: where the walk's own picture lies)."""
-    whole = {"ground": list(act.ground), "beside": [RUN_BESIDE[i] if name == "run" else None for name, i in act.steps]} if act.ground else {}
+    """The act as a row of clips, in the form of life.json's. A few steps of a run say besides how far the ground goes after each picture and how far
+    beside his place it lies, in whole px of the widget (null: where the walk's own picture lies)."""
+    lies = {"run": RUN_BESIDE, "jog": dict.fromkeys(range(jog.COUNT), 0)}
+    whole = {"ground": list(act.ground), "beside": [lies[name][i] if name in lies else None for name, i in act.steps]} if act.ground else {}
     return {"kind": "act" if act.frames else "rest", "age": act.age, "name": act.name, "from": act.begins, "to": act.ends, "frames": act.frames,
             "road": road_of(act), "pack": f"{life.ACTIONS}/{act.pack}", "take": pictures_of(act)[1], "what": act.what, **whole}
 
