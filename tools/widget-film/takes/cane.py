@@ -105,8 +105,16 @@ def held(p: np.ndarray, take: str, t: float) -> np.ndarray:
     shade = cv2.morphologyEx(((front > 0.5) & (p[w][..., 3] > 0.9) & (p[w][..., 0] < 0.6)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))    # the near hand's shadow on the crook
     front = front * (1 - S.blurred(cv2.dilate(shade, np.ones((5, 5), np.uint8)).astype(np.float32), 0.7))
     solid = cv2.morphologyEx((front > 0.5).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))           # single specks are the paper's grain
-    front = (front * cv2.dilate(solid, np.ones((5, 5), np.uint8)))[..., None]
+    _, lab, stats, _ = cv2.connectedComponentsWithStats(solid, connectivity=8)
+    for j, (x, y, wide, high, area) in enumerate(stats[1:], 1):                                                    # and what hangs on nothing is what a movement left behind
+        if area < 400 and x > 0 and y > 0 and x + wide < solid.shape[1] and y + high < solid.shape[0]:
+            solid[lab == j] = 0
+    front = front * cv2.dilate(solid, np.ones((5, 5), np.uint8))
+    seen = ((far[w][..., 3] > 0.5) & (front < 0.5)).astype(np.uint8)                                               # a hand that shows by a hair's breadth behind the other one only doubles its line
+    if cv2.distanceTransform(np.pad(seen, 1), cv2.DIST_L2, 5).max() < 5:
+        return p
+    front = front[..., None]
     made = p.copy()
     under = far[w] + p[w] * (1 - far[w][..., 3:])
-    made[w] = p[w] * front + under * (1 - front)
+    made[w] = (p[w] + far[w] * (1 - p[w][..., 3:])) * front + under * (1 - front)
     return made

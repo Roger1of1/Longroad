@@ -347,6 +347,9 @@ def at(name: str, t: float) -> np.ndarray:
     part = t - k
     if name in ON_TWOS:
         last = (count(name) - 1 - ON_TWOS[name]) // 2
+        import swing
+        if swing.known(name, k) and 0.02 < part < 0.98:                          # the arm goes too far for a flow
+            return swing.between(name, t)
         one, two = (picture(name, ON_TWOS[name] + 2 * min(j, last)) for j in (k, k + 1))
         return one if part < 0.02 else between(one, two, part)
     if part < 0.02 or k + 1 >= count(name):

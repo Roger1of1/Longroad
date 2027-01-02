@@ -383,7 +383,8 @@ def old_bow() -> Made:
             k = BOW_UP[int(round(min(t, 55)))][0]
             whole = heads.turned([row.pictures[before + i]], wave, [k], (lie[0], (lie[1], lie[2]), lie[3]), (lie[0], (lie[1], lie[2]), lie[3]), line=True)[0]
             w = float(join.smooth((t - 44.4) / 5.4))
-            row.pictures[before + i] = join.meld(row.pictures[before + i], whole, w, 0.25, 0.45)            # (the washes of the hair pass into each other; only lines do not)
+            one = join.meld(row.pictures[before + i], whole, w, 0.25, 0.45)                                 # (the washes of the hair pass into each other; only lines do not)
+            row.pictures[before + i] = heads.sealed(one, heads.headless(one)[1], 27) if 0.1 < w < 0.9 else one
             row.source[before + i] += f", head {wave} {k} ({w:.2f})"
     row.into(S.stand("old"), "stand", 4)
     return even(stands(row, "bow"))

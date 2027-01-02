@@ -130,11 +130,11 @@ def fit(head: np.ndarray, at: tuple[float, float], like: np.ndarray, to: tuple[f
     return float(v[0]), (float(v[1]), float(v[2])), float(v[3]), best
 
 
-def sealed(p: np.ndarray, collar: tuple[float, float]) -> np.ndarray:
-    """Without the small gaps that stay open between a head and the collar it was laid under: the shade of what is round them."""
+def sealed(p: np.ndarray, collar: tuple[float, float], size: int = 15) -> np.ndarray:
+    """Without the small gaps (up to `size` px) that stay open between a head and the collar it was laid under: the shade of what is round them."""
     near = (np.abs(S.GX - collar[0]) < 90) & (np.abs(S.GY - collar[1] + 20) < 55)
     there = (p[..., 3] > 0.97).astype(np.uint8)
-    shut = cv2.morphologyEx(there, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+    shut = cv2.morphologyEx(there, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size)))
     gap = (shut & (1 - there) & near).astype(np.uint8)
     whole = cv2.morphologyEx((p[..., 3] > 0.5).astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
     round_ = cv2.copyMakeBorder(1 - whole, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=1)
