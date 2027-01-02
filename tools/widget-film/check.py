@@ -6,7 +6,7 @@
     $P -I -B tools/widget-film/check.py --clip old lookFar    # one clip, step by step
 
 - **The shoes.** A planted shoe goes back with the ground and with nothing else: in the walk, the stop and the setting-off on all four roads
-  (footing.py), and in every other clip, where most of them stand on the spot.
+  (footing.py), in a short stop that has a ground of its own, out of the walk and out of every run, and in every other clip, where most of them stand on the spot.
 - **The ground's pace.** Even in the walk, to a pixel; a smooth curve in a stop and a setting-off.
 - **The seams, by parts.** How much of him is new from one tenth to the next, his head, his arms, his hands with the cane and his legs each for itself:
   over the whole picture two walking legs hide a hand that jumps. New is ink with nothing like it near by in the picture before, so a part that moves
@@ -245,6 +245,7 @@ LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
                     ("the head turns back through shut eyes", ("trick.32",))],
     "child.dashWalk": [("he runs: the head goes up and down with the steps, and a fist comes past the coat", ("dashWalk.09", "dashWalk.14", "dashWalk.29"))],
     **{f"child.{word}": [("as in the dash", ("dashWalk.09", "dashWalk.14", "dashWalk.29"))] for word in ("dashLongWalk", "runWalk", "runs")},
+    "child.stopShort": [("the lids open again as he stands", ("stop.39",))],
     "child.nodOff": [("he wakes with a start, and the scarf goes with his head", ("nodOff.19", "nodOff.20"))],
     "child.sit": [("the head goes forward and down as the knees bend, through shut eyes", ("sit.03", "sit.04"))],
     "child.rise": [("the same back: he lifts his head, through shut eyes", ("sit.03", "sit.02"))],
@@ -320,7 +321,8 @@ def standing(age: str, words: list[str]) -> list[str]:
         clip = score.library(age).clip(word)
         if word in score.library(age).foot.takes or clip.kind == "way" or f"{age}.{word}" in DANCES:
             continue
-        ground, shots = list(clip.ground), [*clip.shots, clip.last]
+        there = [k for k, shot in enumerate(clip.shots) if shot != score.NOBODY]
+        ground, shots = list(clip.ground)[there[0]:], [*clip.shots[there[0]:], clip.last]
         down = [min((edge.up for edge in footing.edges(footing.laid(shot.pack, shot.frame), age)), default=99) <= LIFTED for shot in shots]
         for slope, fall in footing.ROADS.items() if any(ground) else [("steady", 0)]:
             limit = STILL if slope == "steady" else footing.LIMIT_HILL + ON_A_HILL[clip.paced]
@@ -329,7 +331,26 @@ def standing(age: str, words: list[str]) -> list[str]:
                 most = max(limit, own[(clip.first + n) % len(own)] + MORE) if clip.walks and not clip.paced else limit
                 gone = slid is None and not any(ground) or slid is not None and abs(slid) > most
                 if gone and (any(ground) or down[n] and down[n + 1]):
-                    wrong.append(f"{age}.{word}, {slope}: the shoe slides {'away' if slid is None else f'{slid:+.1f} px'} after {clip.shots[n].name}")
+                    wrong.append(f"{age}.{word}, {slope}: the shoe slides {'away' if slid is None else f'{slid:+.1f} px'} after {shots[n].name}")
+    return wrong
+
+
+def braking(age: str, stop: score.Clip | None = None) -> list[str]:
+    """The shoes in a short stop with places and a ground of its own (score.BRAKES), which footing.py knows nothing of: on all four roads, and from the last picture of
+    everything it follows in a film, because the join is where a shoe would slip. Between two feet no shoe stands on one spot in both pictures; that may be only where the
+    whole stop has such a step."""
+    if age not in score.BRAKES:
+        return []
+    shelf, wrong = score.library(age), []
+    stop, whole = stop or shelf.clip("stopShort"), shelf.clip("stop")
+    between = {shot.name for shot, slid in zip(whole.shots, shoes(age, [*whole.shots, whole.last], list(whole.ground))) if slid is None}
+    for word in sorted({before.name for made in films(age) for before, part in zip(made.parts, made.parts[1:]) if part.name == "stopShort"}):
+        before = shelf.clip(word)
+        shots, ground = [before.shots[-1], *stop.shots, stop.last], [before.ground[-1], *stop.ground]
+        for slope, fall in footing.ROADS.items():
+            for shot, slid in zip(shots, shoes(age, shots, ground, fall)):
+                if abs(slid) > footing.LIMIT.get(slope, footing.LIMIT_HILL) if slid is not None else shot.name not in between:
+                    wrong.append(f"{age}.stopShort after {word}, {slope}: the shoe slides {'away' if slid is None else f'{slid:+.1f} px'} after {shot.name}")
     return wrong
 
 
@@ -340,10 +361,11 @@ def main(argv: list[str]) -> int:
     if args.clip:
         age, word = args.clip
         clip = score.library(age).clip(word)
-        shots = [*clip.shots, clip.last]
-        slid = shoes(age, shots, list(clip.ground))
+        unseen = clip.shots.count(score.NOBODY)
+        shots, ground = [*clip.shots[unseen:], clip.last], list(clip.ground[unseen:])
+        slid = shoes(age, shots, ground)
         for n, (one, other) in enumerate(zip(shots, shots[1:])):
-            print(f"{n:3d}  {one.name:15s} > {other.name:15s} ground {clip.ground[n]:2d}  shoe {'  -  ' if slid[n] is None else f'{slid[n]:+5.1f}'}  "
+            print(f"{n + unseen:3d}  {one.name:15s} > {other.name:15s} ground {ground[n]:2d}  shoe {'  -  ' if slid[n] is None else f'{slid[n]:+5.1f}'}  "
                   + ("" if word == "comes" else "  ".join(f"{part} {count:4d}" for part, count in zip(PARTS, changed(age, one, other)))))
         for jump in of_clip(age, word) if word != "comes" else ():
             print("stands out:", jump)
@@ -352,7 +374,7 @@ def main(argv: list[str]) -> int:
     print(f"the walk, the stop and the setting-off on four roads: {len(wrong)} faults")
     for age in score.AGES:
         words, pages = words_of(age), score.channels(age)
-        found = [*seams(age, words), *standing(age, words)]
+        found = [*seams(age, words), *standing(age, words), *braking(age)]
         for made in films(age):
             found += [*(rules.faults(made) if made.channel in pages else []), *uneven(made)]
         print(f"{age}: {len(words)} clips, {len(films(age))} films, {len(pages)} of them pages: {len(found)} faults", flush=True)

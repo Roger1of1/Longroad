@@ -83,7 +83,12 @@ LEAVES_OUT = {"middle.rise": (1, 25, 27, 29, 31, 32, 34, 35, 36), "child.yawn": 
 #: And the pictures of the stop that `stopShort` leaves out. Somebody who stops for something does it as soon as he stands: two pictures in which the ground lies
 #: still, and then the next thing. With all of them, and a rest behind, he stood for nearly a second: the reader of 1 January 2027 had forgotten the run
 #: by then, or thought nothing would come of the finger.
-SHORT = {"child": (21, 22), "middle": (14,), "old": (22, 24, 25, 26, 27)}
+#: The child's has besides one whole round of plain walk in it before he brakes. Who has run, or whom a finger stops, brakes at once: from the picture on in which his
+#: legs are again where they are in the first one.
+SHORT = {"child": (*range(11), 21, 22), "middle": (14,), "old": (22, 24, 25, 26, 27)}
+#: In the whole stop the ground has already slowed down by that picture, so the child's has places and a ground of its own: for each picture how far it lies beside his
+#: place, and how far the ground goes, from the walk's pace down to nothing. The ground goes exactly one round less. check.py measures the shoes, on all four roads.
+BRAKES = {"child": ((-4, 23), (-7, 22), (-5, 20), (-4, 17), (-6, 14), (-6, 11), (-3, 7), (-1, 3), (-1, 1), (2, 0))}
 #: Pictures of another clip a clip goes through first, after the one it begins in. Without its second picture (above) the grown-up's getting up began with a
 #: leg that came 10 points nearer in one tenth: now he draws it in through the sitting-down's own pictures, and then puts his hands on his knee.
 LEADS_IN = {"middle.rise": ("sit", (24, 23, 22, 21, 20))}
@@ -257,6 +262,8 @@ class Library:
         if word == "stopShort":
             stop = self.clip("stop")
             shots, ground = zip(*(one for k, one in enumerate(zip(stop.shots, stop.ground)) if k not in SHORT[self.age]))
+            if self.age in BRAKES:
+                shots, ground = tuple(replace(shot, offset=beside) for shot, (beside, _) in zip(shots, BRAKES[self.age])), tuple(road for _, road in BRAKES[self.age])
             return replace(stop, name=word, shots=shots, ground=ground)
         if word == "comes":
             return self.comes()
