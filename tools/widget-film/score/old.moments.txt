@@ -28,10 +28,10 @@
 # The owner says: I feel good. It is said in the app and seen on the Home Screen, perhaps a minute later: so he shows it at once, after half a minute and after one and
 # a half, and in between he lives as on a fine day.
 # moment: saidGood
-20, rise, 5, trick, 6, start, walk 2, blinkWalk, walk 3, stop, 4, trick, 6, start, walk 5, blinkWalk, walk 9, stop, 4, sit, 70, seatBlink, 110, seatBlink, 40, rise, 4, trick, 6, start, walk 4, blinkWalk, walk 10, stop, 4, sit, 90, seatBlink, 60, rise, 5, start, walk 6, stop, 4, sit, 45
+20, rise, 5, trick, 6, start, walk 2, blinkWalk, walk 3, stopShort, trick, 6, start, walk 5, blinkWalk, walk 9, stop, 4, sit, 70, seatBlink, 110, seatBlink, 40, rise, 4, trick, 6, start, walk 4, blinkWalk, walk 10, stop, 4, sit, 90, seatBlink, 60, rise, 5, start, walk 6, stop, 4, sit, 45
 
 # moment: saidGood
-40, trick, 6, start, walk 2, blinkWalk, walk 3, stop, 4, trick, 6, start, walk 5, blinkWalk, walk 9, stop, 4, sit, 70, seatBlink, 110, seatBlink, 40, rise, 4, trick, 6, start, walk 4, blinkWalk, walk 10, stop, 4, sit, 90, seatBlink, 60, rise, 5, start, walk 6, stop, 4, sit, 45
+40, trick, 6, start, walk 2, blinkWalk, walk 3, stopShort, trick, 6, start, walk 5, blinkWalk, walk 9, stop, 4, sit, 70, seatBlink, 110, seatBlink, 40, rise, 4, trick, 6, start, walk 4, blinkWalk, walk 10, stop, 4, sit, 90, seatBlink, 60, rise, 5, start, walk 6, stop, 4, sit, 45
 
 # The owner says: I feel tired. At once and after a minute and a half he yawns and sits down, and on the seat he nods off now and then.
 # moment: saidTired

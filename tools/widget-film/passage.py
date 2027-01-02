@@ -3,8 +3,9 @@ along the road from the place, and where the ground lies. A module; chapters.py 
 
 - **Somebody younger comes up from behind** (`passes`): the one who is there stands. The next one walks in from the left over the ground that rests,
   passes, and the ground goes along: the one who stands on it stays behind.
-- **The younger one goes ahead** (`follows`): walks out on the right over the ground that rests, for a second and a half nobody is there, and the older one walks in
-  from the left and is followed in the same way.
+- **The younger one goes ahead** (`follows`): walks out on the right over the ground that rests. Before the last of that one is gone the older one comes in from the
+  left, over the same resting ground, stops at the place and sits down for a while. Until 1 January 2027 nobody was there for a second and a half between the two, and
+  the reader asked whether it was broken.
 
 Nobody breaks step: a walker's place on the ground is the sum of the steps, and that is the walk's own ground (footing.json), so the shoes stand.
 
@@ -31,9 +32,11 @@ import numpy as np  # noqa: E402
 GATHER = {"child": 9, "middle": 9, "old": 8}
 #: How far his drawings reach before the place and behind it, px: beyond that he is out of the picture (a little more than measured).
 BEFORE, BEHIND = 75, 90
-#: Between the one who leaves and the one who comes, tenths: with the 4 or 5 in which they are still out of the picture, or already, nobody is seen for
-#: a second and a half. On the phone the day's entry changes there.
-EMPTY = 11
+#: For so many tenths one sees both: the last of the one who goes ahead, on the right, and the first of the one who follows, on the left.
+TOGETHER = 8
+#: So long somebody stands before the other one comes or before he goes ahead, tenths, and the still pictures at the end of his stop are some of them
+#: (`before` ends with them). On the phone the day's entry changes there.
+STANDS = 15
 
 
 @dataclass(frozen=True)
@@ -102,22 +105,32 @@ def walking_on(come: Coming, rounds: int) -> list[tuple[score.Shot, int, int]]:
     return found
 
 
-def going(age: str, ahead: int) -> list[tuple[score.Shot, int]]:
-    """Somebody sets off from the stand at the place and walks out, until `ahead` px before it: [(drawing, px along the road)]."""
+def going(age: str, long: int) -> list[tuple[score.Shot, int]]:
+    """The first tenths of somebody who sets off from the stand at the place and walks on: [(drawing, px along the road)]."""
     shelf, found, x = score.library(age), [], 0
     start, walk = shelf.clip("start"), shelf.clip("walk")
-    for k in range(400):
+    for k in range(long):
         clip, at = (start, k) if k < len(start.shots) else (walk, (k - len(start.shots)) % len(walk.shots))
-        if x > ahead:
-            return found
         found.append((clip.shots[at], x))
         x += clip.ground[at]
-    raise ValueError("nobody gets there")
+    return found
+
+
+@lru_cache(None)
+def reach(shot: score.Shot) -> tuple[float, float]:
+    """How far a drawing reaches to the left and to the right of where he walks, px."""
+    ink = np.flatnonzero((footing.laid(shot.pack, shot.frame)[..., 3] > 40).any(axis=0))
+    return tuple((column - footing.AT[0]) * footing.DRAWN + shot.offset for column in (ink[0], ink[-1]))
 
 
 def room(stands: float, wide: float) -> tuple[int, int]:
     """How far from the place somebody is out of a widget `wide` points wide on the left and on the right; `stands`: the place's share of the width."""
     return round(stands * wide * 3 + BEFORE), round((1 - stands) * wide * 3 + BEHIND)
+
+
+def waits(age: str) -> int:
+    """How long he rests after his stop, so that he stands for `STANDS` tenths in all."""
+    return STANDS - sum(not speed for speed in score.library(age).clip("stop").ground)
 
 
 def passes(stays: str, comes: str, edges: tuple[int, int], rest: int = 12, rounds: int = 3, gather: int | None = None) -> list[Moment]:
@@ -135,15 +148,38 @@ def passes(stays: str, comes: str, edges: tuple[int, int], rest: int = 12, round
     return made
 
 
-def follows(goes: str, comes: str, edges: tuple[int, int], rest: int = 12, empty: int = EMPTY, rounds: int = 3, gather: int | None = None) -> list[Moment]:
-    """The one who `goes` stands for `rest` tenths, sets off and walks out; nobody is there for `empty` tenths; the other walks in and is followed."""
-    stand, come = score.library(goes).rest("stand"), coming(comes, edges[0], gather)
-    made = [Moment(0, 0, ((goes, stand, 0),), comes)] * rest
-    made += [Moment(0, 0, ((goes, shot, x),), comes) for shot, x in going(goes, edges[1])]
-    made += [Moment(0, 0, (), comes)] * empty
-    made += [Moment(place, speed, ((comes, shot, x),), comes) for shot, x, place, speed in zip(come.shots, come.x, come.places, come.speeds)]
-    made += [Moment(place, speed, ((comes, shot, 0),), comes) for shot, place, speed in walking_on(come, rounds)]
-    return made
+def walking_in(age: str, back: int) -> list[tuple[score.Shot, int]]:
+    """Somebody walks in from `back` px behind the place over the ground that rests, and stops there: [(drawing, px along the road)], to the last of the stop."""
+    shelf, found, x = score.library(age), [], 0
+    stop, walk = shelf.clip("stop"), shelf.clip("walk")
+    steps = [*zip(walk.shots, walk.ground)] * 9 + [*zip(stop.shots, stop.ground)]
+    for shot, road in reversed(steps):
+        x -= road
+        if x < -back:
+            return found[::-1]
+        found.append((shot, x))
+    raise ValueError("nobody comes from so far")
+
+
+def follows(goes: str, comes: str, edges: tuple[int, int], rest: int = 12, together: int = TOGETHER) -> list[Moment]:
+    """The one who `goes` stands for `rest` tenths, sets off and walks out. In the last `together` tenths of that one sees the other come in, who stops at the
+    place and stands there. No ground moves."""
+    stand, ahead, come = score.library(goes).rest("stand"), going(goes, 300), walking_in(comes, edges[0])
+    left, right = BEFORE - edges[0], edges[1] - BEHIND                  # the widget's own edges
+    last = max(n for n, (shot, x) in enumerate(ahead) if x + reach(shot)[0] < right)
+    first = next(n for n, (shot, x) in enumerate(come) if x + reach(shot)[1] > left)
+    alone = last + 1 - together - first
+    made = [((goes, stand, 0),)] * rest + [((goes, *one),) for one in ahead[:alone]]
+    for other, one in zip(ahead[alone:], come):
+        made.append((*[(goes, *other)] * (other[1] <= edges[1]), (comes, *one)))
+    made += [((comes, score.library(comes).rest("stand"), 0),)] * waits(comes)
+    return [Moment(0, 0, people, comes) for people in made]
+
+
+def goes_on(age: str, words: str) -> list[Moment]:
+    """What somebody does next who stands at the place: words as on a page."""
+    made, _, _, _ = score.play(age, "passage", score.phrases(words), "stand")
+    return [Moment(place, speed, ((age, shot, 0),), age) for shot, place, speed in zip(made.shots, made.places, made.speeds)]
 
 
 def before(age: str, rounds: int) -> list[Moment]:

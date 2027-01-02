@@ -13,12 +13,13 @@ commas between them:
 - a number: he rests where he is for so many tenths of a second (stands, sits, sleeps);
 - `walk 3`: three rounds of his walk; `steps 5`: five pictures of it on, for the older man, whose wave may begin at each third of a round;
 - any other word: a clip, a way (`start`, `stop`, `sit`, ...) or an act. An act out of the walk stands between two rounds, or where its `first` says.
+- `stopShort`: the stop of somebody who stops to do something at once.
 
 `#` begins a remark. The last line goes over into the first. The answers to a finger and the moments of the day (`APART`) are no film that goes round: there
 each is a stretch for itself, from a lead-in to a calm rest in which the day takes over, and the remark before it says which:
 
-    # answer: wave 1                                    # moment: up
-    walk 3, waveWalk, walk *, stop, 4, sit, 45          20, wakeUp, 22, rise, 3, stretch, 15, start, ...
+    # answer: trick 3                                                       # moment: up
+    walk 3, stopShort, trick, 7, start, walk *, stop, 4, sit, 45            20, wakeUp, 22, rise, 3, stretch, 15, start, ...
 
 The number is the touch of a row it answers. An answer out of the walk comes once for each round of the strip, with the ground at another place, and `walk *`
 is as many rounds as he then needs until he stops with the ground at 0, two at the least; `walk 8+`: eight at the least. `Film.stretches` has them all. The last
@@ -78,6 +79,10 @@ SITS = {"middle": {"sit": [0, 0, 0, 0, -1, -1, -1, -2, -2, -3, -3, -4, -4, -5, -
 #: stand still, or nearly: a second more in which he has done one thing and not begun the next looks like a film that hangs. The grown-up settles
 #: after getting up in every other picture, and a yawn is over when the hand is down.
 LEAVES_OUT = {"middle.rise": (1, 25, 27, 29, 31, 32, 34, 35, 36), "child.yawn": tuple(range(36, 42)), "middle.yawn": (26, 27, 28)}
+#: And the pictures of the stop that `stopShort` leaves out. Somebody who stops for something does it as soon as he stands: two pictures in which the ground lies
+#: still, and then the next thing. With all of them, and a rest behind, he stood for nearly a second: the reader of 1 January 2027 had forgotten the run
+#: by then, or thought nothing would come of the finger.
+SHORT = {"child": (21, 22), "middle": (14,), "old": (22, 24, 25, 26, 27)}
 #: Pictures of another clip a clip goes through first, after the one it begins in. Without its second picture (above) the grown-up's getting up began with a
 #: leg that came 10 points nearer in one tenth: now he draws it in through the sitting-down's own pictures, and then puts his hands on his knee.
 LEADS_IN = {"middle.rise": ("sit", (24, 23, 22, 21, 20))}
@@ -96,10 +101,11 @@ def dozing(sunk: int) -> dict[str, tuple[str, str, list[int]]]:
 
 
 #: Clips that are another one with two steps of it again and again: which, their first picture, how far the ground goes after each, and how many times more. The child
-#: runs his dash (`dashWalk`) with these two steps six more times after a workout (`runWalk`), and 57 more times while one goes on (`runs`, three quarters of a
-#: minute). In the dash he goes 315 px in them, 45 a tenth; here the ground goes 320, so that three times make four rounds of his walk and it lies in the walk
-#: again as before. The two tenths without the pixel more are those in which his shoe slides back the most on a hill.
-LONGER = {"child.runWalk": ("dashWalk", 14, (46, 45, 46, 46, 46, 45, 46), 6), "child.runs": ("dashWalk", 14, (46, 45, 46, 46, 46, 45, 46), 57)}
+#: runs his dash (`dashWalk`, 3.0 s) with these two steps three more times where he runs for longer (`dashLongWalk`, 5.1 s), six more times after a workout
+#: (`runWalk`, 7.2 s), and 57 more times while one goes on (`runs`, three quarters of a minute). In the dash he goes 315 px in them, 45 a tenth; here the ground
+#: goes 320, so that three times make four rounds of his walk and it lies in the walk again as before. The two tenths without the pixel more are those in
+#: which his shoe slides back the most on a hill.
+LONGER = {f"child.{word}": ("dashWalk", 14, (46, 45, 46, 46, 46, 45, 46), times) for word, times in (("dashLongWalk", 3), ("runWalk", 6), ("runs", 57))}
 #: Ways that go the pictures of another one back. In the child's own drawings of getting up the shoes slide 9 points over the ground and jump 6 at the end; while
 #: he sits down they stand still. Backwards he draws his legs in, pushes himself up with his hands and stands where he stood.
 BACKWARDS = {"child.rise": "sit"}
@@ -208,7 +214,7 @@ class Library:
         return self.foot.offsets()
 
     def has(self, word: str) -> bool:
-        return (word in ("walk", "stop", "start", "comes") or word in self.dozing or f"{self.age}.{word}" in LONGER
+        return (word in ("walk", "stop", "stopShort", "start", "comes") or word in self.dozing or f"{self.age}.{word}" in LONGER
                 or f"{self.age}.{word}" in self.clips)
 
     @lru_cache(None)
@@ -245,6 +251,10 @@ class Library:
                 return Clip(word, "walk", "walk", "walk", tuple(shots), tuple(step.ground for step in take), shots[0])
             start, end = ("walk", "stand") if word == "stop" else ("stand", "walk")
             return Clip(word, "way", start, end, tuple(shots[:-1]), tuple(step.ground for step in take[:-1]), shots[-1])
+        if word == "stopShort":
+            stop = self.clip("stop")
+            shots, ground = zip(*(one for k, one in enumerate(zip(stop.shots, stop.ground)) if k not in SHORT[self.age]))
+            return replace(stop, name=word, shots=shots, ground=ground)
         if word == "comes":
             return self.comes()
         if word in self.dozing:

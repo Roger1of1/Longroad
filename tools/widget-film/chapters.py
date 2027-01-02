@@ -3,7 +3,7 @@
 
     P=<bake.sh's python: Pillow, numpy>
     $P -I -B tools/widget-film/chapters.py --pools <file> OUT                    # every chapter, then film.mp4
-    $P -I -B tools/widget-film/chapters.py --pools <file> --only 1 OUT           # one chapter
+    $P -I -B tools/widget-film/chapters.py --pools <file> --only 1 OUT           # one chapter, and film.mp4 anew if the others lie in OUT
     $P -I -B tools/widget-film/chapters.py --pools <file> --moving sharp OUT     # with a ground that stays sharp while it runs
 
 `--pools`: what tools/coast/living-export.sh prints, `SceneLivingShadow` in Swift (his pool of shadow); without it he throws none. Needs ffmpeg and
@@ -15,6 +15,7 @@ next caption for half a second, and the next widget comes: nowhere in the film d
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -92,13 +93,13 @@ WORDS = {
     "child on the road": ("child", "stand", "5, start, walk 2, stop, 10"),
     "grown-up on the road": ("middle", "stand", "5, start, walk 5, stop, 10"),
     "grown-up in the morning": ("middle", "sleep", "15, wakeUp, 15, rise, 3, stretch, 4, start, walk 5, stop, 4, sit, 20, fallAsleep"),
-    "child runs": ("child", "stand", "5, start, walk 2, dashWalk, walk, stop, 4, kneesRestUp, 6, start, walk 2, stop"),
-    "grown-up rests": ("middle", "stand", "5, start, walk 5, stop, 4, waist, 3, start, walk 5, stop"),
+    "child runs": ("child", "stand", "5, start, walk 5, dashLongWalk, stopShort, kneesRestUp, 3, start, walk 2, stop"),
+    "grown-up rests": ("middle", "stand", "5, start, walk 5, stopShort, waist, 3, start, walk 5, stop"),
     "grown-up after a workout": ("middle", "stand", "5, start, walk 5, stop, 3, kneesRest, 4, start, walk 5, stop"),
     "older man rests": ("old", "stand", "5, start, walk 6, stop, 3, sit, 25, rise, 3, start, walk 6, stop"),
     "child is tired": ("child", "stand", "5, start, walk 2, stop, 3, yawn, 3, sit, 30, rise"),
     "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),
-    "child touched": ("child", "stand", "10, start, walk 8, stop, 4, trick, 15, start, walk 2, stop"),
+    "child touched": ("child", "stand", "10, start, walk 8, stopShort, trick, 15, start, walk 2, stop"),
     "older man touched": ("old", "stand", "10, start, walk 5, waveWalk, walk 8, stop"),
     "older man sits down": ("old", "stand", "10, start, walk 6, stop, 4, sit, 30, rise"),
 }
@@ -205,15 +206,15 @@ def first(studio: Studio) -> Chapter:
 
 
 #: Chapter 2, the heart of the film: one day, in scenes in which one sees why he does what he does. The caption; whose stage, in what light; the take, from
-#: which mark to which.
+#: which mark to which. What stands before an act and after it is no longer than it takes to see that he comes along, and that he goes on: some two seconds.
 DAY = "小人过的，就是你的一天"
 SCENES = (
-    ("你睡醒了：\n小人才醒，伸个懒腰出发", ("middle", "steady", "clear", False), "grown-up in the morning", ("sleep", 0, 0), ("walk", 0, 15)),
-    ("小孩精力好：\n跑几步，停下喘口气，再走", ("child", "steady", "clear", False), "child runs", ("dashWalk", 0, -10), ("walk", 2, 6)),
-    ("大人走累了：\n扶腰歇一下，再走", ("middle", "steady", "clear", False), "grown-up rests", ("stop", 0, -15), ("walk", 1, 12)),
-    ("老人走累了：\n扶着拐杖坐下，歇好了再走", ("old", "steady", "cloudy", False), "older man rests", ("stop", 0, -10), ("walk", 1, 10)),
-    ("运动完：\n弯腰扶着膝盖喘口气", ("middle", "steady", "clear", False), "grown-up after a workout", ("stop", 0, -15), ("walk", 1, 8)),
-    ("精力低了：\n打个哈欠，坐下歇久一点", ("child", "steady", "rain", False), "child is tired", ("stop", 0, -10), ("seat", 0, 13)),
+    ("你睡醒了：\n小人才醒，伸个懒腰出发", ("middle", "steady", "clear", False), "grown-up in the morning", ("sleep", 0, 0), ("walk", 0, 1)),
+    ("小孩精力好：\n跑几步，停下喘口气，再走", ("child", "steady", "clear", False), "child runs", ("dashLongWalk", 0, -8), ("start", 1, 18)),
+    ("大人走累了：\n扶腰歇一下，再走", ("middle", "steady", "clear", False), "grown-up rests", ("stopShort", 0, -6), ("walk", 1, 2)),
+    ("老人走累了：\n扶着拐杖坐下，歇好了再走", ("old", "steady", "cloudy", False), "older man rests", ("stop", 0, 0), ("start", 1, 19)),
+    ("运动完：\n弯腰扶着膝盖喘口气", ("middle", "steady", "clear", False), "grown-up after a workout", ("stop", 0, -6), ("walk", 1, 1)),
+    ("精力低了：\n打个哈欠，坐下歇久一点", ("child", "steady", "rain", False), "child is tired", ("stop", 0, 0), ("seat", 0, 13)),
     ("快到睡觉时间：\n坐着打瞌睡", ("child", "steady", "clear", True), "child before bed", ("seat", 0, 0), ("sleep", 0, 24)),
 )
 
@@ -230,24 +231,24 @@ def third(studio: Studio) -> Chapter:
 
 def fourth(studio: Studio) -> Chapter:
     """A finger on the child, who stops and jumps for joy, and on the older man, who waves as he walks on."""
-    child = plain(studio.stage("child"), short("child touched"), 92, 197)
+    child = plain(studio.stage("child"), short("child touched"), 92, 191)
     old = plain(studio.stage("old", weather="cloudy"), short("older man touched"), 79, 163)
     return Chapter("4-touch", [("手指一碰，头上冒出三笔\n两秒左右，小孩停下来，高兴得跳起来", touched(child, "child", 12)),
                                ("碰一碰老人\n老人一边走，一边回头挥挥手", touched(old, "old", 12))])
 
 
 def changes(stage: film.Stage, gather: int | None = None) -> tuple[list[passage.Moment], list[passage.Moment]]:
-    """The two changes of the person: the child comes up from behind, and the child goes ahead."""
+    """The two changes of the person: the child comes up from behind, and the child goes ahead and the older man follows, sits down for a while, and goes on."""
     edges = passage.room(film.STANDS[stage.family], stage.size[0] / stage.k)
-    return (passage.before("old", 1) + passage.passes("old", "child", edges, 10, 3, gather),
-            passage.before("child", 1) + passage.follows("child", "old", edges, 10, rounds=2, gather=gather))
+    return (passage.before("old", 1) + passage.passes("old", "child", edges, passage.waits("old"), 3, gather),
+            passage.before("child", 1) + passage.follows("child", "old", edges, passage.waits("child")) + passage.goes_on("old", "sit, 30, rise, 3, start, walk"))
 
 
 def fifth(studio: Studio) -> Chapter:
     """The two changes of the person."""
     stage = studio.stage("child")
     up, down = changes(stage)
-    return Chapter("5-change", [("昨晚睡得好：小孩从后面走上来\n老人留在后面", played_out(stage, up)), ("昨晚没睡好：小孩先走一步\n老人慢慢跟上来", played_out(stage, down))])
+    return Chapter("5-change", [("昨晚睡得好：小孩从后面走上来\n老人留在后面", played_out(stage, up)), ("昨晚没睡好：小孩先走一步\n老人慢慢跟上来，坐下歇歇", played_out(stage, down))])
 
 
 def sixth(studio: Studio) -> Chapter:
@@ -256,6 +257,13 @@ def sixth(studio: Studio) -> Chapter:
 
 
 CHAPTERS = {1: first, 2: second, 3: third, 4: fourth, 5: fifth, 6: sixth}
+
+
+def join(files: list[Path], path: Path) -> None:
+    """The whole film: the chapters' files one behind the other, copied and not drawn again, so that one chapter can be renewed alone."""
+    names = "".join(f"file 'file:{file.resolve()}'\n" for file in files)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-protocol_whitelist", "file,pipe", "-i", "pipe:0", "-c", "copy",
+                    "-movflags", "+faststart", str(path)], input=names.encode(), check=True)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -269,20 +277,18 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     studio = Studio(args.pools, args.moving)
-    whole = None if args.only else film.Writer(args.out / "film.mp4", CARD)
     for number in [args.only] if args.only else sorted(CHAPTERS):
         chapter = CHAPTERS[number](studio)
         name = chapter.name + ("" if args.moving == "soft" else f"-{args.moving}")
         writer = film.Writer(args.out / f"{name}.mp4", CARD)
         for picture in played(chapter):
             writer.add(picture)
-            if whole:
-                whole.add(picture)
         writer.close()
         print(f"{writer.path}: {writer.count / film.FPS:.1f} s, {writer.path.stat().st_size / 1e6:.1f} MB")
-    if whole:
-        whole.close()
-        print(f"{whole.path}: {whole.count / film.FPS:.1f} s, {whole.path.stat().st_size / 1e6:.1f} MB")
+    files = [args.out / f"{CHAPTERS[number](studio).name}.mp4" for number in sorted(CHAPTERS)]
+    if args.moving == "soft" and all(file.exists() for file in files):
+        join(files, args.out / "film.mp4")
+        print(f"{args.out / 'film.mp4'}: {(args.out / 'film.mp4').stat().st_size / 1e6:.1f} MB")
     return 0
 
 
