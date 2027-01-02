@@ -22,7 +22,7 @@ picture's road is the walk's own at that step.
 Some acts are of another kind (`OTHERS`). The child runs a few steps: the pictures are the walk's and those of his run, in the walk's
 colours (run_colours.py), joined where the legs and the planted shoe go on; at both joins his arms bend and open over three tenths of a second
 (run_arms.py). He and the grown-up stand bent with a hand on the knee and get their breath back: pictures of their sitting-down, the child's arm
-turned to the knee (hands.py).
+turned to the knee (hands.py). And the grown-up stands a while with a hand at his waist.
 
     python -I -B tools/widget-film/small_acts.py                      # every pack into tools/widget-bake/drawn-actions/, and acts.json
     python -I -B tools/widget-film/small_acts.py --only old-look-up-walk,child-nod-walk --out DIR      # some of them, somewhere else
@@ -454,7 +454,8 @@ class Made:
 
     def __init__(self, age: str, name: str):
         self.age, self.name = age, name
-        self.source, self.count, self.make = MADE[age, name]
+        self.packs, self.count, self.make = MADE[age, name]
+        self.source = self.packs[0]
         build = ground(self.source)
         self.origin, self.px_per_unit = tuple(float(v) + ROOM for v in build["originPx"]), build["pxPerUnit"]
 
@@ -479,10 +480,28 @@ def looking_ahead(k: int, drawn, ground: float) -> np.ndarray:
     return hands.looking_ahead(k, drawn, ground, stand.head(0, "shut" if k == len(hands.LOOKING) - 1 else "open"), joint)
 
 
-#: What is made: the pack the drawings are in, how many pictures, and what makes picture k.
-MADE = {("child", "kneesRest"): (hands.CHILD_BENDS, len(hands.BENDING), hands.on_the_knees),
-        ("child", "kneesRestUp"): (hands.CHILD_BENDS, len(hands.LOOKING), looking_ahead),
-        ("middle", "kneesRest"): (hands.MIDDLE_BENDS, len(hands.MIDDLE), hands.grown_up_bends)}
+@lru_cache(maxsize=None)
+def without_the_arm() -> np.ndarray:
+    """The grown-up where he stands, his coat without the near arm (premultiplied)."""
+    stand = posture("middle", "stand")
+    (x, y), shape = np.subtract(ground(hands.STRETCHES)["originPx"], np.subtract(stand.origin, ROOM)).astype(int).tolist(), stand.own(0).shape
+    return hands.without_the_arm(stand.own(0), *(cut(read(life.frame_file(BAKE / hands.STRETCHES, i)), (x, y, x + shape[1], y + shape[0])) for i in (3, 4)))
+
+
+def at_the_waist(k: int, drawn, ground: float) -> np.ndarray:
+    """Picture k of the grown-up's hand on its way to his waist; in the last one his lids are shut."""
+    stand = posture("middle", "stand")
+    (x, y), (height, width) = hands.RUN_ON_HIM, stand.own(0).shape[:2]
+    run = cut(read(life.frame_file(BAKE / hands.RUNS, 0)), (-x, -y, width - x, height - y))
+    picture = hands.at_the_waist(k, stand.own(0), without_the_arm(), run)
+    return stand.lidded(0, "shut", picture) if k == len(hands.WAIST) - 1 else picture
+
+
+#: What is made: the packs the drawings are in, the first one that by whose ground the pictures lie; how many pictures; and what makes picture k.
+MADE = {("child", "kneesRest"): ((hands.CHILD_BENDS,), len(hands.BENDING), hands.on_the_knees),
+        ("child", "kneesRestUp"): ((hands.CHILD_BENDS,), len(hands.LOOKING), looking_ahead),
+        ("middle", "kneesRest"): ((hands.MIDDLE_BENDS,), len(hands.MIDDLE), hands.grown_up_bends),
+        ("middle", "waist"): ((hands.MIDDLE_STANDS, hands.STRETCHES, hands.RUNS), len(hands.WAIST), at_the_waist)}
 
 
 @lru_cache(maxsize=None)
@@ -642,7 +661,8 @@ def rested(age: str, name: str, last: int, hold: int, what: str, blink: int = 0)
 #: sitting-down; lower it would read as squatting.
 OTHERS = [DASH, rested("child", "kneesRest", 7, 22, "stands bent, a hand on his knee, and gets his breath back"),
           rested("child", "kneesRestUp", 8, 22, "stands bent, a hand on his knee, gets his breath back and looks ahead", blink=10),
-          rested("middle", "kneesRest", 9, 24, "stands bent, a hand on his knee, and gets his breath back", blink=10)]
+          rested("middle", "kneesRest", 9, 24, "stands bent, a hand on his knee, and gets his breath back", blink=10),
+          rested("middle", "waist", 6, 23, "puts a hand to his waist and stands so for a while", blink=11)]
 ACTS = in_the_walk() + OTHERS + at_rest()
 
 
@@ -728,7 +748,8 @@ def pack_of(act: Act) -> dict[str, bytes]:
     road = [round(units * where.px_per_unit, 2) for units in road_of(act)]
     source = f"{where.source}: his own pictures there, the head turned in its plane behind the collar"
     if act.on == "stand" and act.steps:
-        source = f"{where.source} and {posture(act.age, act.steps[1][0]).source}: his own pictures, the arm turned to where the hand lies (hands.py)"
+        *packs, last = dict.fromkeys((where.source, *posture(act.age, act.steps[1][0]).packs))
+        source = f"{', '.join(packs)} and {last}: his own pictures, the arm turned to where the hand lies (hands.py)"
     elif act.steps:
         source = f"{where.source} and {posture(act.age, 'run').source}: his own pictures, those of the run in the walk's colours (run_colours.py), at the joins " \
                  "the arms, the coat and the scarf's tail between the two (run_arms.py)"
