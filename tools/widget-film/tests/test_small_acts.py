@@ -9,6 +9,7 @@ are what the script makes. Needs numpy and Pillow (the environment of tools/widg
 """
 from __future__ import annotations
 
+import itertools
 import json
 import sys
 import unittest
@@ -20,6 +21,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import small_acts as sa  # noqa: E402
+import both_hands  # noqa: E402
 import mends  # noqa: E402
 import mouths  # noqa: E402
 import run_arms  # noqa: E402
@@ -446,6 +448,40 @@ class SmallActs(unittest.TestCase):
             road = [round(px / life.PACK_PX_PER_UNIT, 1) for px in build["footTravelPxPerFrame"]]
             self.assertTrue(np.allclose(road, walk.road * (act.frames // walk.frames), atol=0.06))
         self.packs(check)
+
+    def test_he_rests_with_both_hands_on_his_cane(self):
+        """The older man: from his near hand's wrist down he, his cane and his shoes are to the pixel as he stands; the other hand comes forward, lies down with
+        ease and goes back the same way; his shoulders sink once, and he grows no wider; his lids are down only while his head is."""
+        folder = sa.PACKS / "old-cane-rest"
+        build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
+        take, (x, y) = build["take"], (int(v) for v in build["originPx"])
+        pictures = [np.asarray(Image.open(folder / f"frame-{i:03d}.webp").convert("RGBA")).astype(int) for i in range(max(take) + 1)]
+        stands, lies = pictures[0], 6
+        self.assertEqual(take[:lies + 1], list(range(lies + 1)))
+        self.assertEqual(take[-lies:], take[lies - 1::-1], "the hand goes as it came")
+        self.assertTrue(40 <= len(take) - 1 <= 60)
+        self.assertLessEqual(max(len(list(same)) for _, same in itertools.groupby(take)), 11)
+
+        def vest(picture, row):
+            r, g, b, cover = (picture[y + row, :, c] for c in range(4))
+            there = np.flatnonzero((cover > 250) & (r > 200) & (g > 140) & (b < 110))
+            return int(there[-1] - there[0])
+        arm, top = [], []
+        for i, picture in enumerate(pictures):
+            other = (picture != stands).any(axis=2)
+            self.assertFalse(other[y - 324:][stands[y - 324:, :, 3] == 255].any(), f"picture {i}: his hand, his cane or his legs")
+            self.assertFalse(other[y - 270:].any(), f"picture {i}")
+            self.assertLessEqual(max(vest(picture, row) - vest(stands, row) for row in range(-480, -330, 10)), 1, f"picture {i}: he swells")
+            solid = picture[..., 3] > 128
+            arm.append(int(np.flatnonzero(solid[y - 340]).max()) - x)
+            top.append(int(np.flatnonzero(solid.any(axis=1))[0]) - y)
+        came, sank = np.diff(arm[1:lies + 1]), np.diff(top[lies:lies + 8])
+        self.assertTrue(0 < came[0] <= 15 and came[1] <= 15 and list(came[1:]) == sorted(came[1:], reverse=True) and 0 <= came[-1] <= 1, came)
+        self.assertEqual(len(set(top[:lies + 1])), 1)
+        self.assertTrue(sank.min() >= 0 and sank.max() <= 2 and 7 <= sank.sum() <= 10, sank)
+        for i in set(take) - {0}:
+            rest = both_hands.RESTING[i - 1]
+            self.assertTrue(rest.lids == "open" or rest.up <= -4)
 
     def test_the_table_is_the_scripts_and_its_rows_are_clips(self):
         text = sa.TABLE.read_text(encoding="utf-8")
