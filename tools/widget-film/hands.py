@@ -1,4 +1,4 @@
-"""A hand where it rests: on the knee, as somebody stands who gets his breath back after a run (small_acts.py, `kneesRest`).
+"""A hand where it rests: on the knee, as somebody stands who gets his breath back after a run (small_acts.py, `kneesRest`), or at the waist (`waist`).
 
 In the child's sitting-down he bends as somebody does who is out of breath, his head down and his shoes still, but his arms go back for the
 stone. Here the near arm of those five pictures (`BENDS`) is cut out along its own outline and turned at the shoulder, so that his hand goes
@@ -6,7 +6,15 @@ straight down on his knee. Where the arm hung, the coat, its hem and the thigh g
 scarf, which swings out there, hangs on his back instead. Nothing fades into anything. Three more pictures are two of these, a few pixels higher
 (`swayed`): with them he does not set off or stop dead.
 
+So he bows his head with his eyes shut, which looks sad or unwell. In `LOOKING` he has the head he stands with instead, his eye open, turned only
+a little: he looks ahead, where the way goes on. It is set behind the collar of the bent scarf (`head_up`), his arm turns farther forward, so that
+the hand lies on the front of the thigh above the knee, and his hips go a little lower.
+
 In the grown-up's sitting-down his hand lies on his knee as it is: of him there is one picture more before the last, and lids (`MIDDLE`).
+
+At the waist the grown-up's hand lies as it swings in his run, elbow out. He stands as he always does, and only the near arm is another: the coat
+without it comes from the pictures of his stretching, which are the same drawing with the arm away (`without_the_arm`); on it lies his own sleeve,
+bent at shoulder and elbow as far as it goes without folds, and from there on the arm of the run's first picture, which has them (`WAIST`).
 """
 from __future__ import annotations
 
@@ -14,8 +22,8 @@ from typing import NamedTuple
 
 import numpy as np
 
-from drawing import at, curve, inked, over, premultiplied, straight, stroke, tidy, turned
-from run_arms import filled, wider
+from drawing import at, curve, inked, one_piece, over, premultiplied, straight, stroke, tidy, turned
+from run_arms import filled, placed, turned_about, wider
 
 
 # MARK: - Pictures made good
@@ -193,9 +201,9 @@ YELLOW = (lambda r, g, b: (r > 0.82) & (g > 0.62) & (b < 0.6))
 BROWN = (lambda r, g, b: (r > 0.33) & (r < 0.66) & (g < 0.42) & (b > 0.14) & (g - b < 0.1) & (r - g > 0.1))
 
 
-def bent(k: int, picture: np.ndarray) -> np.ndarray:
-    """Picture k of the sitting-down (bytes) with the near hand on its way to the knee."""
-    bend, own, shape = BENDS[k], premultiplied(picture), picture.shape[:2]
+def bent(bend: Bend, picture: np.ndarray) -> np.ndarray:
+    """The picture of the sitting-down (bytes) whose outlines are `bend`, with the near hand on its way to the knee."""
+    own, shape = premultiplied(picture), picture.shape[:2]
     gx, gy = np.meshgrid(np.arange(shape[1], dtype=np.float32), np.arange(shape[0], dtype=np.float32))
 
     def line(points):
@@ -253,7 +261,82 @@ BENDING = (
 def on_the_knees(k: int, drawn, ground: float) -> np.ndarray:
     """Picture k of `BENDING` (bytes). `drawn(i)` gives picture i of the sitting-down, `ground` is the row he stands on."""
     i, rows = BENDING[k]
-    picture = bent(i, drawn(i))
+    picture = bent(BENDS[i], drawn(i))
+    return swayed(picture, [(ground + row, right, down) for row, right, down in rows]) if rows else picture
+
+
+# MARK: - The child's, his head up
+
+class Collar(NamedTuple):
+    """Where a picture of `BENDS`, as it comes out of `bent`, is cut for another head: the ink line of the collar's upper edge, from well behind
+    its back corner on, its front corner last; and where on it his nape begins, with the collar's slope there (degrees, down to the front). The head
+    he stands with is turned forward by `turn` degrees and moved by `by` px more."""
+    line: tuple
+    nape: tuple[float, float]
+    slope: float
+    turn: float
+    by: tuple[float, float] = (0, 0)
+
+
+COLLARS = {
+    1: Collar(((250, 130), (288, 166), (292, 169.5), (300, 171.5), (310, 173.5), (320, 175), (330, 176), (340, 176), (345, 175.5), (350, 175), (358, 175),
+               (361, 176.5), (364, 181)), (310, 173.5), 8, 2),
+    2: Collar(((250, 130), (286, 166), (292, 168), (300, 172), (310, 177), (320, 181), (330, 184.5), (340, 187), (350, 189), (360, 190.5), (367, 191.5),
+               (370.5, 194)), (320, 181), 19, 5, (0, 0.5)),
+    3: Collar(((250, 130), (296, 170), (302, 174), (310, 181), (320, 188), (330, 192), (340, 197), (350, 201), (360, 206), (370, 209), (376, 210),
+               (378.5, 213)), (328.5, 191.5), 27, 8, (0.3, 1)),
+    4: Collar(((250, 140), (305, 180), (311, 181), (316, 183), (320, 185.5), (330, 196), (340, 205), (350, 213), (360, 219.5), (370, 225), (380, 229),
+               (385.5, 231)), (339, 204.5), 38, 10.5, (0.6, 1.5)),
+    5: Collar(((250, 150), (316, 195), (322, 193), (326, 195), (330, 200), (338, 210), (345, 217.5), (350, 222), (360, 232), (370, 240), (380, 246),
+               (390, 251), (392.5, 252)), (346, 218.5), 42, 13, (1, 2)),
+}
+#: So far before his nape the head's joint lies (px).
+NECK = 13.2
+#: The arm turns farther forward, so there is more to go on behind it.
+BENDS_UP = {
+    1: BENDS[1],
+    2: BENDS[2]._replace(forward=9.5),
+    3: BENDS[3]._replace(forward=15),
+    4: BENDS[4]._replace(forward=22.5, hem=BENDS[4].hem + ((336, 444.3),),
+                         shade=((306, 462), (314, 400), (322, 372), (340, 372), (345, 440), (342, 466), (318, 468), (306, 468))),
+    5: BENDS[5]._replace(forward=31, hem=BENDS[5].hem + ((338, 445.3),),
+                         shade=((302, 454), (312, 390), (322, 350), (345, 350), (352, 400), (352, 444), (345, 470), (322, 470), (306, 471), (298, 471))),
+}
+
+
+def head_up(picture: np.ndarray, collar: Collar, head: np.ndarray, joint: tuple[float, float]) -> np.ndarray:
+    """The bent picture (bytes) with another head (premultiplied, drawn on behind the collar): what is above the collar's line goes, and the head
+    comes behind it, turned about its `joint` in the neck."""
+    own, (height, width) = premultiplied(picture), picture.shape[:2]
+    gx, gy = np.meshgrid(np.arange(width, dtype=np.float32), np.arange(height, dtype=np.float32))
+    edge, (front, low) = np.interp(gx[0], *zip(*collar.line))[None], collar.line[-1]
+    # Where the old head touched the collar not even half of its line's soft edge may stay, or the old skin is a pale rim on it.
+    above = np.interp(gx[0], [collar.nape[0] - 4, collar.nape[0] + 2, front - 8, front - 1], [1.8, 0.5, 0.3, 1])[None]
+    body = own * (np.clip(gy - edge + above + 0.5, 0, 1) * (1 - np.clip(gx - front - 0.2, 0, 1) * (gy < low + 14)))[..., None]
+    slope = np.radians(collar.slope)
+    there = (collar.nape[0] + NECK * np.cos(slope) + collar.by[0], collar.nape[1] + NECK * np.sin(slope) + collar.by[1])
+    laid = np.zeros_like(own)
+    high, wide = min(height, head.shape[0]), min(width, head.shape[1])
+    laid[:high, :wide] = head[:high, :wide]
+    return straight(over(body, one_piece(turned(laid, -collar.turn, joint, tuple(np.subtract(there, joint))))))
+
+
+def parts_of(rows, share: float) -> tuple:
+    """The rows of `swayed`, each moved only by this share."""
+    return tuple((row, right * share, down * share) for row, right, down in rows)
+
+
+#: So much the last picture is lower at the hips and the knees farther forward; less of it, and the other way, in the pictures before it.
+LOWER = ((-521, 5, 9), (-400, 3.5, 8), (-190, -3, 5), (-130, 1, 2.5), (-60, 0, 0), (0, 0, 0))
+#: The pictures of his bending down with the head up, as `BENDING`, and the last once more, for the blink while he stands so.
+LOOKING = ((1, ()), (2, parts_of(BENDING[1][1], 0.6)), (2, ()), (3, ()), (4, ()), (5, parts_of(LOWER, -0.5)), (5, parts_of(LOWER, 0.4)),
+           (5, parts_of(LOWER, 0.85)), (5, LOWER), (5, LOWER))
+
+
+def looking_ahead(k: int, drawn, ground: float, head: np.ndarray, joint: tuple[float, float]) -> np.ndarray:
+    """Picture k of `LOOKING` (bytes), as `on_the_knees`; the head as for `head_up`."""
+    i, rows = LOOKING[k]
+    picture = head_up(bent(BENDS_UP[i], drawn(i)), COLLARS[i], head, joint)
     return swayed(picture, [(ground + row, right, down) for row, right, down in rows]) if rows else picture
 
 
@@ -286,3 +369,112 @@ def grown_up_bends(k: int, drawn, ground: float) -> np.ndarray:
     if eye:
         picture = straight(eye_shut(premultiplied(picture), *eye, 2.4, 1.2, (62, 48, 28)))
     return swayed(picture, [(ground + row, right, down) for row, right, down in rows]) if rows else picture
+
+
+# MARK: - The grown-up's hand at his waist
+
+#: The pack he stands in, his stretching, whose pictures 3 and 4 show the coat without the arm, and his run, whose picture 0 has the bent arm.
+MIDDLE_STANDS, STRETCHES, RUNS = "drawn-ages/rest-middle-stand", "drawn-actions/middle-stretch", "drawn-ages/middle-run-v4"
+#: So far the run's picture is moved (px right, px down) for its shoulder to lie on his where he stands.
+RUN_ON_HIM = (-128, 2)
+#: In the stretching's picture 4 his arm is there above this line, and below row 318 picture 3 is the coat; down to row 345 the line of his back
+#: lies up to 2.2 px farther forward than where he stands.
+ARM_AWAY = ((96, 290), (104, 282), (120, 275.5), (130, 271.5), (140, 267.5), (148, 264.5), (155, 260), (161, 251), (164.5, 240), (163, 230), (156, 221.5),
+            (147, 216.5), (138, 214.5), (128, 214.5), (112, 220), (96, 226))
+BELOW, FARTHER = 318, ((285, 295, 345), (2.2, 2.2, 0))
+#: The line of his back that the sleeve hid, where the coat goes over into his own.
+HID = ((100, 300), (112, 300), (112, 425), (92, 425))
+
+
+class Arm(NamedTuple):
+    """A near arm where he stands (px of that picture, with the room of `read`): its outline; shoulder, elbow and wrist; so many px more there are
+    for its ink; lines that are drawn anew, where another's ink was its edge: points, width, width at the ends, ink."""
+    outline: tuple
+    joints: tuple
+    more: int = 0
+    lines: tuple = ()
+
+
+ARMS = {
+    "own": Arm(((119, 236), (122.5, 230), (127, 224.5), (132, 220), (137, 217.5), (141, 216.5), (146, 217.5), (151, 220.5), (155, 225), (158.5, 231), (161, 237),
+                (162.8, 244.5), (163.5, 254), (163, 260), (161, 275), (159.5, 290), (157.8, 305), (156.5, 320), (155.3, 335), (154.8, 350), (155.2, 365),
+                (155.8, 380), (157, 395), (158.3, 408), (159.5, 420), (160.3, 430), (161.2, 440.5), (155, 445), (152.8, 446), (155.5, 452), (158, 460),
+                (159.3, 470), (159, 477), (156, 479), (155.5, 487), (153, 494.5), (150, 496.5), (147, 498.5), (144, 497), (142, 496), (138.5, 491),
+                (137, 489.5), (134, 486.5), (132, 478), (130.5, 467), (130, 457), (130.2, 449.5), (124, 448.5), (118.5, 447), (117, 440), (114.8, 425),
+                (113, 410), (111.3, 395), (109.5, 380), (109, 370), (108.3, 355), (108, 340), (108.6, 325), (109.3, 310), (110.5, 295), (112, 280),
+                (113.5, 265), (115, 250)), ((142, 236), (131, 340), (139, 446)), 1),
+    "run": Arm(((70, 247.8), (80, 243.3), (90, 238.5), (100, 233.7), (110, 228.5), (120, 223.4), (130, 218.6), (136, 215.8), (140, 214.8), (148, 214.2),
+                (153.5, 215.2), (158, 219), (161.4, 224.6), (163.8, 231), (164.6, 238), (164, 246.5), (162.5, 252.5), (159, 260), (154.5, 265.5),
+                (149, 270.6), (140, 275.3), (130, 279.9), (125, 282.3), (119, 285.5), (110, 290.6), (100, 296.3), (90, 301.5), (87, 303), (94, 317),
+                (102, 333), (107, 338), (112, 346.5), (116.5, 354), (120.6, 361), (121, 365.5), (120.4, 368.8), (122, 371.4), (126, 374.3), (132, 377.3),
+                (137, 381.5), (140.5, 387), (142.4, 393), (142, 398), (139.8, 402), (135, 405.4), (129, 409), (122.5, 412.9), (119.5, 414.2), (115, 412),
+                (109.5, 407.5), (104.3, 402), (100.3, 396.6), (97, 392.3), (94, 388.2), (92.8, 386.8), (86.5, 389.3), (79.5, 390.2), (75.6, 388), (72, 381),
+                (61, 360), (48, 334), (37, 312), (30.5, 286), (35, 270), (56, 252)), ((142, 236), (59, 289), (113, 388)), 0,
+               ((((66, 250), (80, 243.6), (90, 238.9), (100, 234.1), (110, 228.9), (120, 223.8), (128, 220)), 1.9, 1.0, (92, 56, 36)),
+                (((120.6, 370.2), (125.5, 374.6), (131, 377.6), (136, 381.8), (139.5, 387.3), (141.2, 393.5)), 1.4, 1.0, (112, 72, 52)))),
+}
+#: So far on both sides of the elbow the arm bends (px).
+ROUND_THE_ELBOW = 30
+#: The pictures of his hand on its way to the waist: whose arm it is, how far the upper arm stands back from the vertical and how far the elbow is
+#: bent (degrees; where he stands it is 6 and 10). It sets off and comes to rest with ease. The last once more, for the blink while he stands so.
+WAIST = (("own", 8.8, 14.6), ("own", 16.2, 25.4), ("own", 26.3, 40.2), ("run", 37.2, 56.2), ("run", 47.2, 71), ("run", 54.6, 81.9), ("run", 57.4, 86),
+         ("run", 57.4, 86))
+
+
+def without_the_arm(picture: np.ndarray, third: np.ndarray, fourth: np.ndarray) -> np.ndarray:
+    """The picture (bytes) in which he stands, without his near arm (premultiplied). `third`, `fourth`: those pictures of his stretching, laid on
+    it by the ground. Their coat is toned as his is round the arm; where the fourth shows the arm the coat's colours grow in."""
+    own, (height, width) = premultiplied(picture), picture.shape[:2]
+    gx, gy = np.meshgrid(np.arange(width, dtype=np.float32), np.arange(height, dtype=np.float32))
+    farther = (np.interp(gy[:, 0], *FARTHER)[:, None] * np.clip((140 - gx) / 25, 0, 1)).astype(np.float32)
+    lower = np.clip((gy - BELOW) / 14 + 0.5, 0, 1)[..., None]
+    coat = sum(tidy(at(premultiplied(other), gx + farther, gy)) * share for other, share in ((fourth, 1 - lower), (third, lower)))
+    gone = sum(wider(filled((height, width), ARMS["own"].outline), px) for px in range(4, 9)) / 5
+    gone = np.maximum(gone, filled((height, width), HID) * np.clip((gy - 300) / 8, 0, 1) * np.clip((425 - gy) / 40, 0, 1))
+    hole, away = gone > 0.02, wider(filled((height, width), ARM_AWAY), 3) > 0.02
+    rows, columns = np.nonzero(hole)
+    box = np.s_[rows.min() - 12:rows.max() + 13, max(columns.min() - 12, 0):columns.max() + 13]
+
+    def coloured(of):
+        return WARM(*(of[..., i] for i in range(3))) & (of[..., 3] > 0.99)
+    less = (own - coat)[..., :3]
+    known = coloured(own) & coloured(coat) & ~hole & ~away & (np.abs(less).max(axis=2) < 0.25)
+    coat[box][..., :3] += grown_in(less[box], hole[box], known[box], 160) * coat[box][..., 3:]
+    gone = gone[..., None]
+    out = own * (1 - gone) + tidy(coat) * gone
+    inner = hole & away
+    grown = out.copy()
+    grown[box][..., :3] = grown_in(out[box][..., :3], inner[box], (coloured(out) & ~inner)[box], 160)
+    grown[..., 3] = 1
+    return np.where(inner[..., None], own * (1 - gone) + grown * gone, out)
+
+
+#: The colours that are his coat, without its lines and the belt.
+WARM = (lambda r, g, b: (r > 0.78) & (g > 0.55) & (b < 0.62))
+
+
+def at_the_waist(k: int, picture: np.ndarray, coat: np.ndarray, run: np.ndarray) -> np.ndarray:
+    """Picture k of `WAIST` (bytes): on the `coat` without an arm (premultiplied) lies the arm of the `picture` he stands in (bytes) or of the run's
+    (bytes, laid on it by the shoulder), turned at the shoulder and at the elbow; there the one turn goes over into the other."""
+    whose, back, bend = WAIST[k]
+    arm, shape = ARMS[whose], picture.shape[:2]
+    shoulder, elbow, wrist = arm.joints
+    cut_out = premultiplied({"own": picture, "run": run}[whose]) * wider(filled(shape, arm.outline), arm.more)[..., None]
+    for points, width, ends, ink in arm.lines:
+        cut_out = inked(cut_out, stroke(shape, points, width, ends), ink)
+
+    def leans(upper, lower):
+        return float(np.degrees(np.arctan2(upper[0] - lower[0], lower[1] - upper[1])))
+    upper, fore = back - leans(shoulder, elbow), back - bend - leans(elbow, wrist)
+    there = placed(shoulder, elbow, shoulder, upper, 1)
+    end = placed(elbow, wrist, there, fore, 1)
+    gx, gy = np.meshgrid(np.arange(shape[1], dtype=np.float32), np.arange(shape[0], dtype=np.float32))
+    way = sum(np.subtract(b, a) / np.hypot(*np.subtract(b, a)) for a, b in ((shoulder, there), (there, end)))
+    past = ((gx - there[0]) * way[0] + (gy - there[1]) * way[1]) / np.hypot(*way)
+    share = np.clip(past / ROUND_THE_ELBOW / 2 + 0.5, 0, 1)
+    share = share * share * (3 - 2 * share)
+    above, below = turned_about(gx, gy, shoulder, shoulder, upper, elbow, 1), turned_about(gx, gy, elbow, there, fore, wrist, 1)
+    out = straight(over(tidy(at(cut_out, *(u * (1 - share) + f * share for u, f in zip(above, below)))), coat))
+    same = np.abs(out.astype(int) - picture).max(axis=2) <= 1
+    out[same] = picture[same]
+    return out

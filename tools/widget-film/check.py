@@ -243,11 +243,13 @@ LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
     "child.trick": [("two jumps for joy: the arms fly up and come down", ("trick.05", "trick.06", "trick.12", "trick.21")),
                     ("the head turns back through shut eyes", ("trick.32",))],
     "child.dashWalk": [("he runs: the head goes up and down with the steps, and a fist comes past the coat", ("dashWalk.09", "dashWalk.14", "dashWalk.29"))],
+    "child.runWalk": [("as in the dash", ("dashWalk.09", "dashWalk.14", "dashWalk.29"))],
+    "child.runs": [("as in the dash", ("dashWalk.09", "dashWalk.14", "dashWalk.29"))],
     "child.nodOff": [("he wakes with a start, and the scarf goes with his head", ("nodOff.19", "nodOff.20"))],
     "child.sit": [("the head goes forward and down as the knees bend, through shut eyes", ("sit.03", "sit.04"))],
     "child.rise": [("the same back: he lifts his head, through shut eyes", ("sit.03", "sit.02"))],
     "child.yawn": [("the hand goes from the mouth and the mouth shuts", ("yawn.29",)), ("the hand comes down to his side", ("yawn.33", "yawn.34"))],
-    "child.kneesRest": [("he bends down and comes up again, the head first, fastest in the middle", ("kneesRest.02", "kneesRest.04", "kneesRest.05", "kneesRest.33", "kneesRest.34", "kneesRest.36"))],
+    "child.kneesRestUp": [("he bends down and comes up again, the head first, fastest in the middle", ("kneesRestUp.04", "kneesRestUp.05", "kneesRestUp.35", "kneesRestUp.36"))],
     "child.turnToUs": [(TURNS, ("turnToUs.02", "faceStand"))],
     "child.standLaugh": [("he laughs, and the eyes shut; the head turns back through shut eyes", ("standLaugh.01", "standLaugh.15"))],
     "child.enough": [(TURNS, ("enough.02", "enough.03"))],
@@ -294,13 +296,16 @@ def films(age: str) -> list[score.Film]:
 
 def words_of(age: str) -> list[str]:
     """Every clip a film of this age uses."""
-    used = {part.name for made in films(age) for part in made.parts if part.kind != "rest"}
+    used = {part.name for made in films(age) for part in made.parts if part.kind not in ("rest", "nobody")}
     return ["walk", "stop", "start", *sorted(used - {"walk", "stop", "start"})]
 
 
 def seams(age: str, words: list[str]) -> list[str]:
+    """The steps of these clips that stand out. Not of `comes`: those are the walk's own pictures, and he moves through the picture besides."""
     wrong = []
     for word in words:
+        if word == "comes":
+            continue
         known = {name for _, names in LOOKED.get(f"{age}.{word}", []) for name in names}
         wrong += [f"{age}.{word}, {jump}" for jump in of_clip(age, word) if jump.other not in known]
     return wrong
@@ -337,8 +342,8 @@ def main(argv: list[str]) -> int:
         slid = shoes(age, shots, list(clip.ground))
         for n, (one, other) in enumerate(zip(shots, shots[1:])):
             print(f"{n:3d}  {one.name:15s} > {other.name:15s} ground {clip.ground[n]:2d}  shoe {'  -  ' if slid[n] is None else f'{slid[n]:+5.1f}'}  "
-                  + "  ".join(f"{part} {count:4d}" for part, count in zip(PARTS, changed(age, one, other))))
-        for jump in of_clip(age, word):
+                  + ("" if word == "comes" else "  ".join(f"{part} {count:4d}" for part, count in zip(PARTS, changed(age, one, other)))))
+        for jump in of_clip(age, word) if word != "comes" else ():
             print("stands out:", jump)
         return 0
     wrong = footing.faults(footing.read())

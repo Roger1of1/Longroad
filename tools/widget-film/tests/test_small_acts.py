@@ -251,9 +251,9 @@ class SmallActs(unittest.TestCase):
     def test_bent_to_his_knee_he_stands_where_he_stood(self):
         """His hand goes to his knee and back: his shoes stay where they are, he goes down and comes to rest with ease, straightens up by the same
         way, and the picture that is held is held for two to three seconds, but for a blink."""
-        for age in ("child", "middle"):
-            with self.subTest(age):
-                folder = sa.PACKS / f"{age}-knees-rest"
+        for pack in ("child-knees-rest", "child-knees-rest-up", "middle-knees-rest"):
+            with self.subTest(pack):
+                folder = sa.PACKS / pack
                 build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
                 take, top, shoes = build["take"], [], []
                 for i in range(max(take) + 1):
@@ -269,6 +269,32 @@ class SmallActs(unittest.TestCase):
                 self.assertGreaterEqual(int(down[1:].min()), 1, "down all the way")
                 self.assertLessEqual(int(np.abs(np.diff([0, *down, 0])).max()), 10, "no jerk")
                 self.assertLessEqual(int(down[-1]), 4, "he settles")
+
+    def test_a_hand_comes_to_his_waist_and_the_rest_of_him_stands_still(self):
+        """The grown-up puts a hand to his waist: nothing but the near arm is another than where he stands (and his lids, for a blink), the elbow
+        goes back and comes to rest with ease, and the picture is held for two seconds and a half at most."""
+        folder = sa.PACKS / "middle-waist"
+        build, where = json.loads((folder / "build.json").read_text(encoding="utf-8")), sa.posture("middle", "stand")
+        own, take = where.own(0), build["take"]
+        held = max(set(take), key=take.count)
+        self.assertEqual(take[:held + 1], take[:-held - 2:-1], "there and back the same way")
+        self.assertTrue(20 <= take.count(held) + take.count(held + 1) <= 25)
+        elbow = []
+        for i in range(max(take) + 1):
+            shown = in_place(folder, i, build, where.origin, own.shape[:2])
+            other = (shown != own).any(axis=2)
+            if i == held + 1:
+                lids = (where.picture(0, 0.0, "shut") != own).any(axis=2)
+                self.assertTrue(lids.any() and other[lids].all())
+                other &= ~lids
+            other[200:508, 26:172] = False
+            self.assertFalse(other.any(), f"picture {i}: more than the arm is another")
+            red, green, blue, cover = (shown[262:330, :, c].astype(int) for c in range(4))
+            elbow.append(int(np.flatnonzero(((cover > 250) & (red > 200) & (green > 150) & (blue < 150)).any(axis=0))[0]))
+        back = -np.diff(elbow[1:held + 1])                                   # in the first picture his back is farther back than the elbow
+        self.assertGreaterEqual(int(back.min()), 1, "back all the way")
+        self.assertLessEqual(int(np.abs(np.diff(back)).max()), 7, "no jerk")
+        self.assertLessEqual(int(back[-1]), 4, "it comes to rest")
 
     def test_the_head_turns_with_ease(self):
         for act in sa.ACTS:

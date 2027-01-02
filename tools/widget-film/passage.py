@@ -3,7 +3,7 @@ along the road from the place, and where the ground lies. A module; chapters.py 
 
 - **Somebody younger comes up from behind** (`passes`): the one who is there stands. The next one walks in from the left over the ground that rests,
   passes, and the ground goes along: the one who stands on it stays behind.
-- **The younger one goes ahead** (`follows`): walks out on the right over the ground that rests, for a second nobody is there, and the older one walks in
+- **The younger one goes ahead** (`follows`): walks out on the right over the ground that rests, for a second and a half nobody is there, and the older one walks in
   from the left and is followed in the same way.
 
 Nobody breaks step: a walker's place on the ground is the sum of the steps, and that is the walk's own ground (footing.json), so the shoes stand.
@@ -31,6 +31,9 @@ import numpy as np  # noqa: E402
 GATHER = {"child": 9, "middle": 9, "old": 8}
 #: How far his drawings reach before the place and behind it, px: beyond that he is out of the picture (a little more than measured).
 BEFORE, BEHIND = 75, 90
+#: Between the one who leaves and the one who comes, tenths: with the 4 or 5 in which they are still out of the picture, or already, nobody is seen for
+#: a second and a half. On the phone the day's entry changes there.
+EMPTY = 11
 
 
 @dataclass(frozen=True)
@@ -132,7 +135,7 @@ def passes(stays: str, comes: str, edges: tuple[int, int], rest: int = 12, round
     return made
 
 
-def follows(goes: str, comes: str, edges: tuple[int, int], rest: int = 12, empty: int = 8, rounds: int = 3, gather: int | None = None) -> list[Moment]:
+def follows(goes: str, comes: str, edges: tuple[int, int], rest: int = 12, empty: int = EMPTY, rounds: int = 3, gather: int | None = None) -> list[Moment]:
     """The one who `goes` stands for `rest` tenths, sets off and walks out; nobody is there for `empty` tenths; the other walks in and is followed."""
     stand, come = score.library(goes).rest("stand"), coming(comes, edges[0], gather)
     made = [Moment(0, 0, ((goes, stand, 0),), comes)] * rest
