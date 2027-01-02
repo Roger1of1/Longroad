@@ -14,12 +14,13 @@ struct DrawnFilmLifeTests {
     private static let film: DrawnFilm = MadeUpFilm.film
 
     private static func life(
-        _ timeline: SceneWidgetTimeline, now: Date, record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil, weight: DrawnFigureWeight = .whole,
-        choice: DrawnFilmMood? = nil, since: Date? = nil, build: String = "1", film: DrawnFilm = film
+        _ timeline: SceneWidgetTimeline, now: Date, record: DrawnFilmRecord? = nil, isLocked: Bool = false, touch: WidgetTouch? = nil,
+        weight: DrawnFigureWeight = .whole, pace: DrawnFigureReceipt.Next.Pace = .usual, choice: DrawnFilmMood? = nil, since: Date? = nil,
+        build: String = "1", film: DrawnFilm = film
     ) throws -> DrawnFilmLife {
         try #require(DrawnFilmLife(
             timeline, film: film, edges: FilmStory.edges(film), calendar: Fixture.calendar, language: .en, now: now, build: build, record: record,
-            touch: touch, weight: weight, choice: choice, since: since
+            isLocked: isLocked, touch: touch, weight: weight, pace: pace, choice: choice, since: since
         ) { $0.parameters.drawnFigureAge })
     }
 
@@ -448,8 +449,93 @@ struct DrawnFilmLifeTests {
             let isLeast: Bool = weight == .oneEntry
             #expect(life.answers == 1 && channels.contains { $0?.hasSuffix("Answers") == true }, "\(weight)")
             #expect(life.entries.dropLast().contains { $0.look.scene.weather == .rain } != isLeast, "\(weight): \(channels)")
-            #expect(channels.last == .some(nil) && channels.dropLast().last == "walk" && life.entries.count <= (isLeast ? 4 : 6), "\(weight): \(channels)")
+            #expect(channels.last == .some(nil) && channels.dropLast().last == "walk" && life.entries.count <= (isLeast ? 4 : 7), "\(weight): \(channels)")
         }
+    }
+
+    @Test("the first timeline of a widget that has just come shows him and the ground that moves as every other does, holds what he does now and the next change, and is over in five minutes; a finger is answered in it", arguments: FilmUnderTest.all, FigureAgeLevel.allCases)
+    func theFirstOne(played: FilmUnderTest, age: FigureAgeLevel) throws {
+        let film: DrawnFilm = played.film
+        for (weight, most) in [(DrawnFigureWeight.whole, 240), (.stillGround, 120)] {
+            for hour in [0.3, 7.2, 10.2, 14.08, 17.67, 18.9, 21.95, 23.6] {
+                let now: Date = Fixture.at(hour: hour)
+                let day = SceneWidgetTimeline(entries: Self.aWholeDay(age, from: now), policy: .atEnd)
+                let usual = try Self.life(day, now: now, weight: weight, since: now, film: film)
+                let first = try Self.life(day, now: now, weight: weight, pace: .first, since: now, film: film)
+                let what = "\(age) at \(hour), \(weight): \(FilmTrouble.told(first.entries))"
+                let timers: [Int] = first.entries.map { film.timers(of: $0, weight) }
+                #expect(first.entries.first?.shows == usual.entries.first?.shows && first.weight == weight && timers.first == most / 2, "\(what)")
+                // (Where the next change is his sleep, his head sinks first, in an entry of its own.)
+                #expect(timers.reduce(0, +) <= most && first.entries.count <= 4 && FilmTrouble.of(first.entries, in: film, weight: weight) == [], "\(what)")
+                #expect(first.reload == now.addingTimeInterval(300) && usual.reload >= now.addingTimeInterval(3_600), "\(what)")
+                // And the next one goes on with the same film, and has his day.
+                let next = try Self.life(day, now: first.reload, record: first.record, weight: weight, since: now, film: film)
+                #expect(FilmTrouble.between(first.entries, next.entries, in: film) == [] && next.entries.count > 3, "\(what)")
+                let touch = WidgetTouch(at: now.addingTimeInterval(59.7), row: 1)
+                let touched = try Self.life(
+                    day, now: now.addingTimeInterval(60), record: first.record, touch: touch, weight: weight, pace: .first, since: now, film: film
+                )
+                #expect(touched.answers == 1 && touched.reload == now.addingTimeInterval(360), "\(what)")
+                #expect(FilmTrouble.of(touched.entries, in: film, weight: weight, touched: true) == [], "\(what)")
+            }
+        }
+    }
+
+    @Test("after a timeline that was not drawn to its end the next one is asked for in five minutes, at whatever hour; and where the record cannot be read before the first unlock, in one")
+    func asksSoon() throws {
+        for hour in [3.0, 10.2, 22.4] {
+            let now: Date = Fixture.at(hour: hour)
+            let day = SceneWidgetTimeline(entries: Self.aWholeDay(.old, from: now), policy: .atEnd)
+            for weight in DrawnFigureWeight.allCases {
+                let soon = try Self.life(day, now: now, weight: weight, pace: .soon)
+                #expect(soon.reload == now.addingTimeInterval(300) && FilmTrouble.of(soon.entries, in: Self.film, weight: weight) == [], "\(hour), \(weight)")
+            }
+            #expect(try Self.doing(Self.life(day, now: now, pace: .soon), at: now.addingTimeInterval(9_000)) == (hour == 10.2 ? "walk" : "sleep"))
+            // The store could not be read either, and the app's picture says half an hour.
+            let waits = SceneWidgetTimeline(entries: [.placeholder(.unavailable, at: now)], policy: .after(now.addingTimeInterval(1_800)))
+            let locked = try Self.life(waits, now: now, isLocked: true, pace: .first, since: now)
+            #expect(locked.reload == now.addingTimeInterval(60) && locked.entries.allSatisfy { $0.age == .child })
+            #expect(try Self.life(waits, now: now, pace: .first, since: now).reload == now.addingTimeInterval(300))
+            #expect(try Self.life(waits, now: now).reload == now.addingTimeInterval(1_800))
+        }
+    }
+
+    @Test("whoever touches him after eight and looks again in the night finds him asleep, though no other timeline has come", arguments: FilmUnderTest.all, [DrawnFigureWeight.whole, .stillGround])
+    func eveningAfterATouch(played: FilmUnderTest, weight: DrawnFigureWeight) throws {
+        let film: DrawnFilm = played.film
+        for age in FigureAgeLevel.allCases {
+            // (Before that the dusk has the room, and the next timeline is asked for after an hour.)
+            for hour in stride(from: 20.01, to: 23.9, by: 0.063) {
+                let begun: Date = Fixture.at(hour: hour)
+                let day = SceneWidgetTimeline(entries: Self.aWholeDay(age, from: begun), policy: .atEnd)
+                let before = try Self.life(day, now: begun, weight: weight, film: film)
+                let now: Date = begun.addingTimeInterval(313.3)
+                let touch = WidgetTouch(at: now.addingTimeInterval(-0.3), row: 1)
+                let life = try Self.life(day, now: now, record: before.record, touch: touch, weight: weight, film: film)
+                let what = "\(age) at \(hour): \(FilmTrouble.told(life.entries))"
+                #expect(life.answers == 1 && FilmTrouble.of(life.entries, in: film, weight: weight, touched: true) == [], "\(what)")
+                #expect(life.reload == now.addingTimeInterval(3_600) && Self.doing(life, at: Fixture.at(hour: 26)) == "sleep", "\(what)")
+            }
+        }
+    }
+
+    @Test("other words alone bring an entry, for somebody who listens; but not after a touch, whose timeline is over in an hour")
+    func wordsAlone() throws {
+        let now: Date = Fixture.at(hour: 9)
+        let parameters: SceneParameters = Self.parameters(subtitle: "", night: NightHours(asleepHours: 5.8, usualHours: 7.6))
+        let picture = SceneWidgetEntry(date: now, parameters: parameters, showsAgeLine: false, focusActive: false, focusTimer: nil, placeholder: nil)
+        let ends: Date = now.addingTimeInterval(1_800)
+        let day = SceneWidgetTimeline(entries: [picture], policy: .atEnd, morningEnds: ends)
+        func changes(_ life: DrawnFilmLife) -> [DrawnFilmEntry] { life.entries.filter { $0.date >= ends && $0.date < ends.addingTimeInterval(400) } }
+        let life = try Self.life(day, now: now)
+        let change: DrawnFilmEntry = try #require(changes(life).first)
+        #expect(change.look.scene == life.entries.first?.look.scene && change.look.spoken != life.entries.first?.look.spoken)
+        let touch = WidgetTouch(at: now.addingTimeInterval(299.8), row: 1)
+        let touched = try Self.life(day, now: now.addingTimeInterval(300), record: life.record, touch: touch)
+        #expect(touched.answers == 1 && changes(touched).isEmpty && touched.entries.count >= 4)
+        // The next one says them.
+        let next = try Self.life(day, now: touched.reload, record: touched.record, touch: touch)
+        #expect(next.entries.first?.look.spoken == change.look.spoken)
     }
 
     @Test("the record goes through the widget's file and holds no word and no number of the day; another build's is not gone on from")
@@ -519,7 +605,6 @@ struct DrawnFilmLifeTests {
             "2 17988000400 other child still seat",
             "3 17988000600 same middle nobody 17988000620",
         ])
-        #expect(entries[0].withNobody.shows == .nobody(until: 17_988_000_000) && entries[0].withNobody.look == entries[0].look)
     }
 
     @Test("what VoiceOver says over it goes with the picture that is there and the hour")

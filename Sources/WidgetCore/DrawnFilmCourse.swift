@@ -47,6 +47,8 @@ struct DrawnFilmCourse {
     private let firm: Int
     private let near: Int
     private let until: Int
+    /// Whether other words for VoiceOver over the same picture get an entry too.
+    private let speaks: Bool
     private let ways: [FigureAgeLevel: DrawnFilmWays]
 
     /// The shortest time between two entries of the day: each has to be drawn and seen before the next.
@@ -58,7 +60,7 @@ struct DrawnFilmCourse {
     /// `wishes`: what the day wants, by time, from the first moment on; nil: nothing.
     init?(
         film: DrawnFilm, weight: DrawnFigureWeight = .whole, edges: @escaping @Sendable (SlopeTier) -> DrawnFilmEdges, wishes: [DrawnFilmWish],
-        firm: Int, near: Int, until: Int
+        firm: Int, near: Int, until: Int, speaks: Bool = true
     ) {
         guard !wishes.isEmpty else { return nil }
         self.film = film
@@ -68,6 +70,7 @@ struct DrawnFilmCourse {
         self.firm = firm
         self.near = near
         self.until = until
+        self.speaks = speaks
         self.ways = film.ages.mapValues { DrawnFilmWays($0) }
     }
 
@@ -167,7 +170,7 @@ struct DrawnFilmCourse {
     private func calls(at moment: Int, _ last: DrawnFilmEntry, _ place: DrawnFilmPlace, near: Int) -> Bool {
         let wish: DrawnFilmWish = wish(at: moment)
         if isAnother(than: last, wish.mood) || place.channel != goal(wish.mood, of: last.age)?.rawValue { return true }
-        guard moment > near else { return wish.look != last.look }
+        guard moment > near else { return speaks ? wish.look != last.look : wish.look.scene != last.look.scene }
         let one: DrawnFilmLook.Scene = wish.look.scene
         let other: DrawnFilmLook.Scene = last.look.scene
         return one.light.paintsNight != other.light.paintsNight || one.placeholder != other.placeholder

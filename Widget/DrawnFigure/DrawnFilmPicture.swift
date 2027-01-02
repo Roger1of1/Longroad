@@ -71,16 +71,16 @@ struct DrawnFilmPicture {
 
     init?(_ timelineEntry: DrawnFilmTimelineEntry, environment: DrawnFigureMotion.Environment) {
         let pick: DrawnFilmPick? = timelineEntry.pick
-        guard let film = DrawnFilmTable.film, let given = timelineEntry.film else { return nil }
-        let entry: DrawnFilmEntry = pick?.leavesOut(.people) == true ? given.withNobody : given
+        guard let film = DrawnFilmTable.film, let entry = timelineEntry.film else { return nil }
+        let hasPeople: Bool = pick?.leavesOut(.people) != true
         let groundMoves: Bool = timelineEntry.weight.groundMoves && pick?.leavesOut(.ground) != true
         var still: DrawnFigureMotion.Still? = environment.still ?? (timelineEntry.isHeld ? .startingUp : nil)
-        var wanted: DrawnFilmShown? = film.shown(entry, moves: still == nil, groundMoves: groundMoves)
+        var wanted: DrawnFilmShown? = film.shown(entry, moves: still == nil, groundMoves: groundMoves, hasPeople: hasPeople)
         // Where a font it moves with is not there he stands still, which takes his own alone.
         let missing: Int = wanted.map { DrawnFilmTable.missing(film.fonts(of: $0)) } ?? 0
         if still == nil, missing > 0 {
             still = .fontsMissing(missing)
-            wanted = film.shown(entry, moves: false, groundMoves: groundMoves)
+            wanted = film.shown(entry, moves: false, groundMoves: groundMoves, hasPeople: hasPeople)
         }
         guard let shown = wanted, DrawnFilmTable.missing(film.fonts(of: shown)) == 0 else { return nil }
 
@@ -100,6 +100,12 @@ struct DrawnFilmPicture {
 
     /// How many timers count in it.
     var timers: Int { shown.timers(withGround: ground != nil) }
+
+    /// Whether nobody is on the road, for two seconds between two people or because a tester has asked for it.
+    var isAnEmptyRoad: Bool {
+        if case .nobody = entry.shows, still == nil { return true }
+        return people.isEmpty
+    }
 
     /// Whether a touch on him is answered: he moves, or will in a moment. Where he stands still for good, or nobody is there, it opens the app.
     var answersTouches: Bool { !people.isEmpty && (still == nil || still == .startingUp) }

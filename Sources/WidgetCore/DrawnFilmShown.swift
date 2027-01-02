@@ -111,7 +111,8 @@ extension DrawnFilm {
     /// - `moves`: whether anything may move in it; nothing may with Reduce Motion, on a dimmed display, in the gallery. Then a change of the person is
     ///   the next one standing there.
     /// - `groundMoves`: whether the ground may go back under him; where it may not it is the whole strip, sharp, as the coast behind it is.
-    public func shown(_ entry: DrawnFilmEntry, moves: Bool, groundMoves: Bool = true) -> DrawnFilmShown? {
+    /// - `hasPeople`: false is the road alone, for a tester (`DrawnFilmPick.Layer.people`).
+    public func shown(_ entry: DrawnFilmEntry, moves: Bool, groundMoves: Bool = true, hasPeople: Bool = true) -> DrawnFilmShown? {
         guard let age = ages[entry.age] else { return nil }
         let scene: DrawnFilmLook.Scene = entry.look.scene
         func ground(_ lanes: [DrawnFilmLane], scale: Double? = nil) -> DrawnFilmShown.Ground? {
@@ -121,11 +122,13 @@ extension DrawnFilm {
             guard let (film, character) = age.still(posture, near: channel) else { return nil }
             return DrawnFilmShown(people: [.init(entry.age, film, .still(character))], sits: posture.sits, ground: ground([]))
         }
+        guard hasPeople else { return DrawnFilmShown(people: [], sits: false, ground: ground([])) }
         switch entry.shows {
         case .still(let posture):
             return standing(posture, near: nil)
-        case .nobody:
-            return moves ? DrawnFilmShown(people: [], sits: false, ground: ground([])) : standing(.stand, near: nil)
+        case .nobody(let until):
+            guard moves else { return standing(.stand, near: nil) }
+            return DrawnFilmShown(people: comes(entry.age, at: until).map { [$0] } ?? [], sits: false, ground: ground([]))
         case .changes(let change):
             guard moves, let crossing = crossing(change, to: entry.age), let people = people(in: crossing, entry, change.leaves) else {
                 return standing(.stand, near: Passage.channel)
@@ -163,6 +166,14 @@ extension DrawnFilm {
             tile: tile, font: font, still: lanes.isEmpty ? tile.full : tile.cut, lanes: lanes, scale: scale ?? Double(tile.scale),
             below: tile.below[scene.strip] ?? []
         )
+    }
+
+    /// Somebody of `age` who is there from `moment` on, standing: in the very entry in which the road is empty until then, so that it is empty for that
+    /// long and no longer, however late the system is with the entry after it. (The picture is one of the font they will walk in.) nil: the film has no
+    /// shutter for that.
+    private func comes(_ age: FigureAgeLevel, at moment: Int) -> DrawnFilmShown.Person? {
+        guard let once, let (film, character) = ages[age]?.still(.stand, near: nil) else { return nil }
+        return DrawnFilmShown.Person(age, film, .still(character), shutters: [once.date(from: moment)], pool: .own)
     }
 
     /// Everybody in a change of the person, as far as it is still to come when `entry` begins: the one who leaves, and before that one who comes.

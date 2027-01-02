@@ -72,10 +72,11 @@ struct DrawnFilmShownTests {
         let his: String = try #require(film.channel(.old, "walk")).face.font
         #expect(film.fonts(of: try #require(film.shown(walking, moves: true))) == [his, film.shutter.font].sorted())
         #expect(film.fonts(of: try #require(film.shown(walking, moves: false))) == [his])
+        // (Where nobody is there for two seconds somebody stands there after them, in the font they will walk in.)
         let nobody = DrawnFilmEntry(at: Self.now, age: .old, shows: .nobody(until: Self.now + 20), look: Self.look())
-        #expect(film.fonts(of: try #require(film.shown(nobody, moves: true))) == [])
-        // Somebody younger comes up from behind, and the film goes on with them; somebody older comes walking in, in single pictures to the end.
         let once: String = try #require(film.once).font
+        #expect(film.fonts(of: try #require(film.shown(nobody, moves: true))) == [his, once].sorted())
+        // Somebody younger comes up from behind, and the film goes on with them; somebody older comes walking in, in single pictures to the end.
         for (one, next) in [(FigureAgeLevel.old, FigureAgeLevel.child), (.child, .old)] {
             let change = DrawnFilmChange(leaves: one, begins: Self.now, edges: FilmStory.edges(film)(.care))
             let entry = DrawnFilmEntry(at: Self.now, age: next, shows: .changes(change), look: Self.look())
@@ -83,6 +84,19 @@ struct DrawnFilmShownTests {
             let singles: [String] = try [one, next].map { try #require(film.channel($0, "frames")).face.font }
             let arrives: [String] = one == .old ? [try #require(film.channel(next, "arrive")).face.font, film.shutter.font] : []
             #expect(film.fonts(of: shown) == Set(singles + arrives + [once]).sorted(), "\(one) then \(next)")
+        }
+    }
+
+    @Test("the road alone, as a tester can ask for it: nobody is there whatever the entry shows, and nothing counts")
+    func nobody() throws {
+        let change = DrawnFilmChange(leaves: .child, begins: Self.now, edges: FilmStory.edges(Self.film)(.care))
+        let shows: [DrawnFilmEntry.Shows] = [.changes(change), .nobody(until: Self.now + 20), .still(.seat), try Self.entry(.old, "walk").shows]
+        for shows in shows {
+            let entry = DrawnFilmEntry(at: Self.now, age: .old, shows: shows, look: Self.look())
+            for moves in [true, false] {
+                let shown: DrawnFilmShown = try #require(Self.film.shown(entry, moves: moves, hasPeople: false))
+                #expect(shown.people.isEmpty && shown.timers() == 0 && shown.ground?.still == "B" && Self.film.fonts(of: shown).isEmpty)
+            }
         }
     }
 

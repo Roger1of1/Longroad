@@ -73,8 +73,8 @@ public struct DrawnFilmEntry: Sendable, Equatable {
         case still(DrawnFilm.Posture)
         /// Somebody goes, and who the entry is of comes.
         case changes(DrawnFilmChange)
-        /// The road alone, until the moment at which who the entry is of stands there (tenths of a second since 1970): the change of the person on a
-        /// phone that does not draw what it is played with. Nothing counts in it.
+        /// The road alone, until the moment at which who the entry is of stands there (tenths of a second since 1970), from then on and for as long as the
+        /// entry is: the change of the person on a phone that does not draw what it is played with. One shutter counts in it.
         case nobody(until: Int)
     }
 
@@ -104,9 +104,6 @@ public struct DrawnFilmEntry: Sendable, Equatable {
     }
 
     public var date: Date { DrawnFilmLane.date(at) }
-
-    /// Its picture without anybody: the road alone, which stands still (`DrawnFilmPick.Layer.people`).
-    public var withNobody: DrawnFilmEntry { DrawnFilmEntry(at: at, age: age, shows: .nobody(until: until ?? at), look: look, until: until) }
 
     /// Its place in a film; nil where he stands still, or where the person changes.
     public var place: DrawnFilmPlace? {

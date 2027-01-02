@@ -14,8 +14,8 @@ struct DrawnFigureReceiptTests {
         missed: [DrawnFigureWeight] = [], drawn: Range<Int> = 0..<0
     ) -> DrawnFigureReceipt {
         var receipt = DrawnFigureReceipt(
-            build: build, made: made, process: process, next: DrawnFigureReceipt.Next(weight: weight, most: most, missed: missed, since: came),
-            entries: 14, texts: 1_100
+            build: build, made: made, process: process,
+            next: DrawnFigureReceipt.Next(weight: weight, most: most, missed: missed, since: came, hasDrawn: false), entries: 14, texts: 1_100
         )
         for place in drawn { _ = receipt.drew(place, still: nil) }
         return receipt
@@ -38,7 +38,7 @@ struct DrawnFigureReceiptTests {
     @Test("a new widget and a new build begin with the whole; one drawn to its end is followed by one a step heavier, whoever asks and however soon")
     func drawnToItsEnd() {
         #expect(Self.next(nil).weight == .whole && Self.next(Self.receipt(.oneEntry, most: .oneEntry, missed: [.whole], drawn: 0..<14), build: "2")
-            == DrawnFigureReceipt.Next(weight: .whole, since: Self.made.addingTimeInterval(900)))
+            == DrawnFigureReceipt.Next(weight: .whole, since: Self.made.addingTimeInterval(900), pace: .first, hasDrawn: false))
         for process in ["a", "b"] {
             let after: [DrawnFigureWeight] = DrawnFigureWeight.allCases.map { Self.next(Self.receipt($0, drawn: 0..<14), process: process).weight }
             #expect(after == [.stillGround, .whole, .whole])
@@ -78,6 +78,44 @@ struct DrawnFigureReceiptTests {
             receipt = made
         }
         #expect(given.count { $0 == .whole } == 49 && given.count { $0 == .stillGround } == 11 && receipt?.most == .whole, "\(given)")
+    }
+
+    @Test("the first ones of a widget or a build come quickly after each other and are short, until one is drawn to its end or the hour is over; after that only the one after a timeline that was not drawn comes soon")
+    func howSoon() {
+        typealias Pace = DrawnFigureReceipt.Next.Pace
+        /// The pace of every timeline of a widget that asks when it is told to: after five minutes, or after two hours. `draws`: whether the phone does.
+        func paces(_ count: Int, draws: (Int) -> Bool) -> [Pace] {
+            var (receipt, now): (DrawnFigureReceipt?, Date) = (nil, Self.came)
+            return (0..<count).map { number in
+                let next = DrawnFigureReceipt.next(after: receipt, build: "1", process: "\(number)", now: now)
+                var made = DrawnFigureReceipt(build: "1", made: now, process: "\(number)", next: next, entries: 2, texts: 240)
+                if draws(number) { _ = made.drew(1, still: nil) }
+                receipt = made
+                now += next.pace == .usual ? 7_200 : 300
+                return next.pace
+            }
+        }
+        #expect(paces(5) { _ in true } == [.first, .usual, .usual, .usual, .usual])
+        #expect(paces(6) { $0 > 1 } == [.first, .first, .first, .usual, .usual, .usual], "the third one was drawn")
+        #expect(paces(6) { $0 != 3 } == [.first, .usual, .usual, .usual, .soon, .usual], "one in between was not")
+        // Nothing is ever drawn: short ones for an hour, and after that the day's, as light as they are by then.
+        let none: [Pace] = paces(20) { _ in false }
+        #expect(none == Array(repeating: .first, count: 12) + Array(repeating: .soon, count: 8))
+        // Another build has just come, however much was drawn of the last one; and a receipt that says so goes through the file.
+        #expect(Self.next(Self.receipt(drawn: 0..<14), build: "2").pace == .first)
+    }
+
+    @Test("the process that made the last one may be drawing it for a minute yet; after that it was not drawn, and the next one comes soon")
+    func stillDrawing() throws {
+        let given = DrawnFigureReceipt.Next(weight: .whole, since: Self.came, hasDrawn: true)
+        let last = DrawnFigureReceipt(build: "1", made: Self.made, process: "a", next: given, entries: 4, texts: 400)
+        func pace(_ seconds: TimeInterval, _ process: String) -> DrawnFigureReceipt.Next.Pace {
+            DrawnFigureReceipt.next(after: last, build: "1", process: process, now: Self.made.addingTimeInterval(seconds)).pace
+        }
+        #expect(pace(0.4, "a") == .usual && pace(59, "a") == .usual && pace(61, "a") == .soon && pace(0.4, "b") == .soon)
+        let data: Data = try JSONEncoder().encode(last)
+        let kept: DrawnFigureReceipt = try JSONDecoder().decode(DrawnFigureReceipt.self, from: data)
+        #expect(DrawnFigureReceipt.next(after: kept, build: "1", process: "b", now: Self.came.addingTimeInterval(600)).hasDrawn)
     }
 
     @Test("the process that made it may be drawing it yet, and says nothing")
@@ -124,7 +162,7 @@ struct DrawnFigureReceiptTests {
         #expect(DrawnFigureReceipt.next(after: Self.receipt(), build: "1", process: "b", now: back).since == back)
     }
 
-    @Test("it is kept as a file and read again; one of the clips' days, whose weights were others, is none")
+    @Test("it is kept as a file and read again, one of before the first short timelines too; one of the clips' days, whose weights were others, is none")
     func kept() throws {
         var receipt = Self.receipt(.stillGround, drawn: 0..<3)
         _ = receipt.drew(3, still: "fonts missing")
@@ -132,6 +170,11 @@ struct DrawnFigureReceiptTests {
         #expect(try JSONDecoder().decode(DrawnFigureReceipt.self, from: data) == receipt)
         let old: String = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "still ground", with: "light")
         #expect((try? JSONDecoder().decode(DrawnFigureReceipt.self, from: Data(old.utf8))) == nil && old.contains("light"))
+        // (The app lists it in its report. It does not say whether one before it was drawn.)
+        var fields: [String: Any] = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(fields.removeValue(forKey: "hadDrawn") != nil)
+        let before: DrawnFigureReceipt = try JSONDecoder().decode(DrawnFigureReceipt.self, from: JSONSerialization.data(withJSONObject: fields))
+        #expect(before.drawn == receipt.drawn && before.since == receipt.since && !Self.next(before).hasDrawn)
     }
 
     @Test("he is given without his day where two processes in a row did not come back with it, and the day is read again after that")

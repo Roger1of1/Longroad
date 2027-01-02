@@ -36,7 +36,7 @@ struct DrawnFilmDiagnostic {
     var shown: DrawnFigureStopwatch.Picture {
         guard let picture else { return .still }
         if picture.still == .startingUp { return .firstFrame }
-        return picture.still == nil && picture.timers > 0 ? .moving : .still
+        return picture.still == nil && picture.timers > 0 && !picture.isAnEmptyRoad ? .moving : .still
     }
 
     /// Whose film, and where in it the entry begins.
@@ -57,7 +57,7 @@ struct DrawnFilmDiagnostic {
         guard let picture else { return LocalizedCopy(en: "■ painted scene", zhHans: "■ 画的场景").text(language) }
         guard let still = picture.still else {
             // For a moment nobody is there; and at the very end of a timeline he waits for the system in one picture.
-            guard !picture.people.isEmpty else { return LocalizedCopy(en: "■ an empty road", zhHans: "■ 路上没人").text(language) }
+            guard !picture.isAnEmptyRoad else { return LocalizedCopy(en: "■ an empty road", zhHans: "■ 路上没人").text(language) }
             guard picture.timers > 0 else { return LocalizedCopy(en: "■ waits for the system", zhHans: "■ 在等系统").text(language) }
             return LocalizedCopy(en: "▶ moving", zhHans: "▶ 在动").text(language)
         }

@@ -9,9 +9,10 @@ import WidgetKit
 /// His day on the Home Screen, in one film (1 January 2027, D-UI-35; WidgetCore's `DrawnFilmLife` works it out, this asks for it): the app's snapshot
 /// as the widget without words shows it, what the widget gave the system last, and the last touch on him.
 ///
-/// It never waits for the app, and it asks for the next timeline after two hours. He moves in every entry of one, the first one too; the placeholder
-/// and the gallery show the sample's picture, no one's data, drawn unredacted (`SceneEntry.isSample`), in which he stands still. And he moves where his
-/// day cannot be read (`DrawnFigureReading`).
+/// It never waits for the app, and it asks for the next timeline after two hours; where the widget has just come, after five minutes, until the system
+/// has drawn one of its timelines to the end. He moves in every entry of one, the first one too; the placeholder and the gallery show the sample's
+/// picture, no one's data, drawn unredacted (`SceneEntry.isSample`), in which he stands still. And he moves where his day cannot be read
+/// (`DrawnFigureReading`).
 struct DrawnFilmTimelineProvider: TimelineProvider {
     let kind: String
     /// Where the day comes from: the app's snapshot. The Internal build's touch test gives a made-up one (`TouchTestDay`).
@@ -119,7 +120,7 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         }
     }
 
-    /// `next`: how much this phone draws, and since when the widget is there.
+    /// `next`: how much this phone draws, how long a timeline it gets, and since when the widget is there.
     private static func answer(
         _ widget: DrawnFigureWidgetName, on picture: Picture, day: SceneWidgetTimeline, choice: DrawnFilmMood?, next: DrawnFigureReceipt.Next,
         now: Date
@@ -135,8 +136,8 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         guard let film = DrawnFilmTable.film,
               let life = DrawnFilmLife(
                   alone, film: film, edges: picture.edges(of: film), calendar: calendar, language: WidgetLanguage.current, now: now,
-                  build: DrawnFigureWidgetName.build, record: last, touch: touch, weight: next.weight, choice: choice, pick: picked,
-                  since: next.since,
+                  build: DrawnFigureWidgetName.build, record: last, isLocked: last == nil && DrawnFigureRecords.isLocked(widget), touch: touch,
+                  weight: next.weight, pace: next.pace, choice: choice, pick: picked, since: next.since,
                   age: { picture in WidgetStoreAccess.figureAge(for: picture.parameters, at: picture.date) }
               )
         else {

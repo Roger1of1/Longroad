@@ -5,7 +5,7 @@ Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widg
 
 ## State
 
-**1 January 2027, 11 pm. All eight steps are done: the widget plays from the film, plays the change of the person, gives less to a phone that does not draw it, the clips' engine is out of the repository, and the simulator's check watches the film in movies. Everything has been played on the whole bake of that evening too, which is not in the
+**1 January 2027, 11:40 pm. All eight steps are done: the widget plays from the film, plays the change of the person, gives less to a phone that does not draw it, the clips' engine is out of the repository, and the simulator's check watches the film in movies. Everything has been played on the whole bake of that evening too, which is not in the
 repository. Since then the findings of a fresh review of steps 1 to 7 are worked through ("What the review found", below).**
 
 **There is no film in the repository yet.** `Widget/DrawnFigure/drawn-film.json` and its fonts (`LRFilm*.ttf`, `LRGround*.ttf`) come from the film lane. Until then a build of this branch shows the painted widget with its words, `tools/check-release-harness.sh` fails every shipping build, and `BuildVariantGuardTests.drawnFigureFonts` has a
@@ -58,7 +58,13 @@ Done:
 - **Three seconds for a late entry, wherever he sits or sleeps** (finding 3). It was one: with a later entry he had got up already when it sat him down again. The film that comes is entered three seconds before the end of a rest, at one that is long enough; and the day waits for a seat in the film on the screen in which he still rests for three
   seconds too, for without that the old film was the one that got up. Counted over the film lane's pages that is a median of 32 s to wait for a seat and not 28, and 3.0 s for every change into another film and not 0.7 for the worst. A stand is still a second and a half long, and the rest in which a moment of the day begins two seconds.
 
-Open: the other findings (1, 4, 5, 6, 9); when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md`).
+- **His evening after a touch** (finding 5). A touched timeline has 600 timers and not 480 (360 over a still ground), 360 of them kept for his evening as in every other, and no entry for other words alone. After a touch in the evening he had walked on through the night if the system came late; now whoever touches him after eight finds him
+  asleep at two though no other timeline has come. (Before that the dusk has the room, and the next timeline is asked for after an hour.)
+- **The next one stands there, however late the system is** (finding 6). Where the change of the person is an empty road for two seconds, the next person's picture is in that very entry, under one shutter that opens after them.
+- **A new widget begins with a short timeline** (finding 1): "The ladder" below. And the one after a timeline that was not drawn comes in five minutes, not in two hours.
+- **Before the first unlock after a restart** (finding 9) neither the store nor the widget's own files can be read, and a child may stand where the older man was. The next timeline is asked for after a minute then, not after thirty.
+
+Open: finding 4 (the calm rests of 15 s: together with the bake that has them); when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md`).
 
 What the film's bake has to bring, all in one commit: the table and its fonts in `Widget/DrawnFigure/`; the fonts in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, after the notebook's and in one order; and out of all three the clips' (`drawn-clips.json`, `LRDrawn*.ttf`).
 
@@ -117,7 +123,7 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
   longest: by its own count 5.3 s at the most for the older man.
 - **Which answer:** the rows and orders are `life.json`'s, as they were. Out of the walk the widget takes the answer whose ground lies where it lies now; if there is none, the nearest, and the ground changes its place while the system holds the picture. Out of a rest it takes only one over the same ground.
 - **In a workout** he answers at a stand if one comes in good time, and not in the run.
-- **A touched timeline** has at most 480 timers and asks for the next one after an hour.
+- **A touched timeline** has at most 600 timers (360 over a still ground), his evening in it as in every other, no entry for other words alone, and asks for the next one after an hour.
 - **Answered is what is on the screen.** If the app asks for a timeline before the answer has come, it is worked out again.
 
 ## The change of the person
@@ -130,7 +136,7 @@ Once a morning at the most, in the stand before he sets off or at the next one. 
   at 2 pixels a point and seen half as large again.
 - **Only what the widget shows is made into texts** (`DrawnFilmEdges`). On the whole bake: 260 timers and 36.6 MB at the most.
 - **Never more than one entry of it, and no touch in it.** A finger gets its three strokes. 0.7 s after the one who came stands there, the day's page takes over, and sits down first.
-- **In a lighter weight, or with a film without the lists,** nobody walks in or out: an empty road for two seconds, in which nothing counts, then the next one stands there.
+- **In a lighter weight, or with a film without the lists,** nobody walks in or out: an empty road for two seconds, then the next one stands there. That is one entry with one timer, the shutter over the picture of the next one, so the road is never empty for longer.
 - **New to a phone:** a timer's text and a soft pool together under two shutters. So far a shutter has always covered one text alone. And a hundred texts that are seen once, for a tenth of a second each. The simulator's check plays all six pairs on demand and looks at both.
 
 **Nothing of it is animated by the system.** WidgetKit animates what differs between one entry and the next: what is new comes up softly, and what lies elsewhere moves there. The films' pictures are cut to different sizes, so their views lie a little apart though the person stands in one place; without `changesAtOnce` (SceneRendering) somebody who sits still could slide
@@ -142,11 +148,15 @@ How much a timeline holds. In each step he is in the film of his day and moves.
 
 | weight | what it is | timers in an entry | in a timeline, at the most |
 | --- | --- | --- | --- |
-| `whole` | his day, and the ground that goes back with his steps | 120 while he walks, 60 seated or asleep | 800 (480 after a touch) |
-| `still ground` | his day, over a ground that stands still | 60 | 420 (240) |
+| `whole` | his day, and the ground that goes back with his steps | 120 while he walks, 60 seated or asleep | 800 (600 after a touch, 240 in the first ones) |
+| `still ground` | his day, over a ground that stands still | 60 | 420 (360, 120) |
 | `one entry` | what the day wants of him now, over a ground that stands still; the next change comes with the next timeline | 60 | 60 (an answer and the day after it have an entry each) |
 
 - **A new widget and a new build begin with the whole.** In the film that is lighter than what the phone moved with 2932.2.
+- **But with a short timeline of it** (`DrawnFigureReceipt.Next.Pace`): what he does now and the next change, 240 timers at the most, and the next one is asked for after five minutes. As soon as one has been drawn to its end, or after an hour, the widget has its day as long as ever. If a phone ended the process over a long first one, the system's
+  placeholder would stand still for two hours.
+- **After a timeline that was not drawn to its end** the next one is asked for in five minutes too, at whatever hour. (The process that made it may still be drawing it for a minute; that is no miss.)
+- **An answer, and what a tester has picked,** have the entries they need in a first timeline too.
 - **The entry in which the person changes** is the heaviest by far (260 timers). If it is not drawn, the next timeline is a step lighter and the next one simply stands there.
 - **The receipt** says which entries of a timeline the system has drawn. Another process of the widget finds that the last one was not drawn to its end: the next one is a step lighter. Drawn: the next one is a step heavier again. The same weight missed twice, with no drawn one of it between: the lighter one is the most this build gives this phone.
 - **What is drawn once more is not held against it any more:** a process ends for many reasons, and a phone that was short of memory once has the whole again two timelines later.
@@ -165,6 +175,8 @@ What he does once when something happens in the owner's day (the plan, 3.7). The
 
 ## Known
 
+- **A phone that is locked for hours after a restart** (an update at night) is asked for a timeline every minute until somebody unlocks it, if the system runs the widget before that at all. The system's own allowance for the day (40 to 70) may be used up by the morning then, and the first right picture come later. Nothing can be kept in a file before
+  the first unlock, so the widget cannot count how often it has asked.
 - **The light of a morning nobody asks in.** A timeline ends after 24 hours at the latest, and he stands still then in the light and the sky of its last entry. If the system brings no new one for longer than that (it has been seen to take hours, never a day), the morning may still be dark.
 - **Digits.** Before he is drawn the widget's own process looks whether each of the entry's fonts is registered, and shows a still picture or the painted scene instead. The system draws the timers in a process of its own. If that one lacked a font it would write the timer's digits in a stand-in, and nobody would notice but the person who looks.
   The simulator's check looks for it, with the largest font there is too, and tries the letters in a clear colour (below).
@@ -172,7 +184,7 @@ What he does once when something happens in the owner's day (the plan, 3.7). The
 ## What the simulator's check looks at
 
 `tools/widget-sim-check.sh` runs on the Mac before a package is archived. It places the two widgets, takes its screenshots, reads the memory and tries the touches as before. Since 2 January 2027 it also records the simulator's screen (`simctl io recordVideo`) and reads the movies with the Mac's own tools. That is some nine minutes more: 24 to 26 in
-all, by estimate. `--skip-movies` leaves them out.
+all, by estimate. `--skip-movies` leaves them out. Once both widgets stand there the app asks for their next timelines: the first one of a widget is a short one, and what is filmed and weighed has to be a whole day's.
 
 | movie | what is on it |
 | --- | --- |

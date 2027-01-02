@@ -11,7 +11,8 @@
 #      the drawn widget itself, both small, on the Home Screen, logging every step with a screenshot, and reports where each
 #      landed. The drawn widget is "Hillside Walker" in the gallery; this check's tag for it, its file names and its report say
 #      `prototype`, as the widget's kind does. A simulator has had no night, so he waits for his first day there, out walking (since
-#      29 December 2026; until then he sat);
+#      29 December 2026; until then he sat). At its end the app asks for the next timelines: the first one of a widget is a short
+#      one, and what is filmed and weighed from here on is a whole day's (2 January 2027);
 #   3. take 48 screenshots of the Home Screen one after another, at most one every 1.3 s (tools/widget-sim-check/film.py:
 #      `xcrun simctl io <device> screenshot --type=bmp`, each stopped after 20 s, the clock read before and after each in
 #      shots/times.json; about 62 s, a whole minute of his life, which repeats), and count, for each widget's rectangle, how many

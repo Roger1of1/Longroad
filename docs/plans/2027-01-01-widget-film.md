@@ -67,7 +67,7 @@ At each moment two lanes show the same picture, and every timer may be 100 ms la
 - **A touch**: the answer begins 1.8 to 2.8 s after the finger. Walking, the new entry begins in the lead-in of an answer, in the same step of the walk. In the middle of an act the old film goes on to the act's end and a second entry brings the answer.
   For that second entry a rest of 3 tenths is enough, which every page has between two scenes, and after the short stop of a dash too (`stopShort`, before the hands on the knees or the seat): it is made by then and has only to be put up. There is no waiting look with a fixed smile any more.
   An answer takes over at once only where the film on the screen still shows the same picture 1.8 s after the finger: until then the old timeline may be there, and a cut would be seen by somebody who is looking closely. Half of all fingers wait two to two and a half seconds, nine of ten no more than six.
-- **Fewer timelines**: a film of twenty minutes repeats by itself for hours, so a timeline holds one entry for each change of the day and the next one is asked for after an hour or more, no longer twice in the first ten minutes.
+- **Fewer timelines**: a film of twenty minutes repeats by itself for hours, so a timeline holds one entry for each change of the day and the next one is asked for after an hour or more, no longer twice in the first ten minutes. Two exceptions: a widget that has just come begins with a short timeline (240 timers) and asks again after five minutes, until the system has drawn one to its end; and after one that was not drawn the next is asked for in five minutes as well.
 
 ### 3.4 The ground
 
@@ -137,7 +137,7 @@ After both the day's page takes over in the stand at the place, and sits down fi
   What is opened once is drawn with two pixels a point, and where the ground goes, it with one and a half in place of two: it is softened along the road in any case, and everybody looks at the person. (With two it would be seven megabytes more. Why not more than 40: section 6.) Were the ground to take up the older one too, the second story would have 320 to 390 timers and 45 to 54 MB.
 - **Where it begins:** in the morning in the stand of 1.5 s with which the person ends getting up (`up`, `upShort`; 3.7), and the rest of that scene is not played. At any other hour in the stand of a seat page; out walking, the person sits down first, as the day's ways have it.
 - **Everybody has their pool of shadow with them**, step by step: the picture and the pool under it are one view, under the picture's own two shutters, so it costs no timer. Only under the one whom the film takes up from behind it is a thing of its own, at the place, with one shutter that opens as that one is there: the film's twenty lanes stay bare.
-- **On a phone that has not drawn the whole** (the lighter weights) nobody walks out or in. Between the two lies an entry with the empty road, for two seconds, in which nothing counts at all.
+- **On a phone that has not drawn the whole** (the lighter weights) nobody walks out or in. Between the two lies an entry with the empty road for two seconds; after them the next one stands there, in the same entry under one shutter, so that the road is never empty for longer, however late the system is.
 
 ### 3.6 The older man
 
@@ -406,7 +406,7 @@ A word that is missing here is asked for, not guessed: this section belongs to t
 | --- | --- |
 | timers in an entry | 120, and the still strip, which is none; while somebody goes or comes 260 |
 | layers (texts × tile × 4 bytes, the tile as large as it is laid out) | small 30 MB, medium 35; while somebody goes or comes 40 |
-| timers in a timeline | 800 |
+| timers in a timeline | 800; 600 after a touch; 240 in the first ones of a widget or a build |
 | fonts | 45 MB in all, 45 files, and every one under 5 MiB (the repository check asks for Roger's yes above that) |
 | the widget's process | 30 MB (the simulator's check reads it) |
 

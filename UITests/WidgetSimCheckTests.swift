@@ -78,7 +78,8 @@ final class WidgetSimCheckTests: XCTestCase {
         continueAfterFailure = false
         defer { attachTranscript() }
 
-        let springboard: XCUIApplication = try homeScreen(after: XCUIApplication())
+        let app = XCUIApplication()
+        let springboard: XCUIApplication = try homeScreen(after: app)
         let screen: CGRect = springboard.frame
         let image: UIImage = XCUIScreen.main.screenshot().image
         let pixelWidth: Int = Int(image.size.width * image.scale)
@@ -98,6 +99,9 @@ final class WidgetSimCheckTests: XCTestCase {
         }
         snap("placed")
         reportRectangles(springboard)
+        // A widget's first timeline is a short one (`DrawnFigureReceipt.Next.Pace`). What is filmed and weighed from here on is a whole day's.
+        show("day", with: app)
+        log("the app has asked for the widgets' next timelines")
     }
 
     /// The touches (26 December 2026, D-UI-31; docs/handoffs/living-widget.md), on the touch test the first test placed. On him: the app

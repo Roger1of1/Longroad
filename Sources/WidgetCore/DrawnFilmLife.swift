@@ -25,7 +25,9 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// When the next timeline is asked for, and never sooner than `apart` unless the day itself asks (the store could not be read).
     public static let renewal: TimeInterval = 7_200
     static let apart: TimeInterval = 3_600
-    /// The least time before it, whoever asks: a date in the past or this instant would loop.
+    /// After how long where the last one was not drawn, or none yet of a widget that has just come (`DrawnFigureReceipt.Next.Pace`).
+    static let again: TimeInterval = 300
+    /// The least time before it, whoever asks: a date in the past or this instant would loop. And so long where the widget cannot read who was there.
     static let minimumWait: TimeInterval = 60
     /// How long after the next one is asked for the system may take to come, every change still in its entry.
     static let late: TimeInterval = 600
@@ -36,7 +38,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
     static let soon = 30
     /// How long a widget that has just come, or come with a new build, is new: somebody is looking at it now, at whatever hour, so he is up and out
     /// walking (29 December 2026).
-    static let newFor: TimeInterval = 3_600
+    static let newFor: TimeInterval = DrawnFigureReceipt.newFor
     /// A touch older than this is not answered any more: he would wave at nobody.
     static let forgotten: TimeInterval = 30
     /// How long after a tester has picked it a change of the person begins (tenths of a second): time enough to get from the Settings to the Home
@@ -44,13 +46,14 @@ public struct DrawnFilmLife: Sendable, Equatable {
     static let playsAfter = 120
     /// The timers of all its entries together: the system keeps every one of them drawn, and the widget's process has some 30 MB to make them in
     /// (plan, section 6). Kept for his evening, as much of it as is still to come: the night falls while he walks, he sits by the road and now and then
-    /// goes a few steps, his head sinks, he sleeps. A timeline somebody waits for, with the finger still over him, holds less and asks for the next one
-    /// sooner.
-    static func room(_ weight: DrawnFigureWeight, touched: Bool = false) -> DrawnFilmCourse.Room {
+    /// goes a few steps, his head sinks, he sleeps. A timeline somebody waits for, with the finger still over him, holds less, has no entry for other words
+    /// alone, and asks for the next one sooner; but his evening is in it too. (It was not, and if the system came late he walked on through the night:
+    /// the review of 2 January 2027.) And a widget that has just come begins with what he does now and the next change (`isFirst`).
+    static func room(_ weight: DrawnFigureWeight, touched: Bool = false, isFirst: Bool = false) -> DrawnFilmCourse.Room {
         switch weight {
-        case .whole: DrawnFilmCourse.Room(timers: touched ? 480 : 800, evening: touched ? 0 : 360)
+        case .whole: isFirst ? DrawnFilmCourse.Room(timers: 240, evening: 0) : DrawnFilmCourse.Room(timers: touched ? 600 : 800, evening: 360)
         // (As many entries as in the whole: while he walks each has half as many.)
-        case .stillGround: DrawnFilmCourse.Room(timers: touched ? 240 : 420, evening: touched ? 0 : 240)
+        case .stillGround: isFirst ? DrawnFilmCourse.Room(timers: 120, evening: 0) : DrawnFilmCourse.Room(timers: touched ? 360 : 420, evening: 240)
         case .oneEntry: DrawnFilmCourse.Room(timers: 0, evening: 0)
         }
     }
@@ -68,7 +71,10 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// - `edges`: how far this widget shows a road of that slope round the place where he stands (`DrawnFilm.edges`): so far somebody walks who goes.
     /// - `record`: what the widget gave the system last, if it was this build.
     /// - `touch`: the last touch on the widget of this size.
+    /// - `isLocked`: the record is there and cannot be read: nobody has unlocked the phone since it started. Who was there nobody knows then, and a child
+    ///   may stand where somebody else was (the review of 2 January 2027); so the next one is asked for after a minute.
     /// - `weight`: how much this phone draws (`DrawnFigureReceipt`).
+    /// - `pace`: how long a timeline it gets, and how soon the next one is asked for.
     /// - `choice`: what the touch test needs: always this age, doing this.
     /// - `pick`: what a tester has picked in the Internal build's Settings, which counts for more. A change of the person is played once, by the first
     ///   timeline that hears of it.
@@ -77,8 +83,9 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// nil: nobody can be drawn.
     public init?(
         _ timeline: SceneWidgetTimeline, film: DrawnFilm, edges: @escaping @Sendable (SlopeTier) -> DrawnFilmEdges, calendar: Calendar,
-        language: CopyLanguage, now: Date, build: String, record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil,
-        weight: DrawnFigureWeight = .whole, choice: DrawnFilmMood? = nil, pick: DrawnFilmPick? = nil, since: Date? = nil,
+        language: CopyLanguage, now: Date, build: String, record: DrawnFilmRecord? = nil, isLocked: Bool = false, touch: WidgetTouch? = nil,
+        weight: DrawnFigureWeight = .whole, pace: DrawnFigureReceipt.Next.Pace = .usual, choice: DrawnFilmMood? = nil, pick: DrawnFilmPick? = nil,
+        since: Date? = nil,
         age: (SceneWidgetEntry) -> FigureAgeLevel?
     ) {
         let start: Int = DrawnFilmLane.tenth(now)
@@ -99,13 +106,16 @@ public struct DrawnFilmLife: Sendable, Equatable {
         // (An answer that was to come just now was taken along, and is this timeline's too.)
         let isToCome: Bool = touch.flatMap { last?.answered(DrawnFilmLane.tenth($0.at)) }.map { $0 > start && $0 <= begun.from } ?? false
         let isTouched: Bool = met != nil || isToCome
-        let asks: TimeInterval = isTouched || wish.look.scene.placeholder != nil ? Self.apart : Self.renewal
+        let usual: TimeInterval = isTouched || wish.look.scene.placeholder != nil ? Self.apart : Self.renewal
+        let asks: TimeInterval = isLocked ? Self.minimumWait : pace == .usual ? usual : Self.again
         let course = DrawnFilmCourse(
-            film: film, weight: weight, edges: edges, wishes: wishes, firm: start + Int(Self.apart * 10),
-            near: start + Int((asks + Self.late) * 10), until: start + Int(Self.ahead * 10)
+            film: film, weight: weight, edges: edges, wishes: wishes, firm: start + Int(min(Self.apart, asks) * 10),
+            near: start + Int((asks + Self.late) * 10), until: start + Int(Self.ahead * 10), speaks: !isTouched
         )
         guard let course else { return nil }
-        let (entries, leftOut) = course.goesOn(from: Self.begins(begun, met), in: Self.room(weight, touched: isTouched))
+        // (What a tester has picked is played at once, and a change of the person alone has more timers than a first timeline.)
+        let room: DrawnFilmCourse.Room = Self.room(weight, touched: isTouched, isFirst: pace == .first && pick == nil)
+        let (entries, leftOut) = course.goesOn(from: Self.begins(begun, met), in: room)
         self.entries = entries
         self.weight = weight
         self.answers = isTouched ? touch?.row : nil
@@ -183,7 +193,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// - `isLeft`: whether what comes after it is known already.
     ///
     /// **Where there is room for one entry only** (`DrawnFigureWeight.oneEntry`) nothing can wait for a rest. Then it is what the day wants now, in the
-    /// day's own picture, and the film on the screen goes on only if that is it. For somebody else the road is empty first: nothing counts in that, so
+    /// day's own picture, and the film on the screen goes on only if that is it. For somebody else the road is empty first: one shutter counts in that, so
     /// it has room beside what comes after it.
     private static func first(
         _ wish: DrawnFilmWish, at start: Int, film: DrawnFilm, last: DrawnFilmRecord.Shown?, isLeft: Bool = false, _ weight: DrawnFigureWeight
@@ -249,7 +259,8 @@ public struct DrawnFilmLife: Sendable, Equatable {
     }
 
     /// After two hours; after one while the widget waits for the app, and after a touch; sooner than two where the near changes found no room, but not
-    /// before one is over. And when the day itself asks: the store could not be read.
+    /// before one is over. After five minutes where the last one was not drawn, or none yet; after one where the record cannot be read. And when the day
+    /// itself asks: the store could not be read.
     private static func reload(_ policy: SceneWidgetTimeline.ReloadPolicy, within asks: TimeInterval, leftOut: Int?, now: Date) -> Date {
         var wait: TimeInterval = asks
         if let leftOut { wait = min(wait, max(apart, DrawnFilmLane.date(leftOut).timeIntervalSince(now) - late / 2)) }
