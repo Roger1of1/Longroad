@@ -127,6 +127,10 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     long over. "Remind me then" leads to the system's settings where notifications are refused.
   - the person is never a child from one moment to the next because the day's age is not known (1 January 2027; Roger, of Beta 2932.2: "突然从老人变成小孩了"; D-UI-35). In the small hours,
     in the morning before the watch has synced, on a day without it and in the no-data sketch, Home, its pages, the Lock Screen and the widget draw who he was last;
+  - **the widget plays one long film for each age, without a seam** (D-UI-35 and D-UI-36; Roger, 1 January 2027, of Beta 2932.2: it stalls twice while walking, the road stands still, too little happens, the older man's turned smile is uncanny, the person is suddenly
+    somebody else; Roger's yes to the film: 2 January 2027, 00:48). The road goes back with the steps and stops with them. What the person does comes in small scenes with their cause in them: the child runs a few steps and gets the breath back, hands on the knees; the grown-up jogs; the older man
+    takes a deep breath or sits down by the road; on a low day they yawn, sit longer, lean on the cane. Nobody looks or smiles at us unasked. A change of the person is played: somebody older follows, somebody younger passes. A new font reads hours, minutes and seconds of a timer, so a film is twenty
+    minutes long, and entries change only where nothing moves: 33 fonts of 32.8 MB in place of 244 of 29.8 MB. No engine output moves;
   - Changed outputs:
     - AgeEngine 3.7.0 → 3.7.1 (`6823e435`): when there is a number (`BaselineAgeEstimate.missing`, optional, not encoded when nil); the
       first weeks' sleeping heart rate is the nights' mean. No arithmetic moves.
@@ -183,6 +187,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       a lower road, and the ink of its two marks; 3.45.0 (`claude/soft-sky`) the pieces of the sky and the light round them, in every picture with a sky; 3.46.0
       (`claude/living-widget`) the moving widget's own picture, its road and the three strokes; 3.47.0 his face straight on a hill in that widget
       (`SceneFigureBend`). The paragraphs are in `SceneRendering.swift`. No stored byte and no replay number moves.
+    - SceneRendering 3.47.0 → 3.50.0 (`claude/widget-film-swift`), the moving widget's own picture alone: 3.48.0 (`34a5aee4`) a ground that goes back under the person from its own strip; 3.49.0 (`5b44d757`) one pool of shadow under everything a person does; 3.50.0 (`12141c0e`) more than one person on the road
+      for a while, each with a pool of their own. Every other picture is as in 3.47.0 (`release-poses` unchanged). No stored byte and no replay number moves.
 - One Hillside Walker on the test builds' Home Screen, the one that moves (18 December 2026; Roger, asked which of the two
   widgets left is the finished one: "只留会动的"). Internal and Beta only; Release is as it was (the painted scene's Hillside
   Walker in all five sizes, no drawn widget):

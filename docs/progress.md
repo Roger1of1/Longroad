@@ -18,17 +18,17 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (2 January 2027, 00:13, Seattle)
+## Current state (2 January 2027, 00:52, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
   [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md).
   - **Home is only the picture:** the person walks along a coast that moves with his steps; a touch on the road, the sky or the person opens a
     page in plain words, with every number behind "See the numbers". The first launch is a sample day.
-  - **The Home Screen widget is a picture without a word in which somebody lives.** A touch on him brings three pencil strokes at once; a second or
-    two later he looks at you and answers, not the same way twice running. Forty-three new actions since 28 December (244 fonts, 29.85 of the
-    30 MB allowed;
-    [handoffs/living-widget.md](handoffs/living-widget.md), [handoffs/living-actions.md](handoffs/living-actions.md)).
+  - **The Home Screen widget is a picture without a word in which somebody lives.** A touch on him brings three pencil strokes at once; two to five
+    seconds later he answers, not the same way twice running. Since 2 January 2027 he plays one long film for each age, over a road that goes with his steps
+    ([handoffs/widget-film.md](handoffs/widget-film.md), [handoffs/widget-film-fonts.md](handoffs/widget-film-fonts.md),
+    [handoffs/widget-film-engine.md](handoffs/widget-film-engine.md); the widget and its touch: [handoffs/living-widget.md](handoffs/living-widget.md)).
   - One name per reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes.
   - **The official version is the test version plus the purchase** (Roger's rule of 28 December, D-UI-34): in this branch since before dawn on 29
     December, so the App Store build has all of the above. Checked on Linux; the first full round after the Beta is the first time a Mac builds it.
@@ -39,11 +39,9 @@
   (the widget can move now). What is wrong, in Roger's order: it stalls twice while it walks, and a switch stalls and then cuts; the road stands still, so he marches on the
   spot; too little happens; the older man's turned head and smile are uncanny; the older man is suddenly a child. The touch and its answer are good, and so is the new app on the
   whole. **The answer is one continuous film for each age, over a road that goes with the steps:**
-  [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md), branch `claude/widget-film`. Roger sees it as a video first; nothing goes into the branch in front
-  before the yes. **The video is with Roger since 21:11** (three minutes, and one uncut minute of an ordinary walk), with one question: may these acts go into the Home Screen widget, and a new test package be made? No answer yet. **Everything behind it is built and green on Linux in a local trial**
-  (the newest entry), so that after the yes only the commit and the package are left. Asked of Roger the same afternoon: a recording of the phone's screen (no answer yet), and whether to buy about 24 new actions for at most 20 dollars: "先不花钱，你把想法写出来，再找我批准" (about 16:24: no money yet, write the idea out, then ask), so
-  a list of 24 acts was written; Roger threw it out at 16:50 as made up. In its place: [plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md)
-  (D-UI-36), small scenes with their cause in them, all from drawings we have. Roger sees them as film. **Nothing is generated before a yes to a stated sum.**
+  [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md) (D-UI-35), and what the person does comes in small scenes with their cause in them: [plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md) (D-UI-36).
+  **Roger saw it as film and said yes on 2 January at 00:48 ("可以放进小组件"). It is in this branch since then,** 33 fonts of 32.8 MB in place of 244, green in every check Linux can run; **no Mac and no phone has run it yet.** A new package is asked for with it (`Mac: new package`, its tests after the archive). The next one brings the
+  day's moments (`claude/widget-film-swift`: getting up when the owner does, the answer to what the owner says in the app, after a workout, the drop of energy). No money was spent, and **nothing is generated before a yes to a stated sum** (Roger, 1 January: "先不花钱，你把想法写出来，再找我批准").
   With Return in the terminal the Mac begins the full round (package tests with the slow ones, the four builds, the UI tests) on what is on the branch then; it has not
   reported one so far. No merge, into the work branch or into `main`, before that is green and Roger says yes.
 - **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
@@ -61,10 +59,10 @@
   for the T7), `claude/v4-motion`, `claude/old-redesign`, `claude/relaxed-curie-o7ykir` and `codex/recommended-coastal-walk` (studies), the
   drawn frames' earlier lanes (`claude/drawn-frames-*`, `claude/v3-frames-*`, `claude/v3-figure-frames*`) and two `-wip` safety copies of 10
   November. The lanes `claude/clear-*`, `claude/coast-*`, `claude/quiet-home`, `claude/soft-sky`, `claude/living-widget`,
-  `claude/living-actions-in`, `claude/instant-answer`, `claude/widget-mends`, `claude/launch-papers-26`, `claude/release-is-beta` and
+  `claude/living-actions-in`, `claude/instant-answer`, `claude/widget-mends`, `claude/widget-film`, `claude/widget-film-acts`, `claude/widget-film-fonts`, `claude/launch-papers-26`, `claude/release-is-beta` and
   `claude/v4-integration` are wholly
   in the branch in front.
-- **Versions** on the branch in front: ModelEngine 2.19.0, AgeEngine 3.8.0, SceneEngine 3.16.0, SceneRendering 3.47.0, Insights 1.4.0,
+- **Versions** on the branch in front: ModelEngine 2.19.0, AgeEngine 3.8.0, SceneEngine 3.16.0, SceneRendering 3.50.0, Insights 1.4.0,
   FocusSession 3.3.0, Experiment 1.3.0 (`rhythm-2x2-v2`), ActionEngine 1.2.0. What each step changed: [CHANGELOG.md](../CHANGELOG.md). The work
   branch is at AgeEngine 3.7.0, SceneEngine 3.14.0, SceneRendering 3.38.0, FocusSession 3.2.0 and Experiment 1.2.0.
 - **Checks:**
@@ -285,6 +283,17 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## Roger's yes, and the film goes into the widget (2 January 2027, 00:45 to 00:52, Seattle; branch `claude/widget-alive`)
+
+- **Roger saw the clip of what had changed since the film** (00:47) **and said yes** (00:48: "可以放进小组件", it may go into the widget), to the question whether the acts of the film may go into the Home Screen widget and a new test package be made. Before it, at 00:45: "达到上限了自己检查，解锁了继续跑" (when the usage limit is reached look by yourself, go on once
+  it is lifted): a scheduled task looks every hour.
+- **In the branch since then:** the table `drawn-film.json` and 33 fonts (32.8 MB) in place of the clips' table and their 244 fonts; the engine with the review's nine findings worked in (`claude/widget-film-swift` at `02051aca`); the lanes' tools and papers. What was joined is what had passed on Linux just before (the entry below), and
+  two small commits of the engine's lane after it, with their own tests; all of it runs there once more on this very state.
+- **Not in it yet:** the day's moments. He still gets up at six whatever the owner does, and does not answer what the owner says in the app. Two of the four pieces are built; they come with the next package. New beside what the film shows: a finger in the morning wakes the sleeper, who gets up, stretches and sets off.
+- **Roger, a minute after the yes:** "就是动作搞这么僵硬诡异有点不像你的风格，我以为会完全丝滑仿真像真的动漫一样" (the acts are this stiff and uncanny, which is not like you; I had expected it fully silky and lifelike, like real anime). True, and answered so: the widget shows ten pictures a second, and the new acts were bent out of old drawings because no money is
+  spent. **This package is for the stutter, the road and the change of the person; the next work is the motion itself:** which stretches are stiffest, what can be made smooth without money (more pictures a second where the drawings are there, easing, what follows a movement: scarf, hair, cane), what has to be drawn anew, and what that costs, for Roger's yes.
+- **What a Mac and a phone have to show,** in the order to look: [handoffs/widget-film-fonts.md](handoffs/widget-film-fonts.md), "New to the phone". On the Mac only digits on the screen, and somebody who stands still for three seconds out walking, can hold the package; everything else the movies find is said.
 
 ## Acts with a reason, and why the older man became a child (1 January 2027, 16:50, to 2 January, 00:13, Seattle; branch `claude/widget-alive`)
 

@@ -5,9 +5,9 @@ feet, and the film that shows it before anything is built. Branch `claude/widget
 
 ## State
 
-**1 January 2027, 23:30. The film (three minutes, six chapters) is with Roger since 21:11, and every page is there, the older man's two walking pages too.** The unit of what the person does is a scene, with its cause just before it; the livelier pace, B below, is the pace of all pages.
+**2 January 2027, 00:48: Roger's yes ("可以放进小组件", it may go into the widget), to the film (three minutes, six chapters, sent on 1 January at 21:11) and to the clip of what had changed since. Every page is there, and all of them are in the widget ([widget-film-fonts.md](widget-film-fonts.md)).** The unit of what the person does is a scene, with its cause just before it; the livelier pace, B below, is the pace of all pages.
 Since the film was drawn a second reader has seen it without words, and the pages have changed after that: no picture stands still for a second where he stands for something, a run's stop is followed by three tenths in which a finger finds him, the hand at the grown-up's waist comes out of the knees and never by itself,
-the older man draws a breath of sea air on his good day and leans on his cane on a low one, and all seats in the walk are shorter. What of this Roger has not seen yet is in a clip of five short takes, `chapters.py --clip morning`. The film itself stays as it is until Roger asks for a change; drawn again it would show the new scenes. The fonts' second bake is made from 6e2c14ec, and the older man's fonts once more from the commit that gave him 50 s between two breaths ("no breath within 50 s of the last"): in it only his page `old.walk` is another one.
+the older man draws a breath of sea air on his good day and leans on his cane on a low one, and all seats in the walk are shorter. What of this is not in the film Roger saw in a clip of five short takes, `chapters.py --clip morning`. The film itself stays as it is until Roger asks for a change; drawn again it would show the new scenes. The fonts' second bake is made from 6e2c14ec, and the older man's fonts once more from the commit that gave him 50 s between two breaths ("no breath within 50 s of the last"): in it only his page `old.walk` is another one.
 
 Done:
 

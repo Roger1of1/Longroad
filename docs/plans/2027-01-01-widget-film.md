@@ -1,7 +1,7 @@
 # One film for the person on the Home Screen
 
-1 January 2027, Seattle. Branch `claude/widget-film`, cut from `claude/clear-first-minute` at `2842884e`. Nothing of this goes into the branch in
-front before Roger has seen the film and said yes (the rule of 10 December 2026: new motion is shown first).
+1 January 2027, Seattle. Branch `claude/widget-film`, cut from `claude/clear-first-minute` at `2842884e`. Roger saw the film first (the rule of 10 December 2026: new motion is shown first) and said yes, 2 January 2027, 00:48: "可以放进小组件" (it may go into the widget). In the branch in
+front since then.
 
 ## 1. What Roger saw
 

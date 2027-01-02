@@ -1,6 +1,6 @@
 # What the person on the widget does, and why (acts by reason)
 
-1 January 2027, Seattle. **A proposal for Roger.** The film of it went to Roger on 1 January at 21:11 PST; the question is open. What was changed since is in the pages counted in section 3 and in a short clip for the morning of 2 January. Nothing of it is in the app and nothing was paid for; it goes into the app only after Roger's yes to that film.
+1 January 2027, Seattle. **In the app since Roger's yes to the film,** 2 January 2027, 00:48: "可以放进小组件" (it may go into the widget). The film went to Roger on 1 January at 21:11 PST, and what was changed after it in a short clip on the morning of 2 January. Nothing was paid for.
 It replaces [the list of 24 acts](2027-01-01-new-acts-proposal.md), which Roger threw out the same day ("凭空捏造": made up, without regard to the widget, to what the app is for, or to evidence). It belongs to
 [the film plan](2027-01-01-widget-film.md): that one says how the widget moves without a seam, this one what there is to see.
 
@@ -145,7 +145,8 @@ Left out after a critic's look: the goal of the usual steps (nobody knows their 
 
 Nobody has tested whether one look at a figure of this size tells tired from fresh, and no Home Screen widget with a figure that lives its owner's day was found.
 
-## 8. For Roger
+## 8. What Roger saw
 
-1. The scenes and how often they come, on the film of 2 January.
-2. The change of the person differs from what was told on 1 January: see the film plan, 3.5.
+1. The film of 1 January: the road, the owner's day in seven scenes, uphill and downhill, a finger, both ways of changing the person, the wide widget.
+2. The clip of 2 January: what two more cold readings had changed.
+3. 2 January 2027, 00:48: "可以放进小组件" (it may go into the widget).

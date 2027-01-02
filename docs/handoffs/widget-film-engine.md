@@ -5,11 +5,11 @@ Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widg
 
 ## State
 
-**1 January 2027, 11:40 pm. All eight steps are done: the widget plays from the film, plays the change of the person, gives less to a phone that does not draw it, the clips' engine is out of the repository, and the simulator's check watches the film in movies. Everything has been played on the whole bake of that evening too, which is not in the
-repository. Since then the findings of a fresh review of steps 1 to 7 are worked through ("What the review found", below).**
+**1 January 2027, 11:40 pm. All eight steps are done: the widget plays from the film, plays the change of the person, gives less to a phone that does not draw it, the clips' engine is out of the repository, and the simulator's check watches the film in movies. Everything has been played on the whole bake of that evening too, which is the
+one in the repository. Since then the findings of a fresh review of steps 1 to 7 are worked through ("What the review found", below).**
 
-**There is no film in the repository yet.** `Widget/DrawnFigure/drawn-film.json` and its fonts (`LRFilm*.ttf`, `LRGround*.ttf`) come from the film lane. Until then a build of this branch shows the painted widget with its words, `tools/check-release-harness.sh` fails every shipping build, and `BuildVariantGuardTests.drawnFigureFonts` has a
-known issue, which ends by itself when the table is there.
+**The film is in the repository since Roger's yes** (2 January 2027, 00:48: "可以放进小组件", it may go into the widget): `Widget/DrawnFigure/drawn-film.json` and its 33 fonts (`LRFilm*.ttf`, `LRGround*.ttf`), in place of the clips' table and their 244. A build without them would show the painted widget with its words, and
+`tools/check-release-harness.sh` fails every shipping build that has not got them.
 
 Done:
 
