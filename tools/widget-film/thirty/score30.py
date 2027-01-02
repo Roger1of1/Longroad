@@ -6,7 +6,9 @@ change. But every tenth has three pictures of him and three places of the ground
 
     12, sit, 40, rise, 3, start, walk 3, dash, walk 2, stop
 
-- a number: he rests where he is for so many tenths; `walk 3`: three rounds of his walk; `steps 2`: so many tenths of it on; any other word is a clip.
+- a number: he rests where he is for so many tenths; `walk 3`: three rounds of his walk; `steps 2`: so many tenths of it on; any other word is a clip;
+- `stop[:33]`, `jump[3:]`: a clip without some of the pictures it has beside a rest, where he stands still already or still: when a finger has come, his stop runs straight
+  into what he answers.
 
 What he can do lies in folders, one for a clip (cut.py says how they are made), and the pictures in them are the ones played: his neighbours' own are not among them.
 Loops and rests are the drawings there were. Where each picture lies beside his place and how far the ground goes under it is in ground.json, which settle.py
@@ -16,8 +18,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property, lru_cache
 from pathlib import Path
 
@@ -42,6 +45,12 @@ WALKS = {"child": ("drawn-frames/walk", 30, 240, 1440), "middle": ("drawn-ages/m
 #: way and it ends in another scarf; in the take of his sitting down the shoes stand still and everything moves, and backwards it is how one gets up from the ground:
 #: the feet come in, the hands push behind him, his weight goes over his feet, he rises and his arms come down.
 BACKWARDS = {"child.rise": "sit"}
+#: How many of the walk's own pictures go with a clip after it: with the setting-off, and with a run of a few steps. His last and his first step are shorter than those of the walk, so
+#: the ground would lie elsewhere under his steps after a rest than before it; it has to lie as it did (the answers to a finger are made for one place under each step), so it goes a
+#: little faster than his shoes say, and the more pictures share that, the less it is in each. They are the walk's pictures and cost none.
+PADS = {"child.start": 30, "child.dash": 54, "middle.start": 90, "middle.jog": 60, "old.start": 90}
+#: Pictures left out of the middle of a clip, from the first of them up to the one that is shown again: he holds still there for so long that one sees a picture and not him.
+HELD = {"middle.stretch": (42, 54)}
 #: The one picture of each rest.
 RESTS = {"child.stand": ("drawn-frames/stand", "frame-00.png"), "child.seat": ("drawn-frames/seated", "frame-00.png"),
          "middle.stand": ("drawn-ages/rest-middle-stand", "rest.png"), "middle.seat": ("drawn-ages/rest-middle-seat", "rest.png"),
@@ -122,7 +131,7 @@ class Library:
 
     @cached_property
     def walk(self) -> tuple[Shot, ...]:
-        beside, own = self.table.get("walk", [0.0] * self.long), self.drawing(BAKE / self.pack, "frame-00.png")
+        beside, own = self.table.get("walk") or [0.0] * self.long, self.drawing(BAKE / self.pack, "frame-00.png")
         mended = CLIPS / f"{self.age}.walk"                                 # where the lane of the takes has mended the loop, its pictures, of the same size
         folder = mended if (mended / "frame-00.png").is_file() else BAKE / self.pack
         return tuple(Shot(f"walk.{k:02d}", Drawing(str(folder / f"frame-{k:02d}.png"), own.x, own.y, own.px), beside[k]) for k in range(self.long))
@@ -130,7 +139,9 @@ class Library:
     @lru_cache(None)
     def rest(self, posture: str) -> Shot:
         pack, file = RESTS[f"{self.age}.{posture}"]
-        return Shot(posture, self.drawing(BAKE / pack, file), self.table.get("rests", {}).get(posture, 0.0))
+        mended = CLIPS / f"{self.age}.{posture}"                            # where the lane of the takes has given the rest a smile or other washes, that picture
+        where = self.drawing(mended, "000.webp") if (mended / "000.webp").is_file() else self.drawing(BAKE / pack, file)
+        return Shot(posture, where, self.table.get("rests", {}).get(posture, 0.0))
 
     def has(self, word: str) -> bool:
         return (CLIPS / f"{self.age}.{BACKWARDS.get(f'{self.age}.{word}', word)}" / "build.json").is_file()
@@ -140,15 +151,35 @@ class Library:
         if f"{self.age}.{word}" in BACKWARDS:
             there = self.clip(BACKWARDS[f"{self.age}.{word}"])
             return Clip(word, there.kind, there.end, there.start, there.shots[::-1], (0,) * len(there.shots), 0)
+        if "[" in word:
+            return self._shorter(*re.fullmatch(r"(\w+)\[(\d*):(\d*)\]", word).groups())
         folder = CLIPS / f"{self.age}.{word}"
         build, own = _build(folder), self.table.get("clips", {}).get(word, {})
-        n = build["frames"]
+        first, then = build.get("first") or 0, build.get("then") or 0
+        # a clip may leave the walk, or come back to it, between two whole tenths: the walk's own pictures up to the tenth go with it
+        ahead = [self.walk[k] for k in range(first - first % FINE, first)] if build["from"] == "walk" else []
+        behind = [self.walk[k % self.long] for k in range(then, then + -then % FINE + PADS.get(f"{self.age}.{word}", 0))] if build["to"] == "walk" else []
+        held = range(*HELD.get(f"{self.age}.{word}", (0, 0)))
+        shown = [k for k in range(build["frames"]) if k not in held]
+        n = len(ahead) + len(shown) + len(behind)
         beside, into = own.get("beside", [0.0] * n), own.get("into", [0] * n)
         if len(beside) != n or len(into) != n:
             raise ValueError(f"{self.age}.{word} has {n} pictures, and ground.json {len(beside)}: solve the ground again (settle.py)")
-        shots = tuple(Shot(f"{word}.{k:03d}", self.drawing(folder, f"{k:03d}.webp"), beside[k]) for k in range(n))
+        if n % FINE:
+            raise ValueError(f"{self.age}.{word}: {n} pictures are no whole tenths")
+        shots = [Shot(f"{word}.{k:03d}", self.drawing(folder, f"{k:03d}.webp"), beside[len(ahead) + at]) for at, k in enumerate(shown)]
         kind = "way" if word in ("stop", "start", "sit", "rise", "stopShort", "fallAsleep", "wakeUp") else "act"
-        return Clip(word, kind, build["from"], build["to"], shots, tuple(into), own.get("after", 0), build.get("first") or 0, build.get("then") or 0)
+        return Clip(word, kind, build["from"], build["to"], (*ahead, *shots, *behind), tuple(into), own.get("after", 0), first - len(ahead), (then + len(behind)) % self.long)
+
+    def _shorter(self, word: str, first: str, last: str) -> Clip:
+        """The clip's pictures from `first` up to `last`: what is left out lies beside a rest, and the ground stands still under it."""
+        whole, n = self.clip(word), len(self.clip(word).shots)
+        a, b = int(first or 0), int(last or n)
+        if a % FINE or (b - a) % FINE or not 0 <= a < b <= n:
+            raise ValueError(f"{self.age}.{word}[{first}:{last}]: no whole tenths of its {n} pictures")
+        if (a and whole.start == "walk") or (b < n and whole.end == "walk") or any(whole.into[:a]) or any(whole.into[b:]):
+            raise ValueError(f"{self.age}.{word}[{first}:{last}]: what is left out does not stand still")
+        return replace(whole, shots=whole.shots[a:b], into=whole.into[a:b], after=whole.after if b == n else 0)
 
 
 @lru_cache(None)

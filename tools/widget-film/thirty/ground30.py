@@ -51,6 +51,13 @@ class Chain:
     spans: tuple[int, ...] = (1, 2, 3, 4)
     found: list[road.Match] = field(default_factory=list)
     trust: np.ndarray | None = None
+    known: dict[int, float] = field(default_factory=dict)                   # matches whose trust is known already, by their number in `found`
+
+    def believe(self, matches: list[tuple[road.Match, float]], without) -> None:
+        """Takes the matches of a loop that is solved already, with what it makes of each, for its pictures in this chain, and leaves out those found here `without` them."""
+        self.found = [m for m in self.found if not without(m)]
+        self.known = {len(self.found) + k: trust for k, (_, trust) in enumerate(matches)}
+        self.found += [m for m, _ in matches]
 
     def measure(self) -> "Chain":
         gait = road.Gait(near=NEAR[self.age], pace=self.pace, spans=self.spans, worst=self.worst, loops=self.closes, flies=self.flies)
@@ -77,9 +84,11 @@ def curve(age: str, fall: float) -> float:
 
 
 def solve(chains: list[Chain], same: list[tuple[tuple[int, int], tuple[int, int]]] = (), totals: list[tuple[list[int], float]] = (), rounds: int = 14,
-          weights: tuple[float, float, float, float, float] = (SLIP, JOLT, SWAY, STRAY, DRIFT)) -> list[tuple[np.ndarray, np.ndarray]]:
+          weights: tuple[float, float, float, float, float] = (SLIP, JOLT, SWAY, STRAY, DRIFT), sure: bool = False) -> list[tuple[np.ndarray, np.ndarray]]:
     """The offsets and the ground's ways of some chains at once. `same`: pictures (chain, number) that are one and have one place. `totals`: chains whose grounds
-    come to a whole together. Gives for each chain its offsets and the ground's way after each picture, real numbers."""
+    come to a whole together. Gives for each chain its offsets and the ground's way after each picture, real numbers. `sure`: which shoe stands is known already, from a solution in
+    which nothing was asked of the ground (`Chain.trust`): so what the shoes and the whole differ by is shared by all pictures, and does not hide where no shoe is believed. There a
+    large slip weighs more than many small ones (`press`): eight pictures that slip by half a pixel are not seen, one that slips by four is."""
     slip, jolt, sway, stray, drift = weights
     begin, size = [], 0
     for chain in chains:
@@ -88,75 +97,89 @@ def solve(chains: list[Chain], same: list[tuple[tuple[int, int], tuple[int, int]
         size += n + n                                                       # the offsets, then the ways; of an open chain the last way is not used
     head = [heads(chain) for chain in chains]
     offs = [np.zeros(len(chain.pictures)) for chain in chains]
-    trust = [np.ones(len(chain.found)) for chain in chains]
+    trust = [chain.trust if sure else np.array([chain.known.get(k, 1.0) for k in range(len(chain.found))]) for chain in chains]
+    press = [np.ones(len(chain.found)) for chain in chains]
+    rounds = 10 if sure else rounds
     solution = np.zeros(size)
 
-    def given(rows, wanted, where, factors, value, weight):
-        line = np.zeros(size)
-        for at, factor in zip(where, factors):
-            line[at] += factor
-        rows.append(line * weight ** 0.5)
-        wanted.append(value * weight ** 0.5)
+    # The equations are gathered in their normal form: each has a few places only, and a chain of a hundred pictures has some thousand of them.
+    fixed, fixed_to = np.zeros((size, size)), np.zeros(size)
+
+    def given(where, factors, value, weight):
+        at, line = np.array(where), np.array(factors, float)
+        fixed[at[:, None], at] += weight * line[:, None] * line
+        fixed_to[at] += weight * value * line
+
+    for c, chain in enumerate(chains):
+        n, (o, g) = len(chain.pictures), begin[c]
+        steps = n if chain.closes else n - 1
+        for k in range(steps if chain.closes else steps - 1):
+            given([g + k, g + (k + 1) % n], [-1, 1], 0, jolt * 0.02)
+            if chain.closes or k + 2 < steps:
+                given([g + k, g + (k + 1) % n, g + (k + 2) % n], [1, -2, 1], 0, jolt)
+        for k in range(n if chain.closes else n - 1):
+            j = (k + 1) % n
+            given([o + k, o + j], [-1, 1], head[c][k] - head[c][j], drift)
+            if chain.closes or k + 2 < n:
+                i = (k + 2) % n
+                given([o + k, o + j, o + i], [1, -2, 1], -(head[c][k] - 2 * head[c][j] + head[c][i]), sway)
+        for k in range(n):
+            given([o + k], [1], 0, stray)
+        for k, value in chain.offsets.items():
+            given([o + k], [1], value, 1e6)
+        for k, value in chain.speeds.items():
+            given([g + k], [1], value, 1e6)
+        if not chain.closes:
+            given([g + n - 1], [1], 0, 1e3)
+        if chain.total is not None:
+            given([g + k for k in range(steps)], [1] * steps, chain.total, 1e6)
+    for (c, k), (d, j) in same:
+        given([begin[c][0] + k, begin[d][0] + j], [1, -1], 0, 1e6)
+    for which, total in totals:
+        at = [begin[c][1] + k for c in which for k in range(len(chains[c].pictures) - (0 if chains[c].closes else 1))]
+        given(at, [1] * len(at), total, 1e6)
+    unused = np.diag(fixed) == 0
+    fixed[unused, unused] = 1e-9
+
+    # the shoes, a table a chain: where a shoe is in the first picture and in the later one, which two pictures they are, and how many steps of the ground lie between
+    shoes = []
+    for chain in chains:
+        here = np.array([(m.left + m.width / 2 - AT[0]) * DRAWN for m in chain.found])
+        shoes.append((here, here - np.array([m.moved * DRAWN for m in chain.found]), np.array([m.first for m in chain.found], int), np.array([m.span for m in chain.found], int),
+                      np.array([slip * min(m.width, 60) / 60 / (1 + m.error / 10) ** 2 / m.span for m in chain.found])))
 
     for turn, least in enumerate(np.geomspace(6, 0.5, rounds)):
-        rows, wanted = [], []
+        normal, wanted = fixed.copy(), fixed_to.copy()
         for c, chain in enumerate(chains):
             n, (o, g) = len(chain.pictures), begin[c]
-            steps = n if chain.closes else n - 1
-            for m, firm in zip(chain.found, trust[c]):
-                a, b = m.first, (m.first + m.span) % n
-                here = (m.left + m.width / 2 - AT[0]) * DRAWN
-                there = here - m.moved * DRAWN
-                weight = slip * firm * min(m.width, 60) / 60 / (1 + m.error / 10) ** 2 / m.span
-                if weight < 1e-4:
-                    continue
+            here, there, first, span, sure_of = shoes[c]
+            weight, last = sure_of * trust[c] * press[c], (first + span) % n
+            for s in np.unique(span):
+                these = np.nonzero((span == s) & (weight >= 1e-4))[0]
+                places = np.column_stack([o + first[these], o + last[these], *[g + (first[these] + j) % n for j in range(s)]])
                 for fall in ROADS.values():
                     k = curve(chain.age, fall)
-                    x, y = here + offs[c][a], there + offs[c][b]
-                    fx, fy = x / (1 - k * x), y / (1 - k * y)
-                    dx, dy = 1 / (1 - k * x) ** 2, 1 / (1 - k * y) ** 2
+                    x, y = here[these] + offs[c][first[these]], there[these] + offs[c][last[these]]
+                    fx, fy, dx, dy = x / (1 - k * x), y / (1 - k * y), 1 / (1 - k * x) ** 2, 1 / (1 - k * y) ** 2
                     # fx + dx (oa - oa0) - fy - dy (ob - ob0) = the ground's way
-                    line_at = [o + a, o + b, *[g + (m.first + s) % n for s in range(m.span)]]
-                    given(rows, wanted, line_at, [dx, -dy, *[-1] * m.span], -(fx - fy) + dx * offs[c][a] - dy * offs[c][b], weight / len(ROADS))
-            for k in range(steps if chain.closes else steps - 1):
-                given(rows, wanted, [g + k, g + (k + 1) % n], [-1, 1], 0, jolt * 0.02)
-                if chain.closes or k + 2 < steps:
-                    given(rows, wanted, [g + k, g + (k + 1) % n, g + (k + 2) % n], [1, -2, 1], 0, jolt)
-            for k in range(n if chain.closes else n - 1):
-                j = (k + 1) % n
-                given(rows, wanted, [o + k, o + j], [-1, 1], head[c][k] - head[c][j], drift)
-                if chain.closes or k + 2 < n:
-                    i = (k + 2) % n
-                    given(rows, wanted, [o + k, o + j, o + i], [1, -2, 1], -(head[c][k] - 2 * head[c][j] + head[c][i]), sway)
-            for k in range(n):
-                given(rows, wanted, [o + k], [1], 0, stray)
-            for k, value in chain.offsets.items():
-                given(rows, wanted, [o + k], [1], value, 1e6)
-            for k, value in chain.speeds.items():
-                given(rows, wanted, [g + k], [1], value, 1e6)
-            if not chain.closes:
-                given(rows, wanted, [g + n - 1], [1], 0, 1e3)
-            if chain.total is not None:
-                given(rows, wanted, [g + k for k in range(steps)], [1] * steps, chain.total, 1e6)
-        for (c, k), (d, j) in same:
-            given(rows, wanted, [begin[c][0] + k, begin[d][0] + j], [1, -1], 0, 1e6)
-        for which, total in totals:
-            at = [begin[c][1] + k for c in which for k in range(len(chains[c].pictures) - (0 if chains[c].closes else 1))]
-            given(rows, wanted, at, [1] * len(at), total, 1e6)
-        solution = np.linalg.lstsq(np.array(rows), np.array(wanted), rcond=None)[0]
+                    line = np.column_stack([dx, -dy, *[np.full(len(these), -1.0)] * s])
+                    value, w = -(fx - fy) + dx * offs[c][first[these]] - dy * offs[c][last[these]], weight[these] / len(ROADS)
+                    np.add.at(normal, (places[:, :, None], places[:, None, :]), w[:, None, None] * line[:, :, None] * line[:, None, :])
+                    np.add.at(wanted, places, (w * value)[:, None] * line)
+        solution = np.linalg.solve(normal, wanted)
         for c, chain in enumerate(chains):
             n, (o, g) = len(chain.pictures), begin[c]
             offs[c] = solution[o:o + n].copy()
-            way = solution[g:g + n]
-            off = []
-            for m in chain.found:
-                here = (m.left + m.width / 2 - AT[0]) * DRAWN
-                there = here - m.moved * DRAWN
-                gone = sum(way[(m.first + s) % n] for s in range(m.span))
-                off.append(abs(here + offs[c][m.first] - there - offs[c][(m.first + m.span) % n] - gone) / m.span ** 0.5)
-            off = np.array(off)
+            here, there, first, span, _ = shoes[c]
+            gone = np.concatenate([[0.0], np.cumsum(np.tile(solution[g:g + n], 2))])
+            off = np.abs(here + offs[c][first] - there - offs[c][(first + span) % n] - (gone[first + span] - gone[first])) / span ** 0.5
+            if sure:
+                press[c] = np.sqrt(press[c] * np.clip(off ** 2, 0.3, 9))
+                continue
             usual = max(float(np.median(off[trust[c] > 0.5])) * 1.5 if (trust[c] > 0.5).any() else 0, least)
             trust[c] = 1 / (1 + (off / (2 * usual)) ** 2) ** 2
+            for k, known in chain.known.items():
+                trust[c][k] = known
     made = []
     for c, chain in enumerate(chains):
         n, (o, g) = len(chain.pictures), begin[c]

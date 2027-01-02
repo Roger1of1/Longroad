@@ -2,7 +2,7 @@
 """The film for Roger at thirty pictures a second, made of whole takes (the coordinator's order of 2 January 2027; docs/handoffs/widget-film.md).
 
     P=/tmp/longroad-widget-bake-venv/bin/python
-    $P -I -B tools/widget-film/thirty/film30.py half OUT                 # the child's half minute
+    $P -I -B tools/widget-film/thirty/film30.py half OUT                 # the child's half minute; half-middle and half-old: the other two's
     $P -I -B tools/widget-film/thirty/film30.py sheet OUT WORDS ...      # pictures of some words, one beside the other (--help)
 
 A scene is some words of the score (score30.py) on one stage, from one mark to another, with the caption over it. The card, its letters and its paper are the last
@@ -29,7 +29,7 @@ from PIL import Image, ImageDraw  # noqa: E402
 
 FPS = 30
 FINE = score.FINE
-#: Pictures: a widget comes or goes, and the card between two scenes stands empty.
+#: Pictures between two scenes: a widget goes or comes, and the card stands empty. The film itself begins and ends on him in full light: its first picture is the one a chat shows.
 FADE, EMPTY = 7, 10
 
 
@@ -96,11 +96,13 @@ def laid(caption: str, now: Image.Image, on: stage30.Stage) -> Image.Image:
 
 
 def pictures(scenes: list[Scene]):
-    for one in scenes:
+    for which, one in enumerate(scenes):
         empty = chapters.card(one.caption)
-        yield from [empty] * EMPTY
+        if which:
+            yield from [empty] * EMPTY
         for n in range(len(one)):
-            shown = min(n + 1, len(one) - n, FADE + 1) / (FADE + 1)
+            comes, goes = n + 1 if which else FADE + 1, len(one) - n if which < len(scenes) - 1 else FADE + 1
+            shown = min(comes, goes, FADE + 1) / (FADE + 1)
             now = laid(one.caption, one.picture(n), one.stage)
             yield now if shown == 1 else Image.blend(empty, now, shown)
 
@@ -130,8 +132,9 @@ class Writer:
 # ---------------------------------------------------------------------------------------------------------------------------
 # What is shown
 
-#: How long after a finger he answers, tenths: the system brings the new timeline in 1.8 s at the earliest, and he ends the step he is in.
-ANSWERS = 20
+#: How long after a finger his answer begins, tenths: the system brings the new timeline in 1.8 s at the earliest, and he ends the step he is in. So long is the usual wait: his hand is
+#: seen, or his head turned, two and a half seconds after the finger. Where he stops first, it is the time to the stop.
+ANSWERS = {"waveWalk": 23, "jump": 18, "dance": 18, "bow": 18}
 
 
 def fingers_before(made: score.Film, *names: str) -> tuple[int, ...]:
@@ -140,20 +143,37 @@ def fingers_before(made: score.Film, *names: str) -> tuple[int, ...]:
     for n, part in enumerate(made.parts):
         if part.name in names:
             first = made.parts[n - 1] if n and made.parts[n - 1].name in ("stop", "stopShort") else part
-            at.append(first.at - ANSWERS)
+            at.append(first.at - ANSWERS[part.name])
     return tuple(at)
 
 
-def half() -> list[Scene]:
-    """The child's half minute: all he can do, one thing after the other."""
-    words = "3, start, walk 2, dash, walk 2, stop, 3, sit, 20, rise, 3, start, walk 3, stop, jump, start, walk 3, waveWalk, walk 1, stop, 6"
-    have = score.library("child")
-    words = ", ".join(w for w in words_of(words) if w.partition(" ")[0] in ("walk", "steps") or w[0].isdigit() or have.has(w))
-    made = played("child", words)
-    return [Scene("", stage("child"), made, 0, len(made), fingers_before(made, "jump", "waveWalk"))]
+#: Each one's half minute: all he can do, one thing after the other (with a setting-off and a run go some rounds of his walk, score30.PADS). `FINGERS`: what he answers a finger with.
+HALVES = {
+    "child": "3, start, walk 1, dash, stop, 1, sit, 20, rise, 1, start, walk 2, stop[:33], jump, start, walk 2, waveWalk, walk 1, stop, 6",
+    "middle": "3, start, jog, walk 1, stop, 1, sit, 20, rise, stretch, 1, start, stop, dance, start, waveWalk, walk 1, stop, 6",
+    "old": "3, start, stop, 1, sit, 20, rise, backStretch, 1, start, stop, bow, start, waveWalk, walk 1, stop, 6",
+}
+FINGERS = ("jump", "waveWalk", "dance", "bow")
 
 
-FILMS = {"half": half}
+def there_is(age: str, text: str) -> str:
+    """The words whose clips are there. Where the answer he would stop for is not, he does not stop and set off again either."""
+    have, words, made = score.library(age), words_of(text), []
+    ready = [w.partition(" ")[0] in ("walk", "steps") or w[0].isdigit() or have.has(w.partition("[")[0]) for w in words]
+    for n, word in enumerate(words):
+        lost = word.startswith("stop") and n + 1 < len(words) and words[n + 1] in FINGERS and not ready[n + 1] or word == "start" and words[n - 1] in FINGERS and not ready[n - 1]
+        if ready[n] and not lost:
+            made.append(word)
+    return ", ".join(made)
+
+
+def half(age: str) -> list[Scene]:
+    words = there_is(age, HALVES[age])
+    made = played(age, words)
+    return [Scene("", stage(age), made, 0, len(made), fingers_before(made, *FINGERS))]
+
+
+FILMS = {"half": lambda: half("child"), "half-middle": lambda: half("middle"), "half-old": lambda: half("old")}
 
 
 def sheet(out: Path, age: str, text: str, posture: str, first: int, last: int, step: int, across: int, box: tuple[int, int, int, int], scale: float) -> None:
