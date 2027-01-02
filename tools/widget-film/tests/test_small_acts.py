@@ -114,6 +114,13 @@ class SmallActs(unittest.TestCase):
             self.assertLessEqual({time for time, _ in heads if time in old_answers.LOOKS or not isinstance(time, (int, float))}, set(old_answers.LOOKS))
             looks = [k for k, (time, _) in enumerate(heads) if time in old_answers.LOOKS]
             self.assertTrue(heads[looks[0] - 1][0] in old_answers.LIDS_DOWN and heads[looks[-1] + 1][0] in old_answers.LIDS_DOWN, "he turns with his lids down")
+            if build["from"] != "W":
+                back = next(k for k in range(looks[-1] + 1, len(heads)) if heads[k][0] >= max(old_answers.LIDS_DOWN))
+                where = sa.posture(answer.age, life.LETTERS.get(build["from"], build["from"]))
+                own = where.own(0)
+                other = (in_place(folder, build["take"][back], build, where.origin, own.shape[:2]) != own).any(axis=2)
+                below = int(np.flatnonzero((own[..., 3] > 128).any(axis=1))[0]) + 150
+                self.assertTrue(other[below:].any(), "his head is back on the road before his hand is down")
         self.ready(sa.ANSWERS, check)
 
     def test_a_mend_changes_what_it_mends_and_nothing_else(self):
