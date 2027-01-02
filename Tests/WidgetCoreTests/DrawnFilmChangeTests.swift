@@ -20,7 +20,7 @@ struct DrawnFilmChangeTests {
         return small.map { (.systemSmall, CGSize(width: $0, height: $0)) } + medium.map { (.systemMedium, CGSize(width: $0.0, height: $0.1)) }
     }()
     /// Who goes and who comes.
-    private static let pairs: [(one: FigureAgeLevel, next: FigureAgeLevel)] = FigureAgeLevel.allCases.flatMap { one in
+    static let pairs: [(one: FigureAgeLevel, next: FigureAgeLevel)] = FigureAgeLevel.allCases.flatMap { one in
         FigureAgeLevel.allCases.filter { $0 != one }.map { (one, $0) }
     }
 
@@ -188,11 +188,11 @@ struct DrawnFilmChangeTests {
 
     private static func life(
         _ story: [SceneWidgetEntry], now: Date, record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil, weight: DrawnFigureWeight = .whole,
-        film: DrawnFilm = MadeUpFilm.film
+        pick: DrawnFilmPick? = nil, film: DrawnFilm = MadeUpFilm.film
     ) throws -> DrawnFilmLife {
         try #require(DrawnFilmLife(
             SceneWidgetTimeline(entries: story, policy: .atEnd), film: film, edges: FilmStory.edges(film), calendar: Fixture.calendar,
-            language: .en, now: now, build: "1", record: record, touch: touch, weight: weight
+            language: .en, now: now, build: "1", record: record, touch: touch, weight: weight, pick: pick
         ) { $0.parameters.drawnFigureAge })
     }
 
@@ -223,6 +223,36 @@ struct DrawnFilmChangeTests {
                 #expect(FilmTrouble.of(again.entries, in: film) == [], "\(one) then \(next), \(moment - change.at): \(FilmTrouble.told(again.entries))")
                 #expect(again.entries.first?.age == next && (moment >= ends - 7 || again.entries.first?.shows == change.shows && again.answers == nil))
                 #expect(moment >= ends - 7 || again.entries.dropFirst().first?.at == ends)
+            }
+        }
+    }
+
+    @Test("picked by a tester: whoever is there, the one who is to leave sits by the road, gets up, and twelve seconds later the other one comes; once", arguments: FilmUnderTest.all)
+    func onDemand(played: FilmUnderTest) throws {
+        let film: DrawnFilm = played.film
+        for hour in [10.0, 23.5] {
+            let now: Date = Fixture.at(hour: hour)
+            let start: Int = DrawnFilmLane.tenth(now)
+            // (A picture that waits for its first day, as on a simulator, where nobody is known.)
+            let stories: [[SceneWidgetEntry]] = [[Story.picture(age: .middle, spirit: .drained, at: now)], [.placeholder(.noScene, at: now)]]
+            for (one, next) in Self.pairs {
+                for story in stories {
+                    let before = try Self.life(story, now: now.addingTimeInterval(-60), film: film)
+                    let pick = DrawnFilmPick.change(from: one, to: next)
+                    let life = try Self.life(story, now: now, record: before.record, pick: pick, film: film)
+                    let first: DrawnFilmEntry = try #require(life.entries.first)
+                    let change: DrawnFilmEntry = try #require(life.entries.dropFirst().first)
+                    #expect(first.at == start && first.age == one && DrawnFilmDoing(rawValue: first.place?.channel ?? "") != nil)
+                    #expect(Self.isChange(change) && change.at == start + DrawnFilmLife.playsAfter && change.age == next, "\(one) then \(next)")
+                    #expect(first.look.scene == change.look.scene && FilmTrouble.of(life.entries, in: film) == [], "\(one) then \(next)")
+                    let after: Date = DrawnFilmLane.date(change.at + 600)
+                    // Asked again with the same pick it goes on; picked anew after something else it is played anew.
+                    let again = try Self.life(story, now: after, record: life.record, pick: pick, film: film)
+                    #expect(again.entries.allSatisfy { $0.age == next } && FilmTrouble.between(life.entries, again.entries, in: film) == [])
+                    let other = try Self.life(story, now: after, record: again.record, pick: .without(.coast), film: film)
+                    #expect(other.record.pick == "off.coast")
+                    #expect(try Self.life(story, now: after, record: other.record, pick: pick, film: film).entries.first?.age == one)
+                }
             }
         }
     }

@@ -105,9 +105,36 @@ public struct DrawnFilmEntry: Sendable, Equatable {
 
     public var date: Date { DrawnFilmLane.date(at) }
 
+    /// Its picture without anybody: the road alone, which stands still (`DrawnFilmPick.Layer.people`).
+    public var withNobody: DrawnFilmEntry { DrawnFilmEntry(at: at, age: age, shows: .nobody(until: until ?? at), look: look, until: until) }
+
     /// Its place in a film; nil where he stands still, or where the person changes.
     public var place: DrawnFilmPlace? {
         if case .film(let place) = shows { return place }
         return nil
+    }
+}
+
+extension DrawnFilmEntry {
+    /// What a timeline gives the system, a line an entry, for the log of the Internal build: its number, since when, whether the picture round them is
+    /// the one of the entry before it, who is there, and where in the film. Whoever has the table knows every picture of it, at every tenth of a second
+    /// (tools/widget-sim-check/recording.py, which reads these lines).
+    ///
+    /// "3 17988012345 same old film seat 17988000000"
+    public static func lines(_ entries: [DrawnFilmEntry]) -> [String] {
+        entries.indices.map { index in
+            let entry: DrawnFilmEntry = entries[index]
+            let isTheSame: Bool = index > 0 && entries[index - 1].look.scene == entry.look.scene
+            return "\(index) \(entry.at) \(isTheSame ? "same" : "other") \(entry.age.rawValue) \(entry.words)"
+        }
+    }
+
+    private var words: String {
+        switch shows {
+        case .film(let place): "film \(place.channel) \(place.origin)"
+        case .still(let posture): "still \(posture.rawValue)"
+        case .changes(let change): "change \(change.leaves.rawValue) \(change.begins) \(change.edges.behind) \(change.edges.before)"
+        case .nobody(let until): "nobody \(until)"
+        }
     }
 }

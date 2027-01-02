@@ -465,6 +465,28 @@ struct DrawnFilmLifeTests {
         #expect(life.entries.allSatisfy { $0.age == .child && $0.place?.channel ?? "walk" == "walk" } && FilmTrouble.of(life.entries, in: Self.film) == [])
     }
 
+    @Test("the log's lines name each entry, so that whoever has the table knows every picture of it")
+    func lines() {
+        func entry(_ at: Int, _ age: FigureAgeLevel, _ shows: DrawnFilmEntry.Shows, minute: Int = 600) -> DrawnFilmEntry {
+            let scene = DrawnFilmLook.Scene(slope: .go, weather: .rain, sketch: [], minute: minute, placeholder: nil)
+            return DrawnFilmEntry(at: at, age: age, shows: shows, look: DrawnFilmLook(scene: scene, spoken: "words"))
+        }
+        let change = DrawnFilmChange(leaves: .old, begins: 17_988_000_200, edges: DrawnFilmEdges(behind: 183, before: 327))
+        let entries: [DrawnFilmEntry] = [
+            entry(17_988_000_000, .old, .film(DrawnFilmPlace(channel: "seatTired", origin: 17_987_999_000))),
+            entry(17_988_000_200, .child, .changes(change)),
+            entry(17_988_000_400, .child, .still(.seat), minute: 1_290),
+            entry(17_988_000_600, .middle, .nobody(until: 17_988_000_620), minute: 1_290),
+        ]
+        #expect(DrawnFilmEntry.lines(entries) == [
+            "0 17988000000 other old film seatTired 17987999000",
+            "1 17988000200 same child change old 17988000200 183 327",
+            "2 17988000400 other child still seat",
+            "3 17988000600 same middle nobody 17988000620",
+        ])
+        #expect(entries[0].withNobody.shows == .nobody(until: 17_988_000_000) && entries[0].withNobody.look == entries[0].look)
+    }
+
     @Test("what VoiceOver says over it goes with the picture that is there and the hour")
     func spoken() throws {
         let now: Date = Fixture.at(hour: 10)

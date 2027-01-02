@@ -1,5 +1,6 @@
 #if LONGROAD_MOTION_TEST
 import Foundation
+import os
 import SceneRendering
 import Storage
 import VitalsCore
@@ -96,6 +97,19 @@ struct DrawnFilmDiagnostic {
         }
         if let pick = entry.pick { flags.append(LocalizedCopy(en: "picked: \(pick.rawValue)", zhHans: "设置里选的：\(pick.rawValue)")) }
         return flags
+    }
+}
+
+/// What each timeline gives the system, entry by entry, in the widget's log (subsystem com.longroad.app.widget, category drawn-film): with these lines
+/// and the film's table the simulator's check knows what has to be on the screen at every tenth of a second, and holds its recording to that
+/// (tools/widget-sim-check/recording.py). They name how old he looks, so the Internal build alone writes them.
+enum DrawnFilmLog {
+    private static let logger = Logger(subsystem: "com.longroad.app.widget", category: "drawn-film")
+
+    static func keep(_ entries: [DrawnFilmTimelineEntry], of widget: DrawnFigureWidgetName) {
+        for line in DrawnFilmEntry.lines(entries.compactMap(\.film)) {
+            logger.notice("entry \(widget.full, privacy: .public) \(line, privacy: .public)")
+        }
     }
 }
 

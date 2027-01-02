@@ -86,9 +86,25 @@ struct DrawnFilmEntryView: View {
     private var canvas: SceneCanvas { family == .systemMedium ? .systemMedium : .systemSmall }
     private var isOneInk: Bool { renderingMode != .fullColor }
 
+    @ViewBuilder
+    private func scene(_ picture: DrawnFilmPicture, _ film: DrawnFilmEntry, size: CGSize) -> some View {
+        #if LONGROAD_MOTION_TEST
+        // What is left of the pictures where the letters that hold them have no colour of their own (`DrawnFilmPick.Layer.ink`). The shutters' squares
+        // keep their white.
+        if entry.pick?.leavesOut(.ink) == true {
+            layers(picture, film, size: size)
+                .foregroundStyle(.clear)
+        } else {
+            layers(picture, film, size: size)
+        }
+        #else
+        layers(picture, film, size: size)
+        #endif
+    }
+
     /// The scene in two layers, he in the accent's: a tinted or clear Home Screen paints each in an ink of its own. Everything that stands behind him is
     /// in the first, the ground under him and his pool of shadow too.
-    private func scene(_ picture: DrawnFilmPicture, _ film: DrawnFilmEntry, size: CGSize) -> some View {
+    private func layers(_ picture: DrawnFilmPicture, _ film: DrawnFilmEntry, size: CGSize) -> some View {
         let parameters: SceneParameters = picture.parameters(canvas: canvas, size: size)
         let coast: SceneCoast? = entry.pick?.leavesOut(.coast) == true ? nil : DrawnFigureCoast.coast
         return ZStack(alignment: .topLeading) {

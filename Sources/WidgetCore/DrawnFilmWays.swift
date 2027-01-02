@@ -306,6 +306,17 @@ struct DrawnFilmWays: Sendable {
         legs(to: aim)[posture].flatMap { place(in: $0.film, resting: posture, for: $0.aim, at: moment) }
     }
 
+    /// The place in a film of his day, a seat's before any other, from which he gets to a stand in which an entry may change `wait` tenths after
+    /// `moment`; nil: he never stands for so long.
+    func place(standingAfter wait: Int, at moment: Int) -> DrawnFilmPlace? {
+        for doing in [DrawnFilmDoing.seat, .seatTired, .walk, .walkTired] {
+            let channel: String = doing.rawValue
+            guard let film = films[channel], let stand = rests[channel]?.first(where: { $0.posture == .stand }) else { continue }
+            return DrawnFilmPlace(channel: channel, of: film, at: stand.open.lowerBound - wait, now: moment)
+        }
+        return nil
+    }
+
     private func place(in channel: String, of film: DrawnFilm.Channel, resting rest: Rest, at moment: Int) -> DrawnFilmPlace {
         DrawnFilmPlace(channel: channel, of: film, at: max(rest.open.lowerBound, rest.end - Self.restsOn), now: moment)
     }

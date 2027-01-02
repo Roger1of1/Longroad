@@ -68,6 +68,9 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
                 for index in entries.indices { entries[index].place = DrawnFigureReceipts.Place(made: made, index: index) }
             }
             DrawnFigureRequestLog.timeline(widget, entries: entries.count, startsStill: false, weight: next.weight, started: started)
+            #if LONGROAD_MOTION_TEST
+            DrawnFilmLog.keep(entries, of: widget)
+            #endif
             completion(Timeline(entries: entries, policy: .after(answer.reload)))
         }
     }
@@ -122,8 +125,9 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         now: Date
     ) -> Answer {
         let calendar: Calendar = .autoupdatingCurrent
-        let alone: SceneWidgetTimeline = day.alone(calendar: calendar)
-        let picked: DrawnFilmPick? = Self.picked
+        // (A change of the person is asked of the widget of the day. Beside it the touch test's old man walks on.)
+        let picked: DrawnFilmPick? = Self.picked.flatMap { $0.leaves != nil && choice != nil ? nil : $0 }
+        let alone: SceneWidgetTimeline = Self.day(day, for: picked, now: now).alone(calendar: calendar)
         let touch: WidgetTouch? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier).flatMap { defaults in
             WidgetTouch.stored(widget: widget.full, in: defaults)
         }
@@ -131,7 +135,7 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         guard let film = DrawnFilmTable.film,
               let life = DrawnFilmLife(
                   alone, film: film, edges: picture.edges(of: film), calendar: calendar, language: WidgetLanguage.current, now: now,
-                  build: DrawnFigureWidgetName.build, record: last, touch: touch, weight: next.weight, choice: picked?.mood ?? choice,
+                  build: DrawnFigureWidgetName.build, record: last, touch: touch, weight: next.weight, choice: choice, pick: picked,
                   since: next.since,
                   age: { picture in WidgetStoreAccess.figureAge(for: picture.parameters, at: picture.date) }
               )
@@ -146,6 +150,13 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         }
         let timers: Int = life.entries.reduce(0) { $0 + film.timers(of: $1, life.weight) }
         return Answer(entries: entries, reload: life.reload, record: life.record, timers: timers)
+    }
+
+    /// The day a tester's pick is shown on: the day as it is, and where there is none yet, as on a simulator, the gallery's clear one, on a road that is
+    /// known, where people have their shadows.
+    private static func day(_ day: SceneWidgetTimeline, for pick: DrawnFilmPick?, now: Date) -> SceneWidgetTimeline {
+        guard pick != nil, day.entries.first?.placeholder != nil else { return day }
+        return SceneWidgetTimeline(entries: [.gallerySamplePicture(at: now)], policy: .never)
     }
 
     /// The gallery's made-up picture with the child out walking in it, standing still: built from the bundle alone, at once.

@@ -25,6 +25,8 @@ struct LongroadApp: App {
             MetricKitAdapter.shared.start()
             // What the beta builds' drawn-figure widgets wrote until 20 November 2026 (the review's W-13), gone in every build.
             DrawnFigure.clearWidgetBreadcrumbs()
+            // What the simulator's check wants to see of the widgets; nothing in any build but the Internal.
+            DrawnFigure.followsTheLaunch()
         }
         BackgroundTaskAdapter().register(identifier: AppCoreConstants.Background.taskIdentifier) { grant in
             // The task's time budget runs from the grant (`AppCoreConstants.Background.taskBudget`): a cold launch's build counts.

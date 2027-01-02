@@ -70,8 +70,9 @@ struct DrawnFilmPicture {
     private let told: FigureAgeLevel?
 
     init?(_ timelineEntry: DrawnFilmTimelineEntry, environment: DrawnFigureMotion.Environment) {
-        guard let film = DrawnFilmTable.film, let entry = timelineEntry.film else { return nil }
         let pick: DrawnFilmPick? = timelineEntry.pick
+        guard let film = DrawnFilmTable.film, let given = timelineEntry.film else { return nil }
+        let entry: DrawnFilmEntry = pick?.leavesOut(.people) == true ? given.withNobody : given
         let groundMoves: Bool = timelineEntry.weight.groundMoves && pick?.leavesOut(.ground) != true
         var still: DrawnFigureMotion.Still? = environment.still ?? (timelineEntry.isHeld ? .startingUp : nil)
         var wanted: DrawnFilmShown? = film.shown(entry, moves: still == nil, groundMoves: groundMoves)
