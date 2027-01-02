@@ -216,13 +216,18 @@ struct DrawnFilmChangeTests {
             let ends: Int = life.entries[index + 1].at
             for moment in stride(from: change.at, to: ends + 20, by: 9) {
                 let later: Date = DrawnFilmLane.date(moment)
-                // A finger is felt there, and has no answer: two people are on the way.
+                // A finger is felt there, and has no answer: two people are on the way. Only in its last three seconds, when what comes after it is in
+                // this timeline too, he who has come gives one where he stands.
                 let touch = WidgetTouch(at: later.addingTimeInterval(-0.3), row: 1)
                 let again = try Self.life(story, now: later, record: life.record, touch: moment < ends ? touch : nil, film: film)
-                #expect(FilmTrouble.between(life.entries, again.entries, in: film) == [], "\(one) then \(next), \(moment - change.at)")
-                #expect(FilmTrouble.of(again.entries, in: film) == [], "\(one) then \(next), \(moment - change.at): \(FilmTrouble.told(again.entries))")
-                #expect(again.entries.first?.age == next && (moment >= ends - 7 || again.entries.first?.shows == change.shows && again.answers == nil))
-                #expect(moment >= ends - 7 || again.entries.dropFirst().first?.at == ends)
+                let what = "\(one) then \(next), \(moment - change.at): \(FilmTrouble.told(again.entries))"
+                let answer: Int? = again.entries.first { $0.place?.channel.hasSuffix("Answers") ?? false }?.at
+                #expect((answer != nil) == (moment < ends && moment >= ends - DrawnFilmLife.soon) && (again.answers != nil) == (answer != nil), "\(what)")
+                let same: Range<Int> = moment..<min(answer ?? .max, moment + DrawnFilmLife.soon)
+                #expect(FilmTrouble.between(life.entries, again.entries, in: film, same) == [] && answer ?? ends >= ends - 7, "\(what)")
+                #expect(FilmTrouble.of(again.entries, in: film, touched: again.answers != nil) == [], "\(what)")
+                #expect(again.entries.first?.age == next && (moment >= ends - 7 || again.entries.first?.shows == change.shows), "\(what)")
+                #expect(moment >= ends - 7 || again.entries.dropFirst().first?.at == ends, "\(what)")
             }
         }
     }

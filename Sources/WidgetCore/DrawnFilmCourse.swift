@@ -159,7 +159,7 @@ struct DrawnFilmCourse {
     /// the morning.
     private func free(after last: DrawnFilmEntry, _ place: DrawnFilmPlace, of age: DrawnFilm.Age) -> Int {
         guard let ends = age.busy(place, at: last.at) else { return last.at + Self.apart }
-        if let stands = age.stands(place, at: last.at), isAnother(than: last, wish(at: stands).mood) { return stands }
+        if let stands = age.stands(place, at: last.at), stands >= last.at + Self.apart, isAnother(than: last, wish(at: stands).mood) { return stands }
         return ends
     }
 
@@ -224,11 +224,14 @@ struct DrawnFilmCourse {
         DrawnFilmEntry(at: moment, age: age, shows: shows, look: wish(at: moment).look)
     }
 
-    /// The last rest before the lanes of `last` leave their hours, as one picture that stands still.
+    /// The last rest before the lanes of `last` leave their hours, as one picture that stands still: seated or asleep where he can be, for out of that he
+    /// takes his time to go on with the next timeline, whenever it comes.
     private func still(after last: DrawnFilmEntry) -> DrawnFilmEntry? {
-        guard let place = last.place, let playing = film.channel(last.age, place.channel) else { return nil }
+        guard let place = last.place, let playing = film.channel(last.age, place.channel), let ways = ways[last.age] else { return nil }
         let end: Int = place.ends(playing)
-        guard let turn = ways[last.age]?.turn(in: place, from: max(last.at + Self.apart, end - Self.renews)), turn.at < end else { return nil }
+        let from: Int = max(last.at + Self.apart, end - Self.renews)
+        let turns: [DrawnFilmWays.Turn] = [.seat, .sleep, .stand].compactMap { ways.calm(in: place, from: from, posture: $0) }
+        guard let turn = turns.first(where: { $0.at < end }) else { return nil }
         return shows(.still(turn.rest.posture), last.age, at: turn.at)
     }
 }
@@ -277,4 +280,27 @@ extension DrawnFilm.Age {
 
     /// How late the system may be with an entry without a step over a ground that stands still, in tenths.
     private static let late = 20
+}
+
+extension DrawnFilm {
+    /// The posture in which somebody of `age` rests all the while from one moment until another, the ground at its beginning; nil: they do something.
+    func rest(_ age: FigureAgeLevel, _ shows: DrawnFilmEntry.Shows, from begin: Int, until end: Int) -> Posture? {
+        switch shows {
+        case .still(let posture):
+            return posture
+        case .film(let place):
+            guard let film = channel(age, place.channel), place.passed(at: begin) >= DrawnFilmPlace.begins,
+                  let index = film.part(at: place.passed(at: begin))
+            else { return nil }
+            let part: Part = film.parts[index]
+            let isLongEnough: Bool = film.tenth(place.passed(at: begin)) + end - begin <= part.end
+            return isLongEnough && part.place == 0 ? part.rest : nil
+        case .changes(let change):
+            // The one who has come stands there for a while before the day takes over.
+            guard let crossing = crossing(change, to: age) else { return nil }
+            return begin >= crossing.ends - Part.quiet && end <= crossing.ends ? .stand : nil
+        case .nobody:
+            return nil
+        }
+    }
 }

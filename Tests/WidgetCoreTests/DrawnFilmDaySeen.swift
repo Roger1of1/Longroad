@@ -86,10 +86,12 @@ enum FilmTrouble {
             // An answer takes over in the same picture over the same ground: a step of the walk, or a rest. When it comes and goes is its own affair.
             let answers: [Bool] = [one, next].map { entry in entry.place.flatMap { film.ages[entry.age]?.busy($0, at: entry.at) } != nil }
             if answers[1], before.last == after.first { continue }
-            // (A timeline made while somebody comes begins with what is left of that.)
-            let isShort: Bool = if case .changes = one.shows { true } else { answers[0] }
+            // (A timeline made while somebody comes begins with what is left of that; and one made just before the day changes, with what was there until then.)
+            let isLeft: Bool = one == entries.first && next.at - one.at <= DrawnFilmLife.soon
+            let isShort: Bool = if case .changes = one.shows { true } else { answers[0] || isLeft }
             if next.at - one.at < 50, !isShort { found.append("\(next.at): an entry \(next.at - one.at) tenths after the one before it") }
             if sights.count != 1 || sights.first?.rests != true { found.append("\(next.at): \(sights.map(\.description).sorted())") }
+            if let late = lateAtMost(one, next, in: film) { found.append("\(next.at): one sees the change where it comes \(late) tenths late") }
         }
         for (index, entry) in entries.enumerated() {
             let after: DrawnFilmEntry? = index + 1 < entries.count ? entries[index + 1] : nil
@@ -127,6 +129,20 @@ enum FilmTrouble {
         return found
     }
 
+    /// How late an entry may come and nobody sees it, if that is less than it ought to be: three seconds where he sits or sleeps. nil: it is long enough.
+    /// (A stand lasts a second and a half, and the rest in which a moment of the day begins two. And of a film in which he never rests for so long nothing
+    /// more can be had.)
+    private static func lateAtMost(_ one: DrawnFilmEntry, _ next: DrawnFilmEntry, in film: DrawnFilm) -> Int? {
+        guard let place = next.place, let old = one.place, let playing = film.channel(next.age, place.channel), let played = film.channel(one.age, old.channel),
+              let posture = film.rest(next.age, next.shows, from: next.at, until: next.at + 1), posture != .stand
+        else { return nil }
+        let isOfTheDay: Bool = DrawnFilmDoing(rawValue: place.channel) != nil
+        let rest: Int = playing.part(at: place.passed(at: next.at)).map { playing.parts[$0].end - playing.tenth(place.passed(at: next.at)) } ?? 0
+        let hasLong: Bool = played.parts.contains { $0.rest == posture && $0.place == 0 && $0.length >= 37 }
+        let least: Int = hasLong ? isOfTheDay ? 30 : min(30, rest) : quiet
+        return (0..<least).first { FilmSight(one, at: next.at + $0, in: film) != FilmSight(next, at: next.at + $0, in: film) }
+    }
+
     /// A timeline in a few words, for a test that fails: when each entry begins, in tenths after the first, who is there, and in what.
     static func told(_ entries: [DrawnFilmEntry]) -> String {
         entries.map { entry in
@@ -140,17 +156,31 @@ enum FilmTrouble {
         }.joined(separator: "; ")
     }
 
-    /// Where the timeline that goes on shows something else than the one before it, in the first five seconds or until its next entry.
-    static func between(_ before: [DrawnFilmEntry], _ after: [DrawnFilmEntry], in film: DrawnFilm) -> [String] {
+    /// What stands on the widget at a moment of a timeline.
+    static func sight(_ entries: [DrawnFilmEntry], at moment: Int, in film: DrawnFilm) -> FilmSight? {
+        entries.last { $0.at <= moment }.map { FilmSight($0, at: moment, in: film) }
+    }
+
+    /// Where a timeline shows something else than the one before it while that one may still be on the screen: for three seconds after it is made, or for
+    /// as long as `tenths` has it.
+    static func between(_ before: [DrawnFilmEntry], _ after: [DrawnFilmEntry], in film: DrawnFilm, _ tenths: Range<Int>? = nil) -> [String] {
         guard let first = after.first, let old = before.last(where: { $0.at <= first.at }) else { return ["there is nothing to go on from"] }
-        let other: Int = before.first { $0.at > first.at }?.at ?? .max
-        // (Out of a picture that stands still, the last of a timeline, he goes on to do something after a moment.)
-        let stands: Bool = if case .still = old.shows { true } else { false }
-        for moment in first.at..<min(first.at + (stands ? quiet : 50), other) {
-            let sights: [FilmSight] = [FilmSight(old, at: moment, in: film), FilmSight(first, at: moment, in: film)]
-            if sights[0] != sights[1] { return ["\(moment - first.at) tenths after \(first.at): \(sights[0]), then \(sights[1])"] }
+        for moment in tenths ?? first.at..<first.at + DrawnFilmLife.soon {
+            // (In the last picture of a timeline he stays for good. Out of that he goes on to do something: soon where he stands, and a moment of the day
+            // begins in a rest of two seconds.)
+            if let was = before.last(where: { $0.at <= moment }), case .still(let posture) = was.shows {
+                let isAMoment: Bool = after.last { $0.at <= moment }?.place?.channel == "moments"
+                let stays: Int = posture == .stand ? quiet : isAMoment ? 17 : DrawnFilmLife.soon
+                if moment >= max(was.at, first.at) + stays { break }
+            }
+            let sights: [FilmSight?] = [before, after].map { sight($0, at: moment, in: film) }
+            if sights[0] != sights[1] {
+                return ["\(moment - first.at) tenths after \(first.at): \(sights.map { $0?.description ?? "nothing" }.joined(separator: ", then "))"]
+            }
         }
-        return old.look.scene == first.look.scene ? [] : ["\(first.at): another picture round him at once"]
+        // (What was due just then may be taken along a little sooner.)
+        let scenes: [DrawnFilmLook.Scene] = [old.look.scene] + before.filter { $0.at > first.at && $0.at <= first.at + DrawnFilmLife.soon }.map(\.look.scene)
+        return scenes.contains(first.look.scene) ? [] : ["\(first.at): another picture round him at once"]
     }
 }
 

@@ -10,6 +10,9 @@ import VitalsCore
 /// **It goes on where the last one was.** The widget keeps what it gave the system (`DrawnFilmRecord`), so a timeline asked for in the middle of
 /// anything begins with the very film, at the very place, in the very picture that is on the screen; what is new comes at the next rest.
 ///
+/// **The last one plays on until this one is there**, for a second or two. What it has due in that time is on the screen first, so it is taken along
+/// (`soon`): for three seconds both show the same, and no one sees which of them it is.
+///
 /// **A finger is answered in the same film's step** (`DrawnFilmTouch`), and when the answer is over the day goes on.
 ///
 /// **It asks seldom.** Every new timeline costs a hold of the picture that nobody can place, so the next one is asked for after two hours, and it
@@ -28,6 +31,9 @@ public struct DrawnFilmLife: Sendable, Equatable {
     static let late: TimeInterval = 600
     /// How far a timeline looks ahead.
     static let ahead: TimeInterval = 86_400
+    /// So long after a timeline is made the last one may still be on the screen (tenths of a second): what that one has due until then goes into this one
+    /// as it was. Whatever this one changes by itself comes later.
+    static let soon = 30
     /// How long a widget that has just come, or come with a new build, is new: somebody is looking at it now, at whatever hour, so he is up and out
     /// walking (29 December 2026).
     static let newFor: TimeInterval = 3_600
@@ -86,19 +92,23 @@ public struct DrawnFilmLife: Sendable, Equatable {
         let wishes: [DrawnFilmWish] = day?.wishes(from: now, until: end) ?? []
         guard let wish = wishes.first else { return nil }
         let isNew: Bool = pick != nil && last?.pick != pick?.rawValue
-        let shown: DrawnFilmRecord.Shown? = (isNew ? Self.before(pick, wish, at: start, in: film) : nil) ?? last?.shown(at: start)
-        guard let first = Self.first(wish, at: start, film: film, last: shown, weight) else { return nil }
-        let met: DrawnFilmTouch.Met? = touch.flatMap { Self.answer(to: $0, by: first, film: film, last: last, now: now) }
-        let asks: TimeInterval = met != nil || wish.look.scene.placeholder != nil ? Self.apart : Self.renewal
+        let picked: DrawnFilmRecord.Shown? = isNew ? Self.before(pick, wish, at: start, in: film) : nil
+        let due: DrawnFilmRecord.Shown? = picked == nil ? last?.due(after: start) : nil
+        guard let begun = Self.begun(wishes, at: start, film: film, last: picked ?? last?.shown(at: start), due: due, weight) else { return nil }
+        let met: DrawnFilmTouch.Met? = touch.flatMap { Self.answer(to: $0, by: begun, film: film, last: last, now: now) }
+        // (An answer that was to come just now was taken along, and is this timeline's too.)
+        let isToCome: Bool = touch.flatMap { last?.answered(DrawnFilmLane.tenth($0.at)) }.map { $0 > start && $0 <= begun.from } ?? false
+        let isTouched: Bool = met != nil || isToCome
+        let asks: TimeInterval = isTouched || wish.look.scene.placeholder != nil ? Self.apart : Self.renewal
         let course = DrawnFilmCourse(
             film: film, weight: weight, edges: edges, wishes: wishes, firm: start + Int(Self.apart * 10),
             near: start + Int((asks + Self.late) * 10), until: start + Int(Self.ahead * 10)
         )
         guard let course else { return nil }
-        let (entries, leftOut) = course.goesOn(from: Self.begins(first, met), in: Self.room(weight, touched: met != nil))
+        let (entries, leftOut) = course.goesOn(from: Self.begins(begun, met), in: Self.room(weight, touched: isTouched))
         self.entries = entries
         self.weight = weight
-        self.answers = met == nil ? nil : touch?.row
+        self.answers = isTouched ? touch?.row : nil
         self.reload = Self.reload(timeline.policy, within: asks, leftOut: leftOut, now: now)
         let answered: DrawnFilmRecord.Answered? = touch.flatMap { touch in
             met.map { DrawnFilmRecord.Answered(touched: DrawnFilmLane.tenth(touch.at), from: $0.at) }
@@ -115,31 +125,68 @@ public struct DrawnFilmLife: Sendable, Equatable {
     }
 
     /// His answer to `touch`; nil: it is an old one, or answered already, or he is in the middle of something that lasts.
-    private static func answer(to touch: WidgetTouch, by first: DrawnFilmEntry, film: DrawnFilm, last: DrawnFilmRecord?, now: Date) -> DrawnFilmTouch.Met? {
-        let start: Int = DrawnFilmLane.tenth(now)
+    private static func answer(to touch: WidgetTouch, by begun: Begun, film: DrawnFilm, last: DrawnFilmRecord?, now: Date) -> DrawnFilmTouch.Met? {
         let touched: Int = DrawnFilmLane.tenth(touch.at)
         let isNew: Bool = touch.at <= now && now < touch.at.addingTimeInterval(forgotten)
-        // (Answered is what is on the screen: an answer that was still to come when this timeline was asked for is worked out again.)
-        let isAnswered: Bool = last?.answered.map { $0.touched == touched && $0.from <= start } ?? false
-        guard isNew, !isAnswered, let place = first.place, let age = film.ages[first.age] else { return nil }
+        // (Answered is what is on the screen, or comes just now: an answer that was to come later than that is worked out again.)
+        let isAnswered: Bool = last?.answered(touched).map { $0 <= begun.from } ?? false
+        guard isNew, !isAnswered, let shown = begun.entries.last, let place = shown.place, let age = film.ages[shown.age] else { return nil }
         let order: Int = film.touch.answer(row: touch.row, earlier: touch.earlier)
-        return DrawnFilmTouch(age, order: order, touched: touched, now: start).met(in: place)
+        return DrawnFilmTouch(age, order: order, touched: touched, now: DrawnFilmLane.tenth(now)).met(in: place, from: shown.at)
     }
 
     /// What is on the screen, and the answer: at once, or when he has ended what he does.
-    private static func begins(_ first: DrawnFilmEntry, _ met: DrawnFilmTouch.Met?) -> [DrawnFilmEntry] {
-        guard let met else { return [first] }
-        let answer = DrawnFilmEntry(at: met.at, age: first.age, shows: .film(met.place), look: first.look)
-        return met.at > first.at ? [first, answer] : [answer]
+    private static func begins(_ begun: Begun, _ met: DrawnFilmTouch.Met?) -> [DrawnFilmEntry] {
+        guard let met, let last = begun.entries.last else { return begun.entries }
+        let answer = DrawnFilmEntry(at: met.at, age: last.age, shows: .film(met.place), look: last.look)
+        return begun.entries.filter { $0.at < met.at } + [answer]
+    }
+
+    /// What is on the screen until this timeline is there: what the last one shows at this moment, and what it has due right after it; or a beginning.
+    private struct Begun {
+        let entries: [DrawnFilmEntry]
+        /// From when on the last of them is there in the last timeline; in this one it may be a little sooner.
+        let from: Int
+    }
+
+    private static func begun(
+        _ wishes: [DrawnFilmWish], at start: Int, film: DrawnFilm, last: DrawnFilmRecord.Shown?, due: DrawnFilmRecord.Shown?, _ weight: DrawnFigureWeight
+    ) -> Begun? {
+        // (A change of the person that this phone has not drawn is over: he stands there now, and goes on from there.)
+        let isGone: Bool = if case .changes = last?.shows { weight != .whole } else { weight == .oneEntry }
+        if let last, let due, !isGone, !wishes[0].look.ends(last.scene), !wishes[0].look.ends(due.scene),
+           let next = taken(due, wishes.last { $0.at <= due.at } ?? wishes[0], film, weight) {
+            if let posture = film.rest(last.age, last.shows, from: start, until: due.at), last.age == next.age,
+               film.rest(next.age, next.shows, from: start, until: due.at) == posture {
+                // He rests there already in the one film as in the other, and the next one can begin at once.
+                return Begun(entries: [DrawnFilmEntry(at: start, age: next.age, shows: next.shows, look: next.look)], from: due.at)
+            }
+            if let first = first(wishes[0], at: start, film: film, last: last, isLeft: true, weight) { return Begun(entries: [first, next], from: due.at) }
+        }
+        return first(wishes[0], at: start, film: film, last: last, weight).map { Begun(entries: [$0], from: start) }
+    }
+
+    /// What the last timeline has due just now, for this one to take along; nil: it is not to be given again.
+    private static func taken(_ due: DrawnFilmRecord.Shown, _ wish: DrawnFilmWish, _ film: DrawnFilm, _ weight: DrawnFigureWeight) -> DrawnFilmEntry? {
+        guard let age = film.ages[due.age] else { return nil }
+        let shows: DrawnFilmEntry.Shows? = switch due.shows {
+        case .film(let place): age.channels[place.channel]?.parts.isEmpty == false && place.passed(at: due.at) >= DrawnFilmPlace.begins ? due.shows : nil
+        // (The last picture of all stands still. There is more to come now.)
+        case .still(let posture): rests(in: posture, age, wish.mood.doing, at: due.at)
+        case .changes(let change): weight == .whole && film.crossing(change, to: due.age) != nil ? due.shows : nil
+        case .nobody: due.shows
+        }
+        return shows.map { DrawnFilmEntry(at: due.at, age: due.age, shows: $0, look: DrawnFilmLook(scene: due.scene, spoken: wish.look.spoken)) }
     }
 
     /// The entry that is there at once: what the last timeline shows at this moment, film, place and picture, or a beginning.
+    /// - `isLeft`: whether what comes after it is known already.
     ///
     /// **Where there is room for one entry only** (`DrawnFigureWeight.oneEntry`) nothing can wait for a rest. Then it is what the day wants now, in the
     /// day's own picture, and the film on the screen goes on only if that is it. For somebody else the road is empty first: nothing counts in that, so
     /// it has room beside what comes after it.
     private static func first(
-        _ wish: DrawnFilmWish, at start: Int, film: DrawnFilm, last: DrawnFilmRecord.Shown?, _ weight: DrawnFigureWeight
+        _ wish: DrawnFilmWish, at start: Int, film: DrawnFilm, last: DrawnFilmRecord.Shown?, isLeft: Bool = false, _ weight: DrawnFigureWeight
     ) -> DrawnFilmEntry? {
         let isAlone: Bool = weight == .oneEntry
         var who: FigureAgeLevel? = film.ages[wish.mood.age] != nil ? wish.mood.age : film.ages.keys.min()
@@ -148,7 +195,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
             if isAlone, isAnother {
                 return DrawnFilmEntry(at: start, age: wish.mood.age, shows: .nobody(until: start + DrawnFilmCourse.empty), look: wish.look)
             }
-            if let shows = goesOn(last, age, wish.mood.doing, at: start, in: film, weight), !isAlone || isWanted(shows, wish.mood.doing, by: age) {
+            if let shows = goesOn(last, age, wish.mood.doing, at: start, in: film, isLeft: isLeft, weight), !isAlone || isWanted(shows, wish.mood.doing, by: age) {
                 let look: DrawnFilmLook = isAlone ? wish.look : DrawnFilmLook(scene: last.scene, spoken: wish.look.spoken)
                 return DrawnFilmEntry(at: start, age: last.age, shows: shows, look: look)
             }
@@ -172,12 +219,13 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// The film of `last` at the place where it is at `start`, or the change of the person as it goes on; out of a picture that stands still, a film
     /// that rests in it. nil: this film cannot.
     private static func goesOn(
-        _ last: DrawnFilmRecord.Shown, _ age: DrawnFilm.Age, _ doing: DrawnFilmDoing, at start: Int, in film: DrawnFilm, _ weight: DrawnFigureWeight
+        _ last: DrawnFilmRecord.Shown, _ age: DrawnFilm.Age, _ doing: DrawnFilmDoing, at start: Int, in film: DrawnFilm, isLeft: Bool,
+        _ weight: DrawnFigureWeight
     ) -> DrawnFilmEntry.Shows? {
         switch last.shows {
         case .film(let place):
             guard let playing = age.channels[place.channel], !playing.parts.isEmpty, place.passed(at: start) >= DrawnFilmPlace.begins else { return nil }
-            if DrawnFilmDoing(rawValue: place.channel) == nil, age.busy(place, at: start) == nil {
+            if !isLeft, DrawnFilmDoing(rawValue: place.channel) == nil, age.busy(place, at: start) == nil {
                 // An answer is over, and the day was about to take over in the rest it ended in.
                 return playing.part(at: place.passed(at: start)).flatMap { playing.parts[$0].rest }.flatMap { rests(in: $0, age, doing, at: start) }
             }
@@ -251,4 +299,10 @@ public struct DrawnFilmRecord: Codable, Sendable, Equatable {
 
     /// What is on the screen at `now`; nil before the first entry.
     func shown(at now: Int) -> Shown? { shown.last { $0.at <= now } }
+
+    /// What comes after that, if it is due so soon that a timeline made now may not be there before it; nil: nothing does.
+    func due(after now: Int) -> Shown? { shown.first { $0.at > now && $0.at <= now + DrawnFilmLife.soon } }
+
+    /// From when on the answer to the finger of that moment is on the screen; nil: it is another one's, or there was none.
+    func answered(_ touched: Int) -> Int? { answered.flatMap { $0.touched == touched ? $0.from : nil } }
 }

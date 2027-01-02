@@ -6,7 +6,7 @@ Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widg
 ## State
 
 **1 January 2027, 11 pm. All eight steps are done: the widget plays from the film, plays the change of the person, gives less to a phone that does not draw it, the clips' engine is out of the repository, and the simulator's check watches the film in movies. Everything has been played on the whole bake of that evening too, which is not in the
-repository. What comes next are the findings of a fresh review of steps 1 to 7.**
+repository. Since then the findings of a fresh review of steps 1 to 7 are worked through ("What the review found", below).**
 
 **There is no film in the repository yet.** `Widget/DrawnFigure/drawn-film.json` and its fonts (`LRFilm*.ttf`, `LRGround*.ttf`) come from the film lane. Until then a build of this branch shows the painted widget with its words, `tools/check-release-harness.sh` fails every shipping build, and `BuildVariantGuardTests.drawnFigureFonts` has a
 known issue, which ends by itself when the table is there.
@@ -50,7 +50,15 @@ Done:
 
 **The tests play the baked film as soon as there is one:** the day, the touch and the change of the person run on the made-up film and on `Widget/DrawnFigure/drawn-film.json`, or on the table that `LONGROAD_DRAWN_FILM` names (`DrawnFilmBaked.swift`). On the whole bake of 1 January all of it passes but one thing: the older man's `walk` and `walkTired` are not drawn yet.
 
-Open: the findings of the review; when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md`).
+**What the review found** (2 January 2027, after midnight; a fresh reader of steps 1 to 7). Masks, dates, budgets and doors were sound. What was not has mostly to do with a system that is late, and that is where the stutter was seen. Done so far:
+
+- **No cut before a quick answer** (finding 2). The new timeline is on the screen half a second to 1.7 s after the finger, and until then the old film goes on. The answer's film took over where he still walked or rested for 0.6 s, so after one touch in nine he had begun his next act already and was thrown back into the walk before it. Now it
+  takes over only where the old film shows the same picture 1.6 s after the timeline was made and 1.8 s after the finger. "The touch, in short" has what that costs: a few tenths of a second more to wait.
+- **What was due just then is taken along** (finding 8). An entry of the last timeline that is due within three seconds goes into the new one as it was, and what is new comes after it. So for three seconds both show the same, whichever is on the screen.
+- **Three seconds for a late entry, wherever he sits or sleeps** (finding 3). It was one: with a later entry he had got up already when it sat him down again. The film that comes is entered three seconds before the end of a rest, at one that is long enough; and the day waits for a seat in the film on the screen in which he still rests for three
+  seconds too, for without that the old film was the one that got up. Counted over the film lane's pages that is a median of 32 s to wait for a seat and not 28, and 3.0 s for every change into another film and not 0.7 for the worst. A stand is still a second and a half long, and the rest in which a moment of the day begins two seconds.
+
+Open: the other findings (1, 4, 5, 6, 9); when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md`).
 
 What the film's bake has to bring, all in one commit: the table and its fonts in `Widget/DrawnFigure/`; the fonts in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, after the notebook's and in one order; and out of all three the clips' (`drawn-clips.json`, `LRDrawn*.ttf`).
 
@@ -92,7 +100,7 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 - **A wish** (`DrawnFilmWish`) is what the day wants from a moment on: who, what he does (`walk`, `walkTired`, `seat`, `seatTired`, `sleep`, `run`), and the picture round him. It changes only at a picture of the app's, an hour of his day, a half hour of the twilights, or the end of the morning.
 - **An entry** follows each change at the next rest of the film that plays. Until the next timeline every change gets one; after that, for a system that is late, only what he does and the fall of the night. Of the 800 timers as many are kept for that evening as is left of it, 360 at the most. Where a near change finds no room beside them
   the next timeline is asked for sooner, but never within the hour; and for a change within the hour, before any other timeline could come, nothing is kept: then he may sit through a night in which nobody asks.
-- **How long a change waits for its door:** out walking three minutes at the most (a seat), seated a few seconds, and for a stand, into a workout or for somebody else, four minutes more.
+- **How long a change waits for its door:** out walking three minutes at the most (a seat; six where the next one is too short for a late system), seated a few seconds, and for a stand, into a workout or for somebody else, four minutes more.
 - **Into sleep and out of it** he goes through the moments `asleep` and `up`. Somebody else who is due in the morning comes in the stand before he sets off.
 - **What he does, by the picture:** a workout runs and a very low morning, a workout he has not got over and the late evening sit; a tired day walks and sits slowly; a picture that waits walks, a locked one sits; the first hour of a new widget walks whatever the hour. After a workout he sits (the hands on the knees are gone).
 - **Somebody of another age** comes at a stand, and nobody is woken for it: "The change of the person" below.
@@ -103,10 +111,10 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 
 ## The touch, in short
 
-- **The numbers a phone will change** are the constants at the head of `DrawnFilmTouch`, in tenths of a second: `soonest` 18 (finger to the answer's first picture), `margin` 8 (the answer's entry to that picture), `goesOn` 6 and `rests` 3 (how long he still has to walk or rest where the answer's film takes over: 6 for an entry that must be up at
-  once, 3 for one that was made while he ended something), `patience` 130 (for so long he may go on with what he is doing; only in a workout's run nobody is answered: the strokes have shown that he felt it).
-- **How long a finger waits,** counted over the film lane's pages of 1 January: in the middle of a scene 1.8 to 2.3 s, half of the time, until he has ended it; 5.3 s at the most for the child, 6.9 for the older man, who gets up slowly. Only at the start of a dash it is longer, up to 8 s with the 3 tenths of stand the film lane puts after every short stop
-  (without them, as in the bake of that evening, up to 12).
+- **The numbers a phone will change** are the constants at the head of `DrawnFilmTouch`, in tenths of a second: `soonest` 18 (finger to the answer's first picture), `margin` 8 (the answer's entry to that picture), `goesOn` 16 (so long after the timeline is made the old film may still be on the screen, and has to show the same as the answer's),
+  `walks` 6 and `rests` 3 (how long he still has to walk or rest where an entry that is due later takes over), `patience` 130 (for so long he may go on with what he is doing; only in a workout's run nobody is answered: the strokes have shown that he felt it).
+- **How long a finger waits,** counted over every moment of the whole bake of 1 January: the middle one of all fingers 2.2 s (child), 2.1 (grown-up) and 2.4 (older man); nine of ten no more than 4.7, 4.5 and 5.8; the last ones 9.0, 9.2 and 10.5, at the start of a dash or of getting up slowly. Since then the film lane has shortened what lasts
+  longest: by its own count 5.3 s at the most for the older man.
 - **Which answer:** the rows and orders are `life.json`'s, as they were. Out of the walk the widget takes the answer whose ground lies where it lies now; if there is none, the nearest, and the ground changes its place while the system holds the picture. Out of a rest it takes only one over the same ground.
 - **In a workout** he answers at a stand if one comes in good time, and not in the run.
 - **A touched timeline** has at most 480 timers and asks for the next one after an hour.
