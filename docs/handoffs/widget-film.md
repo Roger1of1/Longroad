@@ -5,7 +5,7 @@ feet, and the film that shows it before anything is built. Branch `claude/widget
 
 ## State
 
-**1 January 2027, 20:10. The unit is a scene: what he does, with its cause just before it. Every page is there but the grown-up's walk and run, which wait for a few jogging steps from the acts lane, and the older man's two walking pages, which wait for both hands on the cane. The film for Roger stands with what there is (181 s); the scene after a workout still lacks the run that shows its cause.**
+**1 January 2027, 20:20. The unit is a scene: what he does, with its cause just before it. Every page is there but the grown-up's walk and run, which wait for a few jogging steps from the acts lane, and the older man's two walking pages, which wait for both hands on the cane. The film for Roger stands with what there is (170 s, 87 of them the day in scenes); the scene after a workout still lacks the run that shows its cause.**
 
 Done:
 
@@ -17,7 +17,7 @@ Done:
 - **The pages** (`score/<age>.<channel>.txt`): the child's walk (20 minutes), tired walk (10) and run (1); the grown-up's tired walk; for all three ages `seat`, `seatTired` and `sleep` (10 each), the answers to a finger (`walkAnswers` 12, 15 and 20, `seatAnswers` and `sleepAnswers` 1 each), the moments of the day (`moments`, 10 and 15) and
   the stretch in which the next person comes (`arrive`, 1).
 - **The ground** (`strip.py`): one strip for each age and light that joins itself. All three show the same first 1,160 px.
-- **The preview** (`film.py`, `chapters.py`, `sheets.py`): one picture a tenth straight out of the score. `chapters.py --pools <file> --only 1 OUT` makes a chapter; the words of the takes that are no stretch of a page are in its table `WORDS`.
+- **The preview** (`film.py`, `chapters.py`, `sheets.py`): one picture a tenth straight out of the score. `chapters.py --pools <file> --only 1 OUT` makes a chapter and joins `film.mp4` anew out of the files that lie in OUT; the words of the takes that are no stretch of a page are in its table `WORDS`.
 - **The change of the person** (`passage.py`), both ways, tenth by tenth. Chapter 5.
 - **A touch** (chapter 4): the finger, the three strokes from the next tenth on for 1.5 s, and the answer: the child begins to stop 1.8 s after the finger and then jumps for joy, the older man waves 2.0 s after it and walks on. Where the strokes stand follows `SceneTouchPlace.swift`.
   Not shown: the system's own hold of 0.6 to 1 s after a finger.
