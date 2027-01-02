@@ -24,6 +24,7 @@ import feet
 import heads
 import jogger
 import join
+import old_face                                                                  # noqa: F401  (mends the takes' pictures)
 import runs
 import stage as S
 

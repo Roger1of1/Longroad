@@ -64,9 +64,9 @@ def matrix(q: np.ndarray, about: tuple[float, float]) -> np.ndarray:
     return np.array([[a, -b, x - a * x + b * y + tx], [b, a, y - b * x - a * y + ty]], np.float64)
 
 
-def fit(g: np.ndarray, q: np.ndarray, soft: float, steps: int = 30) -> tuple[np.ndarray, float]:
-    """The similarity `q` mended so that the walk's head lies best on the picture `g` (lightness); and what is left over."""
-    ref = walking()
+def fit(g: np.ndarray, q: np.ndarray, soft: float, steps: int = 30, ref: dict | None = None) -> tuple[np.ndarray, float]:
+    """The similarity `q` mended so that the walk's head (or the one of `ref`) lies best on the picture `g` (lightness); and what is left over."""
+    ref = ref or walking()
     x0, y0, x1, y1 = ref["box"]
     f = S.blurred(ref["light"], soft)[y0:y1:2, x0:x1:2]
     w0 = ref["w"][y0:y1:2, x0:x1:2]

@@ -21,6 +21,8 @@ BAKE = HERE.parents[1] / "widget-bake"
 RAW = Path(os.environ.get("TAKES_RAW", "/tmp/claude-0/s/738872949850/scratchpad/lanes/lead/motion/raw/living"))
 OUT = Path(os.environ.get("TAKES_OUT", "/tmp/claude-0/s/738872949850/scratchpad/lanes/takes30"))
 WORK = Path(os.environ.get("TAKES_WORK", "/tmp/claude-0/s/738872949850/scratchpad/lanes/takes-work"))
+#: The takes off their blue ground are large and quickly made again: they are kept on the memory disk, where there is one.
+MATTES = Path("/dev/shm/takes/mattes") if Path("/dev/shm").is_dir() else WORK / "mattes"
 #: Pixels of a take for a figure unit, by age, and of the widget at three pixels a point.
 PX = {"child": 0.72, "middle": 0.62, "old": 0.70}
 WIDGET = 0.21
@@ -140,7 +142,7 @@ def lined(p: np.ndarray, deep: float = 2.6) -> np.ndarray:
 @lru_cache(4)
 def cut(name: str) -> tuple[np.ndarray, int, int]:
     """A take's pictures off the blue (kept on disk, eight bits a channel), cut to what he needs, and where on the canvas they lie."""
-    kept = WORK / "mattes" / f"{name}.npz"
+    kept = MATTES / f"{name}.npz"
     if kept.is_file():
         z = np.load(kept)
         return z["p"], int(z["at"][0]) + SIDE, int(z["at"][1])
@@ -166,11 +168,17 @@ def cut(name: str) -> tuple[np.ndarray, int, int]:
 MENDED: dict = {}
 
 
-def picture(name: str, k: int) -> np.ndarray:
+def plain(name: str, k: int) -> np.ndarray:
+    """A take's picture as it came, off the blue."""
     small, x, y = cut(name)
     full = np.zeros((H, W, 4), np.float32)
     full[y:y + small.shape[1], x:x + small.shape[2]] = small[k].astype(np.float32) / 255
-    return MENDED[name](full, k) if name in MENDED else full
+    return full
+
+
+def picture(name: str, k: int) -> np.ndarray:
+    """A take's picture, mended."""
+    return MENDED[name](plain(name, k), k) if name in MENDED else plain(name, k)
 
 
 def count(name: str) -> int:
