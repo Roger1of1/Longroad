@@ -224,7 +224,7 @@ PLACES = {
     ("middle", "walk"): dict(
         collar=[(140, 111.5), (144, 111), (147, 111.5), (150, 112.8), (155, 114.8), (160, 116.3), (165, 118), (170, 120), (175, 122), (180, 124),
                 (185, 126), (190, 127.5), (195, 129.5), (200, 131.5), (203, 133.5)],
-        back=[(125, 98), (135, 104), (141, 107.4), (145, 109.4), (147.5, 110.2)],
+        back=[(125, 98), (135, 104), (141, 107.6), (145, 109.9), (147.5, 110.9)],
         front=[(191.5, 125.6), (194, 126), (200, 126.4), (210, 126), (222, 124)],
         pivot=(171, 119), hair=(148.6, 0.75, 156.0, -0.8), neck=(None, 0.5, 189.6), hair_from=(150.6, 154.0), neck_from=(160.0, 185.5),
         lines=[dict(points=[(190.6, 123.4), (189.8, 125.4), (189.2, 128), (187.4, 138), (185.4, 148)], width=1.5, ink=(84, 62, 62))],
@@ -283,7 +283,13 @@ class Posture:
         """Picture k in two: the body, the head with what the collar hides of it, and for every column the row where the body begins."""
         picture, at_ = premultiplied(self.own(k)), self.at
         collar, face = self.moved(k, "box") + ROOM, self.moved(k, "face") + ROOM
-        xs, ys = follow(picture, np.array(at_["collar"]) + collar)
+        given = np.array(at_["collar"]) + collar
+        xs, ys = follow(picture, given)
+        given = np.interp(xs, given[:, 0], given[:, 1])
+        if at_["hair"]:
+            # Under dark hair the line cannot be told from the hair: there it is the one given for the first picture.
+            sure = np.clip((xs - at_["hair"][2] - collar[0]) / 4, 0, 1)
+            ys = sure * ys + (1 - sure) * given
         between = (collar + face) / 2
         back, front = np.array(at_["back"]) + between, np.array(at_["front"]) + between
         columns = np.arange(picture.shape[1])
@@ -292,7 +298,7 @@ class Posture:
         edge = np.interp(columns, line[:, 0], line[:, 1])
         rows = np.arange(picture.shape[0])[:, None]
         # Where the background is between them nothing of the head's own soft edge may stay behind: the body begins close above its line.
-        begins = np.maximum(edge, np.interp(columns, xs, ys) - 3)
+        begins = np.maximum(edge, np.interp(columns, xs, np.minimum(ys, given)) - 2.2)
         body = picture * np.clip(rows - begins[None] + 0.5, 0, 1).astype(np.float32)[..., None]
         return body, self.behind_collar(picture, k, edge), edge
 
@@ -509,19 +515,26 @@ def blinks(frames: int, *at_: int, shut: int = 1) -> str:
 
 
 def in_the_walk() -> list[Act]:
+    """In the walk, whole rounds of it. He looks up as after a bird, looks down at the road, nods as to a tune, blinks."""
+    up, down = "walks on and looks up, as after a bird", "walks on and looks down at the road"
+    # One soft nod a round: down with a step, where his foot meets the ground and the scarf is lowest, and slowly up again.
+    child, middle = (0, -2, -4.6, -6, -6, -5.2, -4, -2.7, -1.5, 0), (0, -1.6, -3.8, -5.6, -6, -5.5, -4.4, -3, -1.5, 0)
+    old = (0, -1.6, -3.4, -4.6, -5, -5, -4.2, -2.8, -1.5, 0, 0, 0, 0, 0, 0)
     return [
-        Act("child", "lookUpWalk", "walk", held((2.5, 7, 10.8, 12.8, 13.6, 14), 12, (12.4, 8.8, 4.8, 1.8), 20), "",
-            "walks on and looks up, as after a bird"),
-        Act("old", "lookUpWalk", "walk", held((1.6, 4, 6.4, 8, 8.8, 9), 20, (8.2, 6.4, 4.2, 2), 30), blinks(30, 14),
-            "walks on and looks up, as after a bird"),
-        Act("child", "lookDownWalk", "walk", held((-2.2, -6, -9.4, -11.4, -12), 12, (-10.6, -7.2, -3.8, -1.5), 20), "",
-            "walks on and looks down at the road"),
-        Act("old", "lookDownWalk", "walk", held((-1.6, -3.8, -5.8, -7.2, -8), 20, (-7.2, -5.4, -3.4, -1.6), 30), blinks(30, 13),
-            "walks on and looks down at the road"),
-        Act("child", "nodWalk", "walk", (0, -2, -5.5, -5.5, -2, 0, -2, -5.5, -5.5, -2) * 2 + (0,), "",
-            "walks on and nods in step, as to a tune"),
-        Act("old", "nodWalk", "walk", (0, -1.6, -3.4, -4.6, -5, -5, -4.2, -2.8, -1.5, 0, 0, 0, 0, 0, 0) * 2 + (0,), "",
-            "walks on and nods slowly to himself"),
+        Act("child", "lookUpWalk", "walk", held((2.5, 7, 10.8, 12.8, 13.6, 14), 12, (12.4, 8.8, 4.8, 1.8), 20), "", up),
+        Act("middle", "lookUpWalk", "walk", held((2, 5.8, 9, 11, 11.8, 12), 12, (10.8, 7.8, 4.4, 1.7), 20), "", up),
+        Act("old", "lookUpWalk", "walk", held((1.6, 4.4, 7.4, 9.8, 11.4, 12), 20, (11, 8.8, 6, 3.4, 1.5), 30), blinks(30, 14), up),
+        Act("child", "lookDownWalk", "walk", held((-2.2, -6, -9.4, -11.4, -12), 12, (-10.6, -7.2, -3.8, -1.5), 20), "", down),
+        Act("middle", "lookDownWalk", "walk", held((-1.8, -5, -7.8, -9.4, -10), 12, (-8.8, -6, -3.3, -1.5), 20), "", down),
+        Act("old", "lookDownWalk", "walk", held((-1.6, -3.8, -5.8, -7.2, -8), 20, (-7.2, -5.4, -3.4, -1.6), 30), blinks(30, 13), down),
+        Act("child", "nodWalk", "walk", child * 2 + (0,), "", "walks on and nods softly, as to a tune"),
+        Act("middle", "nodWalk", "walk", middle * 2 + (0,), "", "walks on and nods softly, as to a tune"),
+        Act("old", "nodWalk", "walk", old * 2 + (0,), "", "walks on and nods slowly to himself"),
+    ] + [
+        # A blink is half shut, shut, half shut: at one step, and for a change at the one opposite.
+        Act(age, name, "walk", (0.0,) * (frames + 1), blinks(frames, k), "walks on and blinks")
+        for age, frames, first, other in (("child", 10, 3, 8), ("middle", 10, 3, 8), ("old", 15, 4, 11))
+        for name, k in (("blinkWalk", first), ("blinkWalkOther", other))
     ]
 
 

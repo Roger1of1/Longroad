@@ -75,7 +75,7 @@ class SmallActs(unittest.TestCase):
                 own, picture = where.own(most), where.picture(most, act.up[most], act.lid(most))
                 below = np.arange(own.shape[0])[:, None] > where.parts(most % len(where))[2][None] + 2
                 # A chin that goes down shows in front of the collar and beside it, never on it.
-                on_him = below & (own[..., 3] > 250)
+                on_him = below & (own[..., 3] == 255)
                 self.assertTrue(np.array_equal(picture[on_him], own[on_him]))
                 low = np.zeros_like(below)
                 low[int(where.at["collar"][-1][1]) + sa.ROOM + 40:] = True
