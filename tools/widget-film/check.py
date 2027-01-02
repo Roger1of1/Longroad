@@ -36,8 +36,9 @@ import life  # noqa: E402  (footing.py puts tools/widget-bake on the path)
 
 #: The ground's px a tenth may change by so much from one tenth to the next in the walk, and the change itself by so much in a stop or a setting-off.
 EVEN, BEND = 1, 2
-#: How far a shoe may slide from a tenth to the next in a clip on the spot, px of the widget; and how much more than the walk itself in an act of the walk.
-STILL, MORE = 1.8, 0.3
+#: How far a shoe may slide from a tenth to the next in a clip on the spot, px of the widget; how much more than the walk itself in an act of the walk; and on a hill how
+#: much more than the walk may there, in an act and in a run.
+STILL, MORE, ON_A_HILL = 1.8, 0.3, (0.2, 0.4)
 #: A picture whose lowest sole is higher than so many px of the drawing is one in the air.
 LIFTED = 5
 
@@ -260,6 +261,8 @@ LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
     "middle.start": [("the first two quick steps", ("start.05", "start.14"))],
     "middle.stretch": [("both arms go up and come down, fastest in the middle", ("stretch.03", "stretch.25"))],
     "middle.yawn": [("the hand comes to the mouth and goes from it", ("yawn.06", "yawn.20"))],
+    **{f"middle.{word}": [("the arms come up bent as he begins to run", ("jogWalk.07",)), ("the head goes down as he slows, and up and down with the steps", ("jogWalk.27",))]
+       for word in ("jogWalk", "jogLongWalk", "runWalk", "runs")},
     "middle.sit": [("he bends forward, the head first, through shut eyes", ("sit.06", "sit.07")), ("the leg goes out before him", ("sit.21",)),
                    ("the hands come down on the knee", ("sit.24",))],
     "middle.rise": [("the leg comes nearer", ("sit.20",)), ("the hands let go of the shin and lie down on the knee, 6 points in a tenth", ("rise.02",))],
@@ -320,7 +323,7 @@ def standing(age: str, words: list[str]) -> list[str]:
         ground, shots = list(clip.ground), [*clip.shots, clip.last]
         down = [min((edge.up for edge in footing.edges(footing.laid(shot.pack, shot.frame), age)), default=99) <= LIFTED for shot in shots]
         for slope, fall in footing.ROADS.items() if any(ground) else [("steady", 0)]:
-            limit = STILL if slope == "steady" else footing.LIMIT_HILL + 0.2
+            limit = STILL if slope == "steady" else footing.LIMIT_HILL + ON_A_HILL[clip.paced]
             own = [abs(slid or 0) for slid in shoes(age, [*walk.shots, walk.last], list(walk.ground), fall)]
             for n, slid in enumerate(shoes(age, shots, ground, fall)):
                 most = max(limit, own[(clip.first + n) % len(own)] + MORE) if clip.walks and not clip.paced else limit

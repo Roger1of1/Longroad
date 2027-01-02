@@ -92,11 +92,11 @@ def touched(take: Take, age: str, at: int) -> Take:
 WORDS = {
     "child on the road": ("child", "stand", "5, start, walk 2, stop, 10"),
     "grown-up on the road": ("middle", "stand", "5, start, walk 5, stop, 10"),
-    "grown-up in the morning": ("middle", "sleep", "15, wakeUp, 15, rise, 3, stretch, 4, start, walk 5, stop, 4, sit, 20, fallAsleep"),
+    "grown-up in the morning": ("middle", "sleep", "10, wakeUp, 12, rise, 3, stretch, 4, start, walk 5, stop, 4, sit, 20, fallAsleep"),
     "child runs": ("child", "stand", "5, start, walk 5, dashLongWalk, stopShort, kneesRestUp, 3, start, walk 2, stop"),
-    "grown-up rests": ("middle", "stand", "5, start, walk 5, stopShort, waist, 3, start, walk 5, stop"),
-    "grown-up after a workout": ("middle", "stand", "5, start, walk 5, stop, 3, kneesRest, 4, start, walk 5, stop"),
-    "older man rests": ("old", "stand", "5, start, walk 6, stop, 3, sit, 25, rise, 3, start, walk 6, stop"),
+    "grown-up jogs": ("middle", "stand", "5, start, walk 7, jogWalk, stopShort, waist, 3, start, walk 5, stop"),
+    "grown-up after a workout": ("middle", "stand", "5, start, walk 3, jogLongWalk, stopShort, kneesRest, 3, start, walk 5, stop"),
+    "older man rests": ("old", "stand", "5, start, walk 6, stop, 3, sit, 20, rise, 3, start, walk 6, stop"),
     "child is tired": ("child", "stand", "5, start, walk 2, stop, 3, yawn, 3, sit, 30, rise"),
     "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),
     "child touched": ("child", "stand", "10, start, walk 8, stopShort, trick, 15, start, walk 2, stop"),
@@ -210,10 +210,10 @@ def first(studio: Studio) -> Chapter:
 DAY = "小人过的，就是你的一天"
 SCENES = (
     ("你睡醒了：\n小人才醒，伸个懒腰出发", ("middle", "steady", "clear", False), "grown-up in the morning", ("sleep", 0, 0), ("walk", 0, 1)),
-    ("小孩精力好：\n跑几步，停下喘口气，再走", ("child", "steady", "clear", False), "child runs", ("dashLongWalk", 0, -8), ("start", 1, 18)),
-    ("大人走累了：\n扶腰歇一下，再走", ("middle", "steady", "clear", False), "grown-up rests", ("stopShort", 0, -6), ("walk", 1, 2)),
-    ("老人走累了：\n扶着拐杖坐下，歇好了再走", ("old", "steady", "cloudy", False), "older man rests", ("stop", 0, 0), ("start", 1, 19)),
-    ("运动完：\n弯腰扶着膝盖喘口气", ("middle", "steady", "clear", False), "grown-up after a workout", ("stop", 0, -6), ("walk", 1, 1)),
+    ("小孩精力好：\n跑几步，停下喘口气，再走", ("child", "steady", "clear", False), "child runs", ("dashLongWalk", 0, 0), ("start", 1, 15)),
+    ("大人精力好：\n小跑一段，扶腰歇一下，再走", ("middle", "steady", "clear", False), "grown-up jogs", ("jogWalk", 0, -4), ("walk", 1, 1)),
+    ("老人走累了：\n扶着拐杖坐下，歇好了再走", ("old", "steady", "cloudy", False), "older man rests", ("stop", 0, 6), ("start", 1, 19)),
+    ("运动完：\n弯腰扶着膝盖喘口气", ("middle", "steady", "clear", False), "grown-up after a workout", ("jogLongWalk", 0, 5), ("walk", 1, 1)),
     ("精力低了：\n打个哈欠，坐下歇久一点", ("child", "steady", "rain", False), "child is tired", ("stop", 0, 0), ("seat", 0, 13)),
     ("快到睡觉时间：\n坐着打瞌睡", ("child", "steady", "clear", True), "child before bed", ("seat", 0, 0), ("sleep", 0, 24)),
 )

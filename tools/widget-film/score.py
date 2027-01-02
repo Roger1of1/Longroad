@@ -100,12 +100,14 @@ def dozing(sunk: int) -> dict[str, tuple[str, str, list[int]]]:
     return {"fallAsleep": ("seat", "sleep", sinks), "wakeUp": ("sleep", "seat", sinks[::-1]), "stir": ("sleep", "sleep", stirs)}
 
 
-#: Clips that are another one with two steps of it again and again: which, their first picture, how far the ground goes after each, and how many times more. The child
-#: runs his dash (`dashWalk`, 3.0 s) with these two steps three more times where he runs for longer (`dashLongWalk`, 5.1 s), six more times after a workout
-#: (`runWalk`, 7.2 s), and 57 more times while one goes on (`runs`, three quarters of a minute). In the dash he goes 315 px in them, 45 a tenth; here the ground
-#: goes 320, so that three times make four rounds of his walk and it lies in the walk again as before. The two tenths without the pixel more are those in
-#: which his shoe slides back the most on a hill.
-LONGER = {f"child.{word}": ("dashWalk", 14, (46, 45, 46, 46, 46, 45, 46), times) for word, times in (("dashLongWalk", 3), ("runWalk", 6), ("runs", 57))}
+#: Clips that are another one with two steps of it again and again: which, the first and the last picture of these steps, and how many times more. The child's dash (3.0 s)
+#: and the grown-up's jog (3.0 s) have a longer one each (5.1 and 5.0 s), one for the end of a workout (`runWalk`, 7.2 and 6.0 s), and one that goes on for three
+#: quarters of a minute while there is one (`runs`).
+LONGER = {**{f"child.{word}": ("dashWalk", 14, 20, times) for word, times in (("dashLongWalk", 3), ("runWalk", 6), ("runs", 58))},
+          **{f"middle.{word}": ("jogWalk", 10, 19, times) for word, times in (("jogLongWalk", 2), ("runWalk", 3), ("runs", 43))}}
+#: The pictures of a run in which he is in the air, and no shoe minds it if the ground goes a pixel or two more or less. A run has to come to whole rounds of the walk, so that
+#: the ground lies in it again as before, and the steps do not: what is missing, or too much, is shared out among these tenths.
+GIVES = {"child.dashWalk": (14, 17, 18, 20), "middle.jogWalk": (8, 9, 10, 13, 14, 15, 18, 19, 20, 23, 24, 25, 28)}
 #: Ways that go the pictures of another one back. In the child's own drawings of getting up the shoes slide 9 points over the ground and jump 6 at the end; while
 #: he sits down they stand still. Backwards he draws his legs in, pushes himself up with his hands and stands where he stood.
 BACKWARDS = {"child.rise": "sit"}
@@ -262,10 +264,15 @@ class Library:
             nods = self.clip("nodOff").shots
             return Clip(word, "way" if word in WAYS else "act", start, end, (self.rest(start), *(nods[k] for k in pictures)), (0,) * (len(pictures) + 1), self.rest(end))
         if f"{self.age}.{word}" in LONGER:
-            other, first, ground, times = LONGER[f"{self.age}.{word}"]
-            short, then = self.clip(other), first + len(ground)
-            return replace(short, name=word, shots=(*short.shots[:first], *short.shots[first:then] * times, *short.shots[first:]),
-                           ground=(*short.ground[:first], *ground * times, *short.ground[first:]))
+            other, first, last, times = LONGER[f"{self.age}.{word}"]
+            short = self.clip(other)
+            pictures = [*range(last + 1), *list(range(first, last + 1)) * times, *range(last + 1, len(short.shots))]
+            ground = [short.ground[k] for k in pictures]
+            gives = [n for n, k in enumerate(pictures) if k in GIVES[f"{self.age}.{other}"]]
+            more = round(sum(ground) / self.foot.round) * self.foot.round - sum(ground)
+            for n, at in enumerate(gives):
+                ground[at] += (n + 1) * more // len(gives) - n * more // len(gives)
+            return replace(short, name=word, shots=tuple(short.shots[k] for k in pictures), ground=tuple(ground))
         if f"{self.age}.{word}" in BACKWARDS:
             other = self.clip(BACKWARDS[f"{self.age}.{word}"])
             return Clip(word, other.kind, other.end, other.start, (other.last, *reversed(other.shots[1:])), tuple(reversed(other.ground)), other.shots[0])
