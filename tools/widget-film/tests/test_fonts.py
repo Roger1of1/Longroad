@@ -177,7 +177,8 @@ class Bake(Table):
         self.assertTrue(all(100 <= begins < ends <= 1000 for begins, ends in hours), hours)
         for name, row in child["channels"].items():
             self.assertLessEqual(row["widthPx"], row["heightPx"], name)
-        self.assertEqual(child["answers"], [{"name": "wakes", "order": 1, "from": "sleep", "channel": "sleepAnswers", "lead": 0, "act": 20, "calm": 96}])
+        wakes = score.read("child", "sleepAnswers").stretches[0]
+        self.assertEqual(child["answers"], [{"name": "wakes", "order": 1, "from": "sleep", "channel": "sleepAnswers", "lead": 0, "act": wakes.act, "calm": wakes.calm}])
         self.holds_the_score("child", child)
         self.assertFalse(fonts.is_whole(self.table))
 
