@@ -9,8 +9,8 @@
 `--pools`: what tools/coast/living-export.sh prints, `SceneLivingShadow` in Swift (his pool of shadow); without it he throws none. Needs ffmpeg and
 the font WenQuanYi Zen Hei for the captions. Nothing of it belongs into the repository: OUT is a folder outside.
 
-A chapter is a row of takes, and a take is a stretch of a score's film on one stage. Between two takes the card shows the one going and the other
-coming (`FADE`): that is the film's cut and none of the widget's.
+A chapter is a row of takes, and a take is a stretch of a score's film on one stage. Between two takes the widget goes, the card stands empty with the
+next caption for half a second, and the next widget comes: nowhere in the film does one person turn into another.
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ MARGIN, TOP = 30, 262                                # the widget's place on the
 PAPER = ((226, 232, 232), (240, 231, 217))           # the card behind it, from top to bottom
 INK = (58, 50, 44)
 LETTERS = 50
-FADE = 3                                             # tenths
+FADE, EMPTY = 2, 4                                   # tenths: a widget goes or comes, and the card between two stands empty
 
 
 @dataclass
@@ -98,16 +98,15 @@ def laid(caption: str, take: Take, n: int) -> Image.Image:
 
 
 def played(chapter: "Chapter") -> Iterator[Image.Image]:
-    """The pictures of a chapter, one a tenth."""
-    before = None
+    """The pictures of a chapter, one a tenth, with an empty card before each take."""
     for caption, take in chapter.takes:
+        empty = card(caption)
+        for _ in range(EMPTY):
+            yield empty
         for n in range(take.long):
+            shown = min(n + 1, take.long - n, FADE + 1) / (FADE + 1)
             now = laid(caption, take, n)
-            if before is not None and n < FADE:
-                yield Image.blend(before, now, (n + 1) / (FADE + 1))
-            else:
-                yield now
-        before = now
+            yield now if shown == 1 else Image.blend(empty, now, shown)
 
 
 @dataclass
@@ -132,7 +131,7 @@ class Studio:
 
 def first(studio: Studio) -> Chapter:
     """The road goes with the steps, and stops with them."""
-    words = "他走，路就往后退\n他停，路也停"
+    words = "小人走，路就往后退\n小人停，路也停"
     return Chapter("1-road", [
         (words, plain(studio.stage("child"), short("child", "10, start, walk 2, stop, 15"))),
         (words, plain(studio.stage("middle"), short("middle", "10, start, walk 5, stop, 15"))),

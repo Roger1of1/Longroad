@@ -45,7 +45,8 @@ FPS = 10
 MINUTES = {"walk": 20, "walkTired": 10, "seat": 10, "seatTired": 10, "sleep": 10, "run": 1}
 #: A rest an entry of the day may change in (section 5): this long at least.
 DOOR = 15
-POSTURES = ("walk", "stand", "seat", "sleep", "run")
+#: The words that take him from one posture to another: life.py's, and the slow ways into sleep and out of it.
+WAYS = (*life.WAYS, "fallAsleep", "wakeUp")
 
 
 @dataclass(frozen=True)
@@ -131,7 +132,10 @@ class Library:
             name = "walk.00" if posture == "walk" else "stand"
             picture = self.foot.picture(name)
             return Shot(name, picture.pack, picture.frame, self.offsets[name])
-        picture = self.clips[f"{self.age}.{posture}"].pictures[0]
+        name = f"{self.age}.{posture}"
+        if posture == "sleep" and f"{name}Still" in self.clips:         # a cleaner drawing of the same
+            name += "Still"
+        picture = self.clips[name].pictures[0]
         return Shot(posture, picture.pack, picture.frame, self.offsets["stand"])
 
     @lru_cache(None)
@@ -155,7 +159,7 @@ class Library:
             shots.append(Shot(f"{word}.{k:02d}", picture.pack, picture.frame, offset))
         walks = row.start == row.end == "walk"
         ground = tuple(walk[k % len(walk)].ground if walks else 0 for k in range(row.frames))
-        return Clip(word, "way" if word in life.WAYS else "act", row.start, row.end, tuple(shots), ground, self.rest(row.end))
+        return Clip(word, "way" if word in WAYS else "act", row.start, row.end, tuple(shots), ground, self.rest(row.end))
 
 
 @lru_cache(None)
@@ -241,8 +245,8 @@ def read(age: str, channel: str) -> Film:
 #: Something every so often, in tenths: from the start of an act to the start of the next, awake and asleep. A blink is no such thing.
 OFTEN, OFTEN_ASLEEP = (50, 120), (80, 250)
 #: From the moment he sets off to the stand: 14 to 26 s, the older man 18 to 30; the whole rounds there are come to a little less
-#: at the lower end (the lead's yes of 1 January 2027).
-STRETCH = {"child": (136, 260), "middle": (136, 260), "old": (153, 300)}
+#: at the lower end (the lead's yes of 1 January 2027 to 13.6 and 15.3 s).
+STRETCH = {"child": (135, 260), "middle": (135, 260), "old": (146, 300)}
 #: The longest time on the spot between two stretches of walk, and the rests before and after an act there; every third stop at the
 #: latest has one in which an entry may change.
 ON_THE_SPOT, REST, LONG_REST, LATEST_LONG = 90, (8, 15), 30, 3
