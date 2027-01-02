@@ -704,8 +704,8 @@ OTHERS = [DASH, JOG, rested("child", "kneesRest", 7, 22, "stands bent, a hand on
           rested("middle", "kneesRest", 9, 24, "stands bent, a hand on his knee, and gets his breath back", blink=8, breaths=(1, 12)),
           Act("middle", "waist", "stand", (0.0,) * (len(AT_THE_WAIST) + 2), "", "puts a hand to his waist for a moment, phew, and lets it fall",
               steps=(("stand", 0), *(("waist", k) for k in AT_THE_WAIST), ("stand", 0))),
-          Act("old", "caneRest", "stand", (0.0,) * (len(on_his_cane.SHOWN) + 5), "", "leans on his cane and gets his breath back",
-              steps=(("stand", 0), *(("caneRest", k) for k in on_his_cane.SHOWN), *[("stand", 0)] * 4))]
+          Act("old", "caneRest", "stand", (0.0,) * (len(on_his_cane.SHOWN) + 2), "", "leans on his cane and gets his breath back",
+              steps=(("stand", 0), *(("caneRest", k) for k in on_his_cane.SHOWN), ("stand", 0)))]
 ACTS = in_the_walk() + OTHERS + at_rest()
 
 

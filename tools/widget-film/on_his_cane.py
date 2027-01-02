@@ -1,13 +1,14 @@
 """The older man leans on his cane and gets his breath back (small_acts.py, `caneRest`).
 
 It is how his sitting-down begins: his hand stays on the crook, his head and his shoulders go forward and down, his knees give a little, and both feet stay where they
-are. The pictures are those drawn for it, up to the last one before his far foot steps forward. The first ones are left out: two drawings lie over each other there,
-and he throws his head back.
+are. The pictures are those drawn for it, up to the last one before his far foot steps forward. But he does not mean to sit: his head and his shoulders go the whole
+way of those pictures, his hips and his knees only half of it, and a little later. So most pictures have the trunk of one drawing and the legs of an earlier one,
+joined across the vest, where only lines run that go up and down (`joined`). The first drawings are left out: two lie over each other there, and he throws his head back.
 
-He breathes out once as he arrives: his shoulders sink by 6 px, the centimetre of a sigh, and his head with them; his chest and his belly grow no wider. His lids go
-down, and for a second he rests. They open as he begins to come up, by the same pictures, so that his head and his look rise together. In the drawings his lids are
-down all the while; his open eye is the one he has where he stands, laid in the lens (`EYES`). Below his hand nothing is touched: his cane keeps its length, and its
-foot and his shoes their place.
+He bends with open eyes. When he has arrived his lids go down, and he rests for a second and a half and breathes once: his shoulders rise by 2.6 px and sink by 4 (a
+centimetre), and his head with them; his chest and his belly grow no wider. His lids open as he begins to come up, by the same pictures, so that his head and
+his look rise together. In the drawings his lids are down all the while; his open eye is the one he has where he stands, laid in the lens (`EYES`). His cane keeps its
+length, and its foot and his shoes their place.
 """
 from __future__ import annotations
 
@@ -24,20 +25,23 @@ STANDS, SITS = "drawn-ages/rest-old-stand", "drawn-ages/trans-old-sit"
 
 
 class Lean(NamedTuple):
-    """A picture: its number in his sitting-down (None: he stands), his lids, and how far his shoulders are farther forward and lower than in it (px)."""
-    number: int | None
+    """A picture. His trunk: its number in his sitting-down (None: where he stands), and how far his shoulders are farther forward and lower than there (px). His
+    legs: theirs, and how far his seat is farther back than there. And his lids."""
+    trunk: int | None
+    forward: float
+    lower: float
+    legs: int | None = None
+    back: float = 0.0
     lids: str = "open"
-    forward: float = 0.0
-    lower: float = 0.0
 
 
-#: The pictures from the first movement to the last. Between two drawings that lie far apart, and where he comes to rest or sets off, one of them is moved a little,
-#: so that he neither starts nor stops dead: his head goes forward by 5, 8, 8, 9, 11, 8, 5, 3, 1 px in a tenth of a second, and as softly back.
-LEANING = (Lean(None, "open", 5, 0.5), Lean(10), Lean(12), Lean(14), Lean(16), Lean(18, "open", -2.5, -1.5), Lean(18, "open", 2.3, 2), Lean(18, "half", 4.6, 4.2),
-           Lean(18, "shut", 5.8, 5.4), Lean(18, "shut", 6.4, 6), Lean(18, "half", 5.4, 5), Lean(18, "open", 2.8, 2.6), Lean(18), Lean(16, "open", 5, 3),
-           Lean(16, "open", -3, -1.5))
-#: Which of them each tenth of a second shows: eight tenths to lean, a second with his lids down, and nine tenths to come up, slowly at first.
-SHOWN = (*range(9), *[9] * 9, *range(10, 15), 3, 2, 1, 0)
+#: The pictures on the way down: his head goes forward by 1, 3, 5, 6, 7, 7, 7, 7, 6, 5, 3 px in a tenth of a second.
+LEANING = (Lean(None, 1.2, 0.4), Lean(None, 4.4, 1.5), Lean(None, 9.2, 3.5), Lean(12, -5.7, -2.8, 8, -1.8), Lean(12, 1.2, 0.5, 8, 0.2), Lean(14, -0.5, 0, 10, -1.4),
+           Lean(16, -4.2, -2, 10, 1.3), Lean(16, 2.7, 1.3, 12, -1.1), Lean(18, -2.2, -1.2, 12, 1.2), Lean(18, 2.6, 1.8, 14, -1.8), Lean(18, 4.8, 3.9, 14, -0.5, "half"),
+           # and while he rests, from where his shoulders are highest to where they are lowest
+           *(Lean(18, lower + 0.8, lower, 14, 0, "shut") for lower in (2.6, 3.2, 4.2, 5.2, 6.2, 6.6)))
+#: Which of them each tenth of a second shows: down in 1.2 s, a second and a half with his lids down, in which he breathes in and out, and up in 1.1 s.
+SHOWN = (*range(11), 14, 14, 13, 12, 11, 11, 12, 13, 14, 15, 16, 16, 16, 16, 15, *range(10, 0, -1))
 
 #: The eye in the picture he stands in: the middle of its lens, and a line round the pupil and the lash (px from his ground point).
 LENS = (46.3, -603.3)
@@ -54,11 +58,15 @@ class Eye(NamedTuple):
     lid: tuple
 
 
-EYES = {10: Eye(58.6, -600, -5, ((54.2, -597.4), (61, -599.2))), 12: Eye(66.9, -591.8, 2, ((62.4, -588.4), (70.6, -591))),
-        14: Eye(75.3, -583.5, 5, ((71, -580.4), (78.8, -582))), 16: Eye(83.9, -574.6, 10, ((77.4, -571.6), (86.4, -571.6))),
+EYES = {12: Eye(66.9, -591.8, 2, ((62.4, -588.4), (70.6, -591))), 14: Eye(75.3, -583.5, 5, ((71, -580.4), (78.8, -582))),
+        16: Eye(83.9, -574.6, 10, ((77.4, -571.6), (86.4, -571.6))),
         18: Eye(91.5, -565.2, 16, ((85.2, -562.6), (94, -562.6)))}
 #: The rows that go with his shoulders (px from the ground), how much of it forward and how much down. From his hand on down nothing does.
 ROWS = ((-700, 1.1, 1), (-540, 1, 1), (-480, 0.75, 0.82), (-400, 0.3, 0.36), (-336, 0, 0), (-335, 0, 0), (0, 0, 0))
+#: The rows in which a trunk goes over into the hips of another picture, and the one above them from which it is as it was.
+ACROSS, AS_IT_WAS = (-456, -424), -560
+#: How his seat and his legs go from one drawing to the next, for each px that his seat goes back: some rows, and px to the right. His hand and his cane stay.
+GIVES = ((-440, 0), (-400, -0.3), (-345, -0.85), (-300, -1), (-260, -1), (-230, -0.6), (-190, 0.25), (-150, 0.8), (-110, 0.6), (-70, 0.3), (-40, 0.05), (-14, 0))
 
 
 def laid_at(points, ground: tuple[float, float]) -> list[tuple[float, float]]:
@@ -85,15 +93,56 @@ def opened(picture: np.ndarray, eye: Eye, ink: np.ndarray, ground: tuple[float, 
     return straight(over(tidy(at(ink, c * right + s * down + np.float32(x0), c * down - s * right + np.float32(y0))), premultiplied(out)))
 
 
+def crossings(picture: np.ndarray, row: int, x: float) -> list[int]:
+    """Where the five lines cross a row of his trunk: the scarf's edge, the vest beside it, the sleeve's two sides, the vest's front (px)."""
+    red, green, blue, cover = picture[row].astype(int).T
+    along = np.arange(len(cover)) - x
+    solid, body = cover > 128, (cover > 200) & (along < 85)
+    vest = np.flatnonzero(body & (red > 190) & (green > 120) & (blue < 130))
+    sleeve = np.flatnonzero(body & (red > 200) & (green > 190) & (blue > 150) & (np.abs(along) < 60))
+    whole = np.flatnonzero(solid & (along < 85))
+    return [whole[0], vest[0], sleeve[0], sleeve[-1], whole[-1]]
+
+
+def joined(trunk: np.ndarray, legs: np.ndarray, ground: tuple[float, float]) -> np.ndarray:
+    """The head and the shoulders of one picture on the hips and the legs of another (bytes). In the rows `ACROSS` the lines of the first are laid on those of the
+    second, and the one goes over into the other; above them the first is less and less moved."""
+    first, last, above = (int(ground[1]) + row for row in (*ACROSS, AS_IT_WAS))
+    rows = np.arange(first, last)
+    own, others = (np.polyfit(rows, [crossings(picture, row, ground[0]) for row in rows], 1) for picture in (trunk, legs))
+    height, width = trunk.shape[:2]
+    gx, gy = np.meshgrid(np.arange(width, dtype=np.float32), np.arange(height, dtype=np.float32))
+    for row in range(above, last):
+        here, far = (line[0] * max(row, first) + line[1] for line in (others, others - own))
+        share = min((row - above) / (first - above), 1)
+        gx[row] -= np.interp(gx[row], here, far) * share * share * (3 - 2 * share)
+    t = np.clip((np.arange(height, dtype=np.float32) - first + 0.5) / (last - first), 0, 1)[:, None, None]
+    share = t * t * (3 - 2 * t)
+    return straight(tidy(at(premultiplied(trunk), gx, gy)) * (1 - share) + premultiplied(legs) * share)
+
+
+def given(legs: np.ndarray, back: float, ground: tuple[float, float]) -> np.ndarray:
+    """The picture (bytes) with his seat so many px farther back, and his knees as much farther forward as in the next drawing (`GIVES`)."""
+    height, width = legs.shape[:2]
+    gx, gy = np.meshgrid(np.arange(width, dtype=np.float32), np.arange(height, dtype=np.float32))
+    row, right = (np.array(values, np.float32) for values in zip(*GIVES))
+    x, y = gx - ground[0], gy - ground[1]
+    vest = np.clip((-268 - y) / 12, 0, 1)
+    there = np.clip((45 - x) / 75, 0, 1) * vest + np.clip((56 - x) / 16, 0, 1) * (1 - vest)
+    return straight(tidy(at(premultiplied(legs), gx - back * np.interp(y, row, right).astype(np.float32) * there, gy)))
+
+
 def leaning(k: int, sits, stands, ground: tuple[float, float]) -> np.ndarray:
     """Picture k of `LEANING` (bytes). `sits(i)` gives picture i of his sitting-down, `stands(lids)` him where he stands, both with his ground point at `ground`."""
     lean = LEANING[k]
-    picture = stands(lean.lids) if lean.number is None else sits(lean.number)
-    if lean.number is not None and lean.lids != "shut":
-        picture = opened(picture, EYES[lean.number], pupil(stands(lean.lids), PUPIL if lean.lids == "open" else UNDER_THE_LID, ground), ground)
-    if not (lean.forward or lean.lower):
-        return picture
+    picture = own = stands(lean.lids) if lean.trunk is None else sits(lean.trunk)
+    if lean.trunk is not None:
+        own = sits(lean.legs)
+        if lean.lids != "shut":
+            picture = opened(picture, EYES[lean.trunk], pupil(stands(lean.lids), PUPIL if lean.lids == "open" else UNDER_THE_LID, ground), ground)
+        picture = joined(picture, given(own, lean.back, ground) if lean.back else own, ground)
     out = swayed(picture, [(ground[1] + row, lean.forward * right, lean.lower * down) for row, right, down in ROWS])
-    same = np.abs(out.astype(int) - picture).max(axis=2) <= 1
-    out[same] = picture[same]
+    for kept in (picture, own):                                                                 # what does not move has the bytes it had
+        same = np.abs(out.astype(int) - kept).max(axis=2) <= 1
+        out[same] = kept[same]
     return out
