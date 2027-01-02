@@ -5,10 +5,10 @@ are. The pictures are those drawn for it, up to the last one before his far foot
 way of those pictures, his hips and his knees only half of it, and a little later. So most pictures have the trunk of one drawing and the legs of an earlier one,
 joined across the vest, where only lines run that go up and down (`joined`). The first drawings are left out: two lie over each other there, and he throws his head back.
 
-He bends with open eyes. When he has arrived his lids go down, and he rests for a second and a half and breathes once: his shoulders rise by 2.6 px and sink by 4 (a
-centimetre), and his head with them; his chest and his belly grow no wider. His lids open as he begins to come up, by the same pictures, so that his head and
-his look rise together. In the drawings his lids are down all the while; his open eye is the one he has where he stands, laid in the lens (`EYES`). His cane keeps its
-length, and its foot and his shoes their place.
+He bends with open eyes. When he has arrived his lids go down, and he rests for nine tenths of a second and breathes once: his shoulders rise by 2 px and sink by 3.4,
+and his head with them; his chest and his belly grow no wider. Then his eyes open while he leans on for four tenths, and only after that he comes up, by the
+pictures in which he went down: one sees that he is rested before he goes on. In the drawings his lids are down all the while; his open eye is the one he has where he
+stands, laid in the lens (`EYES`). His cane keeps its length, and its foot and his shoes their place.
 """
 from __future__ import annotations
 
@@ -39,9 +39,12 @@ class Lean(NamedTuple):
 LEANING = (Lean(None, 1.2, 0.4), Lean(None, 4.4, 1.5), Lean(None, 9.2, 3.5), Lean(12, -5.7, -2.8, 8, -1.8), Lean(12, 1.2, 0.5, 8, 0.2), Lean(14, -0.5, 0, 10, -1.4),
            Lean(16, -4.2, -2, 10, 1.3), Lean(16, 2.7, 1.3, 12, -1.1), Lean(18, -2.2, -1.2, 12, 1.2), Lean(18, 2.6, 1.8, 14, -1.8), Lean(18, 4.8, 3.9, 14, -0.5, "half"),
            # and while he rests, from where his shoulders are highest to where they are lowest
-           *(Lean(18, lower + 0.8, lower, 14, 0, "shut") for lower in (2.6, 3.2, 4.2, 5.2, 6.2, 6.6)))
-#: Which of them each tenth of a second shows: down in 1.2 s, a second and a half with his lids down, in which he breathes in and out, and up in 1.1 s.
-SHOWN = (*range(11), 14, 14, 13, 12, 11, 11, 12, 13, 14, 15, 16, 16, 16, 16, 15, *range(10, 0, -1))
+           *(Lean(18, lower + 0.8, lower, 14, 0, "shut") for lower in (3.2, 4.2, 5.2, 6.2, 6.6)),
+           # and then, still leaning, with his eyes open again
+           Lean(18, 7.4, 6.6, 14, 0, "half"), Lean(18, 7.4, 6.6, 14), Lean(18, 7.0, 6.2, 14), Lean(18, 4.8, 3.9, 14, -0.5))
+#: Which of them each tenth of a second shows: down in 1.2 s; nine tenths with his lids down, in which he breathes in and out; four in which he leans on with open eyes
+#: and looks up the road; and up in 1.1 s.
+SHOWN = (*range(11), 13, 12, 11, 11, 12, 13, 14, 15, 15, 16, 17, 17, 18, 19, *range(9, 0, -1))
 
 #: The eye in the picture he stands in: the middle of its lens, and a line round the pupil and the lash (px from his ground point).
 LENS = (46.3, -603.3)

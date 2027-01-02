@@ -547,15 +547,17 @@ class SmallActs(unittest.TestCase):
         self.packs(check)
 
     def test_the_older_man_leans_on_his_cane(self):
-        """He goes forward and down over his hand with open eyes, comes to rest softly, his lids down for a second and a half in which his shoulders rise and sink
-        once, and straightens up as softly. His cane, its foot and his shoes stay where they are, his vest grows no wider, his knees give only a little."""
+        """He goes forward and down over his hand with open eyes and comes to rest softly, his lids down for nine tenths of a second in which his shoulders rise and
+        sink once. Then his eyes open while he leans on for four tenths, and only then he straightens up, as softly. His cane, its foot and his shoes stay where they
+        are, his vest grows no wider, his knees give only a little."""
         folder = sa.PACKS / "old-cane-rest"
         build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
         take, (x, y) = build["take"], (int(v) for v in build["originPx"])
         pictures = [np.asarray(Image.open(folder / f"frame-{i:03d}.webp").convert("RGBA")).astype(int) for i in range(max(take) + 1)]
-        lids = ["open", *(lean.lids for lean in on_his_cane.LEANING)]
+        lids = ["open", *(on_his_cane.LEANING[k].lids for k in dict.fromkeys(on_his_cane.SHOWN))]
+        self.assertEqual(set(on_his_cane.SHOWN), set(range(len(on_his_cane.LEANING))), "every picture that is made is shown")
         down = [k for k, i in enumerate(take) if lids[i] == "shut"]
-        self.assertTrue(36 <= len(take) - 1 <= 39 and 14 <= len(down) <= 16 and down == list(range(down[0], down[-1] + 1)))
+        self.assertTrue(34 <= len(take) - 1 <= 36 and len(down) == 9 and down == list(range(down[0], down[-1] + 1)))
         self.assertEqual([name for name, _ in itertools.groupby(lids[i] for i in take)], ["open", "half", "shut", "half", "open"])
         self.assertLessEqual(max(len(list(same)) for _, same in itertools.groupby(take)), 4, "no picture stands")
         self.assertNotEqual(take[-2], 0, "the last picture shown is not yet the one in which he stands")
@@ -583,7 +585,9 @@ class SmallActs(unittest.TestCase):
             self.assertTrue(way.min() >= 0 and way.max() <= 9 and np.abs(np.diff(way)).max() <= 5 and 50 <= way.sum() <= 65, way)
             self.assertTrue(way[0] <= 3 and way[-1] <= 5, way)
         breath = np.sign(np.diff([high[k] for k in down]))
-        self.assertEqual([int(step) for step, _ in itertools.groupby(breath[breath != 0])], [-1, 1, -1], "one breath: he rises, sinks, and sets off to come up")
+        self.assertEqual([int(step) for step, _ in itertools.groupby(breath[breath != 0])], [-1, 1], "one breath: his shoulders rise and sink")
+        rested = [head[down[-1]] - at_ for at_ in head[down[-1] + 1:]]
+        self.assertTrue(max(rested[:5]) <= 4 and lids[take[down[-1] + 2]] == "open" and rested[6] > 8, "he leans on with open eyes, and only then comes up")
 
     def test_the_table_is_the_scripts_and_its_rows_are_clips(self):
         text = sa.TABLE.read_text(encoding="utf-8")
