@@ -18,10 +18,11 @@ struct DynamicTypeSourceGuardTests {
 
     /// 守的写法 → 允许出现的文件（相对仓库根）与理由。
     static let allowances: [String: [String: String]] = [
-        ".system(size:": [:],
+        ".system(size:": ["Widget/DrawnFigure/TextRates.swift": experimentReason],
         ".custom(": [
             "Shared/Notebook/NotebookFont.swift": "Field Notebook 随包字体（D-UI-9）：唯一一处 Font.custom(_:size:relativeTo:)，跟随 Dynamic Type；角色都在这个文件里",
             "Widget/DrawnFigure/DrawnFilmView.swift": pictureFontReason,
+            "Widget/DrawnFigure/TextRates.swift": experimentReason,
         ],
         "minimumScaleFactor(": [
             "Widget/Views/AccessoryRectangularView.swift": "锁屏矩形组件的高度由系统定：占位句与锁定句一行，缩到 0.6 不截断（规格 10.6 家族表）",
@@ -55,7 +56,10 @@ struct DynamicTypeSourceGuardTests {
     /// (no text is drawn). The only files that may write `fixedSize:`: there every `.custom(` takes `fixedSize:`, none
     /// `relativeTo:`, and the file hides its glyphs (`accessibilityHidden(true)`).
     static let pictureFontReason = "timer-font picture glyphs (the drawn widget's lanes): each glyph is a picture exactly its tile's size, so it must not scale with Dynamic Type; no text, hidden from VoiceOver"
-    static let pictureFontFiles: Set<String> = ["Widget/DrawnFigure/DrawnFilmView.swift"]
+    static let pictureFontFiles: Set<String> = ["Widget/DrawnFigure/DrawnFilmView.swift", "Widget/DrawnFigure/TextRates.swift"]
+    /// The experiment of 2 January 2027 (docs/plans/2027-01-02-smooth-motion.md), in the Internal build alone: eight self-changing texts that share the
+    /// widget's height evenly, so that the simulator's check can film each in a band of its own. Nobody reads them, VoiceOver neither.
+    static let experimentReason = "a tester's picture in the Internal build alone: eight lines that share the widget's height, for the simulator's check to film; nobody reads them"
 
     /// Bold Text, every other way of writing `.font` (8 November 2026, UI review U14): a `.font(` whose argument is neither a
     /// system text style (`.font(.caption)`, which follows Bold Text by itself) nor a `NotebookFont.` role listed above sets a
@@ -63,6 +67,7 @@ struct DynamicTypeSourceGuardTests {
     /// in the regular face. Such a role goes through `.notebookFont(_:)` instead; the files that may still do it are listed here.
     static let fontByNameAllowances: [String: String] = [
         "Shared/Notebook/NotebookTextStyle.swift": "notebookText and notebookFont themselves: they set the role read for the weight",
+        "Widget/DrawnFigure/TextRates.swift": experimentReason,
     ]
 
     /// The argument text after each `.font(` in `code`, up to its first 16 characters.

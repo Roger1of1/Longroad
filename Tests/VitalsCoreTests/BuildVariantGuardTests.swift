@@ -35,7 +35,7 @@ struct BuildVariantGuardTests {
     /// says "beta"), the drawn widget's stopwatch, its diagnostic line and what a tester picks for it to play.
     static let internalOnlyFiles: [String] = [
         "Widget/DrawnFigure/TouchTestWidget.swift", "Widget/DrawnFigure/DrawnFilmDiagnostic.swift",
-        "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift",
+        "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "Widget/DrawnFigure/TextRates.swift",
     ]
 
     /// The compilation conditions around each line of `code` (its lines, trimmed), the outermost first, as they are written; the lines
@@ -459,7 +459,7 @@ struct BuildVariantGuardTests {
         // The testers' tools (the Internal build's alone since 25 December 2026): the diagnostic line, the stopwatch's writer in the
         // widget, its row and page in the app.
         let testerTokens: [String] = [
-            "DrawnFilmDiagnostic", "DrawnFigureStopwatchLog", "DrawnFigureStopwatchRow", "DrawnFigureStopwatchPage",
+            "DrawnFilmDiagnostic", "DrawnFigureStopwatchLog", "DrawnFigureStopwatchRow", "DrawnFigureStopwatchPage", "TextRates",
         ]
         for (tokens, files) in [
             (touchTestTokens, [
@@ -468,7 +468,7 @@ struct BuildVariantGuardTests {
             (testerTokens, [
                 "Widget/DrawnFigure/DrawnFilmDiagnostic.swift", "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift",
                 "Widget/DrawnFigure/DrawnFigureRecords.swift", "Widget/DrawnFigure/DrawnFilmEntryView.swift",
-                "Widget/LongroadWidgetBundle.swift", "App/Home/DrawnFigure.swift",
+                "Widget/DrawnFigure/TextRates.swift", "Widget/LongroadWidgetBundle.swift", "App/Home/DrawnFigure.swift",
             ]),
         ] {
             let uses = try Self.uses(of: tokens)
@@ -510,8 +510,8 @@ struct BuildVariantGuardTests {
         #expect(files == [
             "DrawnFigureCoast.swift", "DrawnFigureRecords.swift", "DrawnFigureStopwatchLog.swift", "DrawnFigureTouch.swift",
             "DrawnFigureWidget.swift", "DrawnFilmDiagnostic.swift", "DrawnFilmEntryView.swift",
-            "DrawnFilmPicture.swift", "DrawnFilmTimelineProvider.swift", "DrawnFilmView.swift", "PROVENANCE.md", "TouchTestWidget.swift",
-            "WidgetAnimation-MIT.txt",
+            "DrawnFilmPicture.swift", "DrawnFilmTimelineProvider.swift", "DrawnFilmView.swift", "PROVENANCE.md", "TextRates.swift",
+            "TouchTestWidget.swift", "WidgetAnimation-MIT.txt",
         ])
         // The notice the timer-font technique asks for in every copy goes into the widget's bundle, as the letters' OFL texts do (a .txt is a
         // resource by xcodegen's rule), word for word as it came with the example.
@@ -534,6 +534,7 @@ struct BuildVariantGuardTests {
         // simulator check films).
         let internalOnly: [String] = [
             "TouchTestWidget", "(MVP)", "widget.words-test", "DrawnFilmDiagnostic", "DrawnFigureStopwatchLog", "DrawnFigureStopwatchPage",
+            "TextRates",
         ]
         for needle in internalOnly {
             #expect(outsideInternal.contains(needle), "the harness no longer looks for \(needle) in Release and Beta")

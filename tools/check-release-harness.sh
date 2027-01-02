@@ -85,6 +85,8 @@
 #                             `DrawnFilmPickSwitch`, and the App Group key they share (`App/Home/DrawnFigure.swift`,
 #                             `Widget/DrawnFigure/DrawnFilmDiagnostic.swift`); found, the build would let a person pick what he does on
 #                             the Home Screen
+#      TextRates              eight self-changing texts in the place of the drawn widget's picture, for the simulator's check to film
+#                             (`Widget/DrawnFigure/TextRates.swift`, 2 January 2027, docs/plans/2027-01-02-smooth-motion.md)
 #    Not a needle, on purpose: those rows' words in the strings catalog (`settings.agePreview.*`, `settings.widgetStopwatch.*`,
 #    `settings.widgetClip.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so those strings are
 #    in the Release and the Beta bundle, unreachable (their rows are compiled only under the flag); taking them out needs a second table,
@@ -138,7 +140,7 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVQuickNoteLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks DVTouchHint DVLink DVRequestMark DVHealthSheet)
 # Searched in Release and in Beta (see 1. above): compiled into Internal alone on purpose.
-RELEASE_AND_BETA_NEEDLES=(TouchTestWidget '(MVP)' widget.words-test FigureAgePreview DrawnFilmDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview DrawnFilmPickSwitch LongroadDrawnFigureClip)
+RELEASE_AND_BETA_NEEDLES=(TouchTestWidget '(MVP)' widget.words-test FigureAgePreview DrawnFilmDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview DrawnFilmPickSwitch LongroadDrawnFigureClip TextRates)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # The drawn widget (see 3. above): where every build carries it, and the table of his film.
 DRAWN_FIGURE_WIDGET=PlugIns/LongroadWidget.appex

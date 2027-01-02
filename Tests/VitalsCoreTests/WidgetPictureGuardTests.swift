@@ -108,13 +108,16 @@ struct WidgetPictureGuardTests {
     @Test("No word stands on the drawn widget: the only texts in its files are his pictures and what VoiceOver says")
     func noWordIsDrawn() throws {
         let files = try RepositorySources.swiftFiles(in: ["Widget/DrawnFigure"])
-        #expect(files.count == 11)
+        #expect(files.count == 12)
         for file in files {
             let texts: [String] = try Self.code(file.path).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { $0.contains(/\b(Text|Label)\(/) }
             switch file.path {
             case "Widget/DrawnFigure/DrawnFilmView.swift":
                 #expect(texts == ["self.text = Text(date, style: .timer)", "self.text = Text(verbatim: text)"])
+            case "Widget/DrawnFigure/TextRates.swift":
+                // The experiment of 2 January 2027: it is made of texts, and no build but the Internal one has it (`BuildVariantGuardTests`).
+                #expect(!texts.isEmpty)
             case "Widget/DrawnFigure/DrawnFilmEntryView.swift":
                 let label = ".accessibilityLabel(Text(verbatim: label(film, "
                 #expect(!texts.isEmpty && texts.allSatisfy { $0.hasPrefix(label) && $0.hasSuffix(", tester: tester)))") }, "\(texts)")

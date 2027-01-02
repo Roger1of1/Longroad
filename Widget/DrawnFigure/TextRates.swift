@@ -39,6 +39,7 @@ struct TextRates: View {
         .background(Color.white)
         .environment(\.locale, Locale(identifier: "en_US_POSIX"))
         .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
     }
 
     private func line(_ text: Text, _ font: Font, _ high: CGFloat) -> some View {
