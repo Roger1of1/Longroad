@@ -12,6 +12,7 @@
   over the whole picture two walking legs hide a hand that jumps. New is ink with nothing like it near by in the picture before, so a part that moves
   on with ease counts little, however far all of him goes. What stands out against the steps beside it is a cut, or a movement that begins or ends
   too hard. Each such step is mended, or looked at and written down with what it is (`LOOKED`).
+- **Stillness.** Where he stands for something, hardly a second passes in which nothing moves.
 - **The pages** keep the rules (rules.py), and the moving strip covers the cut one under it.
 """
 from __future__ import annotations
@@ -55,6 +56,9 @@ LEAST, TIMES, BESIDE = {"head": 60, "arms": 120, "hands": 150, "legs": 500}, 2.2
 #: A fast clip hides a cut from that. So a step stands out, too, with so many cells, if it is so many times as large as the third largest of its clip: a
 #: clip has two ends at which something may be joined on.
 MUCH, OF_ALL = {"head": 300, "arms": 700, "hands": 700, "legs": 1500}, 1.2
+#: So many cells come or go at the least in a tenth in which one sees him move; and for so many tenths, all in all, he may stand without that between two things. A reader
+#: without words (1 January 2027) took a second of it for a picture that had stuck, and that is what Roger had seen on his phone.
+SEEN, HUSH = 25, 8
 
 
 @lru_cache(128)
@@ -280,7 +284,7 @@ LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
     "old.rise": [("the glasses, as he lifts his head", ("rise.46",))],
     "old.sit": [("the hand lies down on the knee", ("sit.45",))],
     "old.waveWalk": [(TURNS, ("waveWalk.07", "waveWalk.24", "waveWalk.25"))],
-    "old.waveStand": [(TURNS, ("waveStand.07", "waveStand.24", "waveStand.25"))],
+    "old.waveStand": [("the arm goes up past his face and comes down again, and the head turns with it", ("waveStand.07", "waveStand.24", "waveStand.25"))],
     "old.seatWave": [(ARM, ("seatWave.06", "seatWave.07", "seatWave.08", "seatWave.24", "seatWave.25"))],
     "old.enough": [(TURNS, ("enough.06", "enough.25", "enough.26"))],
     "old.yawn": [("the hand comes to the mouth and goes from it", ("yawn.09", "yawn.10", "yawn.21"))],
@@ -354,6 +358,29 @@ def braking(age: str, stop: score.Clip | None = None) -> list[str]:
     return wrong
 
 
+def hushed(made: score.Film) -> list[str]:
+    """Where he stands between two things, or before he sets off, and for too long nothing moves, neither he nor the ground: the rest itself with the still pictures before it and
+    after it. (Not where the day may change: that rest has to be longer.)"""
+    wrong, whole = [], len(made)
+
+    def quiet(n: int) -> bool:
+        """Whether the step from the tenth `n` to the next is one in which nobody sees anything move."""
+        one, other = made.shots[n % whole], made.shots[(n + 1) % whole]
+        return n % whole not in made.ends and not made.speeds[n % whole] and sum(changed(made.age, one, other)) < SEEN
+
+    for part in made.parts:
+        if part.kind != "rest" or part.name != "stand" or part.long >= rules.DOOR:
+            continue
+        first, last = part.at, part.at + part.long - 1
+        while quiet(first - 1):
+            first -= 1
+        while quiet(last):
+            last += 1
+        if last - first > HUSH:
+            wrong.append(f"{made.age}.{made.channel}: nothing moves for {(last - first) / 10:.1f} s at {score.at(first % whole)}")
+    return wrong
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--clip", nargs=2, metavar=("AGE", "WORD"))
@@ -376,7 +403,7 @@ def main(argv: list[str]) -> int:
         words, pages = words_of(age), score.channels(age)
         found = [*seams(age, words), *standing(age, words), *braking(age)]
         for made in films(age):
-            found += [*(rules.faults(made) if made.channel in pages else []), *uneven(made)]
+            found += [*([*rules.faults(made), *hushed(made)] if made.channel in pages else []), *uneven(made)]
         print(f"{age}: {len(words)} clips, {len(films(age))} films, {len(pages)} of them pages: {len(found)} faults", flush=True)
         wrong += found
     found = covered()

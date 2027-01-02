@@ -6,7 +6,7 @@
 20, seatWave, 45
 
 # answer: bow 2
-20, rise, 4, trick, 5, sit, 45
+20, rise, 3, trick, 3, sit, 45
 
 # answer: wave 3
 20, seatWave, 45

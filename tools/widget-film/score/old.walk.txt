@@ -1,0 +1,40 @@
+# The older man, out walking on a fine day, 20 minutes.
+# Written by compose.py (seed 10) and open to every change by hand; rules.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+caneRest, 3, start, walk 2, blinkWalk, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 4, stopShort
+sit, 29, seatBlink, 44, seatBlink, 19, rise, 3, start, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 2, blinkWalkOther, walk 4, stopShort
+caneRest, 3, start, walk 4, blinkWalk, walk, stopShort
+sit, 36, seatBlink, 40, rise, 3, start, walk 2, blinkWalk, walk 2, blinkWalk, walk 4, blinkWalk, walk, blinkWalkOther, walk 2, stopShort
+caneRest, 3, start, walk 2, blinkWalkOther, walk 2, blinkWalkOther, walk 3, blinkWalk, walk 3, blinkWalkOther, walk, stopShort
+sit, 35, seatBlink, 25, seatBlink, 27, rise, 3, start, walk 4, blinkWalkOther, walk, stopShort
+caneRest, 3, start, walk 2, blinkWalk, walk 3, stopShort
+sit, 52, seatBlink, 41, rise, 3, start, walk, blinkWalkOther, walk 2, blinkWalk, walk 3, blinkWalk, walk 3, blinkWalk, walk 2, stopShort
+caneRest, 3, start, walk 4, blinkWalkOther, walk 2, blinkWalk, walk 3, blinkWalkOther, walk, blinkWalkOther, walk, stopShort
+sit, 56, seatBlink, 23, rise, 3, start, walk 3, blinkWalk, walk 2, stopShort
+caneRest, 3, start, walk 3, blinkWalk, walk 2, stopShort
+sit, 33, seatBlink, 51, rise, 3, start, walk 3, blinkWalk, walk 2, blinkWalk, walk 4, blinkWalk, walk 3, stopShort
+caneRest, 3, start, walk 3, blinkWalkOther, walk, blinkWalk, walk 2, blinkWalkOther, walk 3, blinkWalk, walk 2, stopShort
+sit, 31, seatBlink, 32, seatBlink, 26, rise, 3, start, walk 3, blinkWalk, walk 2, stopShort
+caneRest, 3, start, walk 4, blinkWalkOther, walk 4, blinkWalkOther, walk 3, blinkWalk, walk, stopShort
+sit, 48, seatBlink, 36, rise, 3, start, walk 2, blinkWalkOther, walk 2, blinkWalkOther, walk 3, blinkWalkOther, walk, blinkWalk, walk 3, stopShort
+caneRest, 3, start, walk 2, blinkWalk, walk 3, stopShort
+sit, 37, seatBlink, 61, rise, 3, start, walk 4, blinkWalkOther, walk, stopShort
+caneRest, 3, start, walk 2, blinkWalk, walk 2, blinkWalkOther, walk 2, blinkWalkOther, walk 3, blinkWalk, walk 2, stopShort
+sit, 29, seatBlink, 47, seatBlink, 26, rise, 3, start, walk 2, blinkWalkOther, walk 2, blinkWalkOther, walk 2, blinkWalk, walk 2, blinkWalk, walk 3, stopShort
+caneRest, 3, start, walk 4, blinkWalk, walk, stopShort
+sit, 33, seatBlink, 46, seatBlink, 18, rise, 3, start, walk 3, blinkWalk, walk 2, stopShort
+caneRest, 3, start, walk 3, blinkWalk, walk 4, blinkWalk, walk 4, blinkWalkOther, walk, stopShort
+sit, 34, seatBlink, 40, seatBlink, 32, rise, 3, start, walk 4, blinkWalk, walk 2, blinkWalkOther, walk 4, blinkWalkOther, walk 2, stopShort
+caneRest, 3, start, walk 4, blinkWalk, walk, stopShort
+sit, 49, seatBlink, 27, seatBlink, 24, rise, 3, start, walk 3, blinkWalk, walk 2, stopShort
+caneRest, 3, start, walk 3, blinkWalk, walk 2, blinkWalkOther, walk 3, blinkWalk, walk 2, blinkWalkOther, walk, stopShort
+sit, 52, seatBlink, 36, rise, 3, start, walk 4, blinkWalkOther, walk, stopShort
+caneRest, 3, start, walk 2, blinkWalk, walk 3, stopShort
+sit, 45, seatBlink, 41, seatBlink, 26, rise, 3, start, walk 3, blinkWalk, walk 2, blinkWalk, walk 2, blinkWalkOther, walk 2, blinkWalk, walk 2, stopShort
+caneRest, 3, start, walk 3, blinkWalkOther, walk 2, stopShort
+sit, 41, seatBlink, 48, rise, 3, start, walk 2, blinkWalkOther, walk 3, stopShort
+caneRest, 3, start, walk 3, blinkWalk, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 3, stopShort
+sit, 39, seatBlink, 31, seatBlink, 42, rise, 3, start, walk 3, blinkWalk, walk 2, blinkWalkOther, walk 3, blinkWalk, walk 2, blinkWalkOther, walk, stopShort
+caneRest, 3, start, walk 2, blinkWalk, walk 3, stopShort
+sit, 29, seatBlink, 65, seatBlink, 18, rise, 3, start, walk 4, blinkWalk, walk, stopShort

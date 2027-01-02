@@ -9,7 +9,7 @@
 20, seatTurnToUs, lookSeatLaugh, 45
 
 # answer: trick 3
-20, rise, 4, trick, 5, sit, 45
+20, rise, 4, trick, 3, sit, 45
 
 # answer: laugh 4
 20, seatTurnToUs, lookSeatLaugh, 45

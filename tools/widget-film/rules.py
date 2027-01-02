@@ -9,8 +9,9 @@ steps, stops and holds his knees; he has sat, gets up and stretches; the older m
 like the stutter Roger saw on the phone, and a look, a nod or a scratch out of nothing has no reason one can see: none of them is in any page. By
 himself nobody turns to us; that is what a finger brings.
 
-Just before it is meant to the tenth: with one round of plain walk between the run and the stop, and a stand before the bend, the reader had lost the run. So he
-goes from the run straight into the stop, and from there at once into what the run has brought; and a finger has its answer as soon as he stands.
+Just before it is meant to the tenth: with one round of plain walk between the run and the stop, and a long stand before the bend, the reader had lost the run.
+So he goes from the run straight into the stop, and from there, three tenths later, into what the run has brought; and a finger has its answer as soon as he
+stands.
 """
 from __future__ import annotations
 
@@ -35,23 +36,32 @@ ROTA = {
     "walk": {
         "child": {"dashWalk": 4, "dashLongWalk": 4, "dashWalk dashWalk": 3, "dashWalk kneesRestUp": 1, "dashLongWalk kneesRestUp": 3, "dashWalk dashWalk kneesRestUp": 2,
                   "dashLongWalk sit": 1, "dashWalk dashWalk sit": 1, "sit stretch": 2, "sit": 1},
-        "middle": {"jogWalk": 3, "jogLongWalk": 4, "jogWalk jogWalk": 2, "jogWalk waist": 2, "jogLongWalk waist": 1, "jogLongWalk kneesRest": 2, "jogWalk jogWalk kneesRest": 1,
-                   "jogWalk sit": 1, "sit stretch": 3, "sit": 1},
+        "middle": {"jogWalk": 3, "jogLongWalk": 4, "jogWalk jogWalk": 2, "jogWalk kneesRest waist": 2, "jogLongWalk kneesRest waist": 1, "jogLongWalk kneesRest": 2,
+                   "jogWalk jogWalk kneesRest": 1, "jogWalk sit": 1, "sit stretch": 3, "sit": 1},
         "old": {"caneRest": 1, "sit": 1},
     },
     "walkTired": {
         "child": {"yawn sit": 3, "sit": 3, "yawn": 2, "dashWalk kneesRestUp": 3},
-        "middle": {"yawn sit": 3, "sit waist": 3, "waist": 3, "yawn": 2},
+        "middle": {"yawn sit": 3, "sit waist": 2, "yawn": 2, "jogWalk kneesRest": 3, "sit": 1},
         "old": {"caneRest": 4, "sit": 3, "yawn sit": 3},
     },
 }
 #: How long he sits, in tenths of a second. On a good day not for long: nothing moves there but his lids, and after a quarter of a minute of that one thinks the picture
-#: has stopped again. On a low day, and with the older man, the long rest is what there is to see.
-SEATS = {"walk": {"child": (80, 120), "middle": (100, 150), "old": (120, 220)},
-         "walkTired": {"child": (160, 280), "middle": (160, 280), "old": (180, 250)}}
-#: So long he rests between two things on the spot: whoever stops does something at once. Where a run or a finger has made him stop he does it without a rest, or nearly.
-QUICK, AT_ONCE = (3, 8), 2
+#: has stopped again. On a low day the rest is longer, for that is what there is to see. The older man sits for a shorter while than one would think of him: sitting down and getting up
+#: take him eleven seconds, and with a longer seat he would be stopped for more than 55 % of the time, or something would happen too seldom.
+SEATS = {"walk": {"child": (80, 120), "middle": (100, 150), "old": (80, 120)},
+         "walkTired": {"child": (160, 280), "middle": (160, 280), "old": (150, 220)}}
+#: So long he rests between two things on the spot, at the least and at the most: whoever stops does something at once. With rests of up to 0.7 s, and the still pictures
+#: at the end of a stop and the beginning of an act beside them, nothing moved for up to 1.1 s, and a reader without words takes a second of that for a picture that
+#: has stuck; now it is 0.8 at the most (check.hushed). Where a run has made him stop he stands for three tenths, no more and no less: it is the shortest rest
+#: out of which the widget can take him up for an answer (`rests` in DrawnFilmTouch.swift), and in the run itself there is none. When he bent down without it, a finger at the
+#: run's first step found the next such place after 7 to 11 s; now it does after 4 to 6, and he bends 1.6 s after the run, not 1.3. Where a finger has made him stop he
+#: answers without any rest.
+QUICK, AT_ONCE = (3, 5), 3
 STOPS = ("stop", "stopShort")
+#: What he does without any rest after another thing, and only after that, or once he has got up: he straightens up, and his hand goes to his waist. By itself nothing causes it: the
+#: second reader without words (1 January 2027) took the grown-up who stopped and held his waist for a picture that had stuck.
+JOINED = {"waist": "kneesRest"}
 #: So many rounds he walks at the most between two runs of one scene.
 ROUNDS = 2
 
@@ -68,8 +78,9 @@ class Pace:
 
 
 #: The fine day; the tired one, on which he sits for more of the time; the older man's own, slower in both; and a quieter fine day, drafted only to be shown beside
-#: the child's (pace.py). Roger said of the widget in use that too little happens, and too seldom.
-FINE, TIRED, SLOW, QUIET = Pace((60, 140), 450, 140, 0.45), Pace((50, 200), 400, 200, 0.55), Pace((60, 280), 450, 250, 0.66), Pace((60, 280), 600, 250, 0.45)
+#: the child's (pace.py). Roger said of the widget in use that too little happens, and too seldom; and by the table of 23 November 2026, which holds for every age,
+#: nobody stands still for more than about 55 % of the time.
+FINE, TIRED, SLOW, QUIET = Pace((60, 140), 450, 140, 0.45), Pace((50, 200), 400, 200, 0.55), Pace((60, 280), 450, 250, 0.55), Pace((60, 280), 600, 250, 0.45)
 #: The longest way from one stop to the next if he runs in it.
 STRETCH = 600
 #: A beat: three times running as long from one scene to the next, or the same plain walk between them, to so many tenths.
@@ -112,6 +123,18 @@ class Scene:
 
 def pace_of(age: str, channel: str) -> Pace:
     return SLOW if age == "old" else TIRED if channel == "walkTired" else FINE
+
+
+def comes(age: str, ran: bool) -> tuple[str, int, int]:
+    """How he comes to what he does at a stop: with which stop, and for how many tenths he stands before it, at the least and at the most. The older man's stop ends in
+    half a second in which nothing moves. With a rest behind it, and another one after what he does, a reader without words thought the picture had stuck, so he does it
+    as soon as he stands."""
+    return ("stopShort", AT_ONCE, AT_ONCE) if ran else ("stopShort", 0, 0) if age == "old" else ("stop", *QUICK)
+
+
+def rests(age: str) -> tuple[int, int]:
+    """And for how many he stands after it, before he does another thing or sets off: the older man for the three in which a finger finds him, and no longer."""
+    return (AT_ONCE, AT_ONCE) if age == "old" else QUICK
 
 
 def acts(scene: str) -> tuple[list[str], list[str]]:
@@ -204,7 +227,7 @@ def faults(made: score.Film, pace: Pace | None = None) -> list[str]:
         return wrong + _apart(made, who)
     wrong += [f"{who}: he rests at {score.at(part.at)} with the ground at {part.place}" for part in made.parts if part.kind == "rest" and part.place]
     wrong += [f"{who}: {part.name} follows {other.name} at once ({score.at(part.at)})" for other, part in zip(made.parts, made.parts[1:])
-              if part.kind == other.kind == "act" and not score.small(part.name) and not score.small(other.name)]
+              if part.kind == other.kind == "act" and not score.small(part.name) and not score.small(other.name) and JOINED.get(part.name) != other.name]
     if made.channel in ROTA:
         wrong += _walking(made, who, pace or pace_of(made.age, made.channel))
     if made.channel in SEATED:
@@ -215,8 +238,8 @@ def faults(made: score.Film, pace: Pace | None = None) -> list[str]:
 
 
 def _at_once(made: score.Film, who: str) -> list[str]:
-    """From a run he goes straight into the stop, and from there at once into what the run has brought: nobody holds his knee who has not just run. And where a
-    finger makes him stop he answers as soon as he stands."""
+    """From a run he goes straight into the stop, stands just long enough for a finger to find him, and does what the run has brought: nobody holds his knee who has not just run.
+    And where a finger makes him stop he answers as soon as he stands."""
     wrong, parts = [], made.parts
     answers = {one.act for one in made.stretches if one.order and one.posture == "walk"}
     for n, part in enumerate(parts):
@@ -227,12 +250,23 @@ def _at_once(made: score.Film, who: str) -> list[str]:
         ran, name = before.name in (*RUNS, *WORKOUTS), f"{who}: {then.name} at {score.at(then.at)}"
         if then.name.startswith("kneesRest") and not ran:
             wrong.append(f"{name}, and he has not just run")
+        if then.name in JOINED:
+            wrong.append(f"{name}, and nothing has made him")
         if ran and (part.name != "stopShort" or stands > AT_ONCE):
             wrong.append(f"{name} comes too long after the run ({score.at(before.at)})")
         if part.at in answers and (part.name != "stopShort" or stands):
             wrong.append(f"{name} comes too late after the finger")
-        if part.name == "stopShort" and stands > AT_ONCE:
+        if part.name == "stopShort" and stands > comes(made.age, True)[2]:
             wrong.append(f"{name}: he stops short, and then stands for {stands / 10:.1f} s")
+        if ran and stands < AT_ONCE:
+            wrong.append(f"{name}: he stands for {stands / 10:.1f} s after the stop, and no finger finds him there")
+        if made.age == "old" and (part.name, stands) != comes("old", ran)[:2]:
+            wrong.append(f"{name}: he has stopped, and stands there with nothing to do")
+    wrong += [f"{who}: {then.name} at {score.at(then.at)} waits after {part.name}" for part, rest, then in zip(parts, parts[1:], parts[2:])
+              if JOINED.get(then.name) == part.name and rest.kind == "rest"]
+    if made.age == "old":
+        wrong += [f"{who}: he stands for {part.long / 10:.1f} s at {score.at(part.at)}" for part in parts
+                  if part.kind == "rest" and part.name == "stand" and part.long < DOOR and not rests("old")[0] <= part.long <= rests("old")[1]]
     return wrong
 
 
@@ -285,7 +319,7 @@ def _walking(made: score.Film, who: str, pace: Pace) -> list[str]:
     least, most = SEATS[made.channel][made.age]
     wrong += [f"{who}: he sits for {long / 10:.1f} s at {score.at(at)}" for at, long in seats(made) if not least <= long <= most]
     wrong += [f"{who}: he stands for {part.long / 10:.1f} s at {score.at(part.at)}" for before, part in zip([made.parts[-1], *made.parts], made.parts)
-              if part.kind == "rest" and part.name == "stand" and before.name != "stopShort" and not QUICK[0] <= part.long <= QUICK[1]]
+              if part.kind == "rest" and part.name == "stand" and before.name != "stopShort" and not rests(made.age)[0] <= part.long <= rests(made.age)[1]]
     return list(dict.fromkeys(wrong))
 
 

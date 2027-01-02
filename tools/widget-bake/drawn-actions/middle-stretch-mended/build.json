@@ -1,0 +1,10 @@
+{
+ "action": "middle-stretch-mended",
+ "made": "tools/widget-film/mends.py",
+ "mended": [10, 11, 12, 13, 14, 15, 16, 17, 18],
+ "source": "drawn-actions/middle-stretch, pictures 10 to 18 without the bit of his far sleeve before his brow",
+ "fps": 10,
+ "canvas": [450, 757],
+ "pxPerUnit": 0.48,
+ "originPx": [232, 749]
+}
