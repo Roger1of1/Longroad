@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the bake of the clips the widget played until 1 January 2027 (tools/widget-bake/clip_bake.py), whose painting and storing the
+"""Tests for the bake of the clips the widget played until January 2027 (tools/widget-bake/clip_bake.py), whose painting and storing the
 film's bake has from it: every window of every lane reads the two pictures it is there for, whatever a clip's length; a baked act begins and
 ends on the very pictures of its postures; a blink keeps their outline; and the same drawings give the same fonts. Needs numpy, Pillow and
 fontTools (bake.sh's environment).

@@ -679,7 +679,7 @@ struct BuildVariantGuardTests {
         var testDescription: String { folder }
     }
 
-    /// What the drawn widget plays from (1 January 2027, D-UI-35; tools/widget-film; until then the clips of tools/widget-bake): the table of his
+    /// What the drawn widget plays from (January 2027, D-UI-35; tools/widget-film; until then the clips of tools/widget-bake): the table of his
     /// film, with each age's walk, and the fonts it names. In the folder: exactly these fonts; both targets bundle them, the app by
     /// pattern from `Widget/DrawnFigure/` (since the night of 18 November 2026, so that the system finds them whichever process draws the
     /// widget's timers), and each registers them in its own Info.plist's UIAppFonts, after the notebook's and in one order. One Info.plist a

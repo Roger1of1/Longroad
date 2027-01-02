@@ -23,10 +23,7 @@ $P -I -B tools/widget-film/phone.py OUT --pictures DIR
 
 ## State
 
-**1 January 2027, 23:34. The whole film is baked and read back without a fault, with the film lane's last pages (`4673c91b`): 33 fonts, 32.8 MB. Nothing of it is in the repository: that waits for the owner's yes.**
-
-Done: the weighing, the bake, the proof, the tests, the change of the person by the contract's fourth round, and the step into the app. That step is tried in a local branch that is not pushed (`trial/film-in-the-app`, in the worktree `widget-film-fonts`; "Into the app"): the table and the fonts lie there, installed and
-uncommitted. Open: how a phone takes it ("New to the phone").
+**The whole film is in the widget and in the app: 33 fonts, 32.8 MB, baked on 1 January 2027 at 23:34 from the film lane's pages of `4673c91b`, and read back without a fault.** Open: how a phone takes it ("New to the phone").
 
 ## What it weighs
 
@@ -95,19 +92,15 @@ What the Mac's check has to look at first, in this order. Shown to work on the p
 
 ## Into the app
 
-Not done, and not before the owner's yes: the fonts are 33 MB (the clips' 30), and each build carries them twice, in the widget and in the app. Tried on 1 January in the local branch `trial/film-in-the-app`: there steps 3 and 4 are commits, and the table and the fonts lie uncommitted. The steps:
+`tools/widget-bake/bake.sh --film` does all of it after a new drawing or a change of the film: the bake, its proof, the install and the tests, six to ten minutes. Each build carries the fonts twice, in the widget and in the app. The steps by themselves:
 
 1. `fonts.py bake OUT`, then `phone.py OUT`: "all is as it should be", and no page missing.
-2. `fonts.py install OUT`. It refuses a bake that lacks an age, a light or a channel. It takes `drawn-clips.json` and all `LRDrawn*.ttf` (and a former bake) out of `Widget/DrawnFigure/`, puts `drawn-film.json`, `LRFilm*.ttf` and `LRGround*.ttf` there, and registers these last in `UIAppFonts` of `App/Info.plist` and
-   `Widget/Info.plist`, in one order. `project.yml` takes them in by pattern already.
-   In a worktree that leaves `Widget/DrawnFigure/LRDrawn*.ttf` out, git still has the clips' fonts afterwards: `git rm --cached --sparse 'Widget/DrawnFigure/LRDrawn*.ttf'` takes them out of the commit too.
-3. By hand, the readers of the old table (`tools/watercolor-art/render_living_widget.py` is none any more: it has `TALL` itself, because the bake draws with it, and `tests/test_fonts.py` holds it against the drawings and the table):
-   - `Tests/SceneRenderingTests/HomeScreenWidgets.swift`: `Clips` and `ink` read a clip's `tops`, `widthPx`, `heightPx`, `originPx`. A channel has the same four.
-   - `Tests/VitalsCoreTests/BuildVariantGuardTests.swift`: the fixed list of the folder's files names `drawn-clips.json`. Its union with that table's fonts can go too.
-   - `tools/widget-bake/tests/test_clip_bake.py`: `test_both_plists_name_the_tables_fonts` opens the old table. Its class `Installed` skips itself.
-   - `Widget/DrawnFigure/PROVENANCE.md`: what is installed now, and by which tool.
-4. The old tool puts the clips back where the film is: `tools/widget-bake/bake.sh --life` and the commands `install`, `renew` and `life` of its `clip_bake.py` go then. The modules stay (`clip_bake.py`, `drawn_bake.py`, `ground_bake.py`): this tool paints, packs and checks with them.
-5. `tests/test_fonts.py`: from then on it holds the table in the app against the score, and says when a bake was forgotten.
+2. `fonts.py install OUT`. It refuses a bake that lacks an age, a light or a channel. It takes the former table and fonts out of `Widget/DrawnFigure/`, puts `drawn-film.json`, `LRFilm*.ttf` and `LRGround*.ttf` there, and registers these last in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, in one order.
+   `project.yml` takes them in by pattern.
+3. Two tests hold what is there: `tests/test_fonts.py` the table against the score, so that it says when a bake was forgotten; `BuildVariantGuardTests` the folder, the table, the project and both Info.plists against each other.
+
+With the first one the clips went: `drawn-clips.json` and 244 fonts, `bake.sh --life`, and the commands of `clip_bake.py` that put a bake into the widget. Whoever wants them back reverts that commit and the two of the clips' engine ([widget-film-engine.md](widget-film-engine.md)).
+`clip_bake.py`, `drawn_bake.py` and `ground_bake.py` stay: the film is painted, packed and checked with them.
 
 ## For the papers
 

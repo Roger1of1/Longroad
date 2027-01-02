@@ -6,12 +6,12 @@
 #   tools/widget-bake/bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE]
 #   tools/widget-bake/bake.sh --film [--lids]
 #
-# --film (1 January 2027, docs/handoffs/widget-film-fonts.md): the widget in which he lives. The film of tools/widget-film is baked into
+# --film (January 2027, docs/handoffs/widget-film-fonts.md): the widget in which he lives. The film of tools/widget-film is baked into
 # fonts and a table (fonts.py bake), read back as a phone reads it and held against the film (phone.py), and only then put into
 # Widget/DrawnFigure/ and registered in the widget's and the app's Info.plist (fonts.py install); then the tests that read them run: the
 # one command after a new drawing or a change of the film. --lids first paints the child's lids (child_lids.py): new drawings, so only once
-# Roger has seen them. About ten minutes; it needs HarfBuzz. Until 1 January 2027 `--life` baked the clips of the widget before it
-# (docs/handoffs/living-widget.md), until 26 December 2026 `--drawn` those of the one before that (docs/handoffs/widget-animation.md).
+# Roger has seen them. Six to ten minutes; it needs HarfBuzz. Before the film, `--life` baked the clips of the widget of 26 December 2026
+# (docs/handoffs/living-widget.md), and before those `--drawn` the loops of the one before it (docs/handoffs/widget-animation.md).
 #
 #   1. probe      the catalog's poses from the app's code (probe/probe.sh: FigureRig in loop mode via RigPoseSource's mapping,
 #                 the action stage for bursts), twice (the second export must be byte-identical)

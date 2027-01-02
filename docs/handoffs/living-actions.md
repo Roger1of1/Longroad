@@ -33,7 +33,7 @@ number was ours, nothing was made smaller or worse to fit. Internal and Beta car
   that was there before, cut and laid by the scripts, so that nothing floats, swells or slides.
 - The ledger, the method, the gates with their numbers and what is weak in each action: the record's README (`docs/specs/ui-mocks/living-actions-2026-12-26/README.md`), with the prompts, the log of every call and the scripts beside it. The raw clips, the
   keys and the films for the eye (49 MB) are on the branch `claude/living-actions` (`1d336f9f`), which has to stay for them.
-- The packs: `tools/widget-bake/drawn-actions/<age>-<name>/`, ten pictures a second at 0.48 px a unit, with `build.json`. A picture is changed there and nowhere else; then `tools/widget-bake/bake.sh --film --lids` (until 1 January 2027 `--life --lids`).
+- The packs: `tools/widget-bake/drawn-actions/<age>-<name>/`, ten pictures a second at 0.48 px a unit, with `build.json`. A picture is changed there and nowhere else; then `tools/widget-bake/bake.sh --film --lids` (before the film `--life --lids`).
 - `child-sit` moves the ground 46 px back and `child-rise` 46 px forward (`footTravelPxPerFrame` below zero there): he stands and sits 46 px apart, and hand, seat and shoes keep their places on the ground.
 
 ## The look at a finger: what was put together, and from what

@@ -1,6 +1,6 @@
 # The widget with somebody alive in it
 
-**Since 1 January 2027 the widget plays one long film and not the clips described here** (D-UI-35; [widget-film-engine.md](widget-film-engine.md), [the plan](../plans/2027-01-01-widget-film.md)). What stays true of this page: the day and its hours, the touch and its record, the receipt (its steps are others now), what the phone said and what a process holds.
+**Since January 2027 the widget plays one long film and not the clips described here** (D-UI-35; [widget-film-engine.md](widget-film-engine.md), [the plan](../plans/2027-01-01-widget-film.md)). What stays true of this page: the day and its hours, the touch and its record, the receipt (its steps are others now), what the phone said and what a process holds.
 The commands below that put a bake into the widget (`bake.sh --life`, `clip_bake.py life`) went with the clips: after a new drawing or a change of the film it is `tools/widget-bake/bake.sh --film` ([widget-film-fonts.md](widget-film-fonts.md)).
 
 Lane `claude/living-widget`, 26 December 2026 (Seattle). Plan: [2026-12-26-picture-alone-and-living-widget.md](../plans/2026-12-26-picture-alone-and-living-widget.md), section 4 (D-UI-31). What the technique can and cannot hold on a

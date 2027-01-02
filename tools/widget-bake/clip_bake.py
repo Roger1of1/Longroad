@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The bake of the clips the widget in which he lives played until 1 January 2027 (docs/handoffs/living-widget.md, "The engine"): those of the
+"""The bake of the clips the widget in which he lives played until January 2027 (docs/handoffs/living-widget.md, "The engine"): those of the
 table of his life (drawn-minutes/life.json, read by life.py) as timer fonts, and their table (drawn-clips.json). The widget plays the film of
 tools/widget-film since: nothing of this goes into the app any more. The film's tools draw, paint and store his pictures with this module.
 
