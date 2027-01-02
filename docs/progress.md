@@ -18,7 +18,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (1 January 2027, about 18:00, Seattle)
+## Current state (1 January 2027, about 21:18, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
@@ -40,7 +40,7 @@
   spot; too little happens; the older man's turned head and smile are uncanny; the older man is suddenly a child. The touch and its answer are good, and so is the new app on the
   whole. **The answer is one continuous film for each age, over a road that goes with the steps:**
   [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md), branch `claude/widget-film`. Roger sees it as a video first; nothing goes into the branch in front
-  before the yes. Asked of Roger the same afternoon: a recording of the phone's screen (no answer yet), and whether to buy about 24 new actions for at most 20 dollars: "先不花钱，你把想法写出来，再找我批准" (about 16:24: no money yet, write the idea out, then ask), so
+  before the yes. **The video is with Roger since 21:11** (three minutes, and one uncut minute of an ordinary walk), with one question: may these acts go into the Home Screen widget, and a new test package be made? No answer yet. Asked of Roger the same afternoon: a recording of the phone's screen (no answer yet), and whether to buy about 24 new actions for at most 20 dollars: "先不花钱，你把想法写出来，再找我批准" (about 16:24: no money yet, write the idea out, then ask), so
   a list of 24 acts was written; Roger threw it out at 16:50 as made up. In its place: [plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md)
   (D-UI-36), small scenes with their cause in them, all from drawings we have. Roger sees them as film. **Nothing is generated before a yes to a stated sum.**
   With Return in the terminal the Mac begins the full round (package tests with the slow ones, the four builds, the UI tests) on what is on the branch then; it has not
@@ -285,7 +285,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Acts with a reason, and why the older man became a child (1 January 2027, 16:50 to about 18:00, Seattle; branch `claude/widget-alive`)
+## Acts with a reason, and why the older man became a child (1 January 2027, 16:50 to about 21:18, Seattle; branch `claude/widget-alive`)
 
 - **Roger threw out the list of 24 acts** ("凭空捏造", about 16:50): no motive, no regard to our widget or to the evidence; think it through, discuss it with other agents, look at good designs on the market. It had been written without looking at the drawings or at Roger's own
   rulings of 14 and 23 November.
@@ -300,9 +300,15 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **Checked on Linux for the person who is kept:** the whole suite (4,054 tests, none red), the seven Mac-only packages' tests (the 18 known gaps and nothing new), the types of the app, the widget and the UI tests in every build, the release needles. Not yet run on a Mac.
 - **The film's first whole version, read cold** (20:07): a second agent that had been told nothing was sure of the night, the morning and the older man's wave, less so of the runs, and took the empty road between two people for a fault ([plans/2027-01-01-acts-by-reason.md](plans/2027-01-01-acts-by-reason.md),
   section 2, with what is changed for each). And the livelier of the two paces had a beat (26 of its 53 gaps 15 to 17 s long, because the child has three things to do on a fine day): his run gets three lengths, as children's own runs have.
-- **Where the lanes are** (20:01): the film `claude/widget-film` (`0de67f9c`: the pages of the child's walks, the seats, the answers and the moments; chapter 2 made anew as one day), the acts `claude/widget-film-acts` (`91b081ac`: nodding off whole, hands on the knees, the child's
-  with the head up, the grown-up's hand at the waist), the engine `claude/widget-film-swift` (`7c777f68`: the widget plays from the film's table and gives less to a phone that does not draw it, the clips' engine is out of that branch; still to come the change of the person and the simulator's
-  check), the film as fonts `claude/widget-film-fonts` (`134993e7`: weighed, about 41 MB in some 32 files with 127 colours an age; nothing of it goes into the app before Roger's yes). None of it has run on a Mac or a phone.
+- **The film for Roger** (third whole version, 180 s, sent at 21:11 with one uncut minute of the child's page): the road goes with the steps; the owner's day in seven scenes; uphill and downhill; a finger on the child and on the older man; both ways of changing the person; the wide widget. Since
+  the cold reading: the grown-up jogs before he bends or puts a hand to his waist, both breathe at the mouth, the cane keeps its length, a run goes straight into the stop (1.3 s to the bend, was 2.4), the jump comes 3.6 s after the finger (was 4.7), and after a bad night the child goes ahead while the
+  older man already comes, stops and sits down, with no empty road between them. Looked through at one picture a second, and at ten a second wherever two clips meet: no jump inside a scene.
+- **How often something happens** (the livelier pace, which all pages have now): on a good day of the child or the grown-up 27 scenes in ten minutes, plain walking for 6 to 14 s in between, a seat of at most 12 s (child) or 15 s (grown-up); nine of ten looks of ten seconds see more than plain walking.
+- **Told to Roger with it:** it has not run on a phone; "got up and stretches" is not shown by itself, because the morning shows the same movements; two small things follow as a short clip on 2 January (the child's smile that stays after the jump, the older man resting a moment with both hands on his cane); no
+  money was spent.
+- **Where the lanes are** (21:18): the film `claude/widget-film` (`ca54f9c2`: all pages but the older man's two walks, which wait for his rest on the cane), the acts `claude/widget-film-acts` (the jog, the breaths, the cane, the smile; now the rest on the cane), the engine
+  `claude/widget-film-swift` (`201bd3ba`: the widget plays from the film's table, his ways through the moments, whole ways for the change of the person; still to come the change itself, his pool of shadow and the simulator's check), the film as fonts `claude/widget-film-fonts` (`485fbf26`: 33 fonts, 31.9 MB,
+  the largest 4.25; 3.5 million texts and 332 moments read back out of them, none wrong; the change of the person drawn out of the fonts alone). Nothing of it goes into the app before Roger's yes, and none of it has run on a Mac or a phone.
 
 ## The widget moves on the phone, and what is wrong with how it moves (1 January 2027, 14:43 to about 15:40, Seattle; branch `claude/widget-film`)
 
