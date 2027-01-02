@@ -11,6 +11,8 @@ struct SceneWidgetPersonDay: Sendable, Equatable {
     var wokeAt: Date?
     /// When the person last said in the app how much energy they have: they were up then.
     var saidAt: Date?
+    /// Until when the body recovers from a hard or a long workout.
+    var recoversUntil: Date?
 }
 
 /// 一次 `getTimeline` 的结果：条目 + 要不要、何时再要一次（widget target 译成 `TimelineReloadPolicy`）。

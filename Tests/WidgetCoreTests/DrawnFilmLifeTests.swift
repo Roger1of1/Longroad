@@ -186,7 +186,7 @@ struct DrawnFilmLifeTests {
         }
     }
 
-    @Test("what the day has him do: a workout runs, a very low morning and a workout not got over sit, the hour before bed with a heavy head, a desk day walks, a tired one slowly")
+    @Test("what the day has him do: a workout runs, a very low morning sits, a workout not got over and the hour before bed with a heavy head, a desk day walks, a tired one slowly")
     func moods() {
         func doing(
             _ posture: Posture = .walking, _ spirit: SpiritBand = .steady, recovering: Bool = false, focus: Bool = false, evening: Bool = false,
@@ -198,7 +198,7 @@ struct DrawnFilmLifeTests {
         #expect(doing() == .walk && doing(.standing) == .walk && doing(.reading) == .walk && doing(.resting) == .seat && doing(.running) == .run)
         #expect(SpiritBand.allCases.map { doing(.walking, $0) } == [.walk, .walk, .walkTired, .walkTired])
         #expect(SpiritBand.allCases.map { doing(.resting, $0) } == [.seat, .seat, .seatTired, .seatTired])
-        #expect(doing(recovering: true) == .seat && doing(.walking, .drained, recovering: true) == .seatTired)
+        #expect(doing(recovering: true) == .seatTired && doing(.walking, .drained, recovering: true) == .seatTired)
         #expect(doing(evening: true) == .seatTired && doing(.running, .high, evening: true) == .seatTired && doing(evening: true, asleep: true) == .sleep)
         // In a focus session he does what it has the person do, at any hour.
         #expect(doing(.reading, focus: true, evening: true, asleep: true) == .seat && doing(.walking, focus: true, evening: true) == .walk)
@@ -381,7 +381,7 @@ struct DrawnFilmLifeTests {
         }
     }
 
-    @Test("a workout: he sets off into the run, and when it is over he sits until he has got over it")
+    @Test("a workout: he sets off into the run, and when it is over he sits with a heavy head until he has got over it")
     func workout() throws {
         let now: Date = Fixture.at(hour: 17.2)
         let day: [SceneWidgetEntry] = [
@@ -389,11 +389,11 @@ struct DrawnFilmLifeTests {
             Story.picture(age: .child, recovering: true, at: now.addingTimeInterval(3_000)), Story.picture(age: .child, at: now.addingTimeInterval(5_400)),
         ]
         let life = try Self.life(day, now: now)
-        #expect([590, 1_030, 2_990, 3_110, 5_390].map { Self.doing(life, at: now.addingTimeInterval($0)) } == ["walk", "run", "run", "seat", "seat"])
+        #expect([590, 1_030, 2_990, 3_110, 5_390].map { Self.doing(life, at: now.addingTimeInterval($0)) } == ["walk", "run", "run", "seatTired", "seatTired"])
         // (That he is up again has no room beside his evening: it comes with the next timeline, which is asked for before that.)
         #expect(life.reload >= now.addingTimeInterval(3_600) && life.reload <= now.addingTimeInterval(5_100))
         let next = try Self.life(Array(day.dropFirst(2)), now: life.reload, record: life.record)
-        #expect(Self.doing(next, at: now.addingTimeInterval(5_390)) == "seat" && Self.doing(next, at: now.addingTimeInterval(5_590)) == "walk")
+        #expect(Self.doing(next, at: now.addingTimeInterval(5_390)) == "seatTired" && Self.doing(next, at: now.addingTimeInterval(5_590)) == "walk")
         let older = try Self.life(day.map { Story.picture($0.parameters.posture, age: .old, recovering: $0.parameters.recovering, at: $0.date) }, now: now)
         #expect(Self.doing(older, at: now.addingTimeInterval(700)) == "walk", "the older man has no run")
         #expect(FilmTrouble.of(life.entries + [], in: Self.film) == [] && FilmTrouble.of(older.entries, in: Self.film) == [])

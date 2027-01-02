@@ -48,7 +48,7 @@ Done:
 
 8. **The simulator's check** watches the film (`tools/widget-sim-check`): "What the simulator's check looks at" below. The widget logs every entry it gives the system, and shows what a day seldom has on demand. The recorder, the reader and the judge are tested on Linux, on made-up movies; no real one has been read yet, because there is no Mac here.
 
-9. **The day's moments** (D-UI-36), in the order in which they are built: **getting up** (the hours of his night, `DrawnFigureDayClock`; the two ways of waking, `DrawnFilmWays.waking`; a finger in the morning wakes him); **the owner's answer** (`DrawnFilmCall`, `DrawnFilmDay.said`, `DrawnFilmLife.says`). Still to come: the workout, the energy drop.
+9. **The day's moments** (D-UI-36), in the order in which they are built: **getting up** (the hours of his night, `DrawnFigureDayClock`; the two ways of waking, `DrawnFilmWays.waking`; a finger in the morning wakes him); **the owner's answer** (`DrawnFilmCall`, `DrawnFilmDay.said`, `DrawnFilmLife.says`); **the workout that is over** (`DrawnFilmDay.calls`, `DrawnFilmCourse.called`, `DrawnFilmWays.turn(to:from:after:)`). Still to come: the energy drop.
 
 **The tests play the baked film as soon as there is one:** the day, the touch and the change of the person run on the made-up film and on `Widget/DrawnFigure/drawn-film.json`, or on the table that `LONGROAD_DRAWN_FILM` names (`DrawnFilmBaked.swift`). On the whole bake of the same night (`4673c91b`, 23:34) all of it passes.
 
@@ -119,7 +119,7 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
   is up as well: after a finger on him, after saying in the app how they feel, or with a widget just put on the Home Screen. The finger he answers with his eyes as at any hour of the night; when that is over he gets up and sets off. Earlier than that somebody is awake in the middle of the night, and he only opens his eyes.
   The three numbers (`later`, `byHimself`, `inHand`) were 120 minutes, nine o'clock and four hours for some hours. They are so short now because a widget that hardly moves beside an owner who is up and looks at it is what was wrong for a week: if the owner sleeps longer nobody sees him walk, and if the night's record is late he is up all the same, and whom it makes of him comes when it does.
 - **Into sleep and out of it** he goes through the moments `asleep` and `up` or `upShort`. Somebody else who is due in the morning comes in the stand before he sets off.
-- **What he does, by the picture:** a workout runs and a very low morning and a workout he has not got over sit; a tired day walks and sits slowly; a picture that waits walks, a locked one sits; the first hour of a new widget walks whatever the hour. After a workout he sits (the hands on the knees are gone).
+- **What he does, by the picture:** a workout runs and a very low morning sits; until the body has recovered from a hard workout he sits with a heavy head (`seatTired`, on a good day too); a tired day walks and sits slowly; a picture that waits walks, a locked one sits; the first hour of a new widget walks whatever the hour.
 - **Somebody of another age** comes at a stand, and nobody is woken for it: "The change of the person" below.
 - **The ground's lanes are left out where nobody walks until the next entry.** An entry knows when the next one takes over (`DrawnFilmEntry.until`), so a seat on the way costs 60 timers and not 120. A change of the person takes a third of the 800, so in the hour in which it happens a third change of the day may have to wait for the next timeline.
 - **An age that is not known never changes the person.** The day has none until a night is scored, from twenty hours after he got up, and all through a day without the watch. He stays who he was: the last picture that says it, else the person on the screen (the record, another build's too). Only where nobody was ever
@@ -184,14 +184,16 @@ What he does once when something happens in the owner's day (the plan, 3.7). The
 | `asleep` | at the usual bedtime: the way into sleep | yes |
 | `up`, `upShort` | as soon as the picture of the new day is there, after a finger on him in the morning, or when he gets up by himself ("His night", above): the way out of sleep. With a yawn (`upShort`) to a page of little energy, `walkTired` or `seatTired`; with a stretch (`up`) to any other. Once, for whoever is up does not wake again | yes |
 | `saidGood`, `saidTired` | the owner has just said in the app how much energy they have: much (4 and 5 of 5) or little (1 and 2). Nothing for a middling answer, and on a day of strain nothing for much either, as on Home (`FigurePacks.cues`, the capped reading). Within two minutes of the answer, **at once and standing, whatever he was doing**, for the app is in front of the widget then. Who is on the screen plays it; whom the day wants instead comes after it | yes |
-| `workoutOver` | a hard or long workout is over | no |
+| `workoutOver` | a hard or long workout is over, and the body recovers from it (`SceneSnapshot.recoveringUntil`): at his next rest he stops, hands on the knees, and sits down; then he sits with a heavy head until it has recovered. Within half an hour of the moment the widget first heard of it (`DrawnFilmRecord.heard`), however many timelines are made meanwhile. Not while he runs (the next workout) or sleeps, and not in the first hour of a new widget; somebody else who is due comes first and does it then | yes |
 | `energyDrops` | the energy the day is predicted to have goes down a band | no |
 
 - **One is an entry like an answer's.** It begins in a rest of the film on the screen that shows its first picture, 0.7 s before the change and 0.7 s after: asleep and seated almost at once, out walking at the next seat, three minutes at the most. It ends in a rest of 15 s, in whose first second the day's page takes over.
 - **It costs** 120 timers where he walks in it, 60 where he only gets up and sits down again or sinks his head, and the page after it its own.
 - **Once:** the record keeps which ones he has begun in the last three hours, when, and for what (`DrawnFilmRecord.played`); a timeline made in the middle of one goes on at the same place. Nothing of the day changes inside it (`DrawnFilm.Age.stretches`); a finger is answered as soon as he rests or walks in it, and then it is over and does not begin again.
 - **Standing still** (Reduce Motion) it is the posture it ends in.
-- **How the others say something by themselves** is worked out from what the widget has: a workout is over at `recoveringUntil` less 62 minutes, and its scene is played for half an hour after that; energy drops where one predicted band goes over into a lower one.
+- **Two at once:** the owner's answer first, then getting up, then the workout. What cannot begin in its time is dropped, and his page changes without it; so it is for somebody whose film has no such row.
+- **One workout is known by when the body has recovered from it.** That is worked out anew with every picture and may move by some minutes as more is known of the workout, so two that end within half an hour of each other are one (`DrawnFilmCall.isAnswered`).
+- **How the last one says something by itself** is worked out from what the widget has: energy drops where one predicted band goes over into a lower one.
 
 ## Known
 

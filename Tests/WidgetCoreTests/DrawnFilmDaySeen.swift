@@ -200,8 +200,16 @@ struct FilmStory {
     struct Fact {
         let at: Date
         let knownFrom: Date
-        /// The picture from a date on, with what is said there of the owner's energy; nil: the day's own.
-        let picture: @Sendable (Date, SpiritReading?) -> SceneWidgetEntry
+        /// The picture from a date on, with what is true there beside it.
+        let picture: @Sendable (Date, Beside) -> SceneWidgetEntry
+    }
+
+    /// What is true at a moment beside the day's own picture.
+    struct Beside: Sendable {
+        /// What the owner has said of their energy, while it counts.
+        var reading: SpiritReading?
+        /// Whether the body recovers from a hard workout.
+        var recovers = false
     }
 
     var facts: [Fact] = []
@@ -210,6 +218,8 @@ struct FilmStory {
     var nights: [(wokeAt: Date, settledAt: Date)] = []
     /// What the owner has said in the app of their energy.
     var answers: [(at: Date, value: Int)] = []
+    /// The hard workouts: when the app heard that one was over, and until when the body recovers.
+    var workouts: [(heard: Date, until: Date)] = []
 
     static func picture(
         _ posture: Posture = .walking, age: FigureAgeLevel? = .middle, last: FigureAgeLevel? = nil, spirit: SpiritBand = .steady, recovering: Bool = false,
@@ -235,22 +245,31 @@ struct FilmStory {
         let known: [Fact] = facts.filter { $0.knownFrom <= now }
         let answer: (at: Date, value: Int)? = answers.last { $0.at <= now }
         let reading: SpiritReading? = answer.map { Self.said($0.value, at: $0.at) }
+        let workout: (heard: Date, until: Date)? = workouts.last { $0.heard <= now && $0.until > now }
         /// (What is said counts for three hours, or until the day is over.)
-        func picture(_ fact: Fact, from date: Date) -> SceneWidgetEntry { fact.picture(date, reading.flatMap { date < $0.expiresAt ?? date ? $0 : nil }) }
+        func picture(_ fact: Fact, from date: Date) -> SceneWidgetEntry {
+            let seen: Date = max(date, now)
+            let counts: SpiritReading? = reading.flatMap { seen < $0.expiresAt ?? .distantFuture ? $0 : nil }
+            return fact.picture(date, Beside(reading: counts, recovers: workout.map { seen < $0.until } ?? false))
+        }
         var pictures: [SceneWidgetEntry] = known.filter { $0.at > now }.map { picture($0, from: $0.at) }
         if let standing = known.last(where: { $0.at <= now }) { pictures.append(picture(standing, from: standing.at)) }
-        if let ends = reading?.expiresAt, ends > now, let fact = known.last(where: { $0.at <= ends }) { pictures.append(picture(fact, from: ends)) }
+        for ends in [reading?.expiresAt, workout?.until].compactMap({ $0 }) where ends > now {
+            if let fact = known.last(where: { $0.at <= ends }) { pictures.append(picture(fact, from: ends)) }
+        }
         let night: (wokeAt: Date, settledAt: Date)? = nights.last { $0.settledAt <= now }
         return SceneWidgetTimeline(
             entries: pictures.isEmpty ? [.placeholder(.noScene, at: now)] : pictures.sorted { $0.date < $1.date }, policy: .atEnd,
             morningEnds: night?.settledAt.addingTimeInterval(4 * 3_600),
-            person: SceneWidgetPersonDay(bedtime: bedtime, settledAt: night?.settledAt, wokeAt: night?.wokeAt, saidAt: answer?.at)
+            person: SceneWidgetPersonDay(
+                bedtime: bedtime, settledAt: night?.settledAt, wokeAt: night?.wokeAt, saidAt: answer?.at, recoversUntil: workout?.until
+            )
         )
     }
 
     /// The moments at which the app has something new and asks for a timeline.
     func news(after start: Date, until end: Date) -> [Date] {
-        Set(facts.map(\.knownFrom) + answers.map(\.at)).filter { $0 > start && $0 < end }.sorted()
+        Set(facts.map(\.knownFrom) + answers.map(\.at) + workouts.map(\.heard)).filter { $0 > start && $0 < end }.sorted()
     }
 
     /// What he has played of the day's moments that he should not have, or not then, and what he has left out, in words. `played`: all he has begun between
@@ -271,11 +290,28 @@ struct FilmStory {
         }
         let others: [DrawnFilmPlayed] = begun([.saidGood, .saidTired], start..<end).filter { !said.contains($0) }
         if !others.isEmpty { found.append("nobody has said anything: \(others)") }
-        // He gets up once a day, in the morning; and in the night where a session begins.
-        func isInASession(_ one: DrawnFilmPlayed) -> Bool {
-            let date: Date = DrawnFilmLane.date(one.at + DrawnFilm.Part.quiet)
-            return facts.last { $0.at <= date }?.picture(date, nil).focusActive ?? false
+        // A hard workout is over: he is out of breath once while the body recovers from it, and within minutes, where nothing else goes on and he is up.
+        func standing(at date: Date) -> SceneWidgetEntry? { facts.last { $0.at <= date }?.picture(date, Beside()) }
+        /// Half an hour from when the widget hears of it: the app asks for a timeline within seconds, and the first one of all may come late.
+        func time(of workout: (heard: Date, until: Date)) -> Range<Date> {
+            let hears: Date = max(workout.heard, start)
+            return hears..<max(hears, min(workout.until, hears.addingTimeInterval(1_825)))
         }
+        for workout in workouts {
+            let here: [DrawnFilmPlayed] = begun([.workoutOver], time(of: workout))
+            let soon: Range<Date> = workout.heard.addingTimeInterval(-60)..<workout.heard.addingTimeInterval(1_200)
+            let isQuiet: Bool = !facts.contains { soon.contains($0.at) || soon.contains($0.knownFrom) } && !answers.contains { soon.contains($0.at) }
+            let hour: Double = workout.heard.timeIntervalSince(Fixture.day0).truncatingRemainder(dividingBy: 86_400) / 3_600
+            let isSeen: Bool = workout.heard > start && soon.upperBound < end && (10..<20).contains(hour) && standing(at: workout.heard)?.parameters.posture != .running
+            if here.count > 1 || here.isEmpty && isQuiet && isSeen { found.append("a workout until \(workout.until), heard of at \(workout.heard): \(here)") }
+        }
+        let breathless: [DrawnFilmPlayed] = begun([.workoutOver], start..<end).filter { one in
+            let date: Date = DrawnFilmLane.date(one.at + DrawnFilm.Part.quiet)
+            return !workouts.contains { time(of: $0).contains(date) }
+        }
+        if !breathless.isEmpty { found.append("no workout is over, or only a long one ago: \(breathless)") }
+        // He gets up once a day, in the morning; and in the night where a session begins.
+        func isInASession(_ one: DrawnFilmPlayed) -> Bool { standing(at: DrawnFilmLane.date(one.at + DrawnFilm.Part.quiet))?.focusActive ?? false }
         for day in 0...3 {
             let today: Range<Date> = Fixture.at(day: day, hour: 0)..<Fixture.at(day: day + 1, hour: 0)
             let ups: [DrawnFilmPlayed] = begun([.up, .upShort], today).filter { !isInASession($0) }
@@ -287,7 +323,7 @@ struct FilmStory {
 
     /// Days made up by a die: in each a new picture in the morning, mostly at seven and mostly out of the night's record, and after that now and then another
     /// sky, another thing to do, more energy or less, or no age; some of it known hours ahead, some only when it happens; now and then the owner says how they
-    /// feel, by day or by night; and from four in the morning on a picture that waits.
+    /// feel, by day or by night, or a hard workout is over; and from four in the morning on a picture that waits.
     static func made(up seed: UInt64, days: Int) -> FilmStory {
         var dice = DrawnFilmSeen.Dice(state: seed)
         var story = FilmStory()
@@ -312,8 +348,11 @@ struct FilmStory {
                 let weather: Weather = Weather.allCases.randomElement(using: &dice) ?? .clear
                 let isForeseen: Bool = !isFirst && Bool.random(using: &dice)
                 let known: Date = isForeseen ? max(morning, date.addingTimeInterval(-Double.random(in: 1...5, using: &dice) * 3_600)) : date
-                story.facts.append(Fact(at: date, knownFrom: min(known, date)) {
-                    picture(doing, age: who, spirit: spirit, recovering: recovering, focusActive: focusActive, weather: weather, slope: slope, reading: $1, at: $0)
+                story.facts.append(Fact(at: date, knownFrom: min(known, date)) { date, beside in
+                    picture(
+                        beside.recovers && doing != .running ? .resting : doing, age: who, spirit: spirit, recovering: recovering || beside.recovers,
+                        focusActive: focusActive, weather: weather, slope: slope, reading: beside.reading, at: date
+                    )
                 })
                 isFirst = false
                 hour += Double.random(in: 0.05...3, using: &dice)
@@ -321,9 +360,9 @@ struct FilmStory {
             }
             // (Who says something before the night's record is there has the app open, and it makes a picture without an age.)
             let waits: Date = Fixture.at(day: day + 1, hour: 4)
-            story.facts.append(Fact(at: waits, knownFrom: morning) { date, reading in
-                let isOpen: Bool = reading?.observedAt.map { $0 >= waits } ?? false
-                return isOpen ? picture(age: nil, reading: reading, at: date) : .placeholder(.stale, at: date)
+            story.facts.append(Fact(at: waits, knownFrom: morning) { date, beside in
+                let isOpen: Bool = beside.reading?.observedAt.map { $0 >= waits } ?? false
+                return isOpen ? picture(age: nil, reading: beside.reading, at: date) : .placeholder(.stale, at: date)
             })
             for _ in 0..<Int.random(in: 0...3, using: &dice) {
                 let at: Date = Fixture.at(day: day, hour: Double.random(in: 5...28, using: &dice))
@@ -332,6 +371,20 @@ struct FilmStory {
         }
         story.facts.sort { $0.at < $1.at }
         story.answers.sort { $0.at < $1.at }
+        story.trains(up: seed, days: days)
         return story
+    }
+
+    /// The workouts of these days, by a die of their own: in most one, in some another one after it, each heard of at once or when the watch sends it.
+    private mutating func trains(up seed: UInt64, days: Int) {
+        var dice = DrawnFilmSeen.Dice(state: seed &* 104_729)
+        for day in 0..<days where Int.random(in: 0..<4, using: &dice) > 0 {
+            var hour: Double = Double.random(in: 6.5...22.5, using: &dice)
+            for _ in 0..<Int.random(in: 1...2, using: &dice) {
+                let late: Double = Bool.random(using: &dice) ? Double.random(in: 0.01...0.1, using: &dice) : Double.random(in: 0.1...0.8, using: &dice)
+                workouts.append((heard: Fixture.at(day: day, hour: hour + late), until: Fixture.at(day: day, hour: hour + 62.0 / 60)))
+                hour += Double.random(in: 1.7...4, using: &dice)
+            }
+        }
     }
 }

@@ -324,6 +324,17 @@ struct DrawnFilmWays: Sendable {
         return best
     }
 
+    /// Where a moment of his day can begin out of the film of `place`, from `moment` on: at the first rest in a posture in which it finds him. nil: he has no
+    /// such moment, or never rests so in this film.
+    func turn(to name: DrawnFilm.Moment.Name, from place: DrawnFilmPlace, after moment: Int) -> (at: Int, place: DrawnFilmPlace)? {
+        let found: [(at: Int, place: DrawnFilmPlace)] = Self.postures.compactMap { posture in
+            guard let turn = calm(in: place, from: moment, posture: posture) else { return nil }
+            let begins: DrawnFilmPlace? = self.place(in: .moment(name, from: posture), resting: posture, for: .posture(name.to), at: turn.at)
+            return begins.map { (turn.at, $0) }
+        }
+        return found.min { $0.at < $1.at }
+    }
+
     /// The place in `film` at which he rests in `posture` at `moment` and goes on to `aim` soon: another one at another hour of the day, and one in which
     /// he rests long enough for a late system before any other.
     func place(in film: Film, resting posture: Posture, for aim: Aim, at moment: Int) -> DrawnFilmPlace? {

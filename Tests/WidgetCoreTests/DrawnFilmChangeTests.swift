@@ -344,7 +344,7 @@ struct DrawnFilmChangeTests {
         }
         var changes: [String] = []
         for one in seen where one != changes.last { changes.append(one) }
-        #expect(changes == ["old walk", "nobody, child walk", "child run", "child seat", "nobody, middle walk", "middle walk", "middle seatTired", "middle sleep"], "\(changes)")
+        #expect(changes == ["old walk", "nobody, child walk", "child run", "child seatTired", "nobody, middle walk", "middle walk", "middle seatTired", "middle sleep"], "\(changes)")
     }
 
     @Test("where nothing may move the next one stands there; and a table that does not have the change shows nobody instead")

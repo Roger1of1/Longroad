@@ -108,8 +108,10 @@ public struct DrawnFilmLife: Sendable, Equatable {
         let due: DrawnFilmRecord.Shown? = picked == nil ? last?.due(after: start) : nil
         // (With what the last one has due just now, for that is taken along.)
         let played: [DrawnFilmPlayed] = last?.played(by: start + Self.soon) ?? []
-        let calls: [DrawnFilmCall] = pick == nil ? [day?.said(at: now)].compactMap { $0 }.filter { !$0.isAnswered(in: played) } : []
-        let says: Begun? = calls.first.flatMap { Self.says($0, wish, by: last?.shown(at: start), at: start, in: film) }
+        let said: DrawnFilmCall? = pick == nil ? day?.said(at: now).flatMap { $0.isAnswered(in: played) ? nil : $0 } : nil
+        let says: Begun? = said.flatMap { Self.says($0, wish, by: last?.shown(at: start), at: start, in: film) }
+        let heard: [DrawnFilmCall] = pick == nil ? day?.calls(at: now, heard: last?.heard ?? []) ?? [] : []
+        let calls: [DrawnFilmCall] = day?.isNew(at: now) == true ? [] : heard
         guard let begun = says ?? Self.begun(wishes, at: start, film: film, last: picked ?? last?.shown(at: start), due: due, weight) else { return nil }
         let met: DrawnFilmTouch.Met? = says == nil ? touch.flatMap { Self.answer(to: $0, by: begun, film: film, last: last, now: now) } : nil
         // (An answer that was to come just now was taken along, and is this timeline's too.)
@@ -118,7 +120,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
         let usual: TimeInterval = isTouched || wish.look.scene.placeholder != nil ? Self.apart : Self.renewal
         let asks: TimeInterval = isLocked ? Self.locked : pace == .usual ? usual : Self.again
         let course = DrawnFilmCourse(
-            film: film, weight: weight, edges: edges, wishes: wishes, firm: start + Int(min(Self.apart, asks) * 10),
+            film: film, weight: weight, edges: edges, wishes: wishes, calls: calls, played: played, firm: start + Int(min(Self.apart, asks) * 10),
             near: start + Int((asks + Self.late) * 10), until: start + Int(Self.ahead * 10), speaks: !isTouched
         )
         guard let course else { return nil }
@@ -133,8 +135,8 @@ public struct DrawnFilmLife: Sendable, Equatable {
             met.map { DrawnFilmRecord.Answered(touched: DrawnFilmLane.tenth(touch.at), from: $0.at) }
         }
         self.record = DrawnFilmRecord(
-            build: build, at: start, entries: entries, answered: answered ?? last?.answered, played: film.played(in: entries, for: calls, after: played),
-            pick: pick?.rawValue
+            build: build, at: start, entries: entries, answered: answered ?? last?.answered,
+            played: film.played(in: entries, for: [said].compactMap { $0 } + calls, after: played), heard: heard, pick: pick?.rawValue
         )
     }
 
@@ -298,8 +300,8 @@ public struct DrawnFilmLife: Sendable, Equatable {
 
 /// The entries a widget of one kind and size gave the system last, and the last touch it answered: kept in the App Group's Caches
 /// (`DrawnFigureRecords`, in the widget), so that the next timeline goes on from what is on the screen, whenever the system comes for it. Of the
-/// person's day it holds what can be seen on the widget, the road, the sky, how old he looks and what he has just played, and no word and no number;
-/// Delete All Data removes it.
+/// person's day it holds what can be seen on the widget, the road, the sky, how old he looks, what he has just played and what for, and no word and no
+/// number; Delete All Data removes it.
 public struct DrawnFilmRecord: Codable, Sendable, Equatable {
     struct Shown: Codable, Sendable, Equatable {
         let at: Int
@@ -322,14 +324,19 @@ public struct DrawnFilmRecord: Codable, Sendable, Equatable {
     let answered: Answered?
     /// The moments of his day in it, and those that had begun before it; nil: the record is from before 2 January 2027.
     let played: [DrawnFilmPlayed]?
+    /// What had happened in the owner's day that he answers at a rest, played or not, and since when the widget knew of it; nil: as above.
+    let heard: [DrawnFilmCall]?
     /// What a tester had picked for it, in the Internal build; nil in every other.
     let pick: String?
 
-    init(build: String, at: Int, entries: [DrawnFilmEntry], answered: Answered?, played: [DrawnFilmPlayed] = [], pick: String? = nil) {
+    init(
+        build: String, at: Int, entries: [DrawnFilmEntry], answered: Answered?, played: [DrawnFilmPlayed] = [], heard: [DrawnFilmCall] = [], pick: String? = nil
+    ) {
         self.build = build
         self.at = at
         self.answered = answered
         self.played = played
+        self.heard = heard
         self.pick = pick
         self.shown = entries.map { Shown(at: $0.at, age: $0.age, shows: $0.shows, scene: $0.look.scene) }
     }

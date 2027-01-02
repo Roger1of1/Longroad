@@ -6,10 +6,11 @@ import VitalsCore
 /// has to, on the way out of sleep and into it (`DrawnFilmWays`).
 ///
 /// **Once, and in time.** The system asks for a timeline whenever it likes, and the app whenever it has something new. So the widget keeps what he has begun
-/// and for what (`DrawnFilmPlayed`), and each call has its time: what cannot begin in it is dropped, and his page changes without it.
+/// and for what (`DrawnFilmPlayed`), and since when it has known of what he has yet to answer (`DrawnFilmRecord.heard`). Each call has its time: what
+/// cannot begin in it is dropped, and his page changes without it.
 ///
 /// Every moment is a number of tenths of a second since 1970.
-struct DrawnFilmCall: Sendable, Equatable {
+struct DrawnFilmCall: Codable, Sendable, Hashable {
     let name: DrawnFilm.Moment.Name
     /// What has happened, by its time.
     let of: Int
@@ -19,9 +20,22 @@ struct DrawnFilmCall: Sendable, Equatable {
 
     /// For so long after the owner has said how they feel he answers it. The app is in front of the widget then; who comes back later has seen nothing.
     static let said = 1_200
+    /// And for so long after the widget has heard of a workout that is over.
+    static let workout = 18_000
+    /// What ends by a few minutes sooner or later in the next picture, when more is known of it, is the same workout.
+    private static let same = 18_000
 
     /// Whether he has answered it already.
-    func isAnswered(in played: [DrawnFilmPlayed]) -> Bool { played.contains { $0.name == name && $0.of == of } }
+    func isAnswered(in played: [DrawnFilmPlayed]) -> Bool {
+        played.contains { one in one.of.map { isSame(one.name, of: $0) } ?? false }
+    }
+
+    /// Whether the last timeline had this one already.
+    func isSame(as other: DrawnFilmCall) -> Bool { isSame(other.name, of: other.of) }
+
+    private func isSame(_ name: DrawnFilm.Moment.Name, of other: Int) -> Bool {
+        name == self.name && abs(other - of) <= (name == .workoutOver ? Self.same : 0)
+    }
 }
 
 /// A moment of his day that he has begun, or will in this timeline.
@@ -37,13 +51,16 @@ struct DrawnFilmPlayed: Codable, Sendable, Hashable {
 }
 
 extension DrawnFilm {
-    /// The moments of his day in `entries`, each with the one of `calls` it answers, after those in `played`. (Of these one may go on here.)
+    /// The moments of his day in the timeline of `entries`, each with the one of `calls` it answers, after those in `played`, which are the last one's: what
+    /// had begun when this one does, and of what was to begin just then only what is taken along here. (A finger or an answer may have come in between.)
     func played(in entries: [DrawnFilmEntry], for calls: [DrawnFilmCall], after played: [DrawnFilmPlayed]) -> [DrawnFilmPlayed] {
-        entries.reduce(into: played) { all, entry in
+        guard let start = entries.first?.at else { return played }
+        return entries.reduce(into: played.filter { $0.at <= start }) { all, entry in
             guard let place = entry.place, let (moment, began) = ages[entry.age]?.playing(place, at: entry.at) else { return }
-            guard !all.contains(where: { $0.name == moment.name && $0.at == began }) else { return }
+            func isIt(_ one: DrawnFilmPlayed) -> Bool { one.name == moment.name && one.at == began }
+            guard !all.contains(where: isIt) else { return }
             let call: DrawnFilmCall? = calls.first { $0.name == moment.name && ($0.from...$0.until).contains(entry.at) }
-            all.append(DrawnFilmPlayed(name: moment.name, at: began, of: call?.of))
+            all.append(played.first(where: isIt) ?? DrawnFilmPlayed(name: moment.name, at: began, of: call?.of))
         }
     }
 }

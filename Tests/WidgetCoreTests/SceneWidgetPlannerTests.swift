@@ -141,6 +141,14 @@ struct SceneWidgetPlannerTests {
             #expect(shown.person == person, "\(hour)")
         }
         #expect(plan(Fixture.snapshot()).person == SceneWidgetPersonDay())
+        // Until when the body recovers, where it does.
+        for recovering in [true, false] {
+            let after = SceneSnapshot(
+                base: FilmStory.picture(.resting, recovering: recovering).parameters, generatedAt: Fixture.at(hour: 10), weatherTimeline: [], postureTimeline: [],
+                eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil, recoveringUntil: Fixture.at(hour: 10.75)
+            )
+            #expect(plan(after, now: Fixture.at(hour: 10.1)).person.recoversUntil == (recovering ? Fixture.at(hour: 10.75) : nil))
+        }
     }
 
     @Test("过期且会话进行中：按钮显示结束，兜底时刻再补一条换回开始")

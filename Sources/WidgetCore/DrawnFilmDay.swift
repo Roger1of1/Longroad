@@ -68,6 +68,23 @@ struct DrawnFilmDay {
         return isNew ? name.map { DrawnFilmCall(name: $0, of: at, from: at, until: at + DrawnFilmCall.said) } : nil
     }
 
+    /// What else has happened in the owner's day by `now` that he answers, at his next rest. `heard`: what the widget knew of already, and since when.
+    ///
+    /// A hard or a long workout is over: he stops, out of breath, and sits down, and his page is the seat until the body has recovered. The widget may hear of it
+    /// late, when a watch has sent it.
+    func calls(at now: Date, heard: [DrawnFilmCall]) -> [DrawnFilmCall] {
+        guard choice == nil, let until = timeline.person.recoversUntil, now < until else { return [] }
+        let (from, end) = (DrawnFilmLane.tenth(now), DrawnFilmLane.tenth(until))
+        func call(from: Int) -> DrawnFilmCall {
+            DrawnFilmCall(name: .workoutOver, of: end, from: from, until: min(from + DrawnFilmCall.workout, end))
+        }
+        let new: DrawnFilmCall = call(from: from)
+        return [heard.first { $0.isSame(as: new) }.map { call(from: $0.from) } ?? new]
+    }
+
+    /// Whether the widget has only just come to the Home Screen: somebody is out walking there for an hour, whatever has happened.
+    func isNew(at now: Date) -> Bool { clock.isNew(now) }
+
     /// - `night`: the one it is then, or in an hour; nil: it is day.
     private func wish(at date: Date, _ night: DrawnFigureDayClock.Night?) -> DrawnFilmWish {
         let index: Int = timeline.entries.lastIndex { $0.date <= date } ?? 0
@@ -106,9 +123,9 @@ struct DrawnFilmDay {
 
 extension DrawnFilmMood {
     /// What he is like in `picture`. Not a gesture says anything the day does not: he runs in a workout, sits by the road where the day has him rest
-    /// (`PostureMapper`: a very low morning, before bed) and until he has got over a workout, sits there with a heavy head in the hour before bed, and is
-    /// out walking at every other hour he is up, on a tired day too and while he waits for the day. Where the trial has ended he does not walk on: he
-    /// sits there and waits (D-UI-34).
+    /// (`PostureMapper`: a very low morning, before bed), sits there with a heavy head until the body has recovered from a hard workout, on a good day too,
+    /// and in the hour before bed, and is out walking at every other hour he is up, on a tired day too and while he waits for the day. Where the trial has
+    /// ended he does not walk on: he sits there and waits (D-UI-34).
     ///
     /// `isNew`: the widget has just come, and he is up and out walking whatever the hour, on a day for resting too (`DrawnFilmLife.newFor`).
     init(_ picture: SceneWidgetEntry, age: FigureAgeLevel, isEvening: Bool, isAsleep: Bool, isNew: Bool) {
@@ -134,7 +151,9 @@ extension DrawnFilmMood {
             doing = .walk
         } else if parameters.posture == .running {
             doing = .run
-        } else if !isNew, parameters.recovering || parameters.posture == .resting {
+        } else if !isNew, parameters.recovering {
+            doing = .seatTired
+        } else if !isNew, parameters.posture == .resting {
             doing = sits
         } else {
             doing = walks
