@@ -377,14 +377,17 @@ class Posture:
             return own
         if not up and not any(shift):
             return self.lidded(k, lid, own)
-        body, head, _ = self.parts(k)
-        if lid != "open":
-            head = premultiplied(self.lidded(k, lid, straight(head)))
+        body, head = self.parts(k)[0], self.head(k, lid)
         pivot = np.array(self.at["pivot"]) + self.moved(k, "box") + ROOM
         out = straight(over(body, one_piece(turned(head, up, tuple(pivot), shift))))
         same = np.abs(out.astype(int) - own).max(axis=2) <= 1
         out[same] = own[same]
         return out
+
+    def head(self, k: int, lid: str = "open") -> np.ndarray:
+        """The head of picture k (premultiplied), with what the collar hides of it, and its lids."""
+        head = self.parts(k)[1]
+        return head if lid == "open" else premultiplied(self.lidded(k, lid, straight(head)))
 
     def lidded(self, k: int, lid: str, picture: np.ndarray) -> np.ndarray:
         """The picture (bytes) with the eye half shut or shut: the skin round it grows over it, and a stroke of ink is the lid."""
@@ -469,8 +472,16 @@ class Made:
         return self.own(k)
 
 
+def looking_ahead(k: int, drawn, ground: float) -> np.ndarray:
+    """Picture k of the child bent with a hand on his knee and the head he stands with; in the last one it has its lids shut."""
+    stand = posture("child", "stand")
+    joint = tuple(np.add(stand.at["pivot"], ROOM).tolist())
+    return hands.looking_ahead(k, drawn, ground, stand.head(0, "shut" if k == len(hands.LOOKING) - 1 else "open"), joint)
+
+
 #: What is made: the pack the drawings are in, how many pictures, and what makes picture k.
 MADE = {("child", "kneesRest"): (hands.CHILD_BENDS, len(hands.BENDING), hands.on_the_knees),
+        ("child", "kneesRestUp"): (hands.CHILD_BENDS, len(hands.LOOKING), looking_ahead),
         ("middle", "kneesRest"): (hands.MIDDLE_BENDS, len(hands.MIDDLE), hands.grown_up_bends)}
 
 
@@ -630,6 +641,7 @@ def rested(age: str, name: str, last: int, hold: int, what: str, blink: int = 0)
 #: The last pictures before the hold are close to it: he settles, and sets off as softly. The grown-up's hand lies on his knee in picture 22 of his
 #: sitting-down; lower it would read as squatting.
 OTHERS = [DASH, rested("child", "kneesRest", 7, 22, "stands bent, a hand on his knee, and gets his breath back"),
+          rested("child", "kneesRestUp", 8, 22, "stands bent, a hand on his knee, gets his breath back and looks ahead", blink=10),
           rested("middle", "kneesRest", 9, 24, "stands bent, a hand on his knee, and gets his breath back", blink=10)]
 ACTS = in_the_walk() + OTHERS + at_rest()
 

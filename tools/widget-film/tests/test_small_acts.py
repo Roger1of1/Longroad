@@ -251,9 +251,9 @@ class SmallActs(unittest.TestCase):
     def test_bent_to_his_knee_he_stands_where_he_stood(self):
         """His hand goes to his knee and back: his shoes stay where they are, he goes down and comes to rest with ease, straightens up by the same
         way, and the picture that is held is held for two to three seconds, but for a blink."""
-        for age in ("child", "middle"):
-            with self.subTest(age):
-                folder = sa.PACKS / f"{age}-knees-rest"
+        for pack in ("child-knees-rest", "child-knees-rest-up", "middle-knees-rest"):
+            with self.subTest(pack):
+                folder = sa.PACKS / pack
                 build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
                 take, top, shoes = build["take"], [], []
                 for i in range(max(take) + 1):
