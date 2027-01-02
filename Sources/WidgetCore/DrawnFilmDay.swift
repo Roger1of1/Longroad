@@ -92,7 +92,8 @@ struct DrawnFilmDay {
         let over: Date = date.addingTimeInterval(Double(DrawnFilmCall.drop) / 10)
         let until: Date = min(over, clock.nights(from: date, until: over).first?.evening ?? over)
         guard now < until, date < until else { return nil }
-        let at: Int = DrawnFilmLane.tenth(date)
+        // (Not a tenth before the sky and the page that go with it, or he yawns under the old ones.)
+        let at: Int = DrawnFilmLane.due(date)
         return DrawnFilmCall(name: .energyDrops, of: at, from: at, until: DrawnFilmLane.tenth(until))
     }
 
@@ -113,9 +114,7 @@ struct DrawnFilmDay {
             placeholder: picture.placeholder
         )
         let look = DrawnFilmLook(scene: scene, spoken: timeline.spoken(at: date, calendar: calendar, language: language))
-        // (Never before it: a change that falls between two tenths is there at the next one.)
-        let at: Int = Int((date.timeIntervalSince1970 * 10 - 0.001).rounded(.up))
-        return DrawnFilmWish(at: at, mood: choice ?? mood, look: look)
+        return DrawnFilmWish(at: DrawnFilmLane.due(date), mood: choice ?? mood, look: look)
     }
 
     /// How old he looks in the picture at `index`.

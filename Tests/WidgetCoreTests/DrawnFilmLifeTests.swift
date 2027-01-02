@@ -54,9 +54,10 @@ struct DrawnFilmLifeTests {
             let until: Int = index + 1 < wishes.count ? wishes[index + 1].at : DrawnFilmLane.tenth(end)
             // The way there takes a door of the film he is in, three minutes off at the most, and the way itself; for a stand, into a workout or where
             // somebody else is to come, a door of the seat's film after it, and after what he has begun meanwhile.
-            guard until - wish.at > 6_000, let entry = life.entries.last(where: { $0.at < until }), let place = entry.place,
-                  until <= near && !isFull || timers + (entry.age == wish.mood.age ? 120 : 500) <= 800
-            else { return nil }
+            guard until - wish.at > 6_000, let entry = life.entries.last(where: { $0.at < until }), let place = entry.place else { return nil }
+            // (Somebody else takes a third of the room, and a page after that.)
+            let isAnother: Bool = entry.age != wish.mood.age
+            guard until <= near && !isFull && timers + (isAnother ? 380 : 0) <= 800 || timers + (isAnother ? 500 : 120) <= 800 else { return nil }
             let goal: String? = film.ages[entry.age]?.film(of: wish.mood.doing)?.rawValue
             if place.channel != goal { return "\(wish.at): \(wish.mood) is asked for, and he is in \(place.channel)" }
             if entry.age != wish.mood.age, goal != "sleep" { return "\(wish.at): \(entry.age), not \(wish.mood.age)" }
@@ -65,7 +66,34 @@ struct DrawnFilmLifeTests {
         }
     }
 
-    @Test("two days of anybody's, the system late or the app asking at any moment: no change can be seen, the day's wishes are on the screen, its moments come in their time and once, and no timeline is more than the widget bears", arguments: FilmUnderTest.all, 1...24)
+    /// The drops of energy that the timeline says nothing of, though it is there for ten minutes after them (until `end`) and nothing is in their way: no
+    /// other moment of his day in the half hour before, no run and no night, nothing else that the day wants meanwhile, and nobody else who is to come (for
+    /// that takes a third of all the room there is).
+    private static func silent(
+        _ life: DrawnFilmLife, of timeline: SceneWidgetTimeline, in film: DrawnFilm, last: FigureAgeLevel?, until end: Date
+    ) -> [Date] {
+        let day = DrawnFilmDay(
+            timeline, hours: film.day, calendar: Fixture.calendar, language: .en, since: nil, last: last, choice: nil, age: { $0.parameters.drawnFigureAge }
+        )
+        let moments: [DrawnFilmPlayed] = life.record.played ?? []
+        let isFull: Bool = life.entries.contains { if case .changes = $0.shows { true } else { false } }
+        return timeline.person.drops.filter { drop in
+            guard !isFull, drop > life.record.date, drop <= life.reload, drop.addingTimeInterval(600) < end else { return false }
+            let at: Int = DrawnFilmLane.due(drop)
+            let wishes: [DrawnFilmWish] = day?.wishes(from: drop.addingTimeInterval(-300), until: drop.addingTimeInterval(600)) ?? []
+            let doing: Set<DrawnFilmDoing> = Set(wishes.map(\.mood.doing))
+            let isCrowded: Bool = moments.contains { $0.name != .energyDrops && $0.at > at - 18_000 && $0.at < at + 6_000 }
+            let isQuiet: Bool = wishes.count == 2 && doing.isDisjoint(with: [.run, .sleep]) && wishes[1].mood.age == shown(life, at: drop)?.age
+            let hour: Double = drop.timeIntervalSince(Fixture.day0).truncatingRemainder(dividingBy: 86_400) / 3_600
+            guard !isCrowded, isQuiet, (10..<20).contains(hour) else { return false }
+            return !moments.contains { $0.name == .energyDrops && (at - DrawnFilm.Part.quiet...at + 6_000).contains($0.at) }
+        }
+    }
+
+    /// Two dozen, and those out of eight hundred in which something was found (2 January 2027), in the engine or in what was asked of it here.
+    static let seeds: [Int] = [Int](1...24) + [35, 46, 90, 96, 133, 162, 522, 642]
+
+    @Test("two days of anybody's, the system late or the app asking at any moment: no change can be seen, the day's wishes are on the screen, its moments come in their time and once, and no timeline is more than the widget bears", arguments: FilmUnderTest.all, DrawnFilmLifeTests.seeds)
     func anyDay(played: FilmUnderTest, seed: Int) throws {
         let film: DrawnFilm = played.film
         var dice = DrawnFilmSeen.Dice(state: UInt64(seed) &* 7_919)
@@ -86,6 +114,7 @@ struct DrawnFilmLifeTests {
             let whim: Date = now.addingTimeInterval(Double.random(in: 0.5...30_000, using: &dice))
             let next: Date = min(life.reload.addingTimeInterval(late), news ?? .distantFuture, whim)
             #expect(Self.missed(life, of: timeline, in: film, last: last, from: now, until: next) == [], "seed \(seed) from \(DrawnFilmLane.tenth(now)) until \(DrawnFilmLane.tenth(next)): \(FilmTrouble.told(life.entries))")
+            #expect(Self.silent(life, of: timeline, in: film, last: last, until: next) == [], "seed \(seed) at \(now): \(FilmTrouble.told(life.entries))")
             last = life.record.shown(at: DrawnFilmLane.tenth(next))?.age
             timeline = story.timeline(at: next)
             let after: DrawnFilmLife = try Self.life(timeline, now: next, record: life.record, film: film)
@@ -97,7 +126,8 @@ struct DrawnFilmLifeTests {
             if !says {
                 #expect(FilmTrouble.between(life.entries, after.entries, in: film) == [], "\(what): \(FilmTrouble.told(life.entries)), then \(FilmTrouble.told(after.entries))")
             }
-            played.formUnion(new.played(by: new.at))
+            // (Out of both: what the old one had begun it forgets after three hours, and the system may come later than that.)
+            played.formUnion((old.played ?? []).filter { $0.at <= new.at } + new.played(by: new.at))
             (now, life) = (next, after)
         }
         #expect(story.untimely(played, from: begins, until: now) == [], "seed \(seed)")
@@ -174,7 +204,8 @@ struct DrawnFilmLifeTests {
                 let later: Date = now.addingTimeInterval(seconds)
                 // The same pictures as before, whatever the app has learned since.
                 let again = try Self.life(story.timeline(at: now), now: later, record: life.record)
-                let between: Range<Int> = DrawnFilmLane.tenth(later) + 1..<DrawnFilmLane.tenth(now) + 72_000
+                // (Until the next one was asked for. Where that is sooner than in two hours, this one had no more room.)
+                let between: Range<Int> = DrawnFilmLane.tenth(later) + 1..<max(DrawnFilmLane.tenth(life.reload), DrawnFilmLane.tenth(later) + 1)
                 func rest(_ life: DrawnFilmLife) -> [String] {
                     life.entries.filter { between.contains($0.at) }.map { entry in
                         let sight = FilmSight(entry, at: entry.at + 40, in: Self.film)

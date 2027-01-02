@@ -50,7 +50,8 @@ Done:
 
 9. **The day's moments** (D-UI-36), each a commit of its own: **getting up** (the hours of his night, `DrawnFigureDayClock`; the two ways of waking, `DrawnFilmWays.waking`; a finger in the morning wakes him);
    **the owner's answer** (`DrawnFilmCall`, `DrawnFilmDay.said`, `DrawnFilmLife.says`); **the workout that is over** (`DrawnFilmDay.calls`, `DrawnFilmCourse.called`, `DrawnFilmWays.turn(to:from:after:)`); **the energy that drops** (`SceneWidgetPersonDay.drops`, `DrawnFilmCall.isTooSoon`). "The moments" below.
-   The two made-up days of 24 stories have all of them in them: no change seen, none played twice, none outside its time.
+   The made-up days (`DrawnFilmLifeTests.anyDay`) have all of them in them: no change seen, none played twice, none outside its time, and a workout or a drop with nothing in its way is played. Played once over 800 such stories (2 January 2027) they showed one fault, a yawn a tenth of a second before its own sky, which is mended;
+   the stories that found something stay in the test, which has 32 of them now.
    **To take one out again:** the owner's answer, the workout and the drop go with their rows in the table's `moments` (for every age), and his page changes without them; nothing else has to be done. Getting up stays, for the reader refuses a film without `asleep` and `up`: nobody could sleep in it. When he gets up is three numbers in `DrawnFigureDayClock`.
 
 **The tests play the baked film as soon as there is one:** the day, the touch and the change of the person run on the made-up film and on `Widget/DrawnFigure/drawn-film.json`, or on the table that `LONGROAD_DRAWN_FILM` names (`DrawnFilmBaked.swift`). On the whole bake of the same night (`4673c91b`, 23:34) all of it passes.

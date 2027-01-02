@@ -293,18 +293,21 @@ struct FilmStory {
         func begun(_ names: Set<DrawnFilm.Moment.Name>, _ time: Range<Date>) -> [DrawnFilmPlayed] {
             played.filter { names.contains($0.name) && time.contains(DrawnFilmLane.date($0.at + DrawnFilm.Part.quiet)) }
         }
-        // The owner has said something: much or little, and he has answered it, once, within seconds. (Not where more is said before that.)
+        // The owner has said something: much or little, and he has answered it, once, within seconds. (Not where more is said before that. And a widget that
+        // comes a minute after it may still answer.)
         var said: [DrawnFilmPlayed] = []
-        for (index, answer) in answers.enumerated() where answer.at > start && answer.at.addingTimeInterval(25) < end {
+        for (index, answer) in answers.enumerated() where answer.at.addingTimeInterval(121) > start && answer.at.addingTimeInterval(25) < end {
             let next: Date = index + 1 < answers.count ? answers[index + 1].at : .distantFuture
             let here: [DrawnFilmPlayed] = begun([.saidGood, .saidTired], answer.at..<min(next, answer.at.addingTimeInterval(121)))
             said += here
             let wanted: [DrawnFilm.Moment.Name] = answer.value > 3 ? [.saidGood] : answer.value < 3 ? [.saidTired] : []
-            if here.map(\.name) != wanted, next > answer.at.addingTimeInterval(25) { found.append("\(answer.value) at \(answer.at): \(here)") }
+            let isIt: Bool = here.map(\.name) == wanted || answer.at <= start && here.isEmpty
+            if !isIt, next > answer.at.addingTimeInterval(25) { found.append("\(answer.value) at \(answer.at): \(here)") }
         }
         let others: [DrawnFilmPlayed] = begun([.saidGood, .saidTired], start..<end).filter { !said.contains($0) }
         if !others.isEmpty { found.append("nobody has said anything: \(others)") }
-        // A hard workout is over: he is out of breath once while the body recovers from it, and within minutes, where nothing else goes on and he is up.
+        // A hard workout is over: he is out of breath once while the body recovers from it, and within minutes, where nothing else goes on, he is up and there
+        // is a picture of the day.
         func standing(at date: Date) -> SceneWidgetEntry? { facts.last { $0.at <= date }?.picture(date, Beside()) }
         /// Half an hour from when the widget hears of it: the app asks for a timeline within seconds, and the first one of all may come late.
         func time(of workout: (heard: Date, until: Date)) -> Range<Date> {
@@ -316,7 +319,8 @@ struct FilmStory {
             let soon: Range<Date> = workout.heard.addingTimeInterval(-60)..<workout.heard.addingTimeInterval(1_200)
             let isQuiet: Bool = !facts.contains { soon.contains($0.at) || soon.contains($0.knownFrom) } && !answers.contains { soon.contains($0.at) }
             let hour: Double = workout.heard.timeIntervalSince(Fixture.day0).truncatingRemainder(dividingBy: 86_400) / 3_600
-            let isSeen: Bool = workout.heard > start && soon.upperBound < end && (10..<20).contains(hour) && standing(at: workout.heard)?.parameters.posture != .running
+            let isUp: Bool = standing(at: workout.heard).map { $0.placeholder == nil && $0.parameters.posture != .running } ?? false
+            let isSeen: Bool = workout.heard > start && soon.upperBound < end && (10..<20).contains(hour) && isUp
             if here.count > 1 || here.isEmpty && isQuiet && isSeen { found.append("a workout until \(workout.until), heard of at \(workout.heard): \(here)") }
         }
         let breathless: [DrawnFilmPlayed] = begun([.workoutOver], start..<end).filter { one in
@@ -402,7 +406,7 @@ struct FilmStory {
         var dice = DrawnFilmSeen.Dice(state: seed &* 1_299_709)
         for day in 0..<days {
             guard let morning = facts.first(where: { $0.at >= Fixture.at(day: day, hour: 4.1) })?.at else { continue }
-            for _ in 0..<Int.random(in: 0...2, using: &dice) {
+            for _ in 0..<Int.random(in: 1...4, using: &dice) {
                 let from: Date = Fixture.at(day: day, hour: Double.random(in: 8...23, using: &dice))
                 let until: Date = from.addingTimeInterval(Double.random(in: 2_000...18_000, using: &dice))
                 if from > morning { sinks.append((from, until, morning)) }
