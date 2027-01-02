@@ -235,21 +235,26 @@ Rules that `score.py` keeps and checks:
 The example is a whole table that adds up, with films of one minute and one age; the real films are as long as section 4 says. The widget's tests read it out of this page, so it is what the reader takes.
 
 - **A channel's font.** Each channel has its own `font`, `file` and `stills`: the characters of that very font that show one picture standing still, in that channel's tile. Several channels may name the same font. The hours are different over all channels of an age.
+- **A line of a font**, as the widget lays it out: the em is the tile's height (the strip's, the shutter's), ascent one em, no descent, no gap. The picture is the end of the line, one glyph or several side by side, together as wide as the tile, or as the shutter's `widthPx` or square; the same for a
+  character that stands still, which is the whole line. What stands before the picture is blank and together at most nine heights wide (digits that no rule has taken).
 - **A lane's hours.** Channel c, lane j = p + 10b: from hour `hour + hours · j`, `hours` of them. Its timer's value at the film's tenth n: 3,600 · (that hour) + ⌊(n − p) / 10⌋. The film repeats after `minutes`; an entry may live until its first lane leaves its hours.
 - **A channel's tile.** One for all its pictures, never wider than high: the shutter that opens it is a square as high as the tile. `originPx`: the point he stands on in it. `tops`: how high he comes over that point, in columns `column` wide from `from` on, in the posture he is
   in there most of the time: walking and standing in the channels in which he walks, seated in those in which he sits or sleeps. No act and no way is counted, so a raised arm is not: a finger finds him in these columns, and the three pencil strokes that answer it
   stand 5 points over the highest of them, by his hair.
+- **Standing still.** For every posture in which an age rests, and for the one it is in for most of a channel, one of its fonts has the character (`stills`): with Reduce Motion, in the gallery and at the very end of a timeline that picture stands for the film. `walk` is the first
+  picture of the round, `stand`, `seat` and `sleep` are the rests themselves, pixel for pixel.
 - **The channels** are those of section 4, by these names, an age without one that it does not need: `walk`, `walkTired`, `seat`, `seatTired`, `sleep`, `run`, `walkAnswers`, `seatAnswers`, `sleepAnswers`, `frames`.
 - **`frames`** is a channel like the others, with one hour, 60 minutes and no `parts`: the single pictures of the walks out and in (3.5).
 - **Parts** follow each other without a gap from 0 to the channel's end.
   - `walk`: whole rounds from the round's first picture, steady, so that another film can go on in the same step. Only where the next one comes level does it begin elsewhere: `first` is the round's picture it begins with (0 when it is missing). The run is a `walk` with `"name": "run"`.
-  - `act` with `walks`: in the walk, its rounds in step with it. `act` without: on the spot.
+  - `act` with `walks`: in the walk, its rounds in step with it. `act` without: on the spot. Inside an act that walks the ground may go back unevenly, as in the child's dash (24, 33, 45, 33 px a tenth): it is one part all the same, `place` and `road` say where it begins and how far it
+    goes in all, and nobody asks for the tenths between. No entry begins inside an act, and a finger that comes during one is answered when it is over.
   - `way`: from one posture to another.
   - `rest`: one picture all the time, its `name` the posture (`stand`, `seat`, `sleep`); a blink is an act. An entry changes only in a rest of at least 15 with the ground at 0.
   - **Doors.** The day comes into a film and leaves it only through such rests. So each time he stands between getting up and sitting down in `seat` and `seatTired`, one rest there is at least 15 long; the same for each time he sits with his eyes open in `sleep`, and for
     the stand at which `run` begins and ends.
   - `nobody`: nobody is in the picture, and the ground lies at 0: its lanes show the strip whole, as at every rest (the strip under them is cut, so without them the bank would be gone).
-- **The ground's place.** Where he walks it is, at the part's tenth i, `place + ⌊(2 · road · i + for) / (2 · for)⌋`, modulo `strip`, and the next stretch of walk goes on where it ends. At every rest it is 0, but in a rest inside an answer, which then says its `place`.
+- **The ground's place.** In a `walk` it is, at the part's tenth i, `place + ⌊(2 · road · i + for) / (2 · for)⌋`, modulo `strip`; an act that walks begins at its `place`. The next stretch, walk or act, goes on where the last one ends: at `place + road`, modulo `strip`. At every rest it is 0, but in a rest inside an answer, which then says its `place`.
 - **Answers.** `lead`: from where he walks (or rests) steadily; `act`: where the answer begins, at least three rounds (or 20 tenths of rest) after it, because it begins 1.8 s after the finger or up to a round of his walk later (2.8 s, the older man's 3.3); `calm`: the rest of at least 30 where the day takes over. `order` is the place in a row of touches, as in `life.json` today. Several answers with the
   same `from` and `order` are the same answer with the ground at different places; the widget takes the one whose ground fits.
 - **`day` and `touch`** are `life.json`'s, copied. The widget takes `peace` and `orders` from `touch`; when an answer begins is its own affair (3.3).
@@ -273,7 +278,7 @@ A word that is missing here is asked for, not guessed: this section belongs to t
 | timers in an entry | 120, and the still strip, which is none; while somebody goes or comes 260 |
 | layers (texts × tile × 4 bytes) | small 30 MB, medium 35; while somebody goes or comes 40 |
 | timers in a timeline | 800 |
-| fonts | 45 MB in all, 45 files, and none above 6 MB |
+| fonts | 45 MB in all, 45 files, and every one under 5 MiB (the repository check asks for Roger's yes above that) |
 | the widget's process | 30 MB (the simulator's check reads it) |
 
 ## 7. Who does what

@@ -94,12 +94,3 @@ public struct DrawnFilmEntry: Sendable, Equatable {
         return nil
     }
 }
-
-extension DrawnFilm {
-    /// How many timers an entry costs: his lanes, and the ground's where it goes back under him.
-    func timers(of entry: DrawnFilmEntry) -> Int {
-        guard let place = entry.place, let film = channel(entry.age, place.channel), !film.parts.isEmpty else { return 0 }
-        let his: Int = film.lanes * DrawnFilmLane.timers
-        return film.moves && ages[entry.age]?.ground != nil ? 2 * his : his
-    }
-}

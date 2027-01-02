@@ -54,10 +54,20 @@ extension DrawnFilm.Age {
         }
         found += sharedHours
         found += restsElsewhere
+        for posture in DrawnFilm.Posture.allCases where isNeededStill(posture) && still(posture, near: nil) == nil {
+            found.append("there is no picture of somebody standing still as \(posture.rawValue).")
+        }
         for answer in answers { found += problems(of: answer).map { "the answer \(answer.name) at \(answer.act) \($0)" } }
         if let ground { found += ground.problems.map { "ground: \($0)" } }
         if let passage { found += problems(of: passage).map { "passage: \($0)" } }
         return found
+    }
+
+    /// Whether a channel rests in it, or is mostly it: where nothing may move that one picture stands for the film.
+    private func isNeededStill(_ posture: DrawnFilm.Posture) -> Bool {
+        channels.values.contains { film in
+            !film.parts.isEmpty && (film.posture == posture || film.parts.contains { $0.rest == posture })
+        }
     }
 
     /// Two lanes that read the same hour would show each other's pictures; the ground's lanes have the dates of his.
@@ -150,6 +160,8 @@ extension DrawnFilm.Channel {
         if hour < 100 || hours < 1 || allHours.upperBound > 1_000 { found.append("its hours are \(allHours), not from 100 to 999.") }
         if minutes < 1 || 60 % max(minutes, 1) != 0 { found.append("\(minutes) minutes do not go into an hour.") }
         if widthPx < 1 || heightPx < 1 || originPx.count != 2 { found.append("it has no tile.") }
+        // (The shutter is a square as high as the tile.)
+        if widthPx > heightPx { found.append("its tile is wider than high, and the shutter does not cover it.") }
         if face.font.isEmpty || face.file.isEmpty { found.append("it has no font.") }
         if stills.values.contains(where: { $0.count != 1 }) { found.append("a picture that stands still is one character.") }
         guard !parts.isEmpty else { return found }

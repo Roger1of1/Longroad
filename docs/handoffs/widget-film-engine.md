@@ -5,7 +5,7 @@ Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widg
 
 ## State
 
-**1 January 2027, evening. Steps 1 to 4 of 8 are done.**
+**1 January 2027, evening. Steps 1 to 4 of 8 are done, step 5 (the view) is under way.**
 
 Done:
 
@@ -20,7 +20,12 @@ Done:
 4. **The touch** (`DrawnFilmTouch`): the new entry begins in the lead-in of the answer, in the same step and over the same ground; the answer's first picture comes 1.8 to 2.8 s after the finger (the older man's up to 3.3, his round is longer). In the middle of an act the film on the screen goes on to its end, and a second
    entry brings the answer. Tried from every third tenth of every film of the day at every age, and in 16 days of touches one after the other with the app asking in between.
 
-Open: the view and the switch, the ladder, the change of the person, the simulator's check.
+5. **The view**, so far:
+   - the ground in the scene's picture (SceneRendering 3.48.0: `SceneLivingStand`, `SceneGroundStrip`, `SceneDrawnGround`): where he stands on every widget and road, the strip leaning with the road with its line under his soles, the colours that run on under it, and the order of the picture from back to front.
+     Tested on all 14 sizes of widget and four roads; the pixel tests need a Mac and have not run;
+   - what an entry shows (`DrawnFilmShown`): his lanes or one picture of him, the strip that lies still and its lanes, the strip of the light, the pool of shadow that fits, the day's own picture under it all; and what a tester can pick (`DrawnFilmPick`).
+
+Open: the widget's own views, its timeline and the switch; the ladder; the change of the person; the simulator's check.
 
 What only a Mac or a phone can say: everything that is drawn. Nothing has been drawn yet.
 
@@ -38,6 +43,8 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 | `DrawnFilmCourse` | his day from one moment on, entry after entry |
 | `DrawnFilmTouch` | his answer to a finger: which one, and where the film of it is entered |
 | `DrawnFilmLife` | the timeline and the record of it |
+| `DrawnFilmShown` | what an entry puts on the screen: lanes or a character, the ground, the picture round him |
+| `DrawnFilmPick` | what a tester has picked in the Internal build's Settings |
 | `DrawnFigureDay` | the hours of his day and the rule of a touch, which both engines read |
 
 ## The day, in short

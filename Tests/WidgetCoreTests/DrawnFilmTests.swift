@@ -88,6 +88,8 @@ struct DrawnFilmTests {
         // 23 pixels a tenth, from 575 on, round a strip of 1,380.
         #expect([32, 33, 67, 91].map { steady.ground(at: $0, strip: 1_380) } == [575, 598, 0, 552])
         #expect(walk.parts[0].ground(at: 5, strip: 1_380) == nil && walk.parts[4].ground(at: 140, strip: 1_380) == 0)
+        // An act in the walk begins somewhere, and how the ground goes back inside it is its own affair: the child dashes off.
+        #expect([92, 93, 111].map { walk.parts[2].ground(at: $0, strip: 1_380) } == [575, nil, nil])
         // The one place where a walk begins in the middle of a step: the next one comes level as the ground lies at 0.
         let answers: DrawnFilm.Channel = try #require(try Self.film(Self.example).channel(.child, "walkAnswers"))
         let level: DrawnFilm.Part = answers.parts[try #require(answers.part(at: 413))]
@@ -159,6 +161,7 @@ struct DrawnFilmTests {
         ("\"first\": 64, \"for\": 10", "\"first\": 64, \"for\": 11", "passage: walkOn does not say where each of its pictures stands."),
         // What is missing altogether.
         ("\"widthPx\": 170, \"heightPx\": 290", "\"widthPx\": 0, \"heightPx\": 290", "walk: it has no tile."),
+        ("\"widthPx\": 170, \"heightPx\": 290", "\"widthPx\": 291, \"heightPx\": 290", "walk: its tile is wider than high, and the shutter does not cover it."),
         ("\"font\": \"LRFilmChildAnswers-Regular\"", "\"font\": \"\"", "walkAnswers: it has no font."),
         ("\"cut\": \"A\"", "\"cut\": \"\"", "ground: the strip that stands still is one character."),
         ("\"name\": \"stand\", \"place\": 460", "\"name\": \"kneel\", \"place\": 460", "nobody rests as kneel, at 186."),

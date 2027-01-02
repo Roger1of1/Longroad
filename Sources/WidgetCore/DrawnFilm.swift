@@ -176,7 +176,7 @@ extension DrawnFilm {
         public var end: Int { at + length }
         public var tenths: Range<Int> { at..<end }
         static let run = "run"
-        /// Whether he goes on in rounds, so that the table says where the ground lies at every tenth.
+        /// Whether he goes on in rounds, so that the table says how far the ground goes back in it.
         public var goesRound: Bool { kind == .walk || walks }
         /// Whether he only walks, in the walk's own steps, so that another film can go on in the same one.
         public var isSteady: Bool { kind == .walk && name != Self.run }
@@ -190,9 +190,11 @@ extension DrawnFilm {
         }
 
         /// Where the ground lies at `tenth` of the film, on a strip `strip` long; the same line of arithmetic as the bake's. nil where the table
-        /// does not say it: on the ways, whose steps are not even.
+        /// does not say it: on the ways, whose steps are not even, and inside an act, in which he may run a few.
         public func ground(at tenth: Int, strip: Int) -> Int? {
-            guard goesRound, strip > 0, length > 0, tenths.contains(tenth) else { return kind == .rest ? place : nil }
+            if kind == .rest { return place }
+            guard goesRound, strip > 0, length > 0, tenths.contains(tenth) else { return nil }
+            guard kind == .walk else { return tenth == at ? place : nil }
             return (place + (2 * road * (tenth - at) + length) / (2 * length)) % strip
         }
     }
@@ -275,8 +277,9 @@ extension DrawnFilm {
         }
     }
 
-    /// How high his ink comes over the ground in any of the channel's pictures, in columns `column` pixels wide, the first beginning `from` pixels
-    /// from the ground point (negative: behind him): the room he takes, for whatever must keep clear of him.
+    /// How high his ink comes over the ground, in columns `column` pixels wide, the first beginning `from` pixels from the ground point (negative:
+    /// behind him): in the posture he is in for most of the channel (`Channel.posture`), and in no act, so that a raised arm is not in it. Here a
+    /// finger finds him, and the strokes that answer it stand over his hair.
     public struct Tops: Sendable, Equatable, Decodable {
         public let from: Int
         public let column: Int
