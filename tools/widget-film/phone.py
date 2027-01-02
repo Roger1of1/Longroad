@@ -102,6 +102,8 @@ class Font:
         self.rules = tuple(font.getTableData(tag) for tag in ("GSUB", "cmap", "hmtx"))
         outlines = {number: font["glyf"][name] for number, name in enumerate(order)}
         self.squares = {number: (one.xMin, one.yMin, one.xMax, one.yMax) for number, one in outlines.items() if one.numberOfContours}
+        #: The letters that are a square from edge to edge.
+        self.full = {number for number, box in self.squares.items() if box == (0, 0, self.widths[number], self.em)}
         self.pictures = {document.startGlyphID: self._picture(document.data) for document in font["SVG "].docList} if "SVG " in font else {}
         self._shaper = ground_bake.Shaper(path, ground_bake.Shaper.library())
 
@@ -475,7 +477,7 @@ class Player:
         def line(reader: Font, date: int) -> tuple[int, ...]:
             return reader.read(clock(int((moment - late() - date) // 10)))
 
-        return [line(font, lane.picture) for lane in lanes(row, origin) if all(line(shutter, date)[-1] in shutter.squares for date in (lane.opens, lane.closes))]
+        return [line(font, lane.picture) for lane in lanes(row, origin) if all(line(shutter, date)[-1] in shutter.full for date in (lane.opens, lane.closes))]
 
     def picture(self, people: list[tuple[str, str, tuple[int, ...], int]], ground: list[tuple[int, ...]]) -> Image.Image:
         """The widget with these lines in it, of every lane that is open: the ground's (none: the strip stands still, whole), and the people's, the last in front: whose,
@@ -634,8 +636,13 @@ def sheet(seen: list[Moment]) -> Image.Image:
 # 5. Shutters and budgets
 
 def shutters(bake: Bake) -> list[str]:
-    """Full in every even second, whatever the hours are; and the one over what is seen once, full in its second and between its two hours."""
+    """Full in every even second, whatever the hours are; and the one over what is seen once, full in its second and between its two hours. Shut, each is the speck that
+    keeps a lane from being covered up whole (fonts.PIN), and no picture has anything there."""
     said, once = [], bake.table["once"]
+
+    def shut(em: int, pin: tuple[int, int]) -> tuple[int, int, int, int]:
+        return 0, em - pin[1], pin[0], em
+
     wide = {bake.table["shutter"]["font"]: None}
     wide |= {one["font"]: one["widthPx"] for age in bake.ages.values() for one in age.get("ground", {"shutters": ()})["shutters"]}
     for name, width in wide.items():
@@ -645,17 +652,46 @@ def shutters(bake: Bake) -> list[str]:
             line = font.read(clock(second))
             (last, x), before = font.lay(line, width)[-1], line[:-1]
             is_blank = not set(before) & set(font.squares) and sum(font.widths[glyph] for glyph in before) <= 9 * font.em
-            if font.squares.get(last) != ((0, 0, width, font.em) if second % 2 == 0 else None) or x or not is_blank:
+            pin = fonts.GROUND_PIN if name.removesuffix("-Regular") in fonts.SHUTTERS else fonts.PIN
+            if font.squares.get(last) != ((0, 0, width, font.em) if second % 2 == 0 else shut(font.em, pin)) or x or not is_blank:
                 said.append(f"{name} is wrong at {clock(second)}")
                 break
     font = bake.font(once["font"])
     near = {value + n for value in (once["second"], once["from"], once["until"]) for n in range(-4000, 4000)}
     for second in sorted(near | {*range(3600, once["until"] + 50 * 3600, 991)}):
         is_full = second == once["second"] or once["from"] <= second < once["until"]
-        if font.squares.get(font.read(clock(second))[-1]) != ((0, 0, font.em, font.em) if is_full else None):
+        # (In hours far from any of its own it may show nothing at all.)
+        is_near = any(at - 3600 <= second < at + 3600 for at in (once["second"], once["from"], once["until"]))
+        box = font.squares.get(font.read(clock(second))[-1])
+        if box != ((0, 0, font.em, font.em) if is_full else shut(font.em, fonts.PIN)) and (is_full or is_near or box):
             said.append(f"{font.name} is wrong at {clock(second)}")
             break
+    for age in bake.ages.values():
+        # (Over somebody who passes the shutter is as high as the picture and the pool of shadow together: so twice the speck.)
+        said += [f"{name} has a picture where a shut shutter is open" for name in sorted({row["font"] for row in age["channels"].values()})
+                 if clear_of_the_corner(bake.font(name)) < 2 * fonts.PIN[0] / 1000 * bake.font(name).em]
+        said += [f"{name} has ground where a shut shutter is open" for name in age.get("ground", {"fonts": {}})["fonts"].values()
+                 if clear_of_the_top(bake.font(name)) < fonts.GROUND_PIN[1]]
     return said
+
+
+def clear_of_the_corner(font: Font) -> float:
+    """How large a square in the upper left corner of the tile is empty in every one of a font's pictures, in its units."""
+    def one(glyph: int, picture: letters.Picture) -> float:
+        drawn = np.asarray(font.image(glyph))[..., 3] > 0
+        ys, xs = np.nonzero(drawn)
+        return float(np.maximum(picture.x + xs * picture.width / drawn.shape[1], picture.y + ys * picture.height / drawn.shape[0]).min()) if len(xs) else font.em
+
+    return min(one(glyph, picture) for glyph, picture in font.pictures.items())
+
+
+def clear_of_the_top(font: Font) -> float:
+    """How many rows at the upper edge are empty in every one of a font's pictures, in its units."""
+    def one(glyph: int, picture: letters.Picture) -> float:
+        drawn = np.flatnonzero((np.asarray(font.image(glyph))[..., 3] > 0).any(axis=1))
+        return float(picture.y + drawn[0] * picture.height / font.image(glyph).height) if len(drawn) else font.em
+
+    return min(one(glyph, picture) for glyph, picture in font.pictures.items())
 
 
 def budgets(bake: Bake) -> tuple[list[str], list[str]]:

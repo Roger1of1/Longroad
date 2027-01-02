@@ -55,6 +55,8 @@ Ten pictures a second. The film of a channel is S[0], S[1], …, one picture a t
 - it is open from n = 10v + p − 1 to n = 10v + p + 1 for every v with v mod 2 = b;
 - so its font shows S[10v + p] where v mod 2 = b, and S[10(v + 1) + p − 1] where it is not;
 - two shutters, as today: a text that is full in even seconds and empty in odd ones. The first is full from the opening on, the second until the closing.
+- "Empty" is not quite empty: a shut shutter leaves a speck open in the upper left corner, where no picture has anything (2 January 2027). A lane takes its next picture while it is shut, and a lane that is covered up whole may not be drawn again:
+  [the engine's note](../handoffs/widget-film-engine.md), "A lane that is shut".
 
 At each moment two lanes show the same picture, and every timer may be 100 ms late on its own, as today. **An entry is sixty texts of him, whatever he does in it**, and an entry is nothing but a place in the film:
 `reference(lane) = date − (n − p) / 10 s − (the lane's first hour)`. No lane is laid out at run time, nothing joins, nothing is opened or closed.

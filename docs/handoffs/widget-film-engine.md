@@ -129,6 +129,19 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 - **A touched timeline** has at most 600 timers (360 over a still ground), his evening in it as in every other, no entry for other words alone, and asks for the next one after an hour.
 - **Answered is what is on the screen.** If the app asks for a timeline before the answer has come, it is worked out again.
 
+## A lane that is shut
+
+Every lane of the film shows another picture each time it opens, and it takes that picture 0.9 s before, **while it is shut**. Only one build on a phone has ever done the same: 1975.2 (20 November 2026), whose sequences used each lane for other pictures every two seconds. It
+flickered badly ("MVP闪的很严重"), and the explanation written down then ([history](../history/progress-2026-11-06-to-2026-11-20.md), "Every frame change was two timers meeting", the second point) is that a picture timer that is covered up whole is not drawn again and opens on what it
+drew last, two seconds old. Every build since has kept to lanes whose font had only two neighbouring pictures, so nothing since has tried it again. For the film it would be a picture 1.9 s old beside the right one, ten times a second, in every act, in the older man's walk (whose round is not a whole second)
+and in the ground; the plain walk of the child and of the grown-up, which repeats every second, would not show it. Found on 2 January 2027 by reading, before a phone had run the film.
+
+**What is done against it:** a shutter that is shut is not empty. It leaves a speck open in its upper left corner (`PIN` and `GROUND_PIN` in `tools/widget-film/fonts.py`: 1.6 % of his tile's height either way, one pixel high over the ground), and every picture is empty there, which `phone.py` proves for all of them. So
+no lane is ever covered up whole, and nothing more is seen than before. It costs no timer, no layer and no Swift; four fonts of a few KB changed.
+
+**What is not known:** whether that explanation was right, and whether a speck is enough. The simulator draws every timer in step and never showed the flicker of 1975.2, so only a phone can say. If acts flicker on a phone and the child's plain walk does not, it is this; the way out is then a font whose lanes show one picture from the
+closing on (two lanes more a tenth, or relay lanes as in November).
+
 ## The change of the person
 
 Once a morning at the most, in the stand before he sets off or at the next one. Who comes is the entry's own person; all there is to see follows from three things, who leaves, when it began and how far the widget shows the road (`DrawnFilmChange`), so a timeline made in the middle of it asks for the very texts that are on the screen.

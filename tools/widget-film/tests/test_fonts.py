@@ -8,6 +8,7 @@ HarfBuzz; less than a minute.
 """
 from __future__ import annotations
 
+import io
 import json
 import plistlib
 import shutil
@@ -31,6 +32,7 @@ import strip  # noqa: E402
 
 import clip_bake as cb  # noqa: E402
 import ground_bake  # noqa: E402
+from PIL import Image  # noqa: E402
 
 ROOT = HERE.parents[2]
 SHAPES = ground_bake.Shaper.library() is not None
@@ -48,7 +50,7 @@ class Letters(InAFolder):
         reader = letters.Reader()
         reader.add(range(100, 102), ["abcdefghij"[second % 10] for second in range(3600)])
         reader.add(range(998, 1000), ["a" if second < 1800 else "b" for second in range(3600)])
-        letters.build(self.folder / name, 100, 10, dict.fromkeys("abcdefghij", 80), reader.steps, reader.glyphs, squares=("a",), characters={"A": "c"})
+        letters.build(self.folder / name, 100, 10, dict.fromkeys("abcdefghij", 80), reader.steps, reader.glyphs, squares={"a": (80, 100), "b": (8, 5)}, characters={"A": "c"})
         return phone.Font(self.folder / name)
 
     @unittest.skipUnless(SHAPES, "no HarfBuzz")
@@ -62,9 +64,22 @@ class Letters(InAFolder):
             for hour in (998, 999):
                 self.assertEqual(font.read(phone.clock(3600 * hour + second)), shown[0 if second < 1800 else 1])
         self.assertEqual(font.read("A"), shown[2])
-        self.assertEqual([font.squares.get(line[-1]) for line in shown], [(0, 0, 80, 100)] + [None] * 9)
+        self.assertEqual([font.squares.get(line[-1]) for line in shown], [(0, 0, 80, 100), (0, 95, 8, 100)] + [None] * 8)
+        self.assertEqual([line[-1] in font.full for line in shown], [True] + [False] * 9)
         # An hour that is nobody's shows nothing.
         self.assertFalse({*font.read("102:07:38")} & {glyph for line in shown for glyph in line})
+
+    @unittest.skipUnless(SHAPES, "no HarfBuzz")
+    def test_what_a_picture_has_under_a_shut_shutter_is_found(self) -> None:
+        """A shutter that is shut leaves a speck open in the upper left corner (fonts.PIN): a picture has to be empty there."""
+        png = io.BytesIO()
+        Image.new("RGBA", (10, 20), (0, 0, 0, 255)).save(png, "PNG")
+        reader = letters.Reader()
+        reader.add(range(100, 101), ["a"] * 3600)
+        for name, x, y, corner, top in (("LROne-Regular.ttf", 3, 7, 7, 7), ("LRTwo-Regular.ttf", 9, 1.5, 9, 1.5), ("LRThree-Regular.ttf", 0, 0, 0, 0)):
+            letters.build(self.folder / name, 100, 10, {"a": 80}, reader.steps, reader.glyphs, {"a": letters.Picture(png.getvalue(), x, y, 10, 20)})
+            font = phone.Font(self.folder / name)
+            self.assertEqual((phone.clear_of_the_corner(font), phone.clear_of_the_top(font)), (corner, top))
 
     def test_the_same_film_gives_the_same_bytes(self) -> None:
         for name in ("one", "other"):

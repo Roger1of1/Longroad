@@ -11,8 +11,8 @@ OUT is a folder of its own; what the last bake left in it goes. In it then are `
 
 - his, `LRFilm<Age><Channel>`: some for each age, named by the first of the channels in them (pictures.py cuts an age);
 - the ground's, `LRGround<Age><Light>`: one for each age and light (pieces.py);
-- the shutters, texts of a square or of nothing: `LRFilmShutter` over him, `LRFilmShutterSmall` and `LRFilmShutterWide` over the ground, `LRFilmOnce` over what is
-  seen only once.
+- the shutters, texts of a square or of a speck in its corner (`PIN`): `LRFilmShutter` over him, `LRFilmShutterSmall` and `LRFilmShutterWide` over the ground,
+  `LRFilmOnce` over what is seen only once.
 
 The same pages and drawings give the same bytes. phone.py proves what came out.
 """
@@ -51,6 +51,11 @@ STRIPS = {"cut": "A", "full": "B"}
 SHUTTERS = {"LRFilmShutterSmall": 516, "LRFilmShutterWide": strip.SAME}
 #: The shutter over what is seen once (section 5): full in the one second `second`, from the second `from` on, and no longer from `until` on. Whole hours.
 ONCE = {"second": 360_000, "from": 720_000, "until": 1_440_000}
+#: What a shutter that is shut still leaves open, in its units: a speck in the upper left corner, over him and over what is seen once 1.6 % of its height either way, over
+#: the ground a pixel high (at three a point). Every picture is empty there, so nothing of it is seen. But no lane is ever covered up whole: the only build whose lanes took
+#: other pictures while they were shut flickered badly on a phone (1975.2, November 2026), and the explanation written down then is that a timer that is covered up is not
+#: drawn again, and opens on the picture of two seconds before (docs/handoffs/widget-film-engine.md, "A lane that is shut").
+PIN, GROUND_PIN = (16, 16), (4, 1)
 #: What happens in the owner's day, by the names the widget plays (section 5). It reads no other, and refuses a table that has one.
 MOMENTS = ("up", "upShort", "asleep", "workoutOver", "energyDrops", "saidGood", "saidTired")
 #: Where the app has them, and who registers the fonts. What they replace: the clips' table and fonts of 26 December 2026, and a former bake.
@@ -107,14 +112,17 @@ def ground_font(path: Path, age: str, light: str, channels: list[ch.Channel]) ->
 
 
 def shutters(out: Path) -> None:
-    """The shutters: full in every even second of a timer, and the one over what is seen once."""
-    for name, wide, high in (("LRFilmShutter", 1000, 1000), *((name, wide, strip.HEIGHT) for name, wide in SHUTTERS.items())):
+    """The shutters: full in every even second of a timer, and the one over what is seen once. Shut, a speck in the corner."""
+    for name, wide, high, pin in (("LRFilmShutter", 1000, 1000, PIN), *((name, wide, strip.HEIGHT, GROUND_PIN) for name, wide in SHUTTERS.items())):
         steps, through = letters.last_pair({second: "empty" if second % 2 else "full" for second in range(60)})
-        letters.build(out / face(name)["file"], high, high, {"full": wide, "empty": wide}, steps, through, squares=("full",))
+        letters.build(out / face(name)["file"], high, high, {"full": wide, "empty": wide}, steps, through, squares={"full": (wide, high), "empty": pin})
     once, hour = letters.Reader(), 3600
     once.add(range(ONCE["second"] // hour, ONCE["second"] // hour + 1), ["full"] + ["empty"] * (hour - 1))
     once.add(range(ONCE["from"] // hour, ONCE["until"] // hour), ["full"] * hour)
-    letters.build(out / face("LRFilmOnce")["file"], 1000, 1000, {"full": 1000, "empty": 1000}, once.steps, once.glyphs, squares=("full",))
+    # (Shut, with its speck, in the hour before each of them and the hour after. An entry in which something is seen once lasts for a minute or two.)
+    for shut in (ONCE["second"] // hour - 1, ONCE["second"] // hour + 1, ONCE["from"] // hour - 1, ONCE["until"] // hour):
+        once.add(range(shut, shut + 1), ["empty"] * hour)
+    letters.build(out / face("LRFilmOnce")["file"], 1000, 1000, {"full": 1000, "empty": 1000}, once.steps, once.glyphs, squares={"full": (1000, 1000), "empty": PIN})
 
 
 # ---------------------------------------------------------------------------------------------------------------------------

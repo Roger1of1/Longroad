@@ -89,6 +89,7 @@ What the Mac's check has to look at first, in this order. Shown to work on the p
 4. **Substitution rules behind extension lookups** (32-bit offsets), because they are more than 64 KB.
 5. **Shutters eight times as wide as they are high** (the ground's, 1160 by 144), and one that is empty or full for hundreds of hours (`once`).
 6. **Letters without names** (`post` 3.0): with them the fonts would be about 4 % heavier.
+7. **Lanes that take another picture while they are shut.** The one build that did so flickered (1975.2), so a shut shutter leaves a speck open since 2 January 2027: [the engine's note](widget-film-engine.md), "A lane that is shut".
 
 ## Into the app
 

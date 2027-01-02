@@ -1,6 +1,6 @@
 # What the person on the widget does, and why (acts by reason)
 
-1 January 2027, Seattle. **In the app since Roger's yes to the film,** 2 January 2027, 00:48: "可以放进小组件" (it may go into the widget). The film went to Roger on 1 January at 21:11 PST, and what was changed after it in a short clip on the morning of 2 January. Nothing was paid for.
+1 January 2027, Seattle. **In the app since Roger's yes to the film,** 2 January 2027, 00:48: "可以放进小组件" (it may go into the widget). The film went to Roger on 1 January at 21:11 PST, and what was changed after it in a short clip at 00:47 on 2 January. Nothing was paid for.
 It replaces [the list of 24 acts](2027-01-01-new-acts-proposal.md), which Roger threw out the same day ("凭空捏造": made up, without regard to the widget, to what the app is for, or to evidence). It belongs to
 [the film plan](2027-01-01-widget-film.md): that one says how the widget moves without a seam, this one what there is to see.
 

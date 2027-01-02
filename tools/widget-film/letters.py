@@ -95,16 +95,16 @@ def last_pair(shows: dict[int, str]) -> tuple[list[list[Rule]], list[str]]:
 
 
 def build(path: Path, em: int, blank: int, widths: dict[str, int], steps: list[list[Rule]], through: list[str], pictures: dict[str, Picture] | None = None,
-          squares: tuple[str, ...] = (), spread: dict[str, list[str]] | None = None, characters: dict[str, str] | None = None) -> int:
+          squares: dict[str, tuple[int, int]] | None = None, spread: dict[str, list[str]] | None = None, characters: dict[str, str] | None = None) -> int:
     """Writes a font and returns its bytes. Its name is the file's. `em`: the units in the line's height; `widths`: the glyphs that end a line, with their
-    widths, in their order; `through`: those the steps go through; `pictures` and `squares` (full from edge to edge): what of them is seen; `spread`: the
+    widths, in their order; `through`: those the steps go through; `pictures`, and `squares`, so wide and so high from the upper left corner on: what of them is seen; `spread`: the
     glyphs that stand for several; `characters`: what a character shows by itself."""
     order = [*db.BASE_GLYPHS, *through, *(spread or ()), *widths]
     builder = FontBuilder(em, isTTF=True)
     builder.setupGlyphOrder(order)
     shown = {0x20: "space", 0xA0: "space", 0x3A: "colon", **{0x30 + n: name for n, name in enumerate(DIGITS)}}
     builder.setupCharacterMap(shown | {ord(character): glyph for character, glyph in (characters or {}).items()})
-    builder.setupGlyf({name: _outline(widths[name], em) if name in squares else TTGlyphPen(None).glyph() for name in order})
+    builder.setupGlyf({name: _outline(*squares[name], em) if squares and name in squares else TTGlyphPen(None).glyph() for name in order})
     builder.setupHorizontalMetrics({name: (widths.get(name, blank), 0) for name in order})
     builder.setupHorizontalHeader(ascent=em, descent=0, lineGap=0)
     name = path.name.removesuffix("-Regular.ttf")
@@ -119,10 +119,10 @@ def build(path: Path, em: int, blank: int, widths: dict[str, int], steps: list[l
     return os.path.getsize(path)
 
 
-def _outline(width: int, height: int):
+def _outline(width: int, height: int, em: int):
     pen = TTGlyphPen(None)
-    pen.moveTo((0, 0))
-    for corner in ((width, 0), (width, height), (0, height)):
+    pen.moveTo((0, em - height))
+    for corner in ((width, em - height), (width, em), (0, em)):
         pen.lineTo(corner)
     pen.closePath()
     return pen.glyph()

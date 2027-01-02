@@ -18,7 +18,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (2 January 2027, 00:52, Seattle)
+## Current state (2 January 2027, 01:20, Seattle)
 
 - **The branch in front: `claude/clear-first-minute`.** Cut from the work branch at `e3243a37`, which has not moved since; it holds all of the
   work branch and everything built since 24 December, because people open the app and do not understand it (D-UI-25 to D-UI-33). The way in:
@@ -293,6 +293,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **Not in it yet:** the day's moments. He still gets up at six whatever the owner does, and does not answer what the owner says in the app. Two of the four pieces are built; they come with the next package. New beside what the film shows: a finger in the morning wakes the sleeper, who gets up, stretches and sets off.
 - **Roger, a minute after the yes:** "就是动作搞这么僵硬诡异有点不像你的风格，我以为会完全丝滑仿真像真的动漫一样" (the acts are this stiff and uncanny, which is not like you; I had expected it fully silky and lifelike, like real anime). True, and answered so: the widget shows ten pictures a second, and the new acts were bent out of old drawings because no money is
   spent. **This package is for the stutter, the road and the change of the person; the next work is the motion itself:** which stretches are stiffest, what can be made smooth without money (more pictures a second where the drawings are there, easing, what follows a movement: scarf, hair, cane), what has to be drawn anew, and what that costs, for Roger's yes.
+- **A fault of November's that the film could have brought back, mended before a phone ran it (01:20).** A lane of the film takes its next picture while it is shut, as only build 1975.2 did, which flickered badly; the explanation of that time is that a timer that is covered up whole is not drawn again. A shut
+  shutter leaves a speck open now, where no picture has anything ([handoffs/widget-film-engine.md](handoffs/widget-film-engine.md), "A lane that is shut"). Four small fonts; no Swift, no table. All proofs of the fonts pass on them. The package is asked for once more with it.
 - **What a Mac and a phone have to show,** in the order to look: [handoffs/widget-film-fonts.md](handoffs/widget-film-fonts.md), "New to the phone". On the Mac only digits on the screen, and somebody who stands still for three seconds out walking, can hold the package; everything else the movies find is said.
 
 ## Acts with a reason, and why the older man became a child (1 January 2027, 16:50, to 2 January, 00:13, Seattle; branch `claude/widget-alive`)
