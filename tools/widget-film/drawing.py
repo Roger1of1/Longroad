@@ -101,6 +101,18 @@ def inked(picture: np.ndarray, coverage: np.ndarray, ink) -> np.ndarray:
     return over(line, picture)
 
 
+def grown_over(colour: np.ndarray, hole: np.ndarray) -> np.ndarray:
+    """The picture with the hole grown over by what is round it: each colour inside is the mean of its neighbours."""
+    rows, columns = np.where(hole)
+    box = np.s_[rows.min() - 1:rows.max() + 2, columns.min() - 1:columns.max() + 2]
+    out = colour.copy()
+    part, inside = out[box], hole[box]
+    part[inside] = part[~inside].mean(axis=0)
+    for _ in range(3000):
+        part[inside] = ((np.roll(part, 1, 0) + np.roll(part, -1, 0) + np.roll(part, 1, 1) + np.roll(part, -1, 1)) / 4)[inside]
+    return out
+
+
 def one_piece(picture: np.ndarray) -> np.ndarray:
     """The picture without what hangs loose: specks that nothing joins to its largest part."""
     whole = connected(picture[..., 3] >= 40 / 255)
