@@ -498,6 +498,13 @@ def leaning_on_his_cane(k: int, _drawn, _ground) -> np.ndarray:
                                lambda lids: stand.picture(0, 0.0, lids), stand.origin)
 
 
+def breathing_deep(k: int, _drawn, _ground) -> np.ndarray:
+    """Picture k of the older man as he takes a deep breath."""
+    stand = posture("old", "stand")
+    neck = tuple((np.array(stand.at["pivot"]) + ROOM - stand.origin).tolist())
+    return on_his_cane.breathing(k, lambda chin, lids: stand.picture(0, chin, lids), neck, stand.origin)
+
+
 def with_a_breath(make, count: int, age: str, name: str):
     """What `make` makes, and behind its `count` pictures, the last of which is the blink, two more: he as he holds still, his mouth open a little, and open."""
     def picture(k, drawn, ground):
@@ -527,6 +534,7 @@ MADE = {("child", "kneesRest"): ((hands.CHILD_BENDS,), len(hands.BENDING), hands
                                   with_a_breath(hands.grown_up_bends, len(hands.MIDDLE), "middle", "kneesRest"), (0, 0)),
         ("middle", "waist"): ((hands.MIDDLE_STANDS, hands.STRETCHES, hands.RUNS), len(hands.WAIST), at_the_waist, (0, 0)),
         ("old", "caneRest"): ((on_his_cane.STANDS, on_his_cane.SITS), len(on_his_cane.LEANING), leaning_on_his_cane, (0, 0)),
+        ("old", "deepBreath"): ((on_his_cane.STANDS,), len(on_his_cane.BREATHS), breathing_deep, (0, 0)),
         ("middle", "jog"): ((WALKS["middle"], hands.RUNS, hands.MIDDLE_STANDS), jog.COUNT, lambda k, drawn, ground: jogging().picture(k), RUNS_ROOM[:2])}
 
 
@@ -706,7 +714,9 @@ OTHERS = [DASH, JOG, rested("child", "kneesRest", 7, 22, "stands bent, a hand on
           Act("middle", "waist", "stand", (0.0,) * (len(AT_THE_WAIST) + 2), "", "puts a hand to his waist for a moment, phew, and lets it fall",
               steps=(("stand", 0), *(("waist", k) for k in AT_THE_WAIST), ("stand", 0))),
           Act("old", "caneRest", "stand", (0.0,) * (len(on_his_cane.SHOWN) + 2), "", "leans on his cane and gets his breath back",
-              steps=(("stand", 0), *(("caneRest", k) for k in on_his_cane.SHOWN), ("stand", 0)))]
+              steps=(("stand", 0), *(("caneRest", k) for k in on_his_cane.SHOWN), ("stand", 0))),
+          Act("old", "deepBreath", "stand", (0.0,) * (len(on_his_cane.BREATHED) + 2), "", "stops, takes a deep breath, and leans on his cane as he lets it go",
+              steps=(("stand", 0), *(("deepBreath", k) for k in on_his_cane.BREATHED), ("stand", 0)))]
 ACTS = in_the_walk() + OTHERS + at_rest()
 
 
@@ -820,7 +830,8 @@ def pack_of(act: Act) -> dict[str, bytes]:
     source = f"{where.source}: his own pictures there, the head turned in its plane behind the collar"
     if act.on == "stand" and act.steps:
         *packs, last = dict.fromkeys((where.source, *posture(act.age, act.steps[1][0]).packs))
-        source = f"{', '.join(packs)} and {last}: his own pictures, " + ("those in which he sits down, as far as he leans (on_his_cane.py)" if act.age == "old" else
+        source = f"{last}: the picture he stands in, his trunk turned about the hips and his head behind the collar (on_his_cane.py)" if not packs else \
+            f"{', '.join(packs)} and {last}: his own pictures, " + ("those in which he sits down, as far as he leans (on_his_cane.py)" if act.age == "old" else
                                                                       "the arm turned to where the hand lies (hands.py)")
     elif act is JOG:
         source = f"{', '.join(posture(act.age, 'jog').packs)}: his own pictures, those of the run as large as the walk's and in its colours, and three on " \
