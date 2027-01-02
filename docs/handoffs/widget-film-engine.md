@@ -5,7 +5,7 @@ Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widg
 
 ## State
 
-**1 January 2027, evening. Steps 1 to 6 of 8 are done: the widget plays from the film, gives less to a phone that does not draw it, and the clips' engine is out of the repository.**
+**1 January 2027, late evening. Steps 1 to 7 of 8 are done: the widget plays from the film, plays the change of the person, gives less to a phone that does not draw it, and the clips' engine is out of the repository. Everything has been played on the whole bake of that evening too, which is not in the repository.**
 
 **There is no film in the repository yet.** `Widget/DrawnFigure/drawn-film.json` and its fonts (`LRFilm*.ttf`, `LRGround*.ttf`) come from the film lane. Until then a build of this branch shows the painted widget with its words, `tools/check-release-harness.sh` fails every shipping build, and `BuildVariantGuardTests.drawnFigureFonts` has a
 known issue, which ends by itself when the table is there.
@@ -42,7 +42,12 @@ Done:
 
 6. **The ladder** (`DrawnFigureWeight`, `DrawnFigureReceipt` in SceneRendering): "The ladder" below. Tried on every kind of phone, one that draws all, two, one or none of the three, and one whose process ends now and then for another reason.
 
-Open: the change of the person; the simulator's check; when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md` on `claude/widget-alive`), which waits for Roger's yes to their film.
+7. **The change of the person** (`DrawnFilmChange`; in SceneRendering 3.50.0 `SceneDrawnPerson`, `SceneDrawnPersonBox`): one entry in which one goes and another comes (the plan, 3.5). "The change of the person" below. The tests read its texts and shutters as a phone does, millisecond by millisecond, on time and late, for all six pairs; count its timers
+   and its memory on every widget and road; and play days in which it happens, with timelines asked for in the middle of it.
+
+**The tests play the baked film as soon as there is one:** the day, the touch and the change of the person run on the made-up film and on `Widget/DrawnFigure/drawn-film.json`, or on the table that `LONGROAD_DRAWN_FILM` names (`DrawnFilmBaked.swift`). On the whole bake of 1 January all of it passes but one thing: the older man's `walk` and `walkTired` are not drawn yet.
+
+Open: the simulator's check; when the day plays its moments (`docs/plans/2027-01-01-acts-by-reason.md`).
 
 What the film's bake has to bring, all in one commit: the table and its fonts in `Widget/DrawnFigure/`; the fonts in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, after the notebook's and in one order; and out of all three the clips' (`drawn-clips.json`, `LRDrawn*.ttf`).
 
@@ -60,11 +65,12 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 | `DrawnFilmEntry` | an entry of the timeline: who, what plays, and the picture round him (`DrawnFilmLook`) |
 | `DrawnFilmDay` | what the day wants at every moment: the app's pictures, his hours, the light, the words for VoiceOver |
 | `DrawnFilmCourse` | his day from one moment on, entry after entry |
+| `DrawnFilmChange` | one goes and another comes: who is where in which tenth of it, and what of the road a widget shows |
 | `DrawnFilmTouch` | his answer to a finger: which one, and where the film of it is entered |
 | `DrawnFilmLife` | the timeline and the record of it |
 | `DrawnFilmShown` | what an entry puts on the screen: lanes or a character, the ground, the picture round him |
 | `DrawnFilmPick` | what a tester has picked in the Internal build's Settings |
-| `DrawnFilmView` (Widget) | the lanes, and one text that is a picture |
+| `DrawnFilmView` (Widget) | the lanes, somebody under shutters of their own, and one text that is a picture |
 | `DrawnFilmPicture` (Widget) | the table and the fonts of the bundle; him and the ground as the scene lays them |
 | `DrawnFilmEntryView` (Widget) | the entry drawn: the scene in two layers, the touch beside it, the words for VoiceOver |
 | `DrawnFilmTimelineProvider` (Widget) | what the system asks: the placeholder, a snapshot, the timeline |
@@ -86,7 +92,8 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 - **How long a change waits for its door:** out walking three minutes at the most (a seat), seated a few seconds, and for a stand, into a workout or for somebody else, four minutes more.
 - **Into sleep and out of it** he goes through the moments `asleep` and `up`. Somebody else who is due in the morning comes in the stand before he sets off.
 - **What he does, by the picture:** a workout runs and a very low morning, a workout he has not got over and the late evening sit; a tired day walks and sits slowly; a picture that waits walks, a locked one sits; the first hour of a new widget walks whatever the hour. After a workout he sits (the hands on the knees are gone).
-- **Somebody of another age** comes at a stand, and nobody is woken for it. Until step 7 the one is simply there in the other's place.
+- **Somebody of another age** comes at a stand, and nobody is woken for it: "The change of the person" below.
+- **The ground's lanes are left out where nobody walks until the next entry.** An entry knows when the next one takes over (`DrawnFilmEntry.until`), so a seat on the way costs 60 timers and not 120. A change of the person takes a third of the 800, so in the hour in which it happens a third change of the day may have to wait for the next timeline.
 - **An age that is not known never changes the person.** The day has none until a night is scored, from twenty hours after he got up, and all through a day without the watch. He stays who he was: the last picture that says it, else the person on the screen (the record, another build's too). Only where nobody was ever
   known is he the child, and where the trial has ended or everything was deleted. Nothing is said of the age of a person who is only kept. **Since SceneEngine 3.16.0 the picture itself says who he was last** (`SceneParameters.drawnFigureAge`, asked through `WidgetStoreAccess.figureAge`), as on Home; the widget's own record is asked only where
   the picture does not say it.
@@ -94,12 +101,29 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 ## The touch, in short
 
 - **The numbers a phone will change** are the constants at the head of `DrawnFilmTouch`, in tenths of a second: `soonest` 18 (finger to the answer's first picture), `margin` 8 (the answer's entry to that picture), `goesOn` 6 and `rests` 3 (how long he still has to walk or rest where the answer's film takes over: 6 for an entry that must be up at
-  once, 3 for one that was made while he ended something), `patience` 80 (later than that nobody is answered; the strokes have shown that he felt it).
-- **How long a finger waits,** counted over the film lane's pages of 1 January: in the middle of a scene 1.8 to 2.3 s, half of the time, until he has ended it; 5.3 s at the most for the child, 6.9 for the older man, who gets up slowly. (With rests of six tenths, which the pages seldom have between two scenes, it was up to 12 s, and then nothing.)
+  once, 3 for one that was made while he ended something), `patience` 130 (for so long he may go on with what he is doing; only in a workout's run nobody is answered: the strokes have shown that he felt it).
+- **How long a finger waits,** counted over the film lane's pages of 1 January: in the middle of a scene 1.8 to 2.3 s, half of the time, until he has ended it; 5.3 s at the most for the child, 6.9 for the older man, who gets up slowly. Only at the start of a dash it is longer, up to 8 s with the 3 tenths of stand the film lane puts after every short stop
+  (without them, as in the bake of that evening, up to 12).
 - **Which answer:** the rows and orders are `life.json`'s, as they were. Out of the walk the widget takes the answer whose ground lies where it lies now; if there is none, the nearest, and the ground changes its place while the system holds the picture. Out of a rest it takes only one over the same ground.
 - **In a workout** he answers at a stand if one comes in good time, and not in the run.
 - **A touched timeline** has at most 480 timers and asks for the next one after an hour.
 - **Answered is what is on the screen.** If the app asks for a timeline before the answer has come, it is worked out again.
+
+## The change of the person
+
+Once a morning at the most, in the stand before he sets off or at the next one. Who comes is the entry's own person; all there is to see follows from three things, who leaves, when it began and how far the widget shows the road (`DrawnFilmChange`), so a timeline made in the middle of it asks for the very texts that are on the screen.
+
+- **Somebody older follows:** the younger one goes ahead and out at the right, over a ground that stands still, and while the last of that one is to be seen the older one comes in at the left, stops at the place and stands there. For 0.8 s one sees both.
+- **Somebody younger passes:** they come up from behind, the ground gathers speed, and the one who stood there stays behind and goes out at the left. Out of single pictures the film of `arrive` takes over in the middle of a step.
+- **A single picture** is one timer's text in the font of `frames`, right for one second, with two shutters of the font `once` that are open together for the tenth it is due in, somewhere on the road. The value before the picture's own shows the one before it, where that one stood: a timer may be a tenth late. Picture and pool of shadow are one view, laid out
+  at 2 pixels a point and seen half as large again.
+- **Only what the widget shows is made into texts** (`DrawnFilmEdges`). On the whole bake: 260 timers and 36.6 MB at the most.
+- **Never more than one entry of it, and no touch in it.** A finger gets its three strokes. 0.7 s after the one who came stands there, the day's page takes over, and sits down first.
+- **In a lighter weight, or with a film without the lists,** nobody walks in or out: an empty road for two seconds, in which nothing counts, then the next one stands there.
+- **New to a phone:** a timer's text and a soft pool together under two shutters. So far a shutter has always covered one text alone. And a hundred texts that are seen once, for a tenth of a second each. The simulator's check has to look at both.
+
+**Nothing of it is animated by the system.** WidgetKit animates what differs between one entry and the next: what is new comes up softly, and what lies elsewhere moves there. The films' pictures are cut to different sizes, so their views lie a little apart though the person stands in one place; without `changesAtOnce` (SceneRendering) somebody who sits still could slide
+for a third of a second wherever a film takes over from another.
 
 ## The ladder
 
@@ -109,9 +133,10 @@ How much a timeline holds. In each step he is in the film of his day and moves.
 | --- | --- | --- | --- |
 | `whole` | his day, and the ground that goes back with his steps | 120 while he walks, 60 seated or asleep | 800 (480 after a touch) |
 | `still ground` | his day, over a ground that stands still | 60 | 420 (240) |
-| `one entry` | what he does now, over a ground that stands still; the next change comes with the next timeline | 60 | 60 (an answer and the day after it have an entry each) |
+| `one entry` | what the day wants of him now, over a ground that stands still; the next change comes with the next timeline | 60 | 60 (an answer and the day after it have an entry each) |
 
 - **A new widget and a new build begin with the whole.** In the film that is lighter than what the phone moved with 2932.2.
+- **The entry in which the person changes** is the heaviest by far (260 timers). If it is not drawn, the next timeline is a step lighter and the next one simply stands there.
 - **The receipt** says which entries of a timeline the system has drawn. Another process of the widget finds that the last one was not drawn to its end: the next one is a step lighter. Drawn: the next one is a step heavier again. The same weight missed twice, with no drawn one of it between: the lighter one is the most this build gives this phone.
 - **What is drawn once more is not held against it any more:** a process ends for many reasons, and a phone that was short of memory once has the whole again two timelines later.
 - "Share diagnostics" in the Settings names it ("still ground, missed whole"), the widget's log too, and in the Internal build the tester's line ("lighter: still ground").

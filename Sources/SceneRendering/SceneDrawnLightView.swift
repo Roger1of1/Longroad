@@ -34,7 +34,7 @@ import SwiftUI
 ///   device pixels; on a slope, bent to it about its ground point, so the clips, drawn on level ground, stand on the line with their
 ///   uprights upright: the whole slope at the soles and, since 28 December 2026 (D-UI-33; Roger: "整个脸是歪着的"), none under the eyes
 ///   (`SceneFigureBend`). Until then the whole clip was sheared at the road's gradient, and the face with it. Somebody else may be on the
-///   road with him for a moment (`SceneDrawnPerson`), each bent about the point he stands on himself.
+///   road with him for a moment (`SceneDrawnPerson`), each bent about the point he stands on himself, and each on a pool of shadow of their own.
 /// - **The pool of shadow under the figure** (since 7 December 2026; Roger: "小人坐着的时候，他没有影子"): the painted scene's
 ///   (`FigureGroundShadow`), where it lays one, as it lays one under a drawn figure: the rig's still pose of the environment's body
 ///   (`sceneFigureBody`; the widget names the clip's age), lit by the picture's light. Part of the backdrop, on the hill and under
@@ -95,7 +95,7 @@ public struct SceneDrawnLightView: View {
                     SceneDrawnLightBackdrop(
                         layout: layout, palette: palette, paper: picture.paper, parameters: parameters,
                         daylight: context.daylight, dark: appearance.paper.relativeLuminance < 0.5,
-                        shadow: Self.shadow(
+                        shadow: !hasOwnPerson ? nil : Self.shadow(
                             parameters: parameters, layout: layout, palette: palette, daylight: context.daylight, body: figureBody
                         ),
                         coast: SceneDrawnLightCoast(
@@ -108,9 +108,13 @@ public struct SceneDrawnLightView: View {
                     )
                 }
                 if context.layers.contains(.figure) {
-                    ForEach(people.indices, id: \.self) { index in
-                        view(of: people[index], in: layout)
+                    let pools: [String: SceneDrawnLightShadow] = pools(in: layout, palette: palette)
+                    ZStack(alignment: .topLeading) {
+                        ForEach(people) { person in
+                            view(of: person, over: Self.bodyUnder(person).flatMap { pools[$0.id] }, in: layout)
+                        }
                     }
+                    .changesAtOnce()
                 }
             }
             .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
@@ -125,20 +129,65 @@ public struct SceneDrawnLightView: View {
         SceneGroundPlace(ground.strip, in: layout, at: parameters.position, displayScale: Double(displayScale))
     }
 
-    /// One of the people on the road, bent to the slope about the point he stands on himself.
-    private func view(of person: SceneDrawnPerson, in layout: PlaceholderLayout) -> some View {
-        let motion: SceneDrawnFigure.Motion = person.motion
+    /// Whether the picture's own person is there, whose pool of shadow belongs to what is behind them all.
+    private var hasOwnPerson: Bool {
+        people.contains { if case .scene = $0.shadow { true } else { false } }
+    }
+
+    /// The pools that go with the people themselves, by the body that casts them: there is one for each body, however many pictures of it there are.
+    private func pools(in layout: PlaceholderLayout, palette: PlaceholderPalette) -> [String: SceneDrawnLightShadow] {
+        var pools: [String: SceneDrawnLightShadow] = [:]
+        for body in people.compactMap(Self.bodyUnder) where pools[body.id] == nil {
+            pools[body.id] = Self.shadow(parameters: parameters, layout: layout, palette: palette, daylight: context.daylight, body: body)
+        }
+        return pools
+    }
+
+    /// Whose pool of shadow goes with a person's picture; nil: none does.
+    private static func bodyUnder(_ person: SceneDrawnPerson) -> FigureBody? {
+        guard case .own(let drawn) = person.shadow else { return nil }
+        return drawn.flatMap { $0.isComplete ? $0.body : nil } ?? .reference
+    }
+
+    /// One of the people on the road, bent to the slope about the point they stand on themselves. A picture that the host plays in lanes is drawn bare,
+    /// for nothing may hold those; one that has a pool of shadow of its own or shutters over it is drawn with them in one view.
+    @ViewBuilder
+    private func view(of person: SceneDrawnPerson, over shadow: SceneDrawnLightShadow?, in layout: PlaceholderLayout) -> some View {
         let stand: FigurePlacement = Self.placement(of: person, layout: layout, position: parameters.position)
-        let box: CGRect = Self.box(of: person, layout: layout, position: parameters.position, displayScale: Double(displayScale))
-        let foot = CGPoint(x: stand.origin.x - box.minX, y: stand.origin.y - box.minY)
-        let tall: CGFloat? = motion.tall.map { CGFloat($0 * stand.pointsPerUnit) }
-        return SceneDrawnMotionView(
-            motion: motion, style: WatercolorFigureStyle(parameters: parameters), placement: stand.relative(to: box.origin), size: box.size,
-            silhouette: nil
+        let tall: CGFloat? = person.motion?.tall.map { CGFloat($0 * stand.pointsPerUnit) }
+        let bend = SceneFigureBend(gradient: layout.figureShear, tall: tall)
+        let tile: CGRect? = person.motion.map { motion in
+            Self.box(motion, at: stand, displayScale: Double(displayScale))
+        }
+        if let motion = person.motion, let tile, shadow == nil, person.cover == nil {
+            picture(motion, at: stand, in: tile, size: tile.size)
+                .frame(width: tile.width, height: tile.height)
+                .modifier(SceneDrawnBend(bend: bend, foot: CGPoint(x: stand.origin.x - tile.minX, y: stand.origin.y - tile.minY)))
+                .offset(x: tile.minX, y: tile.minY)
+        } else if let laid = SceneDrawnPersonBox(
+            tile: tile, pool: shadow.map { $0.pool.onPath.laid(under: stand.origin, scale: $0.placement.pointsPerUnit) }, stand: stand.origin,
+            growth: person.growth, displayScale: Double(displayScale)
+        ) {
+            let group = SceneDrawnPersonGroup(
+                laid: laid, strength: shadow?.pool.strength ?? 0,
+                picture: person.motion.flatMap { motion in laid.tile.map { picture(motion, at: stand, in: $0, size: $0.size) } }
+            )
+            Self.covered(group, by: person.cover, size: laid.size)
+                .frame(width: laid.size.width, height: laid.size.height, alignment: .topLeading)
+                .transformEffect(CGAffineTransform(scaleX: laid.growth, y: laid.growth))
+                .modifier(SceneDrawnBend(bend: bend, foot: laid.foot))
+                .offset(x: laid.corner.x, y: laid.corner.y)
+        }
+    }
+
+    private func picture(_ motion: SceneDrawnFigure.Motion, at stand: FigurePlacement, in tile: CGRect, size: CGSize) -> SceneDrawnMotionView {
+        SceneDrawnMotionView(
+            motion: motion, style: WatercolorFigureStyle(parameters: parameters), placement: stand.relative(to: tile.origin), size: size, silhouette: nil
         )
-        .frame(width: box.width, height: box.height)
-        .modifier(SceneDrawnBend(bend: SceneFigureBend(gradient: layout.figureShear, tall: tall), foot: foot))
-        .offset(x: box.minX, y: box.minY)
+    }
+
+    private static func covered(_ group: SceneDrawnPersonGroup, by cover: SceneDrawnPerson.Cover?, size: CGSize) -> AnyView {
+        cover.map { $0(AnyView(group), size) } ?? AnyView(group)
     }
 
     /// The pool of shadow under the figure standing at `parameters.position`, as the painted scene lays one under a drawn figure
@@ -184,23 +233,22 @@ public struct SceneDrawnLightView: View {
     /// Where somebody on the road stands: on the figure's ground point at `position`, or as far along the road from it as he is.
     static func placement(of person: SceneDrawnPerson, layout: PlaceholderLayout, position: Double) -> FigurePlacement {
         var placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
-        let along = CGFloat(person.along / person.motion.pixelsPerUnit * placement.pointsPerUnit)
+        let along = CGFloat(person.along / (person.motion?.pixelsPerUnit ?? 1) * placement.pointsPerUnit)
         guard along != 0, along.isFinite else { return placement }
         placement.origin.x += along
         placement.origin.y += layout.figureShear * along
         return placement
     }
 
+    /// Where the loop is drawn (points) by the one who stands at `position`.
     static func box(motion: SceneDrawnFigure.Motion, layout: PlaceholderLayout, position: Double, displayScale: Double) -> CGRect {
-        box(of: SceneDrawnPerson(motion), layout: layout, position: position, displayScale: displayScale)
+        box(motion, at: placement(of: SceneDrawnPerson(motion), layout: layout, position: position), displayScale: displayScale)
     }
 
-    /// Where the loop is drawn (points): the person's picture placed as the still is (its origin pixel on the point he stands on,
-    /// `placement`), its top-left corner on the nearest whole device pixel at `displayScale` (left as placed for a scale that is
-    /// not positive).
-    static func box(of person: SceneDrawnPerson, layout: PlaceholderLayout, position: Double, displayScale: Double) -> CGRect {
-        let placement: FigurePlacement = placement(of: person, layout: layout, position: position)
-        let placed: CGRect = placement.rect(person.motion.figureRect)
+    /// Where somebody's picture is drawn (points) who stands at `stand`: placed as the still is (its origin pixel on the point he stands on), its
+    /// top-left corner on the nearest whole device pixel at `displayScale` (left as placed for a scale that is not positive).
+    static func box(_ motion: SceneDrawnFigure.Motion, at stand: FigurePlacement, displayScale: Double) -> CGRect {
+        let placed: CGRect = stand.rect(motion.figureRect)
         guard displayScale.isFinite, displayScale > 0 else { return placed }
         let x: Double = (Double(placed.minX) * displayScale).rounded() / displayScale
         let y: Double = (Double(placed.minY) * displayScale).rounded() / displayScale
@@ -238,19 +286,6 @@ private struct SceneDrawnBend: ViewModifier {
         transform.m32 = rows[2][1]
         transform.m33 = rows[2][2]
         return transform
-    }
-}
-
-/// Somebody on the road of the light picture: his moving picture, and how far along the road from the place where he stands by the day he is in
-/// it, in pixels of his own pictures, forward above 0. The widget's own person is at that place, always; somebody who comes or goes has a place of his
-/// own in every picture of his steps.
-public struct SceneDrawnPerson: Sendable {
-    let motion: SceneDrawnFigure.Motion
-    let along: Double
-
-    public init(_ motion: SceneDrawnFigure.Motion, along: Double = 0) {
-        self.motion = motion
-        self.along = along
     }
 }
 
@@ -313,8 +348,8 @@ struct SceneDrawnLightBackdrop: View {
         }
         coast.dunes
         if let ground {
-            ground
-            pathShadow
+            ground.changesAtOnce()
+            pathShadow.changesAtOnce()
         } else {
             coast.path
             if let dashes = coast.dashes {

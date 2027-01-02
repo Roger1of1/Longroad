@@ -14,15 +14,16 @@ struct DrawnFilmTouchTests {
     private static let now = 17_988_264_000
 
     /// What is shown of an entry from `from` to `until`: the kinds of its film's parts, and where in an answer it is.
-    private static func parts(_ place: DrawnFilmPlace, _ age: FigureAgeLevel, from: Int, until: Int) throws -> [DrawnFilm.Part] {
+    private static func parts(_ place: DrawnFilmPlace, _ age: FigureAgeLevel, in film: DrawnFilm, from: Int, until: Int) throws -> [DrawnFilm.Part] {
         let channel: DrawnFilm.Channel = try #require(film.channel(age, place.channel))
         return (from..<until).compactMap { channel.part(at: place.passed(at: $0)) }.map { channel.parts[$0] }
     }
 
-    @Test("wherever he is in any film of his day, two to five tenths of a second after the finger: in the same step he goes on to the answer, which begins 1.8 to 2.8 s after it, the older man's up to 3.3; in the middle of something he ends that first", arguments: FigureAgeLevel.allCases)
-    func everywhere(age: FigureAgeLevel) throws {
-        let him: DrawnFilm.Age = try #require(Self.film.ages[age])
-        let round: Int = age == .old ? 15 : 10
+    @Test("wherever he is in any film of his day, two to five tenths of a second after the finger: in the same step he goes on to the answer, which begins 1.8 to 2.8 s after it, the older man's up to 3.3; in the middle of something he ends that first", arguments: FilmUnderTest.all, FigureAgeLevel.allCases)
+    func everywhere(played: FilmUnderTest, age: FigureAgeLevel) throws {
+        let film: DrawnFilm = played.film
+        let him: DrawnFilm.Age = try #require(film.ages[age])
+        let round: Int = him.channels.values.flatMap(\.parts).filter(\.isSteady).map(\.round).max() ?? 0
         for (name, channel) in him.channels where DrawnFilmDoing(rawValue: name) != nil {
             var (soon, later, none) = (0, 0, 0)
             for tenth in stride(from: 10, to: channel.length + 10, by: 3) {
@@ -43,12 +44,14 @@ struct DrawnFilmTouchTests {
                 let old = DrawnFilmEntry(at: now, age: age, shows: .film(place), look: Self.look)
                 let new = DrawnFilmEntry(at: met.at, age: age, shows: .film(met.place), look: Self.look)
                 // The same picture over the same ground, and nothing of the answer yet.
-                #expect(FilmSight(old, at: met.at, in: Self.film) == FilmSight(new, at: met.at, in: Self.film), "\(what)")
-                let before: [DrawnFilm.Part] = try Self.parts(met.place, age, from: met.at, until: met.begins)
+                #expect(FilmSight(old, at: met.at, in: film) == FilmSight(new, at: met.at, in: film), "\(what)")
+                let before: [DrawnFilm.Part] = try Self.parts(met.place, age, in: film, from: met.at, until: met.begins)
                 #expect(before.allSatisfy { $0.isSteady || $0.rest != nil } && before.count >= 8, "\(what)")
-                let act: DrawnFilm.Part = try #require(Self.parts(met.place, age, from: met.begins, until: met.begins + 1).first)
+                let act: DrawnFilm.Part = try #require(Self.parts(met.place, age, in: film, from: met.begins, until: met.begins + 1).first)
                 #expect(act.at == met.answer.act, "\(what)")
-                #expect(met.answer.order == order || order == 5 && met.answer.order == 4 || name == "sleep", "\(what): \(met.answer)")
+                // The one it is the turn of; where he has fewer, the last.
+                let orders: [Int] = him.answers.filter { $0.from == met.answer.from }.map(\.order)
+                #expect(met.answer.order == orders.filter { $0 <= order }.max(), "\(what): \(met.answer)")
                 #expect(met.place.passed(at: met.at) >= 10, "\(what)")
                 // A steady walk goes on for a round at least where the answer waits for its first picture.
                 let wait: Int = met.begins - touched
@@ -60,11 +63,11 @@ struct DrawnFilmTouchTests {
                 } else {
                     later += 1
                     #expect(met.at > now, "\(what)")
-                    #expect(wait >= 18 && met.at <= touched + 81 && met.begins - met.at <= 18 + round, "\(what): \(wait) tenths")
+                    #expect(wait >= 18 && met.at <= touched + DrawnFilmTouch.patience && met.begins - met.at <= 18 + round, "\(what): \(wait) tenths")
                     // It takes the first rest of three tenths there is, or the first six tenths of a walk.
                     let there: DrawnFilm.Part = try #require(channel.part(at: place.passed(at: met.at)).map { channel.parts[$0] })
                     #expect(there.isSteady && there.length >= 6 || there.rest != nil && there.length >= 3, "\(what): \(there)")
-                    let between: [DrawnFilm.Part] = try Self.parts(place, age, from: now + here.length - inside, until: met.at)
+                    let between: [DrawnFilm.Part] = try Self.parts(place, age, in: film, from: now + here.length - inside, until: met.at)
                     #expect(between.allSatisfy { !$0.isSteady && $0.rest == nil || $0.length < 6 }, "\(what)")
                 }
             }
@@ -75,19 +78,20 @@ struct DrawnFilmTouchTests {
     private static let look = DrawnFilmLook(scene: DrawnFilmLook.Scene(slope: .steady, weather: .clear, sketch: [], minute: 600, placeholder: nil), spoken: "")
 
     private static func life(
-        _ story: SceneWidgetTimeline, now: Date, record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil
+        _ story: SceneWidgetTimeline, now: Date, record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil, film: DrawnFilm = film
     ) throws -> DrawnFilmLife {
         try #require(DrawnFilmLife(
-            story, film: film, calendar: Fixture.calendar, language: .en, now: now, build: "1", record: record, touch: touch
+            story, film: film, edges: FilmStory.edges(film), calendar: Fixture.calendar, language: .en, now: now, build: "1", record: record, touch: touch
         ) { $0.parameters.drawnFigureAge })
     }
 
-    @Test("any day, touched at any moment, sometimes again and again, the app asking in between: every touch is answered once, no step is lost and no change can be seen, and after the answer the day goes on", arguments: 1...16)
-    func anyDay(seed: Int) throws {
+    @Test("any day, touched at any moment, sometimes again and again, the app asking in between: every touch is answered once, no step is lost and no change can be seen, and after the answer the day goes on", arguments: FilmUnderTest.all, 1...16)
+    func anyDay(played: FilmUnderTest, seed: Int) throws {
+        let film: DrawnFilm = played.film
         var dice = DrawnFilmSeen.Dice(state: UInt64(seed) &* 104_729)
         let story = Story.made(up: UInt64(seed + 100), days: 1)
         var now: Date = Fixture.at(hour: 8.5)
-        var life: DrawnFilmLife = try Self.life(story.timeline(at: now), now: now)
+        var life: DrawnFilmLife = try Self.life(story.timeline(at: now), now: now, film: film)
         var touch: WidgetTouch?
         var (touches, answers) = (0, 0)
         while now < Fixture.at(hour: 23.9) {
@@ -96,36 +100,37 @@ struct DrawnFilmTouchTests {
             let finger: Date = now.addingTimeInterval(Double.random(in: pause / 2...pause, using: &dice))
             touch = WidgetTouch.after(touch, at: finger, peace: 60)
             let then: Date = finger.addingTimeInterval(Double.random(in: 0.05...0.6, using: &dice))
-            let after: DrawnFilmLife = try Self.life(story.timeline(at: then), now: then, record: life.record, touch: touch)
+            let after: DrawnFilmLife = try Self.life(story.timeline(at: then), now: then, record: life.record, touch: touch, film: film)
             let what = "seed \(seed), touched at \(finger)"
             touches += 1
-            #expect(FilmTrouble.of(after.entries, in: Self.film, atMost: after.answers == nil ? 800 : 480) == [], "\(what)")
+            #expect(FilmTrouble.of(after.entries, in: film, touched: after.answers != nil) == [], "\(what)")
             #expect(after.answers == nil || after.answers == touch?.row)
             #expect(after.reload.timeIntervalSince(then) == 3_600 || after.answers == nil, "\(what)")
             // The film on the screen goes on until the answer's takes over, and so do his steps in that one.
             let start: Int = DrawnFilmLane.tenth(then)
             let old: DrawnFilmEntry = try #require(life.entries.last { $0.at <= start })
             let first: DrawnFilmEntry = try #require(after.entries.first)
-            #expect(FilmSight(old, at: start, in: Self.film) == FilmSight(first, at: start, in: Self.film), "\(what)")
+            #expect(FilmSight(old, at: start, in: film) == FilmSight(first, at: start, in: film), "\(what)")
             if after.answers != nil {
                 answers += 1
-                let entry: DrawnFilmEntry = try #require(after.entries.last { $0.at <= start + 90 && Self.answer(in: $0) != nil })
-                let answer: DrawnFilm.Answer = try #require(Self.answer(in: entry))
-                let begins: Int = (entry.place?.origin ?? 0) + answer.act + Self.rounds(entry, answer)
+                let latest: Int = start + DrawnFilmTouch.patience
+                let entry: DrawnFilmEntry = try #require(after.entries.last { $0.at <= latest && Self.answer(in: $0, of: film) != nil })
+                let answer: DrawnFilm.Answer = try #require(Self.answer(in: entry, of: film))
+                let begins: Int = (entry.place?.origin ?? 0) + answer.act + Self.rounds(entry, in: film)
                 let wait: Int = begins - DrawnFilmLane.tenth(finger)
-                #expect(wait >= 18 && wait <= 80 + 2 + 18 + 15, "\(what): \(wait) tenths")
+                #expect(wait >= 18 && wait <= DrawnFilmTouch.patience + 2 + 18 + 15, "\(what): \(wait) tenths")
                 // And the day takes over in the rest it ends in.
                 let next: DrawnFilmEntry = try #require(after.entries.first { $0.at > entry.at })
                 let isOfTheDay: Bool = next.place.map { DrawnFilmDoing(rawValue: $0.channel) != nil || $0.channel == "moments" } ?? false
                 #expect(next.at == begins - answer.act + answer.calm + 7 && isOfTheDay, "\(what)")
                 // Another timeline, asked for by the app before the answer has come or in the middle of it, tells nobody twice.
                 let soon: Date = then.addingTimeInterval(Double.random(in: 0.1...12, using: &dice))
-                let again: DrawnFilmLife = try Self.life(story.timeline(at: soon), now: soon, record: after.record, touch: touch)
+                let again: DrawnFilmLife = try Self.life(story.timeline(at: soon), now: soon, record: after.record, touch: touch, film: film)
                 let here: Int = DrawnFilmLane.tenth(soon)
                 let before: DrawnFilmEntry = try #require(after.entries.last { $0.at <= here })
-                #expect(FilmSight(before, at: here, in: Self.film) == (try FilmSight(#require(again.entries.first), at: here, in: Self.film)), "\(what)")
+                #expect(FilmSight(before, at: here, in: film) == (try FilmSight(#require(again.entries.first), at: here, in: film)), "\(what)")
                 #expect((again.answers == nil) == (here >= entry.at), "\(what), asked again at \(soon)")
-                #expect(FilmTrouble.of(again.entries, in: Self.film) == [], "\(what), asked again at \(soon)")
+                #expect(FilmTrouble.of(again.entries, in: film) == [], "\(what), asked again at \(soon)")
                 (now, life) = Bool.random(using: &dice) ? (soon, again) : (then, after)
             } else {
                 (now, life) = (then, after)
@@ -135,13 +140,13 @@ struct DrawnFilmTouchTests {
     }
 
     /// The answer `entry` gives, and how often its film had gone round.
-    private static func answer(in entry: DrawnFilmEntry) -> DrawnFilm.Answer? {
+    private static func answer(in entry: DrawnFilmEntry, of film: DrawnFilm = film) -> DrawnFilm.Answer? {
         guard let place = entry.place, let channel = film.channel(entry.age, place.channel) else { return nil }
         let tenth: Int = channel.tenth(place.passed(at: entry.at))
         return film.ages[entry.age]?.answers.first { $0.channel == place.channel && tenth >= $0.lead && tenth < $0.calm }
     }
 
-    private static func rounds(_ entry: DrawnFilmEntry, _ answer: DrawnFilm.Answer) -> Int {
+    private static func rounds(_ entry: DrawnFilmEntry, in film: DrawnFilm) -> Int {
         guard let place = entry.place, let channel = film.channel(entry.age, place.channel) else { return 0 }
         return place.passed(at: entry.at) - channel.tenth(place.passed(at: entry.at))
     }

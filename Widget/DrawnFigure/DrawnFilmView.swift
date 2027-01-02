@@ -39,6 +39,38 @@ struct DrawnFilmLanes: View {
     }
 }
 
+/// Somebody who is there for a while only, in one picture with the pool of shadow under it, while the person of the widget changes (the plan's 3.5):
+/// a step of theirs, by a timer that shows the right picture for a second, or the picture in which they stand. One shutter or two let it be seen in
+/// its time, each a text of a square or of nothing; a tenth later the next step is another view, somewhere else on the road.
+struct DrawnFilmPasser: View {
+    let person: AnyView
+    /// What the shutters' timers count from, in tenths of a second since 1970.
+    let shutters: [Int]
+    let shutter: DrawnFilmFace
+    /// How wide they are (points).
+    let seen: CGFloat
+
+    var body: some View {
+        if let first = shutters.first {
+            if let second = shutters.dropFirst().first {
+                person
+                    .mask(alignment: .topLeading) { square(first) }
+                    .mask(alignment: .topLeading) { square(second) }
+            } else {
+                person
+                    .mask(alignment: .topLeading) { square(first) }
+            }
+        } else {
+            person
+        }
+    }
+
+    private func square(_ from: Int) -> some View {
+        DrawnFilmGlyph(date: DrawnFilmLane.date(from), face: shutter, seen: seen)
+            .foregroundStyle(Color.white)
+    }
+}
+
 /// A font of the widget's, and how large its picture is drawn: the em is the picture's height, its width the tile's.
 struct DrawnFilmFace {
     let font: String

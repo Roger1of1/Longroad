@@ -54,6 +54,7 @@ let pureSceneRendering = [
     "DrawnFigureReceipt.swift", "DrawnFigureStopwatch.swift", "SceneFrameGround.swift", "SceneFrameReels.swift", "SceneMoves.swift", "SceneIdleTimeline.swift",
     "SceneFrameTransitions.swift", "SceneFigurePlayer.swift", "SceneCoastTable.swift", "SceneCoastLayout.swift",
     "SceneCoastLayout+Widget.swift", "SceneCoastStore.swift", "SceneStepStill.swift", "SceneLivingStand.swift", "SceneGroundStrip.swift",
+    "SceneDrawnPersonBox.swift",
     "SceneVocabulary.swift", "SceneSymbols.swift",
 ]
 let pureSceneRenderingTests = [
@@ -65,7 +66,7 @@ let pureSceneRenderingTests = [
     "SceneStraightHillTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "HomeScreenWidgets.swift",
     "SceneFigureBendTests.swift", "SceneTouchPlaceTests.swift", "SceneSkyClearanceTests.swift", "SceneLivingLayoutTests.swift", "SceneRoadTests.swift",
     "SceneCoastLayoutTests.swift", "SceneCoastWidgetTests.swift", "SceneCoastStoreTests.swift", "SceneStepStillTests.swift",
-    "SceneGroundStripTests.swift",
+    "SceneGroundStripTests.swift", "SceneDrawnPersonBoxTests.swift",
 ]
 
 /// WidgetCore's drawn-figure arithmetic (27 November 2026; since 1 January 2027 the widget's film): the table of his film, the dates of
@@ -77,7 +78,7 @@ let pureSceneRenderingTests = [
 /// Lock Screen's line, with their tests.
 let pureWidgetCore = [
     "DrawnFilm.swift", "DrawnFilm+Table.swift", "DrawnFilm+Problems.swift", "DrawnFilmPlace.swift", "DrawnFilmWays.swift",
-    "DrawnFilmEntry.swift", "DrawnFilmDay.swift", "DrawnFilmCourse.swift", "DrawnFilmTouch.swift", "DrawnFilmLife.swift", "DrawnFilmPick.swift", "DrawnFilmShown.swift",
+    "DrawnFilmEntry.swift", "DrawnFilmChange.swift", "DrawnFilmDay.swift", "DrawnFilmCourse.swift", "DrawnFilmTouch.swift", "DrawnFilmLife.swift", "DrawnFilmPick.swift", "DrawnFilmShown.swift",
     "DrawnFigureDay.swift", "DrawnFigureMotion.swift", "WidgetTouch.swift",
     "SceneWidgetEntry.swift", "SceneWidgetPlaceholder.swift", "SceneWidgetCaption.swift", "SceneWidgetFocus.swift",
     "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+Alone.swift",
@@ -86,8 +87,8 @@ let pureWidgetCore = [
     "FocusActivityPresentation.swift", "FocusActivityWeather.swift", "SceneWidgetInline.swift", "WidgetLocale.swift",
 ]
 let pureWidgetCoreTests = [
-    "DrawnFilmMadeUp.swift", "DrawnFilmTests.swift", "DrawnFilmSeen.swift", "DrawnFilmPlaceTests.swift", "DrawnFilmWaysTests.swift",
-    "DrawnFilmDaySeen.swift", "DrawnFilmLifeTests.swift", "DrawnFilmTouchTests.swift", "DrawnFilmShownTests.swift",
+    "DrawnFilmMadeUp.swift", "DrawnFilmBaked.swift", "DrawnFilmTests.swift", "DrawnFilmSeen.swift", "DrawnFilmPlaceTests.swift", "DrawnFilmWaysTests.swift",
+    "DrawnFilmDaySeen.swift", "DrawnFilmPeopleSeen.swift", "DrawnFilmLayers.swift", "DrawnFilmLifeTests.swift", "DrawnFilmChangeTests.swift", "DrawnFilmTouchTests.swift", "DrawnFilmShownTests.swift",
     "TestSupport.swift", "SceneWidgetPlannerTests.swift",
     "EveningSubtitleCopyTests.swift", "WidgetFactsTests.swift", "WidgetOneNameTests.swift", "FocusActivityPresentationTests.swift",
     "WidgetCopyTests.swift",

@@ -64,13 +64,18 @@ public struct DrawnFilmLook: Sendable, Equatable {
 extension SceneWidgetPlaceholder: Codable {}
 
 /// One entry of the widget's timeline: from when on, who is there, what plays, and the picture round it. What plays is nothing but a place in a
-/// film (`DrawnFilmPlace`).
+/// film (`DrawnFilmPlace`), and now and then, for some seconds, a change of the person.
 public struct DrawnFilmEntry: Sendable, Equatable {
     public enum Shows: Sendable, Equatable, Hashable, Codable {
         /// A film, from this place on.
         case film(DrawnFilmPlace)
         /// One picture all the time. Nothing counts in it, so it may stay for days.
         case still(DrawnFilm.Posture)
+        /// Somebody goes, and who the entry is of comes.
+        case changes(DrawnFilmChange)
+        /// The road alone, until the moment at which who the entry is of stands there (tenths of a second since 1970): the change of the person on a
+        /// phone that does not draw what it is played with. Nothing counts in it.
+        case nobody(until: Int)
     }
 
     /// When it comes up, in tenths of a second since 1970.
@@ -78,17 +83,29 @@ public struct DrawnFilmEntry: Sendable, Equatable {
     public let age: FigureAgeLevel
     public let shows: Shows
     public let look: DrawnFilmLook
+    /// When the next entry of its timeline takes over; nil: none does, or nobody knows of it.
+    public let until: Int?
 
-    public init(at: Int, age: FigureAgeLevel, shows: Shows, look: DrawnFilmLook) {
+    public init(at: Int, age: FigureAgeLevel, shows: Shows, look: DrawnFilmLook, until: Int? = nil) {
         self.at = at
         self.age = age
         self.shows = shows
         self.look = look
+        self.until = until
+    }
+
+    /// `entries` of one timeline, each with the moment at which the next one takes over.
+    static func inOrder(_ entries: [DrawnFilmEntry]) -> [DrawnFilmEntry] {
+        entries.indices.map { index in
+            let entry: DrawnFilmEntry = entries[index]
+            let until: Int? = index + 1 < entries.count ? entries[index + 1].at : nil
+            return DrawnFilmEntry(at: entry.at, age: entry.age, shows: entry.shows, look: entry.look, until: until)
+        }
     }
 
     public var date: Date { DrawnFilmLane.date(at) }
 
-    /// Its place in a film; nil where he stands still.
+    /// Its place in a film; nil where he stands still, or where the person changes.
     public var place: DrawnFilmPlace? {
         if case .film(let place) = shows { return place }
         return nil

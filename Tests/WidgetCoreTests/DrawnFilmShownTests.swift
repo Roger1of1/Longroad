@@ -26,14 +26,17 @@ struct DrawnFilmShownTests {
     }
 
     private static func lanes(_ shown: DrawnFilmShown) -> [DrawnFilmLane] {
-        if case .lanes(let lanes) = shown.play { return lanes }
+        if shown.people.count == 1, case .lanes(let lanes) = shown.people[0].play { return lanes }
         return []
     }
 
     private static func still(_ shown: DrawnFilmShown) -> String? {
-        if case .still(let character) = shown.play { return character }
+        if shown.people.count == 1, case .still(let character) = shown.people[0].play { return character }
         return nil
     }
+
+    /// The tile and the font of the one who is there.
+    private static func channel(_ shown: DrawnFilmShown) -> DrawnFilm.Channel? { shown.people.count == 1 ? shown.people[0].channel : nil }
 
     @Test("out walking he and the ground have twenty lanes each, with the same dates, over a strip cut so low that none of it shows beside them")
     func walking() throws {
@@ -42,8 +45,9 @@ struct DrawnFilmShownTests {
                 let entry: DrawnFilmEntry = try Self.entry(age, name)
                 let shown: DrawnFilmShown = try #require(Self.film.shown(entry, moves: true))
                 let ground: DrawnFilmShown.Ground = try #require(shown.ground)
-                #expect(shown.channel == film.channels[name] && !shown.sits)
-                #expect(Self.lanes(shown) == shown.channel.lanes(from: try #require(entry.place).origin) && Self.lanes(shown).count == 20)
+                let playing: DrawnFilm.Channel = try #require(Self.channel(shown))
+                #expect(playing == film.channels[name] && !shown.sits && shown.people.allSatisfy { $0.age == age && $0.along == 0 && $0.shutters.isEmpty })
+                #expect(Self.lanes(shown) == playing.lanes(from: try #require(entry.place).origin) && Self.lanes(shown).count == 20)
                 #expect(ground.lanes == Self.lanes(shown) && ground.still == ground.tile.cut && ground.scale == 2)
                 #expect(ground.font == film.ground?.fonts["clear"] && ground.below == film.ground?.below["clear"])
                 #expect(Self.film.timers(of: entry) == 120)
@@ -123,7 +127,7 @@ struct DrawnFilmShownTests {
                 #expect(postures[name].map { $0 == posture } ?? !posture.sits, "\(age) \(name): \(posture)")
                 let shown: DrawnFilmShown = try #require(Self.film.shown(try Self.entry(age, name, at: 5), moves: false))
                 let ground: DrawnFilmShown.Ground = try #require(shown.ground)
-                #expect(Self.still(shown) == channel.stills[posture] && shown.channel == channel, "\(age) \(name)")
+                #expect(Self.still(shown) == channel.stills[posture] && Self.channel(shown) == channel, "\(age) \(name)")
                 #expect(shown.sits == posture.sits && ground.lanes.isEmpty && ground.still == ground.tile.full && ground.scale == 3)
             }
         }
@@ -154,7 +158,7 @@ struct DrawnFilmShownTests {
             for posture in [DrawnFilm.Posture.stand, .seat, .sleep] {
                 let entry = DrawnFilmEntry(at: Self.now, age: age, shows: .still(posture), look: Self.look())
                 let shown: DrawnFilmShown = try #require(Self.film.shown(entry, moves: true))
-                #expect(Self.still(shown) == shown.channel.stills[posture] && shown.sits == posture.sits)
+                #expect(Self.still(shown) == Self.channel(shown)?.stills[posture] && shown.sits == posture.sits)
                 #expect(shown.ground?.scale == 2 && shown.ground?.still == "B" && Self.film.timers(of: entry) == 0)
             }
         }

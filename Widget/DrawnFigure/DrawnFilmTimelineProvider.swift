@@ -1,4 +1,5 @@
 import Foundation
+import SceneEngine
 import SceneRendering
 import Storage
 import VitalsCore
@@ -20,7 +21,7 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
 
     func placeholder(in context: Context) -> DrawnFilmTimelineEntry {
         let started = Date()
-        let entry: DrawnFilmTimelineEntry = Self.sample(at: started)
+        let entry: DrawnFilmTimelineEntry = Self.sample(at: started, on: Picture(context))
         DrawnFigureRequestLog.placeholder(DrawnFigureWidgetName(kind: kind, family: context.family), started: started)
         return entry
     }
@@ -28,8 +29,9 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
     func getSnapshot(in context: Context, completion: @escaping @Sendable (DrawnFilmTimelineEntry) -> Void) {
         let started = Date()
         let widget = DrawnFigureWidgetName(kind: kind, family: context.family)
+        let picture = Picture(context)
         guard !context.isPreview else {
-            let entry: DrawnFilmTimelineEntry = Self.sample(at: started)
+            let entry: DrawnFilmTimelineEntry = Self.sample(at: started, on: picture)
             DrawnFigureRequestLog.snapshot(widget, preview: true, started: started)
             completion(entry)
             return
@@ -39,9 +41,9 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         Task {
             let timeline: SceneWidgetTimeline = await Self.read(day, for: widget)
             let next = DrawnFigureReceipt.Next(weight: .whole, since: .distantPast)
-            let shown: [DrawnFilmTimelineEntry] = Self.answer(widget, day: timeline, choice: choice, next: next, now: Date()).entries
+            let shown: [DrawnFilmTimelineEntry] = Self.answer(widget, on: picture, day: timeline, choice: choice, next: next, now: Date()).entries
             DrawnFigureReceipts.hasRead(widget)
-            var entry: DrawnFilmTimelineEntry = shown.first ?? Self.sample(at: Date())
+            var entry: DrawnFilmTimelineEntry = shown.first ?? Self.sample(at: Date(), on: picture)
             entry.isHeld = true
             DrawnFigureRequestLog.snapshot(widget, preview: false, started: started)
             completion(entry)
@@ -51,12 +53,13 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<DrawnFilmTimelineEntry>) -> Void) {
         let started = Date()
         let widget = DrawnFigureWidgetName(kind: kind, family: context.family)
+        let picture = Picture(context)
         let day = self.day
         let choice: DrawnFilmMood? = self.choice
         Task {
             let timeline: SceneWidgetTimeline = await Self.read(day, for: widget)
             let next: DrawnFigureReceipt.Next = DrawnFigureReceipts.next(of: widget, now: Date())
-            let answer: Answer = Self.answer(widget, day: timeline, choice: choice, next: next, now: Date())
+            let answer: Answer = Self.answer(widget, on: picture, day: timeline, choice: choice, next: next, now: Date())
             DrawnFigureReceipts.hasRead(widget)
             var entries: [DrawnFilmTimelineEntry] = answer.entries
             if let record = answer.record {
@@ -96,9 +99,27 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         var timers = 0
     }
 
+    /// Which picture of the scene the widget is, and how large the system draws it: how much of the road it shows goes by that.
+    private struct Picture: Sendable {
+        let canvas: SceneCanvas
+        let size: CGSize
+
+        init(_ context: Context) {
+            canvas = context.family == .systemMedium ? .systemMedium : .systemSmall
+            size = context.displaySize
+        }
+
+        /// Of whoever walks up the road or down it, only what can be seen is made into texts.
+        func edges(of film: DrawnFilm) -> @Sendable (SlopeTier) -> DrawnFilmEdges {
+            let picture: Picture = self
+            return { slope in film.edges(canvas: picture.canvas, slope: slope, size: picture.size) }
+        }
+    }
+
     /// `next`: how much this phone draws, and since when the widget is there.
     private static func answer(
-        _ widget: DrawnFigureWidgetName, day: SceneWidgetTimeline, choice: DrawnFilmMood?, next: DrawnFigureReceipt.Next, now: Date
+        _ widget: DrawnFigureWidgetName, on picture: Picture, day: SceneWidgetTimeline, choice: DrawnFilmMood?, next: DrawnFigureReceipt.Next,
+        now: Date
     ) -> Answer {
         let calendar: Calendar = .autoupdatingCurrent
         let alone: SceneWidgetTimeline = day.alone(calendar: calendar)
@@ -109,8 +130,9 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
         let last: DrawnFilmRecord? = DrawnFigureRecords.last(DrawnFilmRecord.self, of: widget)
         guard let film = DrawnFilmTable.film,
               let life = DrawnFilmLife(
-                  alone, film: film, calendar: calendar, language: WidgetLanguage.current, now: now, build: DrawnFigureWidgetName.build,
-                  record: last, touch: touch, weight: next.weight, choice: picked?.mood ?? choice, since: next.since,
+                  alone, film: film, edges: picture.edges(of: film), calendar: calendar, language: WidgetLanguage.current, now: now,
+                  build: DrawnFigureWidgetName.build, record: last, touch: touch, weight: next.weight, choice: picked?.mood ?? choice,
+                  since: next.since,
                   age: { picture in WidgetStoreAccess.figureAge(for: picture.parameters, at: picture.date) }
               )
         else {
@@ -127,14 +149,14 @@ struct DrawnFilmTimelineProvider: TimelineProvider {
     }
 
     /// The gallery's made-up picture with the child out walking in it, standing still: built from the bundle alone, at once.
-    private static func sample(at date: Date) -> DrawnFilmTimelineEntry {
-        let picture: SceneWidgetEntry = .gallerySamplePicture(at: date)
+    private static func sample(at date: Date, on picture: Picture) -> DrawnFilmTimelineEntry {
+        let scene: SceneWidgetEntry = .gallerySamplePicture(at: date)
         let life: DrawnFilmLife? = DrawnFilmTable.film.flatMap { film in
             DrawnFilmLife(
-                SceneWidgetTimeline(entries: [picture], policy: .never), film: film, calendar: .autoupdatingCurrent, language: WidgetLanguage.current,
-                now: date, build: DrawnFigureWidgetName.build, choice: DrawnFilmMood(age: .child, doing: .walk)
+                SceneWidgetTimeline(entries: [scene], policy: .never), film: film, edges: picture.edges(of: film), calendar: .autoupdatingCurrent,
+                language: WidgetLanguage.current, now: date, build: DrawnFigureWidgetName.build, choice: DrawnFilmMood(age: .child, doing: .walk)
             ) { _ in .child }
         }
-        return DrawnFilmTimelineEntry(scene: SceneEntry(content: picture, isSample: true), film: life?.entries.first, isHeld: true)
+        return DrawnFilmTimelineEntry(scene: SceneEntry(content: scene, isSample: true), film: life?.entries.first, isHeld: true)
     }
 }

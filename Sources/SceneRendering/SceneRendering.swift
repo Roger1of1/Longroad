@@ -668,6 +668,11 @@ import SwiftUI
 /// 3.49.0 (1 January 2027, D-UI-35; the same plan, 3.4 and 3.5): in the Home Screen widget one pool of shadow lies under everything a person
 /// does, halfway between the walk's and the seat's (`SceneLivingShadow`): a film sits down and gets up over one still pool, and where the next
 /// entry began on the same seat it grew at once under somebody who sat still. Every other picture is as in 3.48.0 (`release-poses` unchanged).
+/// 3.50.0 (1 January 2027, D-UI-35; the same plan, 3.5): more than one person on the road of the light picture for a while. Somebody may have a pool of
+/// shadow of their own that goes with the picture (`SceneDrawnPerson.Shadow`), shutters of the host's over both (`SceneDrawnPerson.Cover`) and a
+/// picture laid out smaller than it is seen; where nobody is, no pool lies on the road. And where one entry of the widget takes over from another
+/// nothing of the people, the ground under them and their shadow is animated by the system (`changesAtOnce`). The picture of one person is as in
+/// 3.49.0, and so is every other one (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.49.0"
+    public static let version = "3.50.0"
 }

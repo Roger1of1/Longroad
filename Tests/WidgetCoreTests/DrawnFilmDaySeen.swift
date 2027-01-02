@@ -16,11 +16,23 @@ struct FilmSight: Hashable, CustomStringConvertible {
     var description: String { "\(age.rawValue) \(him) over \(ground)" }
 
     init(_ entry: DrawnFilmEntry, at moment: Int, in film: DrawnFilm) {
-        age = entry.age
         switch entry.shows {
         case .still(let posture):
-            (him, ground, rests) = (posture.rawValue, "0", true)
+            (age, him, ground, rests) = (entry.age, posture.rawValue, "0", true)
+        case .nobody:
+            (age, him, ground, rests) = (entry.age, "nobody", "0", true)
+        case .changes(let change):
+            // The one who leaves stands there, and at the end the one who comes; what is between `DrawnFilmChangeTests` looks at.
+            guard let crossing = film.crossing(change, to: entry.age) else {
+                (age, him, ground, rests) = (entry.age, "nothing", "0", false)
+                return
+            }
+            let isBegun: Bool = moment >= change.begins + 8
+            let isOver: Bool = moment >= crossing.ends - 7
+            age = isBegun ? entry.age : change.leaves
+            (him, ground, rests) = isBegun && !isOver ? ("changes \(moment - change.begins)", "0", false) : ("stand", "0", true)
         case .film(let place):
+            age = entry.age
             guard let channel = film.channel(entry.age, place.channel), let index = channel.part(at: place.passed(at: moment)) else {
                 (him, ground, rests) = ("nothing", "0", false)
                 return
@@ -46,29 +58,50 @@ struct FilmSight: Hashable, CustomStringConvertible {
 enum FilmTrouble {
     /// How long the picture has to stand on both sides of a change (tenths): the system holds it for some tenths of a second there.
     static let quiet = 7
+    /// How many timers an entry may have, and how many while somebody goes and somebody else comes (the plan, section 6).
+    static let timers = 120
+    static let timersOfAChange = 260
 
     /// Every change of entry that could be seen, every lane that leaves its hours, and a timeline that is too much for the widget.
-    static func of(_ entries: [DrawnFilmEntry], in film: DrawnFilm, atMost: Int = 800) -> [String] {
+    static func of(_ entries: [DrawnFilmEntry], in film: DrawnFilm, weight: DrawnFigureWeight = .whole, touched: Bool = false) -> [String] {
         var found: [String] = []
+        let atMost: Int = switch weight {
+        case .whole: touched ? 480 : 800
+        case .stillGround: touched ? 240 : 420
+        case .oneEntry: 60
+        }
         for (one, next) in zip(entries, entries.dropFirst()) {
             let before: [FilmSight] = (next.at - quiet...next.at).map { FilmSight(one, at: $0, in: film) }
             let after: [FilmSight] = (next.at..<next.at + quiet).map { FilmSight(next, at: $0, in: film) }
             let sights: Set<FilmSight> = Set(before + after)
+            // Where a phone does not draw the whole the road is empty between two people for two seconds: each of them stands there.
+            let isEmpty: [Bool] = [one, next].map { if case .nobody = $0.shows { true } else { false } }
+            if isEmpty[0] != isEmpty[1] {
+                let other: Set<FilmSight> = Set(isEmpty[0] ? after : before)
+                let stands: Bool = other.count == 1 && other.first?.rests == true && other.first?.ground == "0"
+                if !stands || one.age == next.age && isEmpty[1] { found.append("\(next.at): \(sights.map(\.description).sorted())") }
+                if isEmpty[0], !(1...20).contains(next.at - one.at) { found.append("\(one.at): nobody for \(next.at - one.at) tenths") }
+                continue
+            }
             // An answer takes over in the same picture over the same ground: a step of the walk, or a rest. When it comes and goes is its own affair.
             let answers: [Bool] = [one, next].map { entry in entry.place.flatMap { film.ages[entry.age]?.busy($0, at: entry.at) } != nil }
             if answers[1], before.last == after.first { continue }
-            if next.at - one.at < 50, !answers[0] { found.append("\(next.at): an entry \(next.at - one.at) tenths after the one before it") }
-            // (Until the change of the person is played, the next one stands where the last one stood.)
-            let isAnother: Bool = one.age != next.age && Set(before).count == 1 && Set(after).count == 1
-                && [before, after].allSatisfy { $0.first?.him == "stand" && $0.first?.ground == "0" }
-            if isAnother { continue }
+            // (A timeline made while somebody comes begins with what is left of that.)
+            let isShort: Bool = if case .changes = one.shows { true } else { answers[0] }
+            if next.at - one.at < 50, !isShort { found.append("\(next.at): an entry \(next.at - one.at) tenths after the one before it") }
             if sights.count != 1 || sights.first?.rests != true { found.append("\(next.at): \(sights.map(\.description).sorted())") }
         }
         for (index, entry) in entries.enumerated() {
-            guard let place = entry.place else {
-                if index + 1 != entries.count { found.append("\(entry.at): he stands still and something comes after it") }
-                continue
+            let after: DrawnFilmEntry? = index + 1 < entries.count ? entries[index + 1] : nil
+            switch entry.shows {
+            case .still: if after != nil { found.append("\(entry.at): he stands still and something comes after it") }
+            case .nobody(let until): if after?.at != until || after?.age != entry.age || after?.place == nil { found.append("\(entry.at): nobody comes") }
+            case .changes(let change):
+                let ends: Int? = film.crossing(change, to: entry.age)?.ends
+                if ends == nil || after?.at != ends || after?.age != entry.age || after?.place == nil { found.append("\(entry.at): the change has no end") }
+            case .film: break
             }
+            guard let place = entry.place else { continue }
             guard let channel = film.channel(entry.age, place.channel) else { return found + ["\(entry.at): there is no \(place.channel)"] }
             if place.passed(at: entry.at) < 10 { found.append("\(entry.at): \(place.passed(at: entry.at)) tenths into the film, in another lane's hours") }
             let goes: Int = index + 1 < entries.count ? entries[index + 1].at : .max
@@ -76,24 +109,44 @@ enum FilmTrouble {
             // What is begun is brought to its end, in the rest it ends in: what comes after that in its film is another answer, or another moment.
             if let ends = film.ages[entry.age]?.busy(place, at: entry.at) {
                 let rest: Int = channel.part(at: place.passed(at: ends)).map { channel.parts[$0].length } ?? 0
-                let isEnded: Bool = index + 1 < entries.count && entries[index + 1].place != nil && goes < ends + rest
-                if !isEnded { found.append("\(entry.at): what he begins in \(place.channel) has no end") }
+                // (Who gets up in the morning may go as soon as he stands, if somebody else comes there: what is seen at that change is looked at above.)
+                let isLeft: Bool = after.map { $0.age != entry.age && $0.place == nil && goes < ends } ?? false
+                let isEnded: Bool = after?.place != nil && goes < ends + rest
+                if !isEnded, !isLeft { found.append("\(entry.at): what he begins in \(place.channel) has no end") }
             }
             let isEven: Bool = index == 0 || place.passed(at: entry.at) < 10 + channel.length
             if !isEven { found.append("\(entry.at): lanes older than they need to be") }
         }
         if entries.last?.place != nil { found.append("nothing stands still at the end") }
-        let timers: Int = entries.reduce(0) { $0 + film.timers(of: $1) }
-        if timers > atMost { found.append("\(timers) timers") }
-        if let most = entries.map({ film.timers(of: $0) }).max(), most > 120 { found.append("an entry of \(most) timers") }
+        let timers: [Int] = entries.map { film.timers(of: $0, weight) }
+        if timers.reduce(0, +) > atMost { found.append("\(timers) timers") }
+        for (entry, count) in zip(entries, timers) {
+            let isAChange: Bool = if case .changes = entry.shows { true } else { false }
+            if count > (isAChange ? timersOfAChange : Self.timers) { found.append("\(entry.at): an entry of \(count) timers") }
+        }
         return found
+    }
+
+    /// A timeline in a few words, for a test that fails: when each entry begins, in tenths after the first, who is there, and in what.
+    static func told(_ entries: [DrawnFilmEntry]) -> String {
+        entries.map { entry in
+            let what: String = switch entry.shows {
+            case .film(let place): "\(place.channel) \(place.passed(at: entry.at))"
+            case .still(let posture): "still \(posture.rawValue)"
+            case .changes(let change): "after \(change.leaves.rawValue) from \(change.begins - entry.at)"
+            case .nobody(let until): "nobody until \(until - entry.at)"
+            }
+            return "\(entry.at - (entries.first?.at ?? 0)) \(entry.age.rawValue) \(what)"
+        }.joined(separator: "; ")
     }
 
     /// Where the timeline that goes on shows something else than the one before it, in the first five seconds or until its next entry.
     static func between(_ before: [DrawnFilmEntry], _ after: [DrawnFilmEntry], in film: DrawnFilm) -> [String] {
         guard let first = after.first, let old = before.last(where: { $0.at <= first.at }) else { return ["there is nothing to go on from"] }
         let other: Int = before.first { $0.at > first.at }?.at ?? .max
-        for moment in first.at..<min(first.at + 50, other) {
+        // (Out of a picture that stands still, the last of a timeline, he goes on to do something after a moment.)
+        let stands: Bool = if case .still = old.shows { true } else { false }
+        for moment in first.at..<min(first.at + (stands ? quiet : 50), other) {
             let sights: [FilmSight] = [FilmSight(old, at: moment, in: film), FilmSight(first, at: moment, in: film)]
             if sights[0] != sights[1] { return ["\(moment - first.at) tenths after \(first.at): \(sights[0]), then \(sights[1])"] }
         }
@@ -105,6 +158,11 @@ enum FilmTrouble {
 
 /// What becomes true in some days, and since when the app knows it: the pictures a widget is given at any moment of them.
 struct FilmStory {
+    /// How much of a road a medium widget of the largest size shows, which shows the most.
+    static func edges(_ film: DrawnFilm) -> @Sendable (SlopeTier) -> DrawnFilmEdges {
+        { film.edges(canvas: .systemMedium, slope: $0, size: CGSize(width: 364, height: 170)) }
+    }
+
     struct Fact {
         let picture: SceneWidgetEntry
         let knownFrom: Date

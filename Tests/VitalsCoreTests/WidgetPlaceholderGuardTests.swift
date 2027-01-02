@@ -38,14 +38,14 @@ struct WidgetPlaceholderGuardTests {
             let body: String = Self.text(of: file.source, from: "func placeholder(in context: Context)", to: "\n    }\n")
             // The drawn widget's provider makes the sample in a function of its own, which the gallery's snapshot asks too.
             let made: String = body.contains("Self.sample(at:")
-                ? Self.text(of: file.source, from: "private static func sample(at date: Date)", to: "\n    }\n") : body
+                ? Self.text(of: file.source, from: "private static func sample(at date: Date, on picture: Picture)", to: "\n    }\n") : body
             #expect(made.contains("isSample: true"), "\(file.path): \(made)")
             let entries: Int = made.components(separatedBy: "SceneEntry(").count - 1
             #expect(made.components(separatedBy: "isSample: true").count - 1 >= entries, "\(file.path): an entry that is no sample")
         }
         let drawn: String = try #require(files.first { $0.path == "Widget/DrawnFigure/DrawnFilmTimelineProvider.swift" }).source
         let drawnSnapshot: String = Self.text(of: drawn, from: "func getSnapshot(", to: "\n    }\n")
-        #expect(drawnSnapshot.contains("guard !context.isPreview else {\n            let entry: DrawnFilmTimelineEntry = Self.sample(at: started)"))
+        #expect(drawnSnapshot.contains("guard !context.isPreview else {\n            let entry: DrawnFilmTimelineEntry = Self.sample(at: started, on: picture)"))
         // The gallery's snapshot is the same sample.
         let scene: String = try #require(files.first { $0.path == "Widget/SceneTimelineProvider.swift" }).source
         let snapshot: String = Self.text(of: scene, from: "func getSnapshot(", to: "\n    }\n")

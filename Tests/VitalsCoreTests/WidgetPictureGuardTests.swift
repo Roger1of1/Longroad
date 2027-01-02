@@ -17,7 +17,7 @@ struct WidgetPictureGuardTests {
 
     /// What draws him or his picture, by type.
     private static let picture: [String] = [
-        "DrawnFilmLanes", "DrawnFilmGlyph", "DrawnFilmPicture", "SceneDrawnPerson", "SceneDrawnGround",
+        "DrawnFilmLanes", "DrawnFilmGlyph", "DrawnFilmPasser", "DrawnFilmPicture", "SceneDrawnPerson", "SceneDrawnGround",
         "SceneDrawnLightView", "SceneDrawnFigure", "SceneEntryView", "HomeSceneView", "SceneCanvasView",
     ]
     /// What changes how a view under it is drawn.
@@ -31,7 +31,11 @@ struct WidgetPictureGuardTests {
         let view: String = try Self.code("Widget/DrawnFigure/DrawnFilmView.swift")
         for effect in Self.effects where effect != ".mask" { #expect(!view.contains(effect), "\(effect)") }
         let lanes: String = WidgetPlaceholderGuardTests.text(of: view, from: "struct DrawnFilmLanes: View {", to: "\n}\n")
-        #expect(lanes.components(separatedBy: ".mask {").count == 3 && view.components(separatedBy: ".mask").count == 3)
+        #expect(lanes.components(separatedBy: ".mask {").count == 3)
+        // Somebody who is there for a while alone has a shutter or two over one picture and its pool of shadow, never over lanes.
+        let passer: String = WidgetPlaceholderGuardTests.text(of: view, from: "struct DrawnFilmPasser: View {", to: "\n}\n")
+        #expect(passer.components(separatedBy: ".mask(alignment: .topLeading) { square(").count == 4)
+        #expect(view.components(separatedBy: ".mask").count == 6 && !passer.contains("DrawnFilmLane]") && !passer.contains("ForEach"))
         #expect(lanes.contains("transaction.animation = nil") && lanes.contains("transaction.disablesAnimations = true"))
         #expect(lanes.contains(".transition(.identity)") && !lanes.contains(".clipped("))
         let glyph: String = WidgetPlaceholderGuardTests.text(of: view, from: "struct DrawnFilmGlyph: View {", to: "\n}\n")
@@ -94,8 +98,8 @@ struct WidgetPictureGuardTests {
         #expect(view.components(separatedBy: "ZStack(").count == 3 && !view.contains("TouchHimIntent"))
         // Two views draw the picture, his lanes in the second; what stands behind him, the ground too, is the first one's.
         let behind: String = WidgetPlaceholderGuardTests.text(
-            of: view, from: "SceneDrawnLightView(parameters: parameters, context: context(.backdrop, film), people: [picture.person], ground: picture.ground)",
-            to: "SceneDrawnLightView(parameters: parameters, context: context(.figure, film), people: [picture.person], ground: nil)"
+            of: view, from: "SceneDrawnLightView(parameters: parameters, context: context(.backdrop, film), people: picture.people, ground: picture.ground)",
+            to: "SceneDrawnLightView(parameters: parameters, context: context(.figure, film), people: picture.people, ground: nil)"
         )
         #expect(behind.contains(".environment(\\.sceneCoast, coast)") && code.components(separatedBy: "\\.sceneCoast").count == 2)
         #expect(code.components(separatedBy: "SceneDrawnLightView(").count == 3)
@@ -129,6 +133,18 @@ struct WidgetPictureGuardTests {
         let backdrop: String = WidgetPlaceholderGuardTests.text(of: light, from: "if context.layers.contains(.backdrop) {", to: "\n                }\n")
         #expect(backdrop.contains("SceneDrawnLightBackdrop(") && backdrop.contains("coast: SceneDrawnLightCoast("))
         #expect(light.components(separatedBy: "SceneDrawnLightCoast(").count == 2, "made in one place")
+    }
+
+    @Test("Where one entry takes over from another the system animates nothing of the people, of the ground under them or of their shadow")
+    func nothingSlides() throws {
+        // (WidgetKit moves what lies elsewhere in the next entry, and the next film's pictures are cut to another size: 1 January 2027.)
+        let light: String = try Self.code("Sources/SceneRendering/SceneDrawnLightView.swift")
+        let people: String = WidgetPlaceholderGuardTests.text(of: light, from: "if context.layers.contains(.figure) {", to: "\n                }\n")
+        #expect(people.contains("ForEach(people) { person in") && people.contains("\n                    .changesAtOnce()\n                }\n"), "\(people)")
+        #expect(light.contains("            ground.changesAtOnce()\n            pathShadow.changesAtOnce()\n"))
+        let person: String = try Self.code("Sources/SceneRendering/SceneDrawnPerson.swift")
+        #expect(person.contains("transaction.animation = nil") && person.contains("transaction.disablesAnimations = true"))
+        for effect in Self.effects { #expect(!person.contains(effect), "\(effect)") }
     }
 
     @Test("A touch works through one intent in the widget's process, which opens nothing and names no one's day")
