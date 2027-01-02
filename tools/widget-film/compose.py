@@ -86,9 +86,9 @@ class Composer:
         return str(self.dice.randint(rules.QUICK[0], rules.QUICK[1] - 1))
 
     def spot(self, scene: str) -> list[str]:
-        """What he does at a stop, from the first rest to the last; after a run at once, or nearly."""
+        """What he does at a stop, from the first rest to the last; after a run as soon as a finger has had its chance."""
         ran, acts = rules.acts(scene)
-        words = self.dice.choice(([], ["1"], ["2"])) if ran else [self.quick()]
+        words = [str(rules.AT_ONCE) if ran else self.quick()]
         for act in acts:
             words = [*words, *(self.seated() if act == "sit" else [act]), self.quick()]
         return words

@@ -148,7 +148,7 @@ class Rules(unittest.TestCase):
 
     def test_a_scene_is_read_with_its_cause(self) -> None:
         made = score.film("child", "walk", score.phrases("4, sit, 120, rise, 4, stretch, 5, start, walk 8, dashWalk, walk 2, dashWalk, walk 13, dashLongWalk, walk 8, stop\n"
-                                                         "5, yawn, 4, start, walk 4, dashWalk, stopShort\n1, kneesRestUp, 5, start, walk 8, stop"))
+                                                         "5, yawn, 4, start, walk 4, dashWalk, stopShort\n3, kneesRestUp, 5, start, walk 8, stop"))
         found = rules.scenes(made)
         self.assertEqual([scene.does for scene in found], ["dashWalk dashWalk", "dashLongWalk", "yawn", "dashWalk kneesRestUp", "sit stretch"])
         self.assertEqual([scene.before for scene in found], [80, 130, 80, 40, 80])
@@ -156,14 +156,16 @@ class Rules(unittest.TestCase):
         self.assertEqual(rules.seats(made), [(4 + 32, 120)])
 
     def test_what_a_run_has_brought_comes_at_once(self) -> None:
-        for words, told in (("kneesRestUp, 5, start, walk 10, dashWalk, stopShort", ""), ("2, kneesRestUp, 5, start, walk 10, dashWalk, stopShort", ""),
-                            ("3, kneesRestUp, 5, start, walk 10, dashWalk, stopShort", "kneesRestUp at 0:00.3 comes too long after the run"),
-                            ("kneesRestUp, 5, start, walk 9, dashWalk, stop", "kneesRestUp at 0:00.0 comes too long after the run"),
-                            ("kneesRestUp, 5, start, walk 8, dashWalk, walk, stop", "kneesRestUp at 0:00.0, and he has not just run"),
+        for words, told in (("3, kneesRestUp, 5, start, walk 10, dashWalk, stopShort", ""), ("3, sit, 120, rise, 5, start, walk 10, dashWalk, stopShort", ""),
+                            ("2, kneesRestUp, 5, start, walk 10, dashWalk, stopShort", "he stands for 0.2 s after the stop, and no finger finds him there"),
+                            ("kneesRestUp, 5, start, walk 10, dashWalk, stopShort", "he stands for 0.0 s after the stop, and no finger finds him there"),
+                            ("4, kneesRestUp, 5, start, walk 10, dashWalk, stopShort", "kneesRestUp at 0:00.4 comes too long after the run"),
+                            ("3, kneesRestUp, 5, start, walk 9, dashWalk, stop", "kneesRestUp at 0:00.3 comes too long after the run"),
+                            ("3, kneesRestUp, 5, start, walk 8, dashWalk, walk, stop", "kneesRestUp at 0:00.3, and he has not just run"),
                             ("4, sit, 120, rise, 5, start, walk 10, dashWalk, stopShort", "sit at 0:00.4 comes too long after the run"),
                             ("5, start, walk 9, dashWalk, stop", "a bare stop")):
             with self.subTest(words=words):
-                found = [one for one in self.found(words).splitlines() if "run" in one or "stop at" in one]
+                found = [one for one in self.found(words).splitlines() if "run" in one or "stop at" in one or "finger" in one]
                 self.assertIn(told, "\n".join(found))
                 self.assertEqual(bool(told), bool(found), found)
 

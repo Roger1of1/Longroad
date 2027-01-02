@@ -262,10 +262,10 @@ def sixth(studio: Studio) -> Chapter:
 
 
 def morning(studio: Studio) -> Chapter:
-    """What came after the film, for the morning of 2 January 2027: the child's smile that stays after the jump, and the older man's rest with both hands on his cane."""
+    """What came after the film, for the morning of 2 January 2027: the child's smile that stays after the jump, and the older man, who leans on his cane to get his breath back."""
     child = plain(studio.stage("child"), short("child touched"), 92, 200)
     old = cut(studio.stage("old", weather="cloudy"), "older man leans on his cane", ("stop", 0, -10), ("start", 1, 26))
-    return Chapter("morning", [("跳完还笑着，再接着走", touched(child, "child", 12)), ("老人走累一点：\n两手扶着拐杖歇一下，再走", old)])
+    return Chapter("morning", [("跳完还笑着，再接着走", touched(child, "child", 12)), ("老人走累一点：\n扶着拐杖歇一下，再走", old)])
 
 
 CHAPTERS = {1: first, 2: second, 3: third, 4: fourth, 5: fifth, 6: sixth}

@@ -9,8 +9,9 @@ steps, stops and holds his knees; he has sat, gets up and stretches; the older m
 like the stutter Roger saw on the phone, and a look, a nod or a scratch out of nothing has no reason one can see: none of them is in any page. By
 himself nobody turns to us; that is what a finger brings.
 
-Just before it is meant to the tenth: with one round of plain walk between the run and the stop, and a stand before the bend, the reader had lost the run. So he
-goes from the run straight into the stop, and from there at once into what the run has brought; and a finger has its answer as soon as he stands.
+Just before it is meant to the tenth: with one round of plain walk between the run and the stop, and a long stand before the bend, the reader had lost the run.
+So he goes from the run straight into the stop, and from there, three tenths later, into what the run has brought; and a finger has its answer as soon as he
+stands.
 """
 from __future__ import annotations
 
@@ -49,8 +50,11 @@ ROTA = {
 #: has stopped again. On a low day, and with the older man, the long rest is what there is to see.
 SEATS = {"walk": {"child": (80, 120), "middle": (100, 150), "old": (120, 220)},
          "walkTired": {"child": (160, 280), "middle": (160, 280), "old": (180, 250)}}
-#: So long he rests between two things on the spot: whoever stops does something at once. Where a run or a finger has made him stop he does it without a rest, or nearly.
-QUICK, AT_ONCE = (3, 8), 2
+#: So long he rests between two things on the spot: whoever stops does something at once. Where a run has made him stop he stands for three tenths first, no more and no
+#: less: it is the shortest rest out of which the widget can take him up for an answer (`rests` in DrawnFilmTouch.swift), and in the run itself there is none. When he bent
+#: down without it, a finger at the run's first step found the next such place after 7 to 11 s; now it does after 4 to 6, and he bends 1.6 s after the run, not
+#: 1.3. Where a finger has made him stop he answers without any rest.
+QUICK, AT_ONCE = (3, 8), 3
 STOPS = ("stop", "stopShort")
 #: So many rounds he walks at the most between two runs of one scene.
 ROUNDS = 2
@@ -215,8 +219,8 @@ def faults(made: score.Film, pace: Pace | None = None) -> list[str]:
 
 
 def _at_once(made: score.Film, who: str) -> list[str]:
-    """From a run he goes straight into the stop, and from there at once into what the run has brought: nobody holds his knee who has not just run. And where a
-    finger makes him stop he answers as soon as he stands."""
+    """From a run he goes straight into the stop, and from there at once into what the run has brought: nobody holds his knee who has not just run. On a page that
+    goes round he stands just long enough for a finger to find him. And where a finger makes him stop he answers as soon as he stands."""
     wrong, parts = [], made.parts
     answers = {one.act for one in made.stretches if one.order and one.posture == "walk"}
     for n, part in enumerate(parts):
@@ -233,6 +237,8 @@ def _at_once(made: score.Film, who: str) -> list[str]:
             wrong.append(f"{name} comes too late after the finger")
         if part.name == "stopShort" and stands > AT_ONCE:
             wrong.append(f"{name}: he stops short, and then stands for {stands / 10:.1f} s")
+        if part.name == "stopShort" and stands < AT_ONCE and not made.stretches:
+            wrong.append(f"{name}: he stands for {stands / 10:.1f} s after the stop, and no finger finds him there")
     return wrong
 
 
