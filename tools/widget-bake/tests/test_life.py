@@ -57,6 +57,17 @@ class Table(unittest.TestCase):
                 walk = self.life.clips[f"{clip.age}.walk"]
                 self.assertEqual(clip.road, walk.road * (clip.frames // walk.frames), name)
 
+    def test_a_sequences_numbers_count_its_pictures_as_they_are_played(self):
+        """Drawn at 12 a second, played at 10: picture 42 of the drawn ones is in the middle of a step, picture 42 of the played ones stands."""
+        entry = json.loads((ROOT / "drawn-sequences/sequences.json").read_text(encoding="utf-8"))["sequences"]
+        for name in ("child.stop", "child.start", "child.yawn"):
+            own = [picture for picture in self.life.clips[name].pictures if picture.pack.startswith("drawn-sequences/")]
+            self.assertGreater(len(own), 20, name)
+            for picture in own:
+                played = entry[picture.pack.split("/")[1]]["played"]["frames"]
+                self.assertEqual(life.frame_file(ROOT / picture.pack, picture.frame), ROOT / "drawn-sequences" / played[picture.frame])
+        self.assertIsNone(life.frame_file(ROOT / "drawn-sequences/walkStopStretch", 100), "a hundred are played, 0 to 99")
+
     def test_every_age_looks_at_a_finger_and_answers_from_there(self):
         for age in life.AGES:
             for posture, look in self.life.table["looks"].items():
