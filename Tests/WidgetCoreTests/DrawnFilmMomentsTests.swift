@@ -487,6 +487,22 @@ struct DrawnFilmMomentsTests {
         #expect(try yawns(15, late: -40, recovers: 15.6) != nil && yawns(15, late: -20, recovers: 15.8) == nil)
     }
 
+    @Test("a drop falls between two tenths of a second, as the hours of a forecast do: the yawn and the sky come in one entry, also where he sits and can begin at once")
+    func betweenTenths() throws {
+        let now: Date = Fixture.at(hour: 14)
+        let first = try Self.life([Story.picture(.resting, at: now)], now: now)
+        var atOnce = 0
+        for index in 0..<40 {
+            let drop: Date = now.addingTimeInterval(60 + Double(index) * 7.3 + 0.044)
+            let life = try Self.life(Self.sinks(at: drop, .resting, from: now), Person(drops: [drop]), now: now.addingTimeInterval(20), record: first.record)
+            let yawns: DrawnFilmEntry = try #require(life.entries.first { $0.place?.channel == "moments" }, "\(drop)")
+            let sky: DrawnFilmEntry = try #require(life.entries.first { $0.look.scene.weather == .rain }, "\(drop)")
+            #expect(yawns.at == sky.at && yawns.date > drop, "\(yawns.at - sky.at) tenths after the sky")
+            if yawns.date.timeIntervalSince(drop) < 0.1 { atOnce += 1 }
+        }
+        #expect(atOnce > 3, "\(atOnce)")
+    }
+
     @Test("the energy drops twice in a day, and he tells each; one that the next picture puts some minutes later is the same; and a finger just before it is answered first")
     func dropsAgain() throws {
         let (one, two): (Date, Date) = (Fixture.at(hour: 14), Fixture.at(hour: 14.9))

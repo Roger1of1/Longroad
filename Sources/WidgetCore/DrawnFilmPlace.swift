@@ -65,6 +65,8 @@ public struct DrawnFilmLane: Sendable, Equatable, Identifiable {
     public static func date(_ tenth: Int) -> Date { Date(timeIntervalSince1970: Double(tenth) / 10) }
     /// The tenth a date lies in. (A date made from a tenth is that tenth, whatever the last bit of the number says.)
     public static func tenth(_ date: Date) -> Int { Int((date.timeIntervalSince1970 * 10 + 0.001).rounded(.down)) }
+    /// The first tenth that is not before a date: what changes between two of them is there from the next one on.
+    static func due(_ date: Date) -> Int { Int((date.timeIntervalSince1970 * 10 - 0.001).rounded(.up)) }
 }
 
 extension DrawnFilm.Channel {
