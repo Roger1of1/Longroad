@@ -113,8 +113,9 @@ class Library:
         self.age = age
         self.foot = footing.read()[age]
         self.clips = dict(life.read().clips)
-        rows = json.loads(ACTS.read_text(encoding="utf-8"))["clips"] if ACTS.is_file() else {}
-        for name, row in rows.items():
+        #: acts.json's rows: an act with a pace of its own brings `ground` (px after each tenth) and `beside` (each picture's offset).
+        self.rows = json.loads(ACTS.read_text(encoding="utf-8"))["clips"] if ACTS.is_file() else {}
+        for name, row in self.rows.items():
             self.clips[name] = life.Clip(name, row["kind"], row["from"], row["to"], row["frames"], tuple(row["road"]),
                                          tuple(life.Picture(row["pack"], k) for k in row["take"]), row["what"])
 
@@ -151,14 +152,16 @@ class Library:
                 return Clip(word, "walk", "walk", "walk", tuple(shots), tuple(step.ground for step in take), shots[0])
             start, end = ("walk", "stand") if word == "stop" else ("stand", "walk")
             return Clip(word, "way", start, end, tuple(shots[:-1]), tuple(step.ground for step in take[:-1]), shots[-1])
-        row = self.clips[f"{self.age}.{word}"]
-        walk = self.foot.takes["walk"]
+        row, own = self.clips[f"{self.age}.{word}"], self.rows.get(f"{self.age}.{word}", {})
+        walk, walks = self.foot.takes["walk"], row.start == row.end == "walk"
+        beside = own.get("beside") or [None] * row.frames
         shots = [self.rest(row.start)]
         for k, picture in enumerate(row.pictures[1:row.frames], 1):
-            offset = walk[k % len(walk)].offset if row.start == row.end == "walk" else self.offsets["stand"]
+            offset = beside[k]
+            if offset is None:
+                offset = walk[k % len(walk)].offset if walks else self.offsets["stand"]
             shots.append(Shot(f"{word}.{k:02d}", picture.pack, picture.frame, offset))
-        walks = row.start == row.end == "walk"
-        ground = tuple(walk[k % len(walk)].ground if walks else 0 for k in range(row.frames))
+        ground = tuple(own.get("ground") or (walk[k % len(walk)].ground if walks else 0 for k in range(row.frames)))
         return Clip(word, "way" if word in WAYS else "act", row.start, row.end, tuple(shots), ground, self.rest(row.end))
 
 
@@ -240,22 +243,36 @@ def read(age: str, channel: str) -> Film:
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
-# The rules (section 4)
+# The rules (section 4, and Roger's words of 1 January 2027: every act has a reason one can see)
 
-#: Something every so often, in tenths: from the start of an act to the start of the next, awake and asleep. A blink is no such thing.
-OFTEN, OFTEN_ASLEEP = (50, 120), (80, 250)
+#: What a person does without being touched, and why. Whatever is not here is an answer to a finger (a nod, a laugh, a wave).
+REASONS = {
+    "lookFar": "the water: he stops to look out", "lookUp": "the sky", "lookUpWalk": "the sky", "seatLookUp": "the sky", "glance": "us",
+    "lookDownWalk": "where he puts his feet; the child and the grown-up, seldom", "seatLookDown": "the ground beside him",
+    "stretch": "after standing or sitting a while", "backStretch": "after standing or sitting a while",
+    "scratchHead": "after getting up from a rest, before he walks on", "dashWalk": "the child is lively", "run": "a workout",
+    "yawn": "he is tired", "nodOff": "he is tired", "sleepBreath": "asleep",
+    "seatTurnToUs": "us", "seatLaugh": "us",
+}
+#: Never by himself: the older man looks ahead (Roger, 27 November 2026) and does not turn to us (section 3.6).
+NOT_OLD = {"lookDownWalk", "lookDown", "seatLookDown", "glance", "turnToUs", "standLaugh", "seatTurnToUs", "seatLaugh", "faceWalk"}
+NOT_FINE, NOT_TIRED = {"yawn", "nodOff"}, {"stretch", "run", "trick", "dashWalk"}
+#: The same thing in two postures: nothing comes twice within a minute, and a look up is a look up.
+SAME = {"lookUpWalk": "lookUp", "seatLookUp": "lookUp", "lookDownWalk": "lookDown", "seatLookDown": "lookDown", "backStretch": "stretch"}
+AGAIN = 600
+#: Something every so often, in tenths: from one thing that happens to the next, where a stop, a setting-off, a sitting down and a getting up are
+#: things too. Between the beginnings of two acts there are five seconds at the least. Asleep, his head sinks now and then and never in a rhythm.
+LEAST, MOST = 50, {"child": 150, "middle": 150, "old": 180}
+TURNS = ("stop", "start", "sit", "rise")
+ASLEEP = (250, 400)
+#: So many acts in the same order (a sitting down is one of them) come again no sooner than after so many tenths. The older man has the fewest.
+ORDER, ORDER_AGAIN = {"child": 4, "middle": 4, "old": 5}, 1800
 #: From the moment he sets off to the stand: 14 to 26 s, the older man 18 to 30; the whole rounds there are come to a little less
 #: at the lower end (the lead's yes of 1 January 2027 to 13.6 and 15.3 s).
 STRETCH = {"child": (135, 260), "middle": (135, 260), "old": (146, 300)}
-#: The longest time on the spot between two stretches of walk, and the rests before and after an act there; every third stop at the
-#: latest has one in which an entry may change.
+#: The longest time on the spot between two stretches of walk, where he does not sit down; the rests beside an act; the long rest, in which the
+#: day may change: every third stop at the latest has one.
 ON_THE_SPOT, REST, LONG_REST, LATEST_LONG = 90, (8, 15), 30, 3
-#: No act again within a minute, no small act of the walk within 25 s, the look at us at most once in 45 s.
-AGAIN, AGAIN_WALKING, AGAIN_GLANCE = 600, 250, 450
-#: What a day may not show.
-NOT_FINE, NOT_TIRED = {"yawn", "seatYawn", "nodOff"}, {"stretch", "run", "trick"}
-#: The older man does not turn to us by himself (section 3.6).
-NOT_OLD = {"glance", "turnToUs", "standLaugh", "seatTurnToUs", "seatLaugh", "faceWalk"}
 
 
 def small(word: str) -> bool:
@@ -267,53 +284,72 @@ def acts(made: Film) -> list[Part]:
     return [part for part in made.parts if part.kind == "act" and not small(part.name)]
 
 
+def at(tenth: int) -> str:
+    return f"{tenth // 600}:{tenth % 600 / 10:04.1f}"
+
+
 def faults(made: Film) -> list[str]:
     """What in a film is against the rules, one sentence each."""
     wrong, whole = [], len(made)
     who = f"{made.age}.{made.channel}"
-    shelf = library(made.age)
 
-    def at(tenth: int) -> str:
-        return f"{tenth // 600}:{tenth % 600 / 10:04.1f}"
+    def after(one: Part, other: Part) -> int:
+        return (other.at - one.at) % whole or whole
 
     minutes = MINUTES.get(made.channel)
     if minutes and whole != minutes * 600:
         wrong.append(f"{who}: {whole} tenths, not {minutes} minutes")
-    for part in made.parts:
-        if part.kind == "rest" and part.place:
-            wrong.append(f"{who}: he rests at {at(part.at)} with the ground at {part.place}")
-    happens = acts(made)
-    for one, other in zip(happens, [*happens[1:], *happens[:1]]):
-        apart = (other.at - one.at) % whole or whole
-        least, most = OFTEN_ASLEEP if made.channel == "sleep" else OFTEN
-        if not least <= apart <= most:
-            wrong.append(f"{who}: {apart / 10:.1f} s from {one.name} ({at(one.at)}) to {other.name}")
-    for n, one in enumerate(happens):
-        for other in [*happens[n + 1:], *happens[:n]]:
-            if other.name == one.name:
-                apart = (other.at - one.at) % whole
-                least = AGAIN_GLANCE if one.name == "glance" else AGAIN_WALKING if one.walks else AGAIN
-                if apart < least:
-                    wrong.append(f"{who}: {one.name} again after {apart / 10:.1f} s ({at(one.at)})")
-                break
-    orders: dict[tuple, int] = {}
-    for n in range(len(happens)):
-        trio = tuple(happens[(n + k) % len(happens)].name for k in range(3))
-        if trio in orders and len(happens) > 3:
-            wrong.append(f"{who}: {' - '.join(trio)} twice ({at(orders[trio])} and {at(happens[n].at)})")
-        orders.setdefault(trio, happens[n].at)
-    barred = (NOT_TIRED if "Tired" in made.channel else NOT_FINE) | (NOT_OLD if made.age == "old" else set())
-    wrong += [f"{who}: {part.name} at {at(part.at)} has no place here" for part in happens if part.name in barred]
-    if made.channel.startswith("walk") and made.channel in MINUTES:
-        wrong += _stops(made, who, at)
-    for tenth in range(whole):                                         # the ground never jumps
-        place = made.places[tenth]
-        if (place + made.speeds[tenth]) % shelf.foot.strip != made.places[(tenth + 1) % whole]:
+    wrong += [f"{who}: he rests at {at(part.at)} with the ground at {part.place}" for part in made.parts if part.kind == "rest" and part.place]
+    for tenth in range(whole):                                           # the ground never jumps
+        if (made.places[tenth] + made.speeds[tenth]) % library(made.age).foot.strip != made.places[(tenth + 1) % whole]:
             wrong.append(f"{who}: the ground jumps at {at(tenth)}")
+    happens = acts(made)
+    barred = (NOT_TIRED if "Tired" in made.channel else NOT_FINE) | (NOT_OLD if made.age == "old" else set())
+    wrong += [f"{who}: {part.name} at {at(part.at)} has no reason" for part in happens if part.name not in REASONS or part.name in barred]
+    awake = [part for part in happens if part.name != "sleepBreath"]
+    for one, other in zip(awake, [*awake[1:], *awake[:1]]):
+        if after(one, other) < LEAST:
+            wrong.append(f"{who}: {after(one, other) / 10:.1f} s from {one.name} ({at(one.at)}) to {other.name}")
+    things = [part for part in made.parts if part in happens or part.name in TURNS]
+    if made.channel != "sleep":
+        for one, other in zip(things, [*things[1:], *things[:1]]):
+            if after(one, other) > MOST[made.age]:
+                wrong.append(f"{who}: {after(one, other) / 10:.1f} s from {one.name} ({at(one.at)}) to {other.name}, and nothing happens")
+    for n, one in enumerate(awake):
+        again = next((other for other in [*awake[n + 1:], *awake[:n]] if SAME.get(other.name, other.name) == SAME.get(one.name, one.name)), one)
+        if after(one, again) < AGAIN:
+            wrong.append(f"{who}: {one.name} at {at(one.at)} and {again.name} {after(one, again) / 10:.1f} s later")
+    order, row_of = ORDER[made.age], [part for part in made.parts if part in awake or part.name == "sit"]
+    rows = [(tuple(row_of[(n + k) % len(row_of)].name for k in range(order)), row_of[n]) for n in range(len(row_of))] if len(row_of) > order else []
+    for n, (row, one) in enumerate(rows):
+        if any(other == row and after(one, two) < ORDER_AGAIN for other, two in rows[n + 1:]):
+            wrong.append(f"{who}: {' - '.join(row)} at {at(one.at)} and again within {ORDER_AGAIN // 600} minutes")
+    wrong += _reasons(made, who)
+    if made.channel.startswith("walk") and made.channel in MINUTES:
+        wrong += _stops(made, who)
     return wrong
 
 
-def _stops(made: Film, who: str, at) -> list[str]:
+def _reasons(made: Film, who: str) -> list[str]:
+    """The acts whose reason lies in what was before."""
+    wrong, parts = [], made.parts
+    for n, part in enumerate(parts):
+        before = [parts[n - k] for k in (1, 2, 3)]
+        still = [one for one in before if not (one.kind == "act" and small(one.name))]
+        if part.name in ("stretch", "backStretch") and not (still[0].kind == "rest" and still[0].long >= LONG_REST or "rise" in [one.name for one in before[:2]]):
+            wrong.append(f"{who}: {part.name} at {at(part.at)}, and he has not stood for a while")
+        if part.name == "scratchHead" and "rise" not in [one.name for one in before[:2]]:
+            wrong.append(f"{who}: scratchHead at {at(part.at)}, and he did not just get up")
+        if part.kind == "act" and before[0].kind == "act" and not small(part.name) and not small(before[0].name):
+            wrong.append(f"{who}: {part.name} follows {before[0].name} at once ({at(part.at)})")
+    breaths = [part.at for part in parts if part.name == "sleepBreath"]
+    gaps = [(b - a) % len(made) for a, b in zip(breaths, [*breaths[1:], *breaths[:1]])] if len(breaths) > 1 else []
+    wrong += [f"{who}: his head sinks again after {gap / 10:.1f} s" for gap in gaps if gap < ASLEEP[0]]
+    wrong += [f"{who}: his head sinks in a rhythm ({one / 10:.1f} s twice)" for one, other in zip(gaps, [*gaps[1:], *gaps[:1]]) if len(gaps) > 1 and abs(one - other) < 10]
+    return wrong
+
+
+def _stops(made: Film, who: str) -> list[str]:
     """Out walking: the stretches, the stops and their rests."""
     wrong, parts = [], made.parts
     sets_off = [n for n, part in enumerate(parts) if part.name == "start"]
@@ -321,22 +357,22 @@ def _stops(made: Film, who: str, at) -> list[str]:
     for one, other in zip(sets_off, [*sets_off[1:], sets_off[0] + len(parts)]):
         run = [parts[n % len(parts)] for n in range(one, other)]
         stop = next(n for n, part in enumerate(run) if part.name == "stop")
-        walked, stands = sum(part.long for part in run[:stop + 1]), run[stop + 1:]
+        walked, stands, begun = sum(part.long for part in run[:stop + 1]), run[stop + 1:], at(parts[one].at)
         least, most = STRETCH[made.age]
         if not least <= walked <= most:
-            wrong.append(f"{who}: {walked / 10:.1f} s of walk from {at(parts[one].at)}")
-        if sum(part.long for part in stands) > ON_THE_SPOT:
-            wrong.append(f"{who}: {sum(part.long for part in stands) / 10:.1f} s on the spot after the walk from {at(parts[one].at)}")
-        if not any(part.kind == "act" and not small(part.name) for part in stands):
-            wrong.append(f"{who}: a stop without an act after the walk from {at(parts[one].at)}")
+            wrong.append(f"{who}: {walked / 10:.1f} s of walk from {begun}")
+        if sum(part.long for part in stands) > ON_THE_SPOT and not any(part.name == "sit" for part in stands):
+            wrong.append(f"{who}: {sum(part.long for part in stands) / 10:.1f} s on the spot after the walk from {begun}")
+        if sum(part.kind == "act" and not small(part.name) for part in stands) > 1:
+            wrong.append(f"{who}: more than one act at the stop after the walk from {begun}")
         for n, part in enumerate(stands):
-            if part.kind == "rest" and not REST[0] <= part.long <= REST[1] and part.long < LONG_REST:
+            if part.kind == "rest" and part.name == "stand" and not REST[0] <= part.long <= REST[1] and part.long < LONG_REST:
                 wrong.append(f"{who}: a rest of {part.long / 10:.1f} s at {at(part.at)}")
-            if part.kind == "act" and not small(part.name) and not all(0 <= k < len(stands) and stands[k].kind == "rest" for k in (n - 1, n + 1)):
+            if part.kind != "rest" and not all(0 <= k < len(stands) and stands[k].kind == "rest" for k in (n - 1, n + 1)):
                 wrong.append(f"{who}: no rest beside {part.name} at {at(part.at)}")
         since = 0 if any(part.kind == "rest" and part.long >= LONG_REST for part in stands) else since + 1
         if since >= LATEST_LONG:
-            wrong.append(f"{who}: {since} stops without a long rest by {at(parts[one].at)}")
+            wrong.append(f"{who}: {since} stops without a long rest by {begun}")
     return wrong
 
 

@@ -66,10 +66,10 @@ class Stage:
 
     @staticmethod
     def _place(family: str, slope: str, points: tuple[float, float]) -> float:
-        """The place on his road that lies at `STANDS` of the width."""
+        """The place on his road that lies at `STANDS` of the width, or the road's end where it does not reach so far (the medium widget's steepest)."""
         layout = living.Widget(family, slope, 0, "clear").layout
         (x0, _), (x1, _) = layout.ground_point(0), layout.ground_point(1)
-        return (STANDS[family] * points[0] - x0) / (x1 - x0)
+        return min(max((STANDS[family] * points[0] - x0) / (x1 - x0), 0), 1)
 
     def _still(self) -> Image.Image:
         """The bay, the sky's piece, the dunes, and the road's colours from the line he walks on down."""
@@ -109,10 +109,8 @@ class Stage:
 
     def lay_ground(self, picture: Image.Image, age: str, place: int, speed: int) -> None:
         """The strip with the pixel `place` of it at the widget's left edge."""
-        if speed and self.moving != "sharp":
-            art, scale = _running(age, self.light, strip.reach(age, speed if self.moving == "soft" else 99), self.fine), strip.SOFT_SCALE * self.fine
-        else:
-            art, scale = _standing(age, self.light, self.fine), self.k
+        over = 0 if not speed or self.moving == "sharp" else strip.reach(age, speed if self.moving == "soft" else 99)
+        art, scale = _ground(age, self.light, over, self.fine), strip.SOFT_SCALE * self.fine
         down = scale / self.k                                     # the strip's pixels for one of the picture
         wide = int(np.ceil(self.size[0] * down)) + 3
         first = place * scale / POINT
@@ -167,12 +165,7 @@ def _drawn(pack: str, frame: int | str):
 
 
 @lru_cache(None)
-def _standing(age: str, light: str, fine: int) -> np.ndarray:
-    return np.rint(np.clip(strip.coast.premultiplied(strip.sharp(age, light, fine)), 0, 1) * 255).astype(np.uint8)
-
-
-@lru_cache(None)
-def _running(age: str, light: str, over: float, fine: int) -> np.ndarray:
+def _ground(age: str, light: str, over: float, fine: int) -> np.ndarray:
     return np.rint(np.clip(strip.soft(age, light, over, fine), 0, 1) * 255).astype(np.uint8)
 
 

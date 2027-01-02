@@ -3,7 +3,7 @@
 
     P=<bake.sh's python: Pillow, numpy>
     $P -I -B tools/widget-film/chapters.py --pools <file> OUT                    # every chapter, then film.mp4
-    $P -I -B tools/widget-film/chapters.py --pools <file> --only 1 OUT           # one chapter; --sheets: the contact sheets
+    $P -I -B tools/widget-film/chapters.py --pools <file> --only 1 OUT           # one chapter
     $P -I -B tools/widget-film/chapters.py --pools <file> --moving sharp OUT     # with a ground that stays sharp while it runs
 
 `--pools`: what tools/coast/living-export.sh prints, `SceneLivingShadow` in Swift (his pool of shadow); without it he throws none. Needs ffmpeg and
@@ -138,7 +138,17 @@ def first(studio: Studio) -> Chapter:
     ])
 
 
-CHAPTERS = {1: first}
+def second(studio: Studio) -> Chapter:
+    """Ordinary life, uncut: the first half minute of the child's page."""
+    return Chapter("2-life", [("平常的三十秒，一刀没剪\n隔几秒就有一件小事", plain(studio.stage("child"), score.read("child", "walk"), 0, 300))])
+
+
+def third(studio: Studio) -> Chapter:
+    """The older man uphill, from his page: he sets off, looks up, stands a while, holds his back."""
+    return Chapter("3-uphill", [("老人上坡，走得慢\n抬头看看天，站住歇歇，扶一扶腰", plain(studio.stage("old", "care"), score.read("old", "walk"), 39, 263))])
+
+
+CHAPTERS = {1: first, 2: second, 3: third}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------

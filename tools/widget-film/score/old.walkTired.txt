@@ -1,0 +1,27 @@
+# The older man, out walking on a tired day, 10 minutes.
+# Written by compose.py (seed 1) and open to every change by hand; score.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+10, yawn, 9, start, walk 4, lookUpWalk, walk 2, blinkWalk, walk 2, blinkWalkOther, walk 3, stop
+9, blink, 35, start, walk 2, blinkWalk, walk 3, stop
+31, backStretch, 12, start, walk, blinkWalk, walk 4, stop
+33, blink, 9, start, walk 4, blinkWalk, walk, stop
+11, lookFar, 8, start, walk 3, blinkWalkOther, walk 2, stop
+11, blink, 35, start, walk 4, lookUpWalk, walk 2, blinkWalkOther, walk 4, blinkWalk, walk, stop
+9, sit, 32, seatBlink, 15, rise, 12, backStretch, 15, start, walk 3, blinkWalkOther, walk 2, stop
+11, yawn, 9, start, walk 2, blinkWalk, walk 3, blinkWalk, walk 2, lookUpWalk, walk 4, stop
+11, sit, 42, seatBlink, 13, rise, 15, start, walk 2, blinkWalkOther, walk 3, stop
+30, backStretch, 12, start, walk 2, blinkWalkOther, walk 3, stop
+12, blink, 31, start, walk 3, blinkWalk, walk 4, lookUpWalk, walk 5, stop
+36, blink, 11, start, walk 2, blinkWalk, walk 3, stop
+12, sit, 42, seatBlink, 12, rise, 13, backStretch, 15, start, walk 2, blinkWalkOther, walk 3, stop
+8, yawn, 13, start, walk 4, blinkWalkOther, walk, stop
+8, lookFar, 9, start, walk 3, blinkWalk, walk 5, lookUpWalk, walk 4, stop
+10, blink, 36, start, walk 2, blinkWalkOther, walk 3, stop
+31, backStretch, 8, start, walk 4, blinkWalkOther, walk, stop
+8, sit, 31, seatBlink, 13, rise, 13, start, walk 2, lookUpWalk, walk 2, stop
+34, blink, 11, start, walk 2, blinkWalk, walk 3, stop
+13, yawn, 8, start, walk 3, blinkWalkOther, walk 2, stop
+8, sit, 33, seatBlink, 13, rise, 12, backStretch, 8, start, walk 2, blinkWalk, walk 3, stop
+11, blink, 35, start, walk 4, blinkWalkOther, walk, stop
+8, lookFar, 12, start, walk 3, blinkWalk, walk 2, stop

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Drafts the pages of the score: many minutes of ordinary life out of the few things a person can do, so that the rules of section 4 hold
-(docs/plans/2027-01-01-widget-film.md) and no two stretches are alike.
+"""Drafts the walking pages of the score: many minutes of ordinary life out of the few things a person does, so that the rules hold (score.py) and no
+two stretches are alike.
 
     $P -I -B tools/widget-film/compose.py child walk           # prints a page
     $P -I -B tools/widget-film/compose.py --write child walk   # writes it: score/child.walk.txt
 
-A page is the source: it may be changed by hand afterwards, and score.py judges it, not this. The draft is a throw of dice with a fixed seed: stretch
-after stretch a few hundred are thrown, those that break a rule are left out, and of the rest the one is taken whose acts have been away the longest.
-The last stretches are thrown again until the film has its length to the tenth and closes.
+What he does and how often is `ROTA`, and nothing else has to be changed for a new act. A page is the source: it may be changed by hand afterwards, and
+score.py judges it, not this. The draft is a throw of dice with a fixed seed: line after line (a stop, and the walk after it) some dozens are thrown, out
+of what may come at that moment, and the one is taken whose acts are the most due. The last lines are thrown again until the film has its length to the
+tenth and closes.
 """
 from __future__ import annotations
 
@@ -15,29 +16,50 @@ import argparse
 import random
 import sys
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import score  # noqa: E402
 
-#: What there is to do: out walking (the rounds of an act follow from its clip) and at a stop, the big ones and the small ones.
-WALKING = {"walk": {"child": ("lookUpWalk", "lookDownWalk", "nodWalk", "glance"), "middle": ("lookUpWalk", "lookDownWalk", "nodWalk", "glance"),
-                    "old": ("lookUpWalk", "lookDownWalk", "nodWalk")}}
-WALKING["walkTired"] = WALKING["walk"]
-BIG = {"walk": {"child": ("lookFar", "stretch", "scratchHead"), "middle": ("lookFar", "stretch", "scratchHead"),
-                "old": ("lookFar", "backStretch", "strokeChin")},
-       "walkTired": {"child": ("lookFar", "scratchHead", "yawn", "nodOff"), "middle": ("lookFar", "scratchHead", "yawn", "nodOff"),
-                     "old": ("lookFar", "backStretch", "strokeChin", "yawn", "nodOff")}}
-SMALL = {"child": ("lookUp", "lookDown", "nod"), "middle": ("lookUp", "lookDown", "nod"), "old": ("lookUp", "lookDown", "nod")}
-#: Two words for the same thing, walking and standing: not one after the other.
-ALIKE = {"lookUpWalk": "lookUp", "lookDownWalk": "lookDown", "nodWalk": "nod"}
-#: The blinks: two of the walk (the lids fall in another step), one of the stand.
-BLINKS = {"child": ("blinkWalk", "blinkWalkOther", "blink"), "middle": ("blinkWalk", "blinkWalkOther", "blinkStand"),
-          "old": ("blinkWalk", "blinkWalkOther", "blink")}
-#: Rests in tenths: beside an act, and the long ones in which the day may change.
-SHORT, LONG = (8, 15), (30, 36)
-THROWS = 500
+#: A stop, by its kind: `r` a short rest, `L` a long one, `S` a while on the ground; `blink` the blink of the standing.
+STOPS = {
+    "far": "r lookFar r", "up": "r lookUp r", "yawn": "r yawn r", "breathe": "r blink L", "breatheOn": "L blink r",
+    "stretch": "L stretch r", "back": "L backStretch r",
+    "sit": "r sit S rise r", "sitAndBack": "r sit S rise r backStretch r",
+}
+RESTS = {"r": (8, 15), "L": (30, 36), "S": (30, 42)}
+#: How often in ten minutes each thing is wanted, by channel and age: the stops, and what he does while he walks. What belongs to the age comes first: the
+#: child is lively, the grown-up rests a moment and stretches, the older man needs to sit down and holds his back (Roger, 14 November 2026).
+ROTA = {
+    "walk": {
+        "child": ({"far": 8, "stretch": 6, "up": 3, "breathe": 4, "breatheOn": 4}, {"dashWalk": 6, "lookUpWalk": 5, "glance": 6, "lookDownWalk": 2}),
+        "middle": ({"far": 7, "stretch": 7, "up": 3, "breathe": 5, "breatheOn": 4}, {"lookUpWalk": 6, "glance": 6, "lookDownWalk": 2}),
+        "old": ({"sit": 1.5, "sitAndBack": 1.5, "back": 5, "far": 6, "breathe": 4, "breatheOn": 4, "up": 1}, {"lookUpWalk": 7}),
+    },
+    "walkTired": {
+        "child": ({"yawn": 6, "far": 4, "breathe": 7, "breatheOn": 7}, {"lookDownWalk": 3, "lookUpWalk": 4, "glance": 3}),
+        "middle": ({"yawn": 6, "far": 4, "breathe": 8, "breatheOn": 7}, {"lookDownWalk": 3, "lookUpWalk": 4, "glance": 3}),
+        "old": ({"sit": 2, "sitAndBack": 3, "yawn": 4, "back": 3, "far": 2, "breathe": 4, "breatheOn": 3}, {"lookUpWalk": 5}),
+    },
+}
+#: How a page begins, by hand: the minute the film for Roger shows (chapters.py). Each line with its kind of stop.
+OPENINGS = {
+    ("child", "walk"): (("far", "12, lookFar, 11, start, walk 2, dashWalk, walk 3, glance, walk 2, stop"),
+                        ("stretch", "32, stretch, 12, start, walk 4, lookUpWalk, walk 2, stop")),
+    ("old", "walk"): (("far", "12, lookFar, 9, start, walk 2, lookUpWalk, walk 2, stop"),
+                      ("back", "34, backStretch, 10, start, walk 3, blinkWalk, walk 2, stop"),
+                      ("sit", "12, sit, 40, seatBlink, 14, rise, 12, start, walk 2, blinkWalkOther, walk 3, stop")),
+}
+#: The blinks: two of the walk (the lids fall in another step), the one of the stand, the one of the seat.
+BLINKS = {"child": ("blinkWalk", "blinkWalkOther", "blink", "seatBlink"), "middle": ("blinkWalk", "blinkWalkOther", "blinkStand", "blinkSeat"),
+          "old": ("blinkWalk", "blinkWalkOther", "blink", "seatBlink")}
+#: So many tenths of plain walk lie between two blinks: at least, at most, and mostly. Never a beat.
+BLINKING = (15, 75, 30)
+THROWS = 60
+#: A little room in the rule of a minute, for the rests that are made longer or shorter at the end.
+ROOM = 30
 
 
 @dataclass
@@ -45,7 +67,9 @@ class Draft:
     """A page as far as it is written."""
     lines: list[list[str]] = field(default_factory=list)
     long: int = 0
-    acts: list[tuple[str, int]] = field(default_factory=list)            # what, and the tenth it begins at
+    done: list[tuple[str, int]] = field(default_factory=list)            # every act and stop, by its tenth
+    last: dict[str, int] = field(default_factory=dict)                   # when each thing was there last, and the first time
+    first: dict[str, int] = field(default_factory=dict)
     bare: int = 0                                                        # stops since the last long rest
 
 
@@ -53,188 +77,199 @@ class Composer:
     def __init__(self, age: str, channel: str, seed: int):
         self.age, self.channel, self.dice = age, channel, random.Random(f"{age}.{channel}.{seed}")
         self.shelf = score.library(age)
-        self.pace = len(self.shelf.foot.takes["walk"])
-        self.ways = {word: len(self.shelf.clip(word).shots) for word in ("start", "stop")}
-        around, between = self.shelf.foot.strip // self.shelf.foot.round, self.shelf.foot.rounds
-        least, most = score.STRETCH[age]
-        self.rounds = [n for n in range(around - between, 60, around) if least <= sum(self.ways.values()) + n * self.pace <= most]
-        self.walking = [word for word in WALKING[channel][age] if self.shelf.has(word)]
-        self.big = [word for word in BIG[channel][age] if self.shelf.has(word)]
-        self.small = [word for word in SMALL[age] if self.shelf.has(word)]
+        self.goal = score.MINUTES[channel] * 600
+        foot = self.shelf.foot
+        self.round = len(foot.takes["walk"])
+        self.around, self.between = foot.strip // foot.round, foot.rounds    # rounds in the strip, and those a stop with its setting-off takes
+        self.ways = self.tenths("start") + self.tenths("stop")
+        self.stops, self.walking = ROTA[channel][age]
         self.blinks = BLINKS[age]
 
+    @lru_cache(None)
     def tenths(self, word: str) -> int:
         return len(self.shelf.clip(word).shots)
+
+    @lru_cache(None)
+    def road(self, word: str) -> int:
+        """How many rounds of the walk's ground an act of the walk takes."""
+        return round(sum(self.shelf.clip(word).ground) / self.shelf.foot.round)
 
     # -------------------------------------------------------------------------------------------------------------------
     # One throw: a stop and the walk after it
 
-    def stop(self, long: bool) -> list[str]:
-        """He stands: a rest, an act, a rest, sometimes another act and a rest."""
-        dice = self.dice
-        big, small = dice.choice(self.big), dice.choice(self.small)
-        acts = [big] if long or dice.random() < 0.45 else dice.choice(([big, small], [small, big]))
-        if long and dice.random() < 0.3:
-            acts = [small]
-        words = [str(dice.randint(*SHORT))]
-        for act in acts:
-            words += [act, str(dice.randint(*SHORT))]
-        if long:                                                          # he stands a while, and his eyes close once
-            at = dice.choice((0, len(words) - 1))
-            words[at:at + 1] = [str(dice.randint(*LONG))]
-            if dice.random() < 0.5:
-                words[at:at + 1] = [words[at], self.blinks[2], str(dice.randint(*SHORT))] if at else [str(dice.randint(*SHORT)), self.blinks[2], words[at]]
-        return words
+    def free(self, draft: Draft, what: str, when: int) -> bool:
+        """Whether an act may come again at the tenth `when`, here and where the film begins anew."""
+        kind = score.SAME.get(what, what)
+        if when - draft.last.get(kind, -10 ** 6) < score.AGAIN + ROOM:
+            return False
+        return kind not in draft.first or self.goal + draft.first[kind] - when >= score.AGAIN + ROOM
 
-    def walk(self) -> list[str]:
-        """From the setting-off to the stand: plain rounds with the small acts of the walk between them, and blinks where nothing else is."""
+    def stop(self, draft: Draft) -> tuple[str, list[str]] | None:
+        """A kind of stop that may come now, and its words."""
+        dice, open_ = self.dice, []
+        for kind in self.stops:
+            words = STOPS[kind].split()
+            if draft.bare >= score.LATEST_LONG - 1 and not {"L", "S"} & set(words):
+                continue
+            if all(self.free(draft, word, draft.long + 10) for word in words if len(word) > 1 and word not in ("blink", "rise")):
+                open_.append(kind)
+        if not open_:
+            return None
+        kind = dice.choices(open_, [self.stops[one] for one in open_])[0]
+        words = [str(dice.randint(*RESTS[word])) if word in RESTS else self.blinks[2] if word == "blink" else word for word in STOPS[kind].split()]
+        if "sit" in words:                                                # his lids fall once while he sits
+            at = words.index("sit") + 1
+            words[at:at + 1] = [words[at], self.blinks[3], str(dice.randint(12, 15))]
+        return kind, words
+
+    def walk(self, draft: Draft, at: int) -> list[str] | None:
+        """From the setting-off at the tenth `at` to the stand: plain rounds, one act or two with plain walk around them, blinks where nothing is."""
         dice = self.dice
-        rounds = dice.choice(self.rounds)
-        seconds = rounds * self.pace / 10
-        count = 1 if seconds < 12 else 2 if seconds < 19 else dice.choice((2, 3))
-        acts = dice.sample(self.walking, min(count, len(self.walking)))
-        plain = rounds - sum(self.tenths(act) // self.pace for act in acts)
-        if plain < len(acts) + 1:
-            return []
-        cuts = sorted(dice.sample(range(1, plain), len(acts)))
+        acts: list[str] = []
+        for _ in range(dice.choice((0, 1, 1, 1, 2, 2))):
+            open_ = [act for act in self.walking if act not in acts and self.free(draft, act, at + self.tenths("start") + self.round)]
+            if open_:
+                acts.append(dice.choices(open_, [self.walking[act] for act in open_])[0])
+        more = sum(self.road(act) - self.tenths(act) // self.round for act in acts)      # rounds of ground beyond those of time
+        least, most = score.STRETCH[self.age]
+        rounds = [n for n in range(self.around - self.between, 60, self.around) if least <= self.ways + (n - more) * self.round <= most]
+        if not rounds:
+            return None
+        plain = dice.choice(rounds) - sum(self.road(act) for act in acts)
+        if plain < 2 * (len(acts) + 1):
+            return None
+        cuts = sorted(dice.sample(range(2, plain - 1), len(acts)))
         gaps = [b - a for a, b in zip([0, *cuts], [*cuts, plain])]
-        words: list[str] = ["start"]
+        if min(gaps) < 2:
+            return None
+        words = ["start"]
         for gap, act in zip(gaps, [*acts, None]):
-            words += self.plain(gap)
-            if act:
-                words.append(act)
+            words += self.plain(gap) + ([act] if act else [])
         return [*words, "stop"]
 
     def plain(self, rounds: int) -> list[str]:
-        """So many rounds of plain walk, with a blink every three or four seconds."""
+        """So many rounds of plain walk, with a blink now and then."""
         words, left = [], rounds
-        every = max(2, round(32 / self.pace))
-        while left > every:
-            before = self.dice.randint(1, every - 1)
+        while True:
+            before = max(1, round(self.dice.triangular(*BLINKING) / self.round))
+            if before + 2 > left:
+                return [*words, f"walk {left}" if left > 1 else "walk"]
             words += [f"walk {before}" if before > 1 else "walk", self.dice.choice(self.blinks[:2])]
             left -= before + 1
-        return words + ([f"walk {left}" if left > 1 else "walk"] if left else [])
 
     # -------------------------------------------------------------------------------------------------------------------
     # Whether it may follow
 
     def played(self, line: list[str], at: int) -> tuple[int, list[tuple[str, int]]]:
-        """How long a line is, and its acts with their times, when it begins at the tenth `at`."""
-        acts, begun = [], at
+        """How long a line is, and what happens in it with its tenth, when it begins at the tenth `at`."""
+        found, begun = [], at
         for word in line:
             head, _, count = word.partition(" ")
             if head.isdigit():
                 at += int(head)
                 continue
-            if head not in ("walk", "start", "stop") and not score.small(head):
-                acts.append((head, at))
+            if head != "walk" and not score.small(head):
+                found.append((head, at))
             at += self.tenths(head) * int(count or 1)
-        return at - begun, acts
+        return at - begun, found
 
-    def fits(self, draft: Draft, acts: list[tuple[str, int]]) -> bool:
-        """The rules between acts, as far as the draft goes."""
-        known = draft.acts
-        for what, at in acts:
-            if known:
-                if not score.OFTEN[0] <= at - known[-1][1] <= score.OFTEN[1]:
+    def fits(self, draft: Draft, found: list[tuple[str, int]]) -> bool:
+        """The rules between what happens, as far as the draft goes."""
+        last, things = dict(draft.last), draft.done[-12:] + found
+        for what, at in found:
+            kind = score.SAME.get(what, what)
+            if what not in score.TURNS:
+                if at - last.get(kind, -10 ** 6) < score.AGAIN + ROOM or kind in draft.first and self.goal + draft.first[kind] - at < score.AGAIN + ROOM:
                     return False
-                if ALIKE.get(what, what) == ALIKE.get(known[-1][0], known[-1][0]):
-                    return False
-            least = score.AGAIN_GLANCE if what == "glance" else score.AGAIN_WALKING if what in self.walking else score.AGAIN
-            if any(other == what and at - when < least for other, when in known[-16:]):
+            last[kind] = at
+        for (one, a), (other, b) in zip(things, things[1:]):
+            if b - a > score.MOST[self.age] - 5:
                 return False
-            if len(known) > 1:
-                trio = (known[-2][0], known[-1][0], what)
-                if any((known[n][0], known[n + 1][0], known[n + 2][0]) == trio for n in range(len(known) - 2)):
-                    return False
-            known = [*known, (what, at)]
-        return True
+        order, acts = score.ORDER[self.age], [thing for thing in draft.done[-60:] + found if thing[0] not in score.TURNS or thing[0] == "sit"]
+        rows = [(tuple(name for name, _ in acts[n:n + order]), acts[n][1]) for n in range(len(acts) - order + 1)]
+        if any(row == other and at - when < score.ORDER_AGAIN + 60 for k, (row, at) in enumerate(rows[-3:]) for other, when in rows[:len(rows) - 3 + k]):
+            return False
+        return all(b - a >= score.LEAST + 5 for (one, a), (other, b) in zip(acts, acts[1:]) if "sit" not in (one, other))
 
-    def worth(self, draft: Draft, acts: list[tuple[str, int]]) -> float:
-        """How long its acts have been away, and how seldom they were: what is thrown, by taste."""
-        value = 0.0
-        for what, at in acts:
-            times = [when for other, when in draft.acts if ALIKE.get(other, other) == ALIKE.get(what, what)]
-            value += min(at - times[-1], 1500) / 1500 if times else 1
-            value -= 0.6 * len(times) / max(1, len(draft.acts) / (len(self.big) + len(self.small)))
-        return value / max(1, len(acts)) + self.dice.random() * 0.15
+    def worth(self, draft: Draft, kind: str, found: list[tuple[str, int]]) -> float:
+        """How due its things are: how long they have been away, measured by how often they are wanted."""
+        value, count = self.due(draft, f"({kind})", draft.long, self.stops[kind]), 1
+        for what, at in found:
+            if what in self.walking:
+                value, count = value + self.due(draft, what, at, self.walking[what]), count + 1
+        return value / count + 0.1 * count + 0.25 * self.dice.random()
+
+    @staticmethod
+    def due(draft: Draft, what: str, at: int, wanted: float) -> float:
+        return min((at - draft.last.get(what, -3000)) * wanted / 6000, 2)
 
     # -------------------------------------------------------------------------------------------------------------------
 
-    def line(self, draft: Draft, goal: int | None = None) -> tuple[list[str], int, list[tuple[str, int]]] | None:
-        """The best of many throws after the draft; `goal`: it must be so many tenths long."""
+    def line(self, draft: Draft, throws: int = THROWS) -> tuple[str, list[str], int, list[tuple[str, int]]] | None:
+        """The best of some throws after the draft."""
         best = None
-        for _ in range(THROWS):
-            long = draft.bare >= 2 or draft.bare == 1 and self.dice.random() < 0.5
-            stands, walks = self.stop(long), self.walk()
-            if not walks:
+        for _ in range(throws):
+            stands = self.stop(draft)
+            if stands is None:
                 continue
-            spot, _ = self.played(stands, 0)
-            if spot > score.ON_THE_SPOT:
+            spot, _ = self.played(stands[1], 0)
+            if spot > score.ON_THE_SPOT and "sit" not in stands[1]:
                 continue
-            words = [*stands, *walks]
-            whole, acts = self.played(words, draft.long)
-            if goal is not None and not self.stretched(words, goal - whole):
+            walks = self.walk(draft, draft.long + spot)
+            if walks is None:
                 continue
-            whole, acts = self.played(words, draft.long)
-            if not self.fits(draft, acts):
+            words = [*stands[1], *walks]
+            whole, found = self.played(words, draft.long)
+            if not self.fits(draft, found):
                 continue
-            value = self.worth(draft, acts)
+            value = self.worth(draft, stands[0], found)
             if best is None or value > best[0]:
-                best = (value, words, whole, acts)
-            if goal is not None:
-                break
+                best = (value, stands[0], words, whole, found)
         return best and best[1:]
 
-    def stretched(self, words: list[str], more: int) -> bool:
-        """Makes a line `more` tenths longer or shorter in its rests, where they have room."""
-        for n in range(len(words)):
-            if words[n].isdigit():
-                least, most = SHORT if int(words[n]) < LONG[0] else (LONG[0], LONG[1] + 6)
-                now = min(max(int(words[n]) + more, least), most)
-                more -= now - int(words[n])
-                words[n] = str(now)
-        return more == 0 and self.played(words[:next(n for n, word in enumerate(words) if word == "start")], 0)[0] <= score.ON_THE_SPOT
+    def add(self, draft: Draft, kind: str, words: list[str], whole: int, found: list[tuple[str, int]]) -> None:
+        for what, at in [(f"({kind})", draft.long), *found]:
+            name = score.SAME.get(what, what)
+            draft.last[name] = draft.last[what] = at
+            draft.first.setdefault(name, at)
+        draft.lines.append(words)
+        draft.done += found
+        draft.long += whole
+        draft.bare = 0 if any(word.isdigit() and int(word) >= score.LONG_REST for word in words) else draft.bare + 1
 
     def page(self) -> list[list[str]]:
         """A whole page without a fault."""
-        goal = score.MINUTES[self.channel] * 600
-        shortest = self.ways["start"] + self.ways["stop"] + self.rounds[0] * self.pace
-        draft = Draft()
-        while draft.long < goal - 3 * shortest - 300:
-            thrown = self.line(draft)
-            if thrown is None:                                           # a dead end: two lines back
-                draft = self.again(draft, max(0, len(draft.lines) - 2))
-                continue
-            self.add(draft, *thrown)
-        whole = len(draft.lines)
-        for _ in range(4000):
-            last = self.again(draft, whole - self.dice.choice((0, 0, 1, 2)))
-            for _ in range(8):
-                left = goal - last.long
-                thrown = self.line(last, left if left < 2 * shortest + 60 else None)
+        for _ in range(400):
+            draft = Draft()
+            for kind, line in OPENINGS.get((self.age, self.channel), ()):
+                words = line.split(", ")
+                self.add(draft, kind, words, *self.played(words, draft.long))
+            while draft.long < self.goal - 60:
+                thrown = self.line(draft)
                 if thrown is None:
                     break
-                self.add(last, *thrown)
-                if last.long == goal:
-                    if not score.faults(score.film(self.age, self.channel, last.lines)):
-                        return last.lines
-                    break
-        raise RuntimeError(f"{self.age}.{self.channel}: no end found; another --seed")
+                self.add(draft, *thrown)
+            lines = self.to_length(draft.lines, self.goal - draft.long)
+            if lines and not score.faults(score.film(self.age, self.channel, lines)):
+                return lines
+        raise RuntimeError(f"{self.age}.{self.channel}: no page found; another --seed")
 
-    def add(self, draft: Draft, words: list[str], whole: int, acts: list[tuple[str, int]]) -> None:
-        draft.lines.append(words)
-        draft.long += whole
-        draft.acts += acts
-        draft.bare = 0 if any(word.isdigit() and int(word) >= score.LONG_REST for word in words) else draft.bare + 1
-
-    def again(self, draft: Draft, lines: int) -> Draft:
-        """The draft as it was after so many lines."""
-        made = Draft()
-        for words in draft.lines[:lines]:
-            whole, acts = self.played(words, made.long)
-            self.add(made, list(words), whole, acts)
-        return made
+    def to_length(self, lines: list[list[str]], more: int) -> list[list[str]] | None:
+        """The page made `more` tenths longer or shorter in its rests, a tenth or two each, from the end on."""
+        lines = [list(line) for line in lines]
+        for _ in range(6):
+            for line in reversed(lines):
+                for n in range(len(line) - 1, -1, -1):
+                    if more and line[n].isdigit():
+                        old = int(line[n])
+                        least, most = (8, 15) if old < 16 else (30, 42)
+                        new = min(max(old + (1 if more > 0 else -1), least), most)
+                        if self.played(line[:line.index("start")], 0)[0] + new - old > score.ON_THE_SPOT and "sit" not in line:
+                            continue
+                        line[n], more = str(new), more - (new - old)
+            if not more:
+                return lines
+        return None
 
 
 HEAD = """# {what}
@@ -246,7 +281,7 @@ HEAD = """# {what}
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("age", choices=score.AGES)
-    parser.add_argument("channel", choices=sorted(WALKING))
+    parser.add_argument("channel", choices=sorted(ROTA))
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args(argv)

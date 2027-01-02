@@ -1,0 +1,57 @@
+# The grown-up, out walking on a fine day, 20 minutes.
+# Written by compose.py (seed 1) and open to every change by hand; score.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+9, blinkStand, 31, start, walk 4, glance, walk 4, blinkWalk, walk 4, lookUpWalk, walk 2, stop
+11, lookFar, 9, start, walk 2, blinkWalk, walk 3, blinkWalkOther, walk 3, blinkWalkOther, walk, stop
+33, stretch, 13, start, walk 4, blinkWalkOther, walk 5, blinkWalk, walk, stop
+34, blinkStand, 8, start, walk 2, blinkWalk, walk 4, blinkWalkOther, walk 4, stop
+13, lookUp, 12, start, walk 4, blinkWalkOther, walk 2, glance, walk 5, blinkWalkOther, walk 4, stop
+11, lookFar, 11, start, walk 3, blinkWalkOther, walk 3, lookDownWalk, walk 3, stop
+12, blinkStand, 30, start, walk 4, blinkWalk, walk 2, blinkWalkOther, walk 4, stop
+32, stretch, 8, start, walk 5, lookUpWalk, walk 2, blinkWalk, walk 2, stop
+36, blinkStand, 14, start, walk 5, glance, walk 3, blinkWalk, walk 2, blinkWalk, walk 2, blinkWalk, walk 2, stop
+10, lookFar, 15, start, walk 5, blinkWalk, walk 6, stop
+34, stretch, 13, start, walk 4, blinkWalk, walk 6, lookUpWalk, walk 6, stop
+12, blinkStand, 36, start, walk 4, blinkWalk, walk 3, blinkWalk, walk 3, glance, walk 5, stop
+32, blinkStand, 11, start, walk 5, blinkWalkOther, walk 2, blinkWalkOther, walk 3, stop
+32, stretch, 12, start, walk 6, lookUpWalk, walk 2, blinkWalkOther, walk, lookDownWalk, walk 5, stop
+11, lookFar, 15, start, walk 4, blinkWalk, walk 3, blinkWalkOther, walk 3, stop
+9, blinkStand, 33, start, walk 3, blinkWalk, walk 4, blinkWalkOther, walk 3, glance, walk 2, blinkWalkOther, walk 2, stop
+31, stretch, 14, start, walk 5, blinkWalk, walk 4, blinkWalk, walk, lookUpWalk, walk 3, blinkWalk, walk, stop
+8, lookFar, 12, start, walk 3, blinkWalk, walk 4, blinkWalk, walk 3, stop
+33, blinkStand, 14, start, walk 7, glance, walk 3, stop
+15, blinkStand, 33, start, walk 2, blinkWalkOther, walk 3, lookDownWalk, walk 4, stop
+14, lookUp, 10, start, walk 5, blinkWalkOther, walk 3, blinkWalk, walk 2, stop
+34, stretch, 12, start, walk 4, blinkWalkOther, walk 7, stop
+15, lookFar, 11, start, walk 4, blinkWalk, walk 4, blinkWalkOther, walk 2, stop
+9, blinkStand, 34, start, walk 5, lookUpWalk, walk 5, blinkWalkOther, walk, glance, walk 3, stop
+33, blinkStand, 15, start, walk 3, blinkWalk, walk 5, blinkWalkOther, walk 2, stop
+34, stretch, 13, start, walk 2, blinkWalk, walk 2, lookDownWalk, walk 3, blinkWalk, walk, stop
+11, lookFar, 11, start, walk 2, blinkWalk, walk 4, blinkWalk, walk 4, stop
+36, blinkStand, 12, start, walk 3, blinkWalk, walk 3, glance, walk 5, lookUpWalk, walk 3, stop
+11, blinkStand, 31, start, walk 5, blinkWalk, walk 2, blinkWalk, walk 3, stop
+30, stretch, 14, start, walk 3, blinkWalkOther, walk 2, blinkWalk, walk 3, blinkWalkOther, walk, stop
+11, lookFar, 15, start, walk 6, blinkWalkOther, walk 5, stop
+10, lookUp, 9, start, walk 6, blinkWalk, walk 5, stop
+15, blinkStand, 31, start, walk 4, blinkWalkOther, walk 3, blinkWalk, walk 4, glance, walk 4, stop
+35, stretch, 9, start, walk 5, blinkWalkOther, walk 2, blinkWalk, walk 3, stop
+30, blinkStand, 11, start, walk 2, lookUpWalk, walk 2, blinkWalkOther, walk 3, blinkWalk, walk, stop
+9, lookFar, 15, start, walk 3, blinkWalkOther, walk 3, blinkWalkOther, walk 4, stop
+13, blinkStand, 32, start, walk 5, glance, walk 4, blinkWalkOther, walk, lookDownWalk, walk 4, stop
+32, stretch, 8, start, walk 6, blinkWalkOther, walk 6, lookUpWalk, walk 4, stop
+9, lookFar, 12, start, walk 2, blinkWalk, walk 5, blinkWalk, walk 3, stop
+12, blinkStand, 37, start, walk 5, blinkWalk, walk 3, lookDownWalk, walk 4, glance, walk 2, stop
+32, blinkStand, 15, start, walk 2, blinkWalkOther, walk 3, blinkWalk, walk 2, blinkWalkOther, walk 2, stop
+34, stretch, 10, start, walk 3, lookUpWalk, walk 5, blinkWalk, walk, stop
+10, blinkStand, 31, start, walk 4, blinkWalk, walk 4, blinkWalk, walk 2, stop
+37, blinkStand, 13, start, walk 4, blinkWalkOther, walk, glance, walk 2, blinkWalk, walk, stop
+12, lookFar, 10, start, walk 3, blinkWalkOther, walk 5, blinkWalk, walk 2, stop
+34, stretch, 15, start, walk 2, lookUpWalk, walk 3, blinkWalk, walk 2, blinkWalk, walk, stop
+13, blinkStand, 33, start, walk 5, blinkWalkOther, walk, lookDownWalk, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 2, stop
+15, lookFar, 15, start, walk 5, blinkWalk, walk 3, glance, walk 3, blinkWalkOther, walk 4, stop
+9, lookUp, 12, start, walk 3, blinkWalk, walk 2, blinkWalkOther, walk 3, blinkWalk, walk, stop
+34, stretch, 10, start, walk 4, blinkWalk, walk 5, blinkWalk, walk, stop
+37, blinkStand, 11, start, walk 5, blinkWalk, walk 3, blinkWalk, walk 2, stop
+15, lookFar, 14, start, walk 6, blinkWalk, walk 5, stop
+12, blinkStand, 32, start, walk 4, blinkWalk, walk 5, blinkWalk, walk, stop

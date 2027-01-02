@@ -32,10 +32,12 @@ LINE, HEIGHT = ground_bake.LINE, ground_bake.HEIGHT
 #: The widest widget, in px: what every age's strip shows alike.
 SAME = 1160
 LIGHTS = ("clear", "cloudy", "rain", "night", "pale", "pale-night")
-#: How wide the going over from one picture into the other is, in px, and the pixels a point of the moving strip (the still one has 3).
+#: How wide the going over from one picture into the other is, in px, and the strip's pixels a point on the phone, at a rest too.
 FEATHER, SOFT_SCALE = 5, 2
 #: Up to this speed (px a tenth) the running strip is sharp, and up to this share of the walk's pace it is blurred by half of what it is then.
 SLOW = (3, 0.45)
+#: From so many times the walk's pace on it is a run, and the run's own pace, half of which the strip is blurred by then.
+FAST, RUN = 1.3, {"child": 45, "middle": 45, "old": 0}
 
 
 @lru_cache(None)
@@ -127,8 +129,10 @@ def sharp(age: str, light: str, fine: int = 1) -> np.ndarray:
 
 def reach(age: str, speed: int) -> float:
     """Over how many px of the road the strip is blurred while it goes back `speed` px in a tenth."""
-    whole = footing.read()[age].pace / 2
-    return 0 if speed <= SLOW[0] else whole / 2 if speed <= SLOW[1] * whole * 2 else whole
+    pace = footing.read()[age].pace
+    if speed > FAST * pace:
+        return RUN[age] / 2
+    return 0 if speed <= SLOW[0] else pace / 4 if speed <= SLOW[1] * pace else pace / 2
 
 
 @lru_cache(12)
