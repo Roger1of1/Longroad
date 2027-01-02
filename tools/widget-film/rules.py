@@ -68,7 +68,7 @@ class Pace:
 
 #: The fine day; the tired one, on which he sits for more of the time; the older man's own, slower in both; and a quieter fine day, drafted only to be shown beside
 #: the child's (pace.py). Roger said of the widget in use that too little happens, and too seldom.
-FINE, TIRED, SLOW, QUIET = Pace((60, 140), 450, 140, 0.45), Pace((50, 200), 400, 200, 0.55), Pace((60, 280), 600, 250, 0.55), Pace((60, 280), 600, 250, 0.45)
+FINE, TIRED, SLOW, QUIET = Pace((60, 140), 450, 140, 0.45), Pace((50, 200), 400, 200, 0.55), Pace((60, 280), 450, 250, 0.66), Pace((60, 280), 600, 250, 0.45)
 #: The longest way from one stop to the next if he runs in it.
 STRETCH = 600
 #: A beat: three times running as long from one scene to the next, or the same plain walk between them, to so many tenths.

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -100,7 +101,7 @@ class Stretches(unittest.TestCase):
         for order, words, told in ((1, "walk 2, waveWalk, walk *, stop, 4, sit, 45", "a lead-in of 2.0 s"), (1, "walk 3, waveWalk, walk *, stop, 4, sit, 20", "ends with seat for 2.0 s"),
                                    (1, "walk 3, waveWalk, walk *, stop, 45", "ends with stand"), (1, "walk 3, stop, 7, start, walk *, stop, 4, sit, 45", "a bare stop"),
                                    (1, "walk 3, stop, trick, 7, start, walk *, stop, 4, sit, 45", "trick at 0:05.3 comes too late after the finger"),
-                                   (1, "walk 3, stopShort, 1, trick, 7, start, walk *, stop, 4, sit, 45", "trick at 0:05.2 comes too late after the finger"),
+                                   (1, "walk 3, stopShort, 1, trick, 7, start, walk *, stop, 4, sit, 45", "trick at 0:04.1 comes too late after the finger"),
                                    (5, "walk 3, waveWalk, walk *, stop, 4, sit, 45", "touch 4 is answered over 0 places")):
             # (The last rest goes on to the end of a minute: so the others stand behind it.)
             with self.subTest(words=words):
@@ -127,6 +128,18 @@ class Stretches(unittest.TestCase):
             self.assertEqual(steps, 10)
             self.assertEqual(check.standing("child", [word]), [], word)
 
+    def test_who_has_run_brakes_at_once_and_his_shoes_stand(self) -> None:
+        """The child's short stop has places and a ground of its own: always slower, a whole round less than the other stop, and no shoe slides in it or at the join before it."""
+        for age in score.BRAKES:
+            shelf = score.library(age)
+            stop, whole = shelf.clip("stopShort"), shelf.clip("stop")
+            self.assertEqual(sum(whole.ground) - sum(stop.ground), shelf.foot.round, age)
+            self.assertEqual(list(stop.ground), sorted(stop.ground, reverse=True), age)
+            self.assertLessEqual(len(stop.shots), 10, age)
+            self.assertEqual(check.braking(age), [], age)
+            beside = tuple(replace(shot, offset=shot.offset + 4 * (n == 4)) for n, shot in enumerate(stop.shots))
+            self.assertIn("the shoe slides", "\n".join(check.braking(age, replace(stop, shots=beside))), age)
+
 
 class Rules(unittest.TestCase):
     def found(self, words: str, channel: str = "walk", age: str = "child") -> str:
@@ -135,19 +148,19 @@ class Rules(unittest.TestCase):
 
     def test_a_scene_is_read_with_its_cause(self) -> None:
         made = score.film("child", "walk", score.phrases("4, sit, 120, rise, 4, stretch, 5, start, walk 8, dashWalk, walk 2, dashWalk, walk 13, dashLongWalk, walk 8, stop\n"
-                                                         "5, yawn, 4, start, walk 3, dashWalk, stopShort\n1, kneesRestUp, 5, start, walk 8, stop"))
+                                                         "5, yawn, 4, start, walk 4, dashWalk, stopShort\n1, kneesRestUp, 5, start, walk 8, stop"))
         found = rules.scenes(made)
         self.assertEqual([scene.does for scene in found], ["dashWalk dashWalk", "dashLongWalk", "yawn", "dashWalk kneesRestUp", "sit stretch"])
-        self.assertEqual([scene.before for scene in found], [80, 130, 80, 30, 80])
+        self.assertEqual([scene.before for scene in found], [80, 130, 80, 40, 80])
         self.assertEqual([scene.long - scene.stopped for scene in found], [80, 51, 0, 30, 0])
         self.assertEqual(rules.seats(made), [(4 + 32, 120)])
 
     def test_what_a_run_has_brought_comes_at_once(self) -> None:
-        for words, told in (("kneesRestUp, 5, start, walk 9, dashWalk, stopShort", ""), ("2, kneesRestUp, 5, start, walk 9, dashWalk, stopShort", ""),
-                            ("3, kneesRestUp, 5, start, walk 9, dashWalk, stopShort", "kneesRestUp at 0:00.3 comes too long after the run"),
+        for words, told in (("kneesRestUp, 5, start, walk 10, dashWalk, stopShort", ""), ("2, kneesRestUp, 5, start, walk 10, dashWalk, stopShort", ""),
+                            ("3, kneesRestUp, 5, start, walk 10, dashWalk, stopShort", "kneesRestUp at 0:00.3 comes too long after the run"),
                             ("kneesRestUp, 5, start, walk 9, dashWalk, stop", "kneesRestUp at 0:00.0 comes too long after the run"),
                             ("kneesRestUp, 5, start, walk 8, dashWalk, walk, stop", "kneesRestUp at 0:00.0, and he has not just run"),
-                            ("4, sit, 120, rise, 5, start, walk 9, dashWalk, stopShort", "sit at 0:00.4 comes too long after the run"),
+                            ("4, sit, 120, rise, 5, start, walk 10, dashWalk, stopShort", "sit at 0:00.4 comes too long after the run"),
                             ("5, start, walk 9, dashWalk, stop", "a bare stop")):
             with self.subTest(words=words):
                 found = [one for one in self.found(words).splitlines() if "run" in one or "stop at" in one]

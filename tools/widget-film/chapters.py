@@ -93,15 +93,16 @@ WORDS = {
     "child on the road": ("child", "stand", "5, start, walk 2, stop, 10"),
     "grown-up on the road": ("middle", "stand", "5, start, walk 5, stop, 10"),
     "grown-up in the morning": ("middle", "sleep", "10, wakeUp, 12, rise, 3, stretch, 4, start, walk 5, stop, 4, sit, 20, fallAsleep"),
-    "child runs": ("child", "stand", "5, start, walk 5, dashLongWalk, stopShort, kneesRestUp, 3, start, walk 2, stop"),
+    "child runs": ("child", "stand", "5, start, walk 6, dashLongWalk, stopShort, kneesRestUp, 3, start, walk 2, stop"),
     "grown-up jogs": ("middle", "stand", "5, start, walk 7, jogWalk, stopShort, waist, 3, start, walk 5, stop"),
     "grown-up after a workout": ("middle", "stand", "5, start, walk 3, jogLongWalk, stopShort, kneesRest, 3, start, walk 5, stop"),
     "older man rests": ("old", "stand", "5, start, walk 6, stop, 3, sit, 20, rise, 3, start, walk 6, stop"),
     "child is tired": ("child", "stand", "5, start, walk 2, stop, 3, yawn, 3, sit, 30, rise"),
     "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),
-    "child touched": ("child", "stand", "10, start, walk 8, stopShort, trick, 15, start, walk 2, stop"),
+    "child touched": ("child", "stand", "10, start, walk 8, stopShort, trick, 6, start, walk 3, stop"),
     "older man touched": ("old", "stand", "10, start, walk 5, waveWalk, walk 8, stop"),
-    "older man sits down": ("old", "stand", "10, start, walk 6, stop, 4, sit, 30, rise"),
+    "grown-up uphill": ("middle", "stand", "5, start, walk 3, jogWalk, walk 4, stop"),
+    "child downhill": ("child", "stand", "5, start, walk 3, dashWalk, walk 6, stop"),
 }
 
 
@@ -225,13 +226,15 @@ def second(studio: Studio) -> Chapter:
 
 
 def third(studio: Studio) -> Chapter:
-    """The older man uphill: he walks, stops, sits down."""
-    return Chapter("3-uphill", [("老人上坡，走得慢\n走累了，就坐下歇一歇", cut(studio.stage("old", "care"), "older man sits down", ("walk", 0, 60), ("seat", 0, 10)))])
+    """Up and down: the ground goes with the feet on a hill too, also where one runs."""
+    words = "上坡下坡都一样：\n脚踩到哪，路跟到哪"
+    return Chapter("3-hills", [(words, cut(studio.stage("middle", "care"), "grown-up uphill", ("jogWalk", 0, -7), ("walk", 1, 10))),
+                               (words, cut(studio.stage("child", "go"), "child downhill", ("dashWalk", 0, -7), ("walk", 1, 10)))])
 
 
 def fourth(studio: Studio) -> Chapter:
     """A finger on the child, who stops and jumps for joy, and on the older man, who waves as he walks on."""
-    child = plain(studio.stage("child"), short("child touched"), 92, 191)
+    child = plain(studio.stage("child"), short("child touched"), 92, 187)
     old = plain(studio.stage("old", weather="cloudy"), short("older man touched"), 79, 163)
     return Chapter("4-touch", [("手指一碰，头上冒出三笔\n两秒左右，小孩停下来，高兴得跳起来", touched(child, "child", 12)),
                                ("碰一碰老人\n老人一边走，一边回头挥挥手", touched(old, "old", 12))])
@@ -252,8 +255,8 @@ def fifth(studio: Studio) -> Chapter:
 
 
 def sixth(studio: Studio) -> Chapter:
-    """The medium widget: the older man stops and sits down by the road."""
-    return Chapter("6-wide", [("宽的小组件\n看得见更远的海岸", cut(studio.stage("old", family="systemMedium"), "older man sits down", ("stop", 0, -5), ("seat", 0, 8)))])
+    """The medium widget: the child runs, gets his breath back, and goes on."""
+    return Chapter("6-wide", [("宽的小组件\n看得见更远的海岸", cut(studio.stage("child", family="systemMedium"), "child runs", ("dashLongWalk", 0, 18), ("start", 1, 16)))])
 
 
 CHAPTERS = {1: first, 2: second, 3: third, 4: fourth, 5: fifth, 6: sixth}

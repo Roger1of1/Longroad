@@ -60,7 +60,8 @@ class Composer:
         self.rota, self.seat = rules.ROTA[channel][age], rules.SEATS[channel][age]
         foot = self.shelf.foot
         self.round = len(foot.takes["walk"])
-        self.around, self.between = foot.strip // foot.round, foot.rounds    # rounds in the strip, and those a stop with its setting-off takes
+        self.around = foot.strip // foot.round                               # the rounds in the strip, and those a stop with its setting-off takes
+        self.between = {stop: self.road(stop, "start") for stop in rules.STOPS}
         self.blinks = BLINKS[age]
         self.runs = {scene: times for scene, times in self.rota.items() if not rules.acts(scene)[1]}
         self.stops = {scene: times for scene, times in self.rota.items() if rules.acts(scene)[1]}
@@ -71,9 +72,9 @@ class Composer:
         return len(self.shelf.clip(word).shots)
 
     @lru_cache(None)
-    def road(self, word: str) -> int:
-        """How many rounds of the walk's ground an act of the walk takes."""
-        return round(sum(self.shelf.clip(word).ground) / self.shelf.foot.round)
+    def road(self, *words: str) -> int:
+        """How many rounds of the walk's ground an act of the walk takes, or a stop together with the setting-off after it."""
+        return round(sum(sum(self.shelf.clip(word).ground) for word in words) / self.shelf.foot.round)
 
     def played(self, words: list[str]) -> int:
         return sum(int(word) if word.isdigit() else self.tenths(word.split()[0]) * int((word.split() + ["1"])[1]) for word in words)
@@ -123,7 +124,7 @@ class Composer:
         groups = [*(rules.acts(scene)[0] for scene in alone), *[brings] * bool(brings)]
         between = [[dice.randint(1, rules.ROUNDS) for _ in runs[1:]] for runs in groups]
         pieces = [dice.randint(least, most) for _ in range(len(alone) + 1)]
-        ground = self.between + sum(pieces) + sum(map(sum, between)) + sum(self.road(run) for runs in groups for run in runs)
+        ground = self.between["stop" if not brings else "stopShort"] + sum(pieces) + sum(map(sum, between)) + sum(self.road(run) for runs in groups for run in runs)
         gives = dice.randrange(len(pieces))
         fits = [k for k in range(least, most + 1) if (ground - pieces[gives] + k) % self.around == 0]
         if not fits:

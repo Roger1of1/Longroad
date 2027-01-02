@@ -6,8 +6,8 @@ composer drafts only for this (`rules.QUIET`), below one of the child's own (sco
     $P -I -B tools/widget-film/pace.py --pools <file> OUT        # OUT/pace.mp4, and the numbers of every page on which he walks
     $P -I -B tools/widget-film/pace.py --numbers                 # the numbers alone
 
-Of each page that stretch is shown which is most like the whole: it begins and ends as he walks, so that no scene is cut in two, and has as many scenes, no two alike if
-there is such a one, and as much to see at a glance. It belongs to the preview and not to the repository's films: see chapters.py for `--pools` and the font.
+Of each page that stretch is shown which is most like the whole: it begins and ends as he walks, so that no scene is cut in two, and has as many scenes, no two alike, of
+those he plays most often, and as much to see at a glance; and the two never sit at the same time, for then there is nothing to compare. It belongs to the preview and not to the repository's films: see chapters.py for `--pools` and the font.
 """
 from __future__ import annotations
 
@@ -46,15 +46,20 @@ def within(made: score.Film, first: int) -> list[rules.Scene]:
     return [one for one in rules.scenes(made) if (one.at - first) % whole < LONG - 30 or (one.at + one.long - 30 - first) % whole < LONG - 30]
 
 
-def typical(made: score.Film) -> int:
-    """The first tenth of the stretch that is most like the page."""
-    many, seen = len(rules.scenes(made)) / len(made) * LONG, rules.glances(made)
-    busy = rules.looks(made)
+def seated(made: score.Film, first: int) -> set[int]:
+    """The tenths of the stretch in which he sits."""
+    return {(at + n - first) % len(made) for at, long in rules.seats(made) for n in range(long)} & set(range(LONG))
 
-    def unlike(first: int) -> tuple[int, int, float]:
+
+def typical(made: score.Film, other: set[int] = frozenset()) -> int:
+    """The first tenth of the stretch that is most like the page, and in which he does not sit while the `other` one does."""
+    many, seen = len(rules.scenes(made)) / len(made) * LONG, rules.glances(made)
+    busy, often = rules.looks(made), Counter(one.does for one in rules.scenes(made))
+
+    def unlike(first: int) -> tuple[int, int, int, float, float]:
         found, here = [one.does for one in within(made, first)], [busy[(first + n) % len(made)] for n in range(LONG - 100)]
         same = len(found) - len(set(found)) + 2 - len({" ".join(rules.acts(does)[1]) for does in found})
-        return round(abs(len(found) - many)), max(same, 0), abs(sum(here) / len(here) - seen)
+        return len(seated(made, first) & other), round(abs(len(found) - many)), max(same, 0), -sum(often[does] for does in found) / max(len(found), 1), abs(sum(here) / len(here) - seen)
 
     walks = [tenth for part in made.parts if part.kind == "walk" for tenth in range(part.at, part.at + part.long)]
     there = set(walks)
@@ -85,7 +90,8 @@ def main(argv: list[str]) -> int:
             if score.page(age, channel).is_file():
                 print(told(f"{age}.{channel}", score.read(age, channel)))
     print(told("the quieter page", pages[0]), "\n  its faults:", rules.faults(pages[0], rules.QUIET) or "none")
-    firsts = [typical(made) for made in pages]
+    firsts = [typical(pages[0])]
+    firsts.append(typical(pages[1], seated(pages[0], firsts[0])))
     shown = [within(made, first) for made, first in zip(pages, firsts)]
     for name, first, scenes in zip("AB", firsts, shown):
         print(f"{name}: from {score.at(first)} on for {LONG / 10:.0f} s: " + ", ".join(f"{one.does} after {(one.at - first) / 10:.0f} s" for one in scenes))
