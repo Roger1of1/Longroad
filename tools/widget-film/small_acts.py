@@ -719,7 +719,9 @@ class Ready(NamedTuple):
 
 #: The older man's answers to a finger (old_answers.py: it needs OpenCV, and the clip). The wave in the walk is there from three of its pictures on.
 ANSWERS = [*(Ready("old", name, f"old-wave-walk-{first}", "walks on, turns his head to us, waves and laughs for joy")
-             for name, first in (("waveWalk", 0), ("waveWalkFrom5", 5), ("waveWalkFrom10", 10)))]
+             for name, first in (("waveWalk", 0), ("waveWalkFrom5", 5), ("waveWalkFrom10", 10))),
+           Ready("old", "waveStand", "old-wave-stand-living", "stands, turns his head to us, waves and laughs for joy"),
+           Ready("old", "seatWave", "old-seat-wave-living", "sits, turns his head to us, waves and laughs for joy")]
 #: Mended by hand (mends.py).
 MENDED = [Ready("old", "backStretch", "old-back-stretch-mended", "a hand on his back, straightens up"),
           Ready("child", "nodOff", "child-nod-off-mended", "nods off, and starts awake"),
