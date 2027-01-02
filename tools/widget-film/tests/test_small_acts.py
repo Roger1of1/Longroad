@@ -398,14 +398,18 @@ class SmallActs(unittest.TestCase):
                 self.assertTrue(20 <= dark[0] < dark[1] <= 120, dark)
 
     def test_a_hand_comes_to_his_waist_and_the_rest_of_him_stands_still(self):
-        """The grown-up puts a hand to his waist: nothing but the near arm is another than where he stands (and his lids, for a blink), the elbow
-        goes back and comes to rest with ease, and the picture is held for two seconds and a half at most."""
+        """The grown-up puts a hand to his waist: nothing but the near arm is another than where he stands (and his lids, for a moment), the elbow
+        goes back and comes to rest with ease, lies there for less than a second, his eyes shut in the midst of it, and comes down quicker than up."""
         folder = sa.PACKS / "middle-waist"
         build, where = json.loads((folder / "build.json").read_text(encoding="utf-8")), sa.posture("middle", "stand")
         own, take = where.own(0), build["take"]
-        held = max(set(take), key=take.count)
-        self.assertEqual(take[:held + 1], take[:-held - 2:-1], "there and back the same way")
-        self.assertTrue(20 <= take.count(held) + take.count(held + 1) <= 25)
+        held = max(take) - 1
+        rests = [k for k, i in enumerate(take) if i >= held]
+        down = take[rests[-1] + 1:]
+        self.assertEqual(take[:held + 1] + rests, [*range(held + 1), *range(held, held + len(rests))], "every picture of the way up, and one rest")
+        self.assertTrue(8 <= len(rests) <= 9 and 20 <= len(take) - 1 <= 22)
+        self.assertEqual([i for i, _ in itertools.groupby(take[rests[0]:rests[-1] + 1])], [held, held + 1, held])
+        self.assertTrue(down == sorted(down, reverse=True) and held - 3 <= down.index(0) + 1 < held, f"down by {down}")
         elbow = []
         for i in range(max(take) + 1):
             shown = in_place(folder, i, build, where.origin, own.shape[:2])
