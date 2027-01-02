@@ -50,7 +50,7 @@ BACKWARDS = {"child.rise": "sit"}
 #: little faster than his shoes say, and the more pictures share that, the less it is in each. They are the walk's pictures and cost none.
 PADS = {"child.start": 30, "child.dash": 54, "middle.start": 90, "middle.jog": 60, "old.start": 90}
 #: Pictures left out of the middle of a clip, from the first of them up to the one that is shown again: he holds still there for so long that one sees a picture and not him.
-HELD = {"middle.stretch": (42, 54)}
+HELD = {"middle.stretch": (42, 54), "old.backStretch": (50, 53)}
 #: The one picture of each rest.
 RESTS = {"child.stand": ("drawn-frames/stand", "frame-00.png"), "child.seat": ("drawn-frames/seated", "frame-00.png"),
          "middle.stand": ("drawn-ages/rest-middle-stand", "rest.png"), "middle.seat": ("drawn-ages/rest-middle-seat", "rest.png"),

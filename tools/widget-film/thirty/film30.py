@@ -2,11 +2,12 @@
 """The film for Roger at thirty pictures a second, made of whole takes (the coordinator's order of 2 January 2027; docs/handoffs/widget-film.md).
 
     P=/tmp/longroad-widget-bake-venv/bin/python
+    $P -I -B tools/widget-film/thirty/film30.py three OUT                # the film of all three ages, with its captions
     $P -I -B tools/widget-film/thirty/film30.py half OUT                 # the child's half minute; half-middle and half-old: the other two's
     $P -I -B tools/widget-film/thirty/film30.py sheet OUT WORDS ...      # pictures of some words, one beside the other (--help)
 
-A scene is some words of the score (score30.py) on one stage, from one mark to another, with the caption over it. The card, its letters and its paper are the last
-film's (../chapters.py).
+A scene is some words of the score (score30.py) on one stage, from one mark to another, with the caption over it, or one caption after the other while he goes on. The card, its
+letters and its paper are the last film's (../chapters.py).
 """
 from __future__ import annotations
 
@@ -53,9 +54,16 @@ def tenth(made: score.Film, mark: tuple[str, int, int]) -> int:
     return ([part.at for part in made.parts if part.name == name][which] + more) * FINE
 
 
+@lru_cache(None)
+def goes_over(one: str, other: str, step: int) -> Image.Image:
+    """The card on the way from one caption to the next: the first fades, then the other comes, so that they never stand one on the other."""
+    shown = 1 - 2 * step / (FADE + 1)
+    return Image.blend(chapters.card(""), chapters.card(one if shown > 0 else other), abs(shown))
+
+
 @dataclass
 class Scene:
-    """A stretch of a film on a stage. `fingers`: at which tenths of the scene a finger comes."""
+    """A stretch of a film on a stage. `later`: the captions that follow the first one, and at which tenths of the scene; `fingers`: at which a finger comes."""
     caption: str
     stage: stage30.Stage
     made: score.Film
@@ -63,9 +71,20 @@ class Scene:
     last: int
     fingers: tuple[int, ...] = ()
     seated: bool = False
+    later: tuple[tuple[int, str], ...] = ()
 
     def __len__(self) -> int:
         return self.last - self.first
+
+    def card(self, n: int) -> Image.Image:
+        """The card under its picture `n`."""
+        now = self.caption
+        for at, words in self.later:
+            step = n - at * FINE + 1
+            if 0 < step <= FADE:
+                return goes_over(now, words, step)
+            now = words if step > FADE else now
+        return chapters.card(now)
 
     def picture(self, n: int) -> Image.Image:
         made = self.stage.moment(self.made, self.first + n)
@@ -85,8 +104,8 @@ def scene(caption: str, on: stage30.Stage, age: str, text: str, posture: str = "
     return Scene(caption, on, made, tenth(made, first) if first else 0, tenth(made, last) if last else len(made), **more)
 
 
-def laid(caption: str, now: Image.Image, on: stage30.Stage) -> Image.Image:
-    made = chapters.card(caption).copy()
+def laid(card: Image.Image, now: Image.Image, on: stage30.Stage) -> Image.Image:
+    made = card.copy()
     widget = film.rounded(now, on.k)
     wide = chapters.CARD[0] - 2 * chapters.MARGIN
     if widget.width != wide:
@@ -97,13 +116,13 @@ def laid(caption: str, now: Image.Image, on: stage30.Stage) -> Image.Image:
 
 def pictures(scenes: list[Scene]):
     for which, one in enumerate(scenes):
-        empty = chapters.card(one.caption)
         if which:
-            yield from [empty] * EMPTY
+            yield from [one.card(0)] * EMPTY
         for n in range(len(one)):
+            empty = one.card(n)
             comes, goes = n + 1 if which else FADE + 1, len(one) - n if which < len(scenes) - 1 else FADE + 1
             shown = min(comes, goes, FADE + 1) / (FADE + 1)
-            now = laid(one.caption, one.picture(n), one.stage)
+            now = laid(empty, one.picture(n), one.stage)
             yield now if shown == 1 else Image.blend(empty, now, shown)
 
 
@@ -173,7 +192,27 @@ def half(age: str) -> list[Scene]:
     return [Scene("", stage(age), made, 0, len(made), fingers_before(made, *FINGERS))]
 
 
-FILMS = {"half": lambda: half("child"), "half-middle": lambda: half("middle"), "half-old": lambda: half("old")}
+#: The film of all three: what each does by itself, and then twice for a finger, each time under its own caption. The child stands at first, the others come walking.
+THREE = (("child", "stand", "5, start, dash, stop, 1, sit, 12, rise, 1, start, walk 1, stop[:33], jump, start, walk 1, waveWalk, walk 1",
+          ("小孩走着走着，跑几步\n停下来坐一会儿，再接着走", "手指一碰，两秒左右\n小孩停下来，高兴得跳起来", "走着的时候再碰一下\n小孩一边走，一边挥手")),
+         ("middle", "walk", "walk 1, jog, stop, 1, sit, 12, rise, stretch, 1, start, stop, dance, start, waveWalk, walk 1",
+          ("大人小跑一段，坐下歇歇\n站起来伸个懒腰，再走", "手指一碰\n大人停下来，跳几下舞", "再碰一下\n大人一边走，一边挥手")),
+         ("old", "walk", "walk 2, stop, 1, sit, 12, rise, backStretch, 1, start, stop, bow, start, waveWalk, stop, 8",
+          ("老人拄着拐杖慢慢走\n坐下歇歇，起来直直腰，再走", "手指一碰\n老人停下来，弯腰打个招呼", "再碰一下\n老人一边走，一边挥手")))
+#: How long before a finger its caption comes, tenths: one reads it, and then the finger is there.
+READ = 7
+
+
+def three() -> list[Scene]:
+    scenes = []
+    for age, posture, words, captions in THREE:
+        made = played(age, words, posture)
+        fingers = fingers_before(made, *FINGERS)
+        scenes.append(Scene(captions[0], stage(age), made, 0, len(made), fingers, later=tuple((at - READ, text) for at, text in zip(fingers, captions[1:]))))
+    return scenes
+
+
+FILMS = {"three": three, "half": lambda: half("child"), "half-middle": lambda: half("middle"), "half-old": lambda: half("old")}
 
 
 def sheet(out: Path, age: str, text: str, posture: str, first: int, last: int, step: int, across: int, box: tuple[int, int, int, int], scale: float) -> None:

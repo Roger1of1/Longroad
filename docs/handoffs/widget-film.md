@@ -8,13 +8,15 @@ feet, and the film that shows it before anything is built. Branch `claude/widget
 **2 January 2027, from 01:30 on: the next film, thirty pictures a second, made of whole takes only** (Roger, 00:50: the acts looked stiff and uncanny; the coordinator's order of the same night). It is made beside the old one, in `tools/widget-film/thirty/`; the old score,
 its tools and its films are what the widget in hand is made of and stay as they are until the new film has its yes. Nothing of it is in the fonts or in Swift.
 
-- **Done: the child's half minute** (walk, dash, walk, sit, rise, a finger: jump; a finger: wave; 40 s), with Roger since 04:20 on 2 January, and **the grown-up's** (walk, jog, walk, sit, rise, stretch, a finger: dance; a finger: wave; 39 s). Not done yet: the older man's, then the film of all three, then the pages.
+- **Done: a half minute of each**: the child's (walk, dash, walk, sit, rise, a finger: jump; a finger: wave; 40 s), with Roger since 04:20 on 2 January; the grown-up's (walk, jog, walk, sit, rise, stretch, a finger: dance; a finger: wave; 39 s); the older man's (walk, sit, rise, a hand at his back, a finger: bow; a finger: wave; 42 s). **The film of all three**
+  (`film30.py three`, 105 s, each with three Chinese captions that follow one another while he goes on) is made of the same. Then come the pages.
 - **The clock** (`score30.py`): the table stays in tenths, and every tenth has three pictures of him and three places of the ground. Rests and parts begin and end on a whole tenth; a clip may leave the walk, or come back to it, between two, and the walk's own pictures fill the tenth up (`PADS`: after a setting-off or a run
   some whole rounds of them, which share what the ground has to go more than his shoes say). `HELD`: pictures left out of a clip where he holds still for too long.
 - **The walks** (`walks.py`, into `takes30/<age>.walk`): the loops' own torn pictures are made whole, two of the child's, eleven of the grown-up's, eleven of the older man's: legs of another round of the same take, slits closed, the cane laid straight; and the jump of the grown-up's scarf where the round begins anew is taken back.
 - **The ways** (`raws.py`, `cut.py`): stop, setting-off, sitting down and getting up of all three ages, cut out of the raw takes. One raw picture is one thirtieth, so nothing is made up between them; where a clip meets the walk or a rest the small way from one drawing to the other is given to the first or the last pictures.
   Led apart from him, because a flow cannot find them: the older man's cane (`cane.py`), which also keeps its length now while he gets up (`grip.py`; in the take it grew to half as much again and its crook melted before his face), and the two ends of the grown-up's scarf (`scarf.py`).
-  `patch.py` mends single pictures of finished clips.
+  `patch.py` mends single pictures of finished clips, in place, from a copy it keeps beside them (`before/`), so it may run again: a part of him that is his neighbour's picture's; a shoe of the child's that the take itself smears where it passes the other leg (`PASSES`); the grown-up's scarf without two hops as he sets off (`SWUNG`); the end of the older man's scarf,
+  which hung as a straight band when he had got up and was a leaf in the next picture, and now goes over in fifteen (`SETTLED`, `tail.py`); and the last six to ten pictures before every rest, which take on step by step what the rest's drawing has and they have not (`EASED`), where all lines had changed at once.
 - **The acts** are clips of the lane TAKES (`takes30/`, in the scratch folder; the format is that of `cut.py`).
 - **The ground** (`ground30.py`, `settle.py`, `ground.json`): the planted shoe is followed from picture to picture, and the ground goes with it, one place a picture for all four roads at once. Its whole pixels are chosen so that no single slip is large (`settle.stepped`). Slip of the planted shoe in px a picture (three px are a point), on average and at most, on the worst of the four roads:
 
@@ -26,10 +28,11 @@ its tools and its films are what the widget in hand is made of and stay as they 
 | sitting down | ground and seat stand still | 0.07, 0.61 | 0.02, 0.27 |
 | getting up | the same backwards | 0.14, 0.75 | 0.05, 0.25 |
 | dash, jog | 0.45, 1.40 | 0.47, 1.49 | none |
-| wave while walking | 0.41, 1.19 | 0.45, 1.18 | open |
+| wave while walking | 0.41, 1.19 | 0.45, 1.18 | 0.34, 0.88 |
 
 - **The checks** so far: `judge.py` (how much changes from picture to picture, and where it pops or stands still), the coordinator's `torn.py` (crumbs, threads and slits in the outline), and eyes on large sheets of every seam and every picture in which one leg passes the other.
-- **Open**: the older man's acts, the film of all three ages, the pages, the count of different pictures.
+- **Seen on the films themselves** (`filmdiff`, a helper in the scratch folder): no step from one picture to the next is larger than twice those round it, and nothing stands still but he in his rests and for 9 pictures at the lowest place of the older man's bow.
+- **Open**: the pages, the runs of the workouts, the count of different pictures.
 
 What follows is the film of ten pictures a second, which the widget in hand is made of.
 
