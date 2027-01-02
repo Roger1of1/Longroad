@@ -55,8 +55,8 @@ SEATS = {"walk": {"child": (80, 120), "middle": (100, 150), "old": (80, 120)},
 #: at the end of a stop and the beginning of an act beside them, nothing moved for up to 1.1 s, and a reader without words takes a second of that for a picture that
 #: has stuck; now it is 0.8 at the most (check.hushed). Where a run has made him stop he stands for three tenths, no more and no less: it is the shortest rest
 #: out of which the widget can take him up for an answer (`rests` in DrawnFilmTouch.swift), and in the run itself there is none. When he bent down without it, a finger at the
-#: run's first step found the next such place after 7 to 11 s; now it does after 4 to 6, and he bends 1.6 s after the run, not 1.3. Where a finger has made him stop he
-#: answers without any rest.
+#: run's first step found the next such place after 7 to 11 s; now it does after 4 to 6, and one sees him bend 1.4 s after the run. These three tenths are nearly all there is between
+#: the last step and the bend: nobody out of breath stands like a post first (check.posted). Where a finger has made him stop he answers without any rest.
 QUICK, AT_ONCE = (3, 5), 3
 STOPS = ("stop", "stopShort")
 #: What he does without any rest after another thing, and only after that, or once he has got up: he straightens up, and his hand goes to his waist. By itself nothing causes it: the

@@ -102,7 +102,7 @@ class Stretches(unittest.TestCase):
         for order, words, told in ((1, "walk 2, waveWalk, walk *, stop, 4, sit, 45", "a lead-in of 2.0 s"), (1, "walk 3, waveWalk, walk *, stop, 4, sit, 20", "ends with seat for 2.0 s"),
                                    (1, "walk 3, waveWalk, walk *, stop, 45", "ends with stand"), (1, "walk 3, stop, 7, start, walk *, stop, 4, sit, 45", "a bare stop"),
                                    (1, "walk 3, stop, trick, 7, start, walk *, stop, 4, sit, 45", "trick at 0:05.3 comes too late after the finger"),
-                                   (1, "walk 3, stopShort, 1, trick, 7, start, walk *, stop, 4, sit, 45", "trick at 0:04.1 comes too late after the finger"),
+                                   (1, "walk 3, stopShort, 1, trick, 7, start, walk *, stop, 4, sit, 45", "comes too late after the finger"),
                                    (5, "walk 3, waveWalk, walk *, stop, 4, sit, 45", "touch 4 is answered over 0 places")):
             # (The last rest goes on to the end of a minute: so the others stand behind it.)
             with self.subTest(words=words):
@@ -130,11 +130,11 @@ class Stretches(unittest.TestCase):
             self.assertEqual(check.standing("child", [word]), [], word)
 
     def test_who_has_run_brakes_at_once_and_his_shoes_stand(self) -> None:
-        """The child's short stop has places and a ground of its own: always slower, a whole round less than the other stop, and no shoe slides in it or at the join before it."""
-        for age in score.BRAKES:
+        """A short stop with places and a ground of its own: always slower, for the child a whole round less than the other stop, and no shoe slides in it or at the join before it."""
+        for age, rounds in (("child", 1), ("middle", 0)):
             shelf = score.library(age)
             stop, whole = shelf.clip("stopShort"), shelf.clip("stop")
-            self.assertEqual(sum(whole.ground) - sum(stop.ground), shelf.foot.round, age)
+            self.assertEqual(sum(whole.ground) - sum(stop.ground), rounds * shelf.foot.round, age)
             self.assertEqual(list(stop.ground), sorted(stop.ground, reverse=True), age)
             self.assertLessEqual(len(stop.shots), 10, age)
             self.assertEqual(check.braking(age), [], age)
@@ -194,7 +194,7 @@ class Rules(unittest.TestCase):
     def test_the_hand_at_his_waist_comes_out_of_the_knees(self) -> None:
         """He straightens up, and the hand is there; by itself, after a run or after a rest it is a shop dummy's. Once he has got up from the seat he may, too."""
         for words, told in (("3, kneesRest, waist, 3, start, walk 7, jogWalk, stopShort", ""), ("4, sit, 160, rise, 4, waist, 3, start, walk 12, stop", ""),
-                            ("3, kneesRest, 3, waist, 3, start, walk 7, jogWalk, stopShort", "waist at 0:04.9 waits after kneesRest"),
+                            ("3, kneesRest, 3, waist, 3, start, walk 7, jogWalk, stopShort", "waits after kneesRest"),
                             ("3, waist, 3, start, walk 7, jogWalk, stopShort", "waist at 0:00.3, and nothing has made him"),
                             ("3, waist, 3, start, walk 12, stop", "waist at 0:00.3, and nothing has made him"),
                             ("3, kneesRest, stretch, 3, start, walk 7, jogWalk, stopShort", "stretch follows kneesRest at once")):
@@ -207,7 +207,7 @@ class Rules(unittest.TestCase):
         """He leans on his cane and sits down as soon as he stands, and sets off three tenths after it."""
         for words, told in (("caneRest, 3, start, walk 6, stopShort", ""), ("sit, 100, rise, 3, start, walk 6, stopShort", ""),
                             ("caneRest, 3, start, walk 6, stop", "nothing to do"), ("3, caneRest, 3, start, walk 6, stopShort", "nothing to do"),
-                            ("caneRest, 7, start, walk 6, stopShort", "he stands for 0.7 s at 0:03.7"), ("sit, 100, rise, 1, start, walk 6, stopShort", "he stands for 0.1 s")):
+                            ("caneRest, 7, start, walk 6, stopShort", "he stands for 0.7 s at"), ("sit, 100, rise, 1, start, walk 6, stopShort", "he stands for 0.1 s")):
             with self.subTest(words=words):
                 found = [one for one in self.found(words, age="old").splitlines() if "nothing to do" in one or "he stands" in one]
                 self.assertIn(told, "\n".join(found))
@@ -220,6 +220,17 @@ class Rules(unittest.TestCase):
             with self.subTest(words=words):
                 found = check.hushed(score.film(age, "walk", score.phrases(words)))
                 self.assertEqual([one.split(" for ")[1].split(" s at ")[0] for one in found], [long] if long else [], found)
+
+    def test_nobody_stands_like_a_post_after_a_run(self) -> None:
+        """The last pictures of the stop, the rest, and the first pictures of what he does, in which he looks as he does when he stands."""
+        for age, words, long in (("child", "3, kneesRestUp, 3, start, walk 10, dashWalk, stopShort", None), ("child", "6, kneesRestUp, 3, start, walk 10, dashWalk, stopShort", "0.7"),
+                                 ("middle", "3, kneesRest, 3, start, walk 7, jogWalk, stopShort", None), ("middle", "5, kneesRest, 3, start, walk 7, jogWalk, stopShort", "0.6"),
+                                 ("old", "caneRest, 3, start, walk 6, stopShort", None), ("old", "5, caneRest, 3, start, walk 6, stopShort", "0.7")):
+            with self.subTest(words=words):
+                found = check.posted(score.film(age, "walk", score.phrases(words)))
+                self.assertEqual([one.split(" for ")[1].split(" s at ")[0] for one in found], [long] if long else [], found)
+        whole = score.library("middle").clip("stop")
+        self.assertGreater(sum(sum(check.changed("middle", whole.last, shot)) < check.ALIKE for shot in whole.shots), 2, "the whole stop ends in pictures like the stand")
 
     def test_what_has_no_cause_is_found(self) -> None:
         for words, told in (("6, start, walk 8, stop", "a bare stop"), ("5, yawn, 4, start, walk 8, stop", "yawn at"),

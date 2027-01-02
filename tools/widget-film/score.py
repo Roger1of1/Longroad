@@ -78,17 +78,22 @@ SITS = {"middle": {"sit": [0, 0, 0, 0, -1, -1, -1, -2, -2, -3, -3, -4, -4, -5, -
                          -8, -8, -8, -8, -8, -7, -6, -5, -3, -2, -1, 0]}}
 #: Pictures of a clip that are left out. One is no drawing but two of them laid over each other, a leg twice (the grown-up's first after the seat). The others
 #: stand still, or nearly: a second more in which he has done one thing and not begun the next looks like a film that hangs. The grown-up settles
-#: after getting up in every other picture, a yawn is over when the hand is down, and the older man bows a moment sooner.
-LEAVES_OUT = {"middle.rise": (1, 25, 27, 29, 31, 32, 34, 35, 36), "child.yawn": tuple(range(36, 42)), "middle.yawn": (26, 27, 28), "old.trick": (1, 2)}
-#: And the pictures of the stop that `stopShort` leaves out. Somebody who stops for something does it as soon as he stands: two pictures in which the ground lies
-#: still, and then the next thing. With all of them, and a rest behind, he stood for nearly a second: the reader of 1 January 2027 had forgotten the run
-#: by then, or thought nothing would come of the finger.
+#: after getting up in every other picture, a yawn is over when the hand is down, and the older man bows a moment sooner. Who bends down to get his breath back, or leans on
+#: his cane, does so at once: the first pictures, in which one sees no more than a lid, are left out.
+LEAVES_OUT = {"middle.rise": (1, 25, 27, 29, 31, 32, 34, 35, 36), "child.yawn": tuple(range(36, 42)), "middle.yawn": (26, 27, 28), "old.trick": (1, 2),
+              "child.kneesRestUp": (1,), "middle.kneesRest": (1,), "old.caneRest": (1, 2)}
+#: And the pictures of the stop that `stopShort` leaves out. Somebody who stops for something does it as soon as he stands. The last pictures of the whole stop look like
+#: the one of the stand, and with them, and a rest behind, he stood for nearly a second: one reader of 1 January 2027 had forgotten the run by then, or thought
+#: nothing would come of the finger; another saw him "standing straight as a post first and only then folding. Nobody out of breath does that".
+#: So the child and the grown-up are on both feet with the last step, and the older man as soon as his cane is set down.
 #: The child's has besides one whole round of plain walk in it before he brakes. Who has run, or whom a finger stops, brakes at once: from the picture on in which his
 #: legs are again where they are in the first one.
-SHORT = {"child": (*range(11), 21, 22), "middle": (14,), "old": (22, 24, 25, 26, 27)}
-#: In the whole stop the ground has already slowed down by that picture, so the child's has places and a ground of its own: for each picture how far it lies beside his
-#: place, and how far the ground goes, from the walk's pace down to nothing. The ground goes exactly one round less. check.py measures the shoes, on all four roads.
-BRAKES = {"child": ((-4, 23), (-7, 22), (-5, 20), (-4, 17), (-6, 14), (-6, 11), (-3, 7), (-1, 3), (-1, 1), (2, 0))}
+SHORT = {"child": (*range(11), 20, 21, 22), "middle": (10, 11, 12, 13, 14), "old": (22, 24, 25, 26, 27)}
+#: Without those pictures the ground has to come to rest sooner, so these stops have places and a ground of their own: for each picture how far it lies beside his
+#: place, and how far the ground goes, from the walk's pace down to nothing. The child's ground goes exactly one round less than in the whole stop, the grown-up's
+#: as far as there. check.py measures the shoes, on all four roads.
+BRAKES = {"child": ((-4, 23), (-7, 22), (-5, 20), (-4, 17), (-6, 14), (-6, 11), (-3, 7), (-1, 3), (-1, 1)),
+          "middle": ((-2, 21), (-1, 20), (-5, 20), (-3, 19), (-4, 17), (-5, 14), (-4, 11), (-4, 8), (-5, 5), (-5, 3))}
 #: Pictures of another clip a clip goes through first, after the one it begins in. Without its second picture (above) the grown-up's getting up began with a
 #: leg that came 10 points nearer in one tenth: now he draws it in through the sitting-down's own pictures, and then puts his hands on his knee.
 LEADS_IN = {"middle.rise": ("sit", (24, 23, 22, 21, 20))}
