@@ -6,6 +6,10 @@ the drawings"). The packs they are in stay as they are; each mended one has a na
   third hand, in 11 to 20 a pale wedge. The air behind him is there instead, and the lines round it stay as they were drawn.
 - `drawn-actions/middle-stretch-mended`: while both the grown-up's hands lay behind his head a bit of his far sleeve stood out between his forelock, his brow and
   his nose, as if something stuck to his face. In pictures 10 to 18 there is air; before and after them his elbow goes past his face as it was drawn.
+- `drawn-actions/middle-seat-wave-mended`: in the grown-up's seated wave the hair at his nape ended in a straight column with a corner wherever he looks ahead, and
+  his collar was duller there. It is round, and its own red, as where he sits (nape.py).
+- `drawn-actions/child-wave-walk-mended`, `child-wave-stand-`, `child-seat-wave-`, `middle-wave-walk-`, `middle-wave-stand-` and `middle-seat-wave-mended`: while they
+  laughed at us their eyes stood wide open for a second and a half. They blink once, for two tenths, with the shut eyes of their own trick (blink.py).
 - `drawn-ages/old-walk-v4b-mended`: the walk's picture 30, in which a grey-violet rest of the trousers stood beside the cane above the shoe.
   It has the number, the canvas and the ground point of the picture it stands in for.
 - `drawn-actions/child-nod-off-mended`: where he nods off, the clip's head and shoulders were laid on the still body along a row, which cut off the
@@ -46,10 +50,12 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import blink  # noqa: E402
 import cane  # noqa: E402
 import hands  # noqa: E402
 import knee  # noqa: E402
 import mouths  # noqa: E402
+import nape as seated_nape  # noqa: E402
 import run_arms  # noqa: E402
 import small_acts as sa  # noqa: E402
 from drawing import dense, followed  # noqa: E402
@@ -180,6 +186,46 @@ def arms_behind_his_head() -> dict[str, bytes]:
     return files | {"build.json": written(note)}
 
 
+# MARK: - The waves
+
+SEAT_WAVE = "drawn-actions/middle-seat-wave"
+
+
+def blinking(name: str) -> tuple[dict[str, bytes], dict]:
+    """The tenths of a wave in which they blink, and what is said of them."""
+    source, how, files = sa.BAKE / "drawn-actions" / name, blink.SHUT[name.split("-")[0]], {}
+    ground = lambda folder: json.loads((folder / "build.json").read_text(encoding="utf-8"))["originPx"]
+    read = lambda folder, k: np.asarray(Image.open(sa.life.frame_file(folder, k)).convert("RGBA"))
+    drawn = sa.BAKE / how.pack
+    for k, eyes in blink.OPEN[name].items():
+        picture = blink.shut(read(source, k), ground(source), eyes, read(drawn, how.picture), ground(drawn), how)
+        files[f"frame-{k:03d}.webp"] = sa.encoded(picture, exactly=True)
+    return files, {"mended": sorted(blink.OPEN[name]), "blink": f"the shut eyes of {how.pack}, picture {how.picture} (blink.py)"}
+
+
+def blinks(name: str) -> dict[str, bytes]:
+    """The files of <name>-mended, where they only blink."""
+    build = json.loads((sa.BAKE / "drawn-actions" / name / "build.json").read_text(encoding="utf-8"))
+    files, said = blinking(name)
+    note = {"action": f"{name}-mended", "made": "tools/widget-film/mends.py", **said, "source": f"drawn-actions/{name}",
+            **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx")}}
+    return files | {"build.json": written(note)}
+
+
+def seated_wave() -> dict[str, bytes]:
+    """The files of middle-seat-wave-mended: the pictures in which his hair ended in a corner, and the two in which he blinks."""
+    source = sa.BAKE / SEAT_WAVE
+    files, said = blinking("middle-seat-wave")
+    build = json.loads((source / "build.json").read_text(encoding="utf-8"))
+    read = lambda k: np.asarray(Image.open(sa.life.frame_file(source, k)).convert("RGBA"))
+    for k in seated_nape.NAPE:
+        files[f"frame-{k:03d}.webp"] = sa.encoded(seated_nape.rounded(read(k), read(0), k, build["originPx"]), exactly=True)
+    note = {"action": "middle-seat-wave-mended", "made": "tools/widget-film/mends.py", "mended": sorted([*seated_nape.NAPE, *said["mended"]]), "blink": said["blink"],
+            "source": f"{SEAT_WAVE}, his nape round and his collar as red as where he sits (nape.py)",
+            **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx")}}
+    return files | {"build.json": written(note)}
+
+
 # MARK: - The rest beside the cane
 
 #: The walk's picture 30: the cane's right edge (row, column), the rows in which the rest stands, and the row from which on the shoe is drawn.
@@ -290,7 +336,9 @@ def smiles_on(name: str) -> dict[str, bytes]:
     for k, (much, lid) in enumerate(AFTER, build["frames"]):
         picture = mouths.smiling(where.lidded(0, lid, rest) if lid != "open" else rest, much, where.origin, lies)
         files[f"frame-{k:03d}.webp"] = sa.encoded(sa.cut(picture, (x, y, x + wide, y + high)), exactly=True)
-    note = {"action": f"{name}-mended", "made": "tools/widget-film/mends.py", "more": [build["frames"] + i for i in range(len(AFTER))],
+    shut, said = blinking(name) if name in blink.OPEN else ({}, {})
+    files |= shut
+    note = {"action": f"{name}-mended", "made": "tools/widget-film/mends.py", **said, "more": [build["frames"] + i for i in range(len(AFTER))],
             "source": f"{where.source}, as he is at the end of {name}, with his smile (mouths.py); the numbers go on from that pack's",
             **{key: build[key] for key in ("fps", "canvas", "pxPerUnit", "originPx")}}
     return files | {"build.json": written(note)}
@@ -491,10 +539,12 @@ def written(build: dict) -> bytes:
     return ("{\n" + ",\n".join(f" {json.dumps(key)}: {json.dumps(value)}" for key, value in build.items()) + "\n}\n").encode()
 
 
-MENDED = {"drawn-actions/old-back-stretch-mended": back_stretch, f"{hands.STRETCHES}-mended": arms_behind_his_head, "drawn-ages/old-walk-v4b-mended": walk_picture,
+MENDED = {"drawn-actions/old-back-stretch-mended": back_stretch, f"{hands.STRETCHES}-mended": arms_behind_his_head, f"{SEAT_WAVE}-mended": seated_wave,
+          "drawn-ages/old-walk-v4b-mended": walk_picture,
           "drawn-actions/child-nod-off-mended": child_nod_off, "drawn-actions/old-nod-off-mended": old_nod_off,
           f"{hands.MIDDLE_BENDS}-mended": sitting_eye, f"{RISES}-mended": getting_up, f"{STOPS}-mended": stays_till_he_stands,
-          **{f"drawn-actions/{name}-mended": partial(smiles_on, name) for name in JOYS}}
+          **{f"drawn-actions/{name}-mended": partial(smiles_on, name) for name in JOYS},
+          **{f"drawn-actions/{name}-mended": partial(blinks, name) for name in ("child-wave-walk", "middle-wave-walk", "middle-wave-stand")}}
 
 
 def main() -> int:

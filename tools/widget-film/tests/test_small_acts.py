@@ -21,10 +21,12 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import small_acts as sa  # noqa: E402
+import blink  # noqa: E402
 import cane  # noqa: E402
 import hands  # noqa: E402
 import knee  # noqa: E402
 import mends  # noqa: E402
+import nape  # noqa: E402
 import mouths  # noqa: E402
 import on_his_cane  # noqa: E402
 import run_arms  # noqa: E402
@@ -131,7 +133,12 @@ class SmallActs(unittest.TestCase):
         #: hand, and his brow and nose (x0, y0, x1, y1).
         places = {"drawn-actions/child-nod-off-mended": (0, 198, 364, 296), "drawn-actions/old-nod-off-mended": (74, 90, 186, 224),
                   "drawn-ages/trans-middle-sit-mended": (274, 66, 297, 86), "drawn-ages/trans-old-rise-mended": (246, 0, 439, 444),
-                  f"{mends.STOPS}-mended": (190, 220, 270, 270), f"{hands.STRETCHES}-mended": (236, 68, 278, 102)}
+                  f"{mends.STOPS}-mended": (190, 220, 270, 270), f"{hands.STRETCHES}-mended": (236, 68, 278, 102),
+                  f"{mends.SEAT_WAVE}-mended": (115, 76, 240, 155)}
+        for name, tenths in blink.OPEN.items():
+            left, down = sa.ground(f"drawn-actions/{name}")["originPx"]
+            x, y = zip(*itertools.chain(*tenths.values()))
+            places.setdefault(f"drawn-actions/{name}-mended", tuple(round(v) for v in (left + min(x) - 9, down + min(y) - 13, left + max(x) + 9, down + max(y) + 13)))
         for name, made in mends.MENDED.items():
             source = sa.BAKE / name.removesuffix("-mended")
             files = made()
@@ -191,6 +198,48 @@ class SmallActs(unittest.TestCase):
                 other[place] = False
                 self.assertFalse(other.any(), "beside it")
                 self.assertTrue(((now[..., 3] <= was[..., 3]) | (now[..., 3] == 0)).all(), "nothing is added")
+
+    def test_his_nape_is_round_and_his_collar_red_as_he_waves_seated(self):
+        """Where he looks ahead the edge of his hair runs to the scarf without a corner (it stood upright for 15 to 20 rows and then went in at once), and the collar has
+        the still's red (it was duller by 22 of 255)."""
+        source, mended = sa.BAKE / mends.SEAT_WAVE, sa.BAKE / f"{mends.SEAT_WAVE}-mended"
+        left, down = json.loads((source / "build.json").read_text())["originPx"]
+        read = lambda folder, k: np.asarray(Image.open(life.frame_file(folder, k)).convert("RGBA")).astype(int)
+        red = lambda p: float(np.mean([p[down + y, left - 70:left - 45, 0].mean() for y in range(-376, -356)]))
+        for k in nape.NAPE:
+            with self.subTest(k):
+                was, now = read(source, k), read(mended, k)
+                edges = [[int((p[down + y, :left - 40, 3] > 127).argmax()) for y in range(-420, -388)] for p in (was, now)]
+                steps = np.diff(edges[1])
+                self.assertTrue(steps.min() >= 0 and steps.max() <= 2, f"the edge goes in little by little: {edges[1]}")
+                upright = [max(edge.count(x) for x in edge) for edge in edges]
+                self.assertTrue(upright[1] <= min(upright[0] - 5, 11), f"no straight column: {upright}")
+                self.assertLess(abs(red(now) - red(read(source, 0))), 4, "the collar's red")
+                self.assertTrue((was[:down - 430] == now[:down - 430]).all(), "his face and the top of his head")
+
+    def test_they_blink_once_as_they_laugh_at_us(self):
+        """In each of the six waves the eyes are shut for two tenths, one after the other, between 1.3 and 1.6 s. No iris is left, a line is there instead, and nothing
+        but the eyes is new."""
+        for name, tenths in blink.OPEN.items():
+            first, second = sorted(tenths)
+            self.assertTrue(13 <= first and second == first + 1 <= 15, tenths)
+            source = sa.BAKE / "drawn-actions" / name
+            left, down = sa.ground(f"drawn-actions/{name}")["originPx"]
+            for k, eyes in tenths.items():
+                with self.subTest(f"{name}, {k}"):
+                    was, now = (np.asarray(Image.open(life.frame_file(folder, k)).convert("RGBA")).astype(int)
+                                for folder in (source, source.with_name(f"{name}-mended")))
+                    y, x = np.indices(was.shape[:2])
+                    away = np.ones(x.shape, bool)
+                    for ex, ey in eyes:
+                        here = np.hypot((x - left - ex) / 15, (y - down - ey) / 15) < 1
+                        away &= ~here
+                        dark = [int((p[..., 0] < 75)[np.hypot(x - left - ex, y - down - ey) < 5].sum()) for p in (was, now)]
+                        self.assertTrue(dark[0] > 40 and dark[1] < 25, f"the iris: {dark}")
+                        lines = (now[..., 0] < 130) & here & (np.abs(y - down - ey - 3) < 8)
+                        self.assertGreater(int(lines.sum()), 12, "the line of the lid")
+                    self.assertTrue((was == now)[away].all(), "beside his eyes")
+                    self.assertTrue((was[..., 3] == now[..., 3]).all(), "his outline")
 
     def test_the_childs_smile_grows_and_goes(self):
         """In his stop and his setting-off nothing but the line of his mouth is new, and it is there, as large as it should be, till he blinks and from his first
