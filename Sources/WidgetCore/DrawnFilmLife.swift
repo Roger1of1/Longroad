@@ -49,7 +49,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// - `touch`: the last touch on the widget of this size.
     /// - `choice`: what a tester has chosen in the Internal build's Settings, or the touch test needs: always this age, doing this.
     /// - `since`: when the widget came to the Home Screen, or this build of it; nil: long ago.
-    /// - `age`: how old he looks in a picture; nil: the body Home draws without an age, the child. A picture that waits has none.
+    /// - `age`: how old he looks in a picture; nil: the day does not say it, and he stays who he was. A picture that waits has none.
     /// nil: nobody can be drawn.
     public init?(
         _ timeline: SceneWidgetTimeline, film: DrawnFilm, calendar: Calendar, language: CopyLanguage, now: Date, build: String,
@@ -58,9 +58,10 @@ public struct DrawnFilmLife: Sendable, Equatable {
     ) {
         let start: Int = DrawnFilmLane.tenth(now)
         let last: DrawnFilmRecord? = record.flatMap { $0.build == build ? $0 : nil }
+        // (Another build's film is not gone on with, but he is who he was.)
         let day = DrawnFilmDay(
             timeline, hours: film.day, calendar: calendar, language: language, newUntil: since?.addingTimeInterval(Self.newFor),
-            last: last?.shown(at: start)?.age, choice: choice, age: age
+            last: record?.shown(at: start)?.age, choice: choice, age: age
         )
         let end: Date = now.addingTimeInterval(Self.ahead)
         let wishes: [DrawnFilmWish] = day?.wishes(from: now, until: end) ?? []

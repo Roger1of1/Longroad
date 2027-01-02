@@ -109,7 +109,7 @@ struct FilmStory {
     var bedtime: Date?
 
     static func picture(
-        _ posture: Posture = .walking, age: FigureAgeLevel = .middle, spirit: SpiritBand = .steady, recovering: Bool = false, focusActive: Bool = false,
+        _ posture: Posture = .walking, age: FigureAgeLevel? = .middle, spirit: SpiritBand = .steady, recovering: Bool = false, focusActive: Bool = false,
         weather: Weather = .clear, slope: SlopeTier = .steady, at date: Date = Fixture.at(hour: 10)
     ) -> SceneWidgetEntry {
         let parameters = SceneParameters(
@@ -137,8 +137,8 @@ struct FilmStory {
     /// The moments at which the app has something new and asks for a timeline.
     func news(after start: Date, until end: Date) -> [Date] { Set(facts.map(\.knownFrom)).filter { $0 > start && $0 < end }.sorted() }
 
-    /// Days made up by a die: in each a new picture at seven, and after that now and then another sky, another thing to do, more energy or less; some of
-    /// it known hours ahead, some only when it happens; and from four in the morning on a picture that waits.
+    /// Days made up by a die: in each a new picture at seven, and after that now and then another sky, another thing to do, more energy or less, or no
+    /// age; some of it known hours ahead, some only when it happens; and from four in the morning on a picture that waits.
     static func made(up seed: UInt64, days: Int) -> FilmStory {
         var dice = DrawnFilmSeen.Dice(state: seed)
         var story = FilmStory()
@@ -151,8 +151,9 @@ struct FilmStory {
             while hour < 23.5 {
                 let doing: Posture = [.walking, .walking, .walking, .walking, .standing, .reading, .resting, .running].randomElement(using: &dice) ?? .walking
                 let date: Date = Fixture.at(day: day, hour: hour)
+                let isUnknown: Bool = Int.random(in: 0..<6, using: &dice) == 0
                 let picture: SceneWidgetEntry = picture(
-                    doing, age: age, spirit: SpiritBand.allCases.randomElement(using: &dice) ?? .steady, recovering: Int.random(in: 0..<8, using: &dice) == 0,
+                    doing, age: isUnknown ? nil : age, spirit: SpiritBand.allCases.randomElement(using: &dice) ?? .steady, recovering: Int.random(in: 0..<8, using: &dice) == 0,
                     focusActive: Int.random(in: 0..<8, using: &dice) == 0, weather: Weather.allCases.randomElement(using: &dice) ?? .clear, slope: slope, at: date
                 )
                 let isForeseen: Bool = !isFirst && Bool.random(using: &dice)

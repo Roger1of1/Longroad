@@ -4,6 +4,7 @@ import os
 import SceneEngine
 import SceneRendering
 import SwiftUI
+import VitalsCore
 import WidgetCore
 
 /// The table of the film (`drawn-film.json` in the widget's bundle, written by tools/widget-film with the fonts it names), read once in a process, and
@@ -65,6 +66,8 @@ struct DrawnFilmPicture {
     let person: SceneDrawnPerson
     /// The ground that goes back under him; nil: the coast's own path and grass stand still there.
     let ground: SceneDrawnGround?
+    /// How old he looks by the day's own word; nil: it does not say.
+    private let told: FigureAgeLevel?
 
     init?(_ timelineEntry: DrawnFilmTimelineEntry, environment: DrawnFigureMotion.Environment) {
         guard let film = DrawnFilmTable.film, let entry = timelineEntry.film else { return nil }
@@ -86,6 +89,7 @@ struct DrawnFilmPicture {
         self.tall = tall
         self.person = SceneDrawnPerson(motion)
         self.ground = hasGround ? shown.ground.flatMap { Self.ground($0, in: film) } : nil
+        self.told = timelineEntry.scene.content.parameters.figureAge
     }
 
     /// How many timers count in it.
@@ -97,11 +101,12 @@ struct DrawnFilmPicture {
     /// How high he comes over the point he stands on, column by column: where a finger finds him, and the strokes over his hair.
     var outline: [SceneTouchPlace.Column] { film.outline(of: shown.channel) }
 
-    /// The picture round him in a widget of `size`: the day's road and sky, and him at his place in it.
+    /// The picture round him in a widget of `size`: the day's road and sky, and him at his place in it; with the age only where the day says it, for he
+    /// may be there as he was (`DrawnFilmDay`), and that is no word about today.
     func parameters(canvas: SceneCanvas, size: CGSize) -> SceneParameters {
         let scene: DrawnFilmLook.Scene = entry.look.scene
         let position: Double = SceneLivingStand.position(canvas: canvas, slope: scene.slope, size: size)
-        return scene.parameters(at: position, sits: shown.sits, age: entry.age)
+        return scene.parameters(at: position, sits: shown.sits, age: told)
     }
 
     // MARK: - Him

@@ -10,15 +10,15 @@ struct DrawnFilmDay {
     private let clock: DrawnFigureDayClock
     private let calendar: Calendar
     private let language: CopyLanguage
-    /// How old he looks in each of the timeline's pictures; nil where it waits for the app or is locked.
+    /// How old he looks in each of the timeline's pictures; nil where the picture does not say it, or waits for the app.
     private let ages: [FigureAgeLevel?]
     private let last: FigureAgeLevel?
     private let choice: DrawnFilmMood?
 
     /// - `hours`: when he sits down in the evening, sleeps and gets up (`DrawnFilm.day`).
     /// - `newUntil`: until when the widget is new (`DrawnFilmLife.newFor`).
-    /// - `last`: how old he looks on the screen now, for a picture that waits.
-    /// - `age`: how old he looks in a picture; nil: the body Home draws without an age, the child.
+    /// - `last`: how old he looks on the screen now, for a picture that does not say it.
+    /// - `age`: how old he looks in a picture; nil: the day has no age for him.
     /// - `choice`: always this, whatever the day says.
     /// nil: there is not one picture.
     init?(
@@ -30,7 +30,7 @@ struct DrawnFilmDay {
         self.clock = DrawnFigureDayClock(timeline: timeline, day: hours, calendar: calendar, newUntil: newUntil)
         self.calendar = calendar
         self.language = language
-        self.ages = timeline.entries.map { $0.placeholder == nil ? age($0) ?? .child : nil }
+        self.ages = timeline.entries.map { $0.placeholder == nil ? age($0) : nil }
         self.last = last
         self.choice = choice
     }
@@ -68,14 +68,18 @@ struct DrawnFilmDay {
         return DrawnFilmWish(at: at, mood: choice ?? mood, look: look)
     }
 
-    /// How old he looks in the picture at `index`. While he waits for the day he stays who he was. With no picture at all (a new install, everything
-    /// deleted) nothing is known of him, and where the trial has ended and nothing is bought nothing of the last day may show, his age neither
-    /// (D-UI-34, 28 December 2026): there he is the one Home draws without an age.
+    /// How old he looks in the picture at `index`.
+    ///
+    /// **An age that is not known never changes the person** (1 January 2027; Roger, of Beta 2932.2: an older man was suddenly a child). The day has
+    /// none more often than one would think: until a night is scored, from twenty hours after he got up, all through a day without the watch. He
+    /// stays who he was then, in the last picture that said it or on the screen; only where nobody was ever known is he the child.
+    ///
+    /// With no picture at all (a new install, everything deleted) nothing is known of him, and where the trial has ended and nothing is bought
+    /// nothing of the last day may show, his age neither (D-UI-34, 28 December 2026): there he is the child too.
     private func level(_ index: Int) -> FigureAgeLevel {
         switch timeline.entries[index].placeholder {
-        case nil: ages[index] ?? .child
         case .noScene, .locked: .child
-        case .stale, .needsAppUpdate, .unavailable: ages[...index].compactMap { $0 }.last ?? last ?? .child
+        case nil, .stale, .needsAppUpdate, .unavailable: ages[...index].compactMap { $0 }.last ?? last ?? .child
         }
     }
 }

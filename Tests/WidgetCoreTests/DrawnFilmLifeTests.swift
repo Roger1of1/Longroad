@@ -190,6 +190,73 @@ struct DrawnFilmLifeTests {
         #expect(FilmTrouble.between(locked.entries, still.entries, in: Self.film) == [] && Self.doing(still, at: later) == "seat")
     }
 
+    /// Who is there from `start` on, each with when they come (in hours after it).
+    private static func people(_ life: DrawnFilmLife, from start: Date) -> [String] {
+        var seen: [(who: FigureAgeLevel, at: Date)] = []
+        for entry in life.entries where entry.age != seen.last?.who { seen.append((entry.age, entry.date)) }
+        return seen.map { "\($0.who.rawValue) \(($0.at.timeIntervalSince(start) / 3_600 * 10).rounded(.down) / 10)" }
+    }
+
+    @Test("an age that is not known never changes the person: he stays who he was, until the day says it again; only where nobody was ever known is he the child")
+    func unknownAge() throws {
+        let now: Date = Fixture.at(hour: 9)
+        func at(_ hours: Double) -> Date { now.addingTimeInterval(hours * 3_600) }
+        let gap: [SceneWidgetEntry] = [Story.picture(age: .old, at: now), Story.picture(age: nil, weather: .rain, at: at(1)), Story.picture(age: .middle, at: at(2))]
+        let life = try Self.life(gap, now: now)
+        #expect(Self.people(life, from: now) == ["old 0.0", "middle 2.0"] && FilmTrouble.of(life.entries, in: Self.film) == [])
+        #expect(Self.shown(life, at: at(1.1))?.look.scene.weather == .rain, "the day goes on without it")
+        // Until the end of the timeline, and through a picture that waits.
+        let open: [SceneWidgetEntry] = [Story.picture(age: .old, at: now), Story.picture(age: nil, at: at(1)), .placeholder(.stale, at: at(3)), Story.picture(age: nil, at: at(5))]
+        #expect(Self.people(try Self.life(open, now: now), from: now) == ["old 0.0"])
+        // The next timeline begins without one: he is who is on the screen, in the same film, and in another build's too.
+        let later: Date = at(1.5)
+        let unknown: [SceneWidgetEntry] = [Story.picture(age: nil, at: at(1))]
+        let next = try Self.life(unknown, now: later, record: life.record)
+        #expect(Self.people(next, from: later) == ["old 0.0"] && FilmTrouble.between(life.entries, next.entries, in: Self.film) == [])
+        let updated = try Self.life(SceneWidgetTimeline(entries: unknown, policy: .atEnd), now: later, record: life.record, build: "2")
+        #expect(Self.people(updated, from: later) == ["old 0.0"])
+        // Nobody was ever known, or nothing of the last day may show.
+        #expect(Self.people(try Self.life(unknown, now: later), from: later) == ["child 0.0"])
+        for reason in [SceneWidgetPlaceholder.locked, .noScene] {
+            let hidden = try Self.life([.placeholder(reason, at: at(1))], now: later, record: life.record)
+            #expect(Self.people(hidden, from: later) == ["child 0.0"], "\(reason)")
+        }
+    }
+
+    @Test("nothing is said of the age of a person who is only kept: the words are the day's own, whoever stands there")
+    func unspokenAge() throws {
+        let now: Date = Fixture.at(hour: 9)
+        let ages: [LocalizedCopy] = [
+            WidgetFacts.Why.child, WidgetFacts.Why.usualSelf, WidgetFacts.Why.old, WidgetFacts.Why.unwell, WidgetFacts.Why.childSlept, WidgetFacts.Why.oldSlept,
+        ]
+        // A morning with a night and without, with a sentence and without.
+        for subtitle in ["", "Take a 25-min walk"] {
+            for night in [NightHours(asleepHours: 5.8, usualHours: 7.6), nil] {
+                let day = SceneWidgetEntry(
+                    date: now, parameters: Self.parameters(subtitle: subtitle, night: night), showsAgeLine: false, focusActive: false, focusTimer: nil, placeholder: nil
+                )
+                let timeline = SceneWidgetTimeline(entries: [day], policy: .atEnd, morningEnds: now.addingTimeInterval(7_200))
+                var said: Set<String> = []
+                for who in FigureAgeLevel.allCases {
+                    let before = try Self.life([Story.picture(age: who, at: now.addingTimeInterval(-3_600))], now: now.addingTimeInterval(-3_600))
+                    let life = try Self.life(timeline, now: now, record: before.record)
+                    #expect(life.entries.allSatisfy { $0.age == who })
+                    said.formUnion(life.entries.prefix(1).map(\.look.spoken))
+                }
+                let words: String = try #require(said.first)
+                #expect(said.count == 1 && !words.isEmpty && ages.allSatisfy { !words.contains($0.en) }, "\(said)")
+            }
+        }
+    }
+
+    private static func parameters(subtitle: String, night: NightHours?) -> SceneParameters {
+        SceneParameters(
+            slopeTier: .care, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady,
+            posture: .walking, keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: subtitle, ageLine: "", sceneVersion: SceneEngine.version,
+            figureAge: nil, readout: DayReadout(night: night)
+        )
+    }
+
     @Test("somebody of another age comes where he stands, and nobody is woken for it")
     func anotherAge() throws {
         let now: Date = Fixture.at(hour: 10)
