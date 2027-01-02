@@ -22,8 +22,8 @@ picture's road is the walk's own at that step.
 Some acts are of another kind (`OTHERS`). The child runs a few steps: the pictures are the walk's and those of his run, in the walk's
 colours (run_colours.py), joined where the legs and the planted shoe go on; at both joins his arms bend and open over three tenths of a second
 (run_arms.py). He and the grown-up stand bent with a hand on the knee and get their breath back: pictures of their sitting-down, the child's arm
-turned to the knee (hands.py). And the grown-up stands a while with a hand at his waist. He runs a few steps too, with three pictures between his
-walk and his run on either side (jog.py).
+turned to the knee (hands.py); the breath shows at the mouth, which opens and shuts (mouths.py). The grown-up stands a while with a hand at his waist.
+And he runs a few steps too, with three pictures between his walk and his run on either side (jog.py).
 
     python -I -B tools/widget-film/small_acts.py                      # every pack into tools/widget-bake/drawn-actions/, and acts.json
     python -I -B tools/widget-film/small_acts.py --only old-look-up-walk,child-nod-walk --out DIR      # some of them, somewhere else
@@ -51,6 +51,7 @@ sys.path[:0] = [str(BAKE), str(HERE)]
 import hands  # noqa: E402
 import jog  # noqa: E402
 import life  # noqa: E402
+import mouths  # noqa: E402
 import run_arms  # noqa: E402
 import run_colours  # noqa: E402
 from drawing import ROOM, at, curve, inked, one_piece, over, premultiplied, read, straight, stroke, tidy, turned  # noqa: E402
@@ -499,6 +500,13 @@ def at_the_waist(k: int, drawn, ground: float) -> np.ndarray:
     return stand.lidded(0, "shut", picture) if k == len(hands.WAIST) - 1 else picture
 
 
+def with_a_breath(make, count: int, age: str, name: str):
+    """What `make` makes, and behind its `count` pictures, the last of which is the blink, two more: he as he holds still, his mouth open a little, and open."""
+    def picture(k, drawn, ground):
+        return make(k, drawn, ground) if k < count else mouths.opened(make(count - 2, drawn, ground), age, k - count, posture(age, name).origin)
+    return picture
+
+
 #: So much room the pictures of the grown-up's run have beyond that of the walk's: on either side, above, below (px).
 RUNS_ROOM = (110, 60, 20)
 
@@ -515,8 +523,10 @@ def jogging() -> jog.Jog:
 #: What is made: the packs the drawings are in, the first one that by whose ground the pictures lie; how many pictures; what makes picture k; and the
 #: room on its left and above beyond that of `read`.
 MADE = {("child", "kneesRest"): ((hands.CHILD_BENDS,), len(hands.BENDING), hands.on_the_knees, (0, 0)),
-        ("child", "kneesRestUp"): ((hands.CHILD_BENDS,), len(hands.LOOKING), looking_ahead, (0, 0)),
-        ("middle", "kneesRest"): ((hands.MIDDLE_BENDS,), len(hands.MIDDLE), hands.grown_up_bends, (0, 0)),
+        ("child", "kneesRestUp"): ((hands.CHILD_BENDS,), len(hands.LOOKING) + 2,
+                                   with_a_breath(looking_ahead, len(hands.LOOKING), "child", "kneesRestUp"), (0, 0)),
+        ("middle", "kneesRest"): ((hands.MIDDLE_BENDS,), len(hands.MIDDLE) + 2,
+                                  with_a_breath(hands.grown_up_bends, len(hands.MIDDLE), "middle", "kneesRest"), (0, 0)),
         ("middle", "waist"): ((hands.MIDDLE_STANDS, hands.STRETCHES, hands.RUNS), len(hands.WAIST), at_the_waist, (0, 0)),
         ("middle", "jog"): ((WALKS["middle"], hands.RUNS, hands.MIDDLE_STANDS), jog.COUNT, lambda k, drawn, ground: jogging().picture(k), RUNS_ROOM[:2])}
 
@@ -668,12 +678,19 @@ JOG = Act("middle", "jogWalk", "walk", (0.0,) * 31, "", "runs a few steps, and w
           ground=(21, 22, 21, 22, 21, 21, 30) + (40,) * 22 + (32,))
 
 
-def rested(age: str, name: str, last: int, hold: int, what: str, blink: int = 0) -> Act:
+#: A breath at the mouth: a little open, open, a little open; five tenths of a second, and then as long shut.
+BREATH = (2, 3, 3, 3, 2)
+
+
+def rested(age: str, name: str, last: int, hold: int, what: str, blink: int = 0, breaths: tuple[int, ...] = ()) -> Act:
     """From where he stands through the pictures made under `name` to picture `last`, which is shown for `hold` tenths of a second, and back through
-    them. `blink`: so many tenths into the hold his eyes are shut for two tenths, as in the picture after `last`."""
+    them. `blink`: so many tenths into the hold his eyes are shut for two tenths, as in the picture after `last`; `breaths`: so many tenths into it his
+    mouth opens, as in the two after that."""
     there, held_ = [(name, k) for k in range(last)], [(name, last)] * hold
     if blink:
         held_[blink:blink + 2] = [(name, last + 1)] * 2
+    for breath in breaths:
+        held_[breath:breath + len(BREATH)] = [(name, last + more) for more in BREATH]
     steps = [("stand", 0), *there, *held_, *there[::-1], ("stand", 0)]
     return Act(age, name, "stand", (0.0,) * len(steps), "", what, steps=tuple(steps))
 
@@ -681,8 +698,8 @@ def rested(age: str, name: str, last: int, hold: int, what: str, blink: int = 0)
 #: The last pictures before the hold are close to it: he settles, and sets off as softly. The grown-up's hand lies on his knee in picture 22 of his
 #: sitting-down; lower it would read as squatting.
 OTHERS = [DASH, JOG, rested("child", "kneesRest", 7, 22, "stands bent, a hand on his knee, and gets his breath back"),
-          rested("child", "kneesRestUp", 8, 22, "stands bent, a hand on his knee, gets his breath back and looks ahead", blink=10),
-          rested("middle", "kneesRest", 9, 24, "stands bent, a hand on his knee, and gets his breath back", blink=10),
+          rested("child", "kneesRestUp", 8, 22, "stands bent, a hand on his knee, gets his breath back and looks ahead", blink=8, breaths=(1, 11)),
+          rested("middle", "kneesRest", 9, 24, "stands bent, a hand on his knee, and gets his breath back", blink=8, breaths=(1, 12)),
           rested("middle", "waist", 6, 23, "puts a hand to his waist and stands so for a while", blink=11)]
 ACTS = in_the_walk() + OTHERS + at_rest()
 
