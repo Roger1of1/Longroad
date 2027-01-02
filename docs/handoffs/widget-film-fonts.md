@@ -74,6 +74,7 @@ grown-up, 3.3 to 3.8 for the older man. 63 colours take 40 % off and show it.
 | every second of every lane, the pictures, the table, shutters, budgets | `phone.py OUT --pictures DIR`, 1.5 to 2.5 minutes | 3,455,156 texts, none wrong; 4,199 pictures and places of the ground; his colours 5.3 levels of 255 off at the most |
 | the widget put together out of the fonts, against the film lane's own picture of the same tenth, at some 300 moments | the same | at each moment both open lanes show the score's picture over its ground. In the worst moment a square of 6 px is 41 levels off, in the middle one 26: his outline, a binary alpha against a smooth one. Looked at |
 | all six changes of the person, tenth by tenth against `passage.py`, and six tenths of each among those moments | the same; `DIR` has a sheet of each (`old-child.png`: who goes, who comes) | everybody has the right picture at the right place, and the ground lies right, in every tenth. Looked at |
+| room for him, over every picture of every channel, on all four roads and the 14 sizes the two widgets have | the same | whole in the picture everywhere, and at least 13.9 points (of a widget 170 high) from the sky's piece: the child's stretch on the small widget, on the road down. The grown-up 17.8, the older man 16.1. His soles come down to sand, not to the tips of the grass. Until the film `SceneLivingLayoutTests` and `test_clip_bake.py` asked this of the clips' table; the film's `tops` say only where a finger finds him |
 | the widget's own reader (`DrawnFilm` of `927efb8c`) over this table, on Linux, in a scratch package | not in the repository | no problem found; the dates of 1,160 lanes and the place of the ground and of him on every road and both sizes are those of `phone.py` |
 | the tests | `$P -I -B tools/widget-film/tests/test_fonts.py`, less than a minute | 14, none fails; the one for the table in the app waits for it |
 | a whole bake | `fonts.py bake OUT`, 3 to 5 minutes with two ages at once | a second one of the same pages gave the same bytes for all 33 fonts |
@@ -109,4 +110,5 @@ Not done, and not before the owner's yes: the fonts will be some 35 MB (the clip
 
 ## For the papers
 
-- `tools/linux-check/python-tests.sh` does not run `tools/widget-film/tests` yet, and `tools/README.md` has no row for `tools/widget-film` (repo-check says so).
+- `tools/linux-check/python-tests.sh` runs the three suites of `tools/widget-film/tests` since 1 January 2027: three to four minutes more where the bake's Python is there (`test_film.py` 31 s, `test_small_acts.py` 148 s, `test_fonts.py` 53 s, on a busy machine), and a line that says so where it is not. `.github/workflows/tools-linux.yml` runs them
+  with the others, but does not start by itself when only `tools/widget-film/` changes: that folder is not in its `paths`, because each start costs minutes.

@@ -197,6 +197,12 @@ class Bake(Table):
             before, tops["heights"] = tops["heights"], [0, 263, 0]
             self.assertEqual(len(phone.touched(bake, "child")), 1)
             tops["heights"] = before
+        with self.subTest("somebody cut off at the picture's edge, or up in the sky's piece"):
+            asleep = bake.ages["child"]["channels"]["sleepAnswers"]["originPx"]
+            self.assertEqual(phone.room(bake, "child", found)[0], [])
+            asleep[0] -= 400
+            self.assertGreaterEqual(len(phone.room(bake, "child", found)[0]), 4 * 7)           # every road of every small widget
+            asleep[0] += 400
         with self.subTest("a tile beside the place he stands at, on the screen"):
             arrive["originPx"][0] += phone.SQUARE
             self.assertTrue(phone.compare(bake, "child", found, 8)[0])

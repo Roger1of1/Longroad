@@ -10,8 +10,8 @@ the PNG in that letter's SVG document. Then:
 1. **Texts** (`texts`). At every tenth of an hour, in every channel, the two lanes that are open then show the score's picture, and the ground its place.
 2. **Pictures** (`pictures_of`, `strips_of`). Every picture is the drawing it stands for, pixel for pixel in its shape and in the nearest of the age's colours; and
    the running strip covers the cut one under it at every place.
-3. **The table** (`numbers`, `touched`, `steps`). The ground lies where it says, and a finger finds him where he is; who comes, goes and stays behind stands where
-   passage.py has them.
+3. **The table** (`numbers`, `touched`, `room`, `steps`). The ground lies where it says, and a finger finds him where he is; whatever he does is whole in the picture of
+   every widget and clear of the sky's piece; who comes, goes and stays behind stands where passage.py has them.
 4. **The widget** (`Player`, `compare`, `compare_change`): what the widget's views do, done here out of the fonts and the table: the dates of a hundred and twenty
    timers, their texts at a moment, the shutters, the tile's place on the road and the strip's. Its picture is held against the film lane's own of the same tenth
    (film.py).
@@ -23,6 +23,7 @@ import argparse
 import base64
 import io
 import json
+import math
 import random
 import re
 import sys
@@ -37,10 +38,12 @@ sys.path.insert(0, str(HERE))
 import channels as ch  # noqa: E402
 import film  # noqa: E402
 import fonts  # noqa: E402
+import footing  # noqa: E402
 import letters  # noqa: E402
 import passage  # noqa: E402
 import pictures  # noqa: E402
 import score  # noqa: E402
+import strip  # noqa: E402
 
 import ground_bake  # noqa: E402
 import numpy as np  # noqa: E402
@@ -60,6 +63,11 @@ SCENES = (("systemSmall", "steady", "clear"), ("systemMedium", "go", "cloudy"), 
           ("systemSmall", "go", "pale"), ("systemMedium", "recover", "pale-night"))
 #: So much his pictures rise and sink in the walk at the most (px).
 BOB = 12
+#: The Home Screen widget's sizes on the iPhones there are (points; HomeScreenWidgets.sizes), the least air between him and the sky's piece on one 170 high, and how far
+#: the sun has sunk when it is half gone at dusk (in sizes of the sky's piece).
+SIZES = {"systemSmall": [(side, side) for side in (170, 169, 159, 158, 155, 148, 141)],
+         "systemMedium": [(364, 170), (360, 169), (348, 157), (338, 158), (329, 155), (321, 148), (292, 141)]}
+AIR, SUNK = 2, 0.175
 #: A change of the person fills the medium widget the most: where in it somebody stands, how wide it is (px), and how far from the place somebody is out of it,
 #: behind it and before it.
 STANDS, WIDE = film.STANDS["systemMedium"], 3 * film.living.sp.REFERENCE_SIZE["systemMedium"][0]
@@ -304,6 +312,51 @@ def touched(bake: Bake, age: str) -> list[str]:
         if abs(says - high) > BOB:
             said[one["channel"]] = f"{one['channel']}: a finger finds him {high:.0f} px high, and `tops` has {says}"
     return list(said.values())
+
+
+def outline(bake: Bake, age: str, name: str, found: dict[str, Meaning]) -> np.ndarray:
+    """How high he comes over his ground point in a channel, whatever he does there (px), column by column of its tile."""
+    row = bake.ages[age]["channels"][name]
+    font, high = bake.font(row["font"]), np.zeros(row["widthPx"])
+    for look in films(age)[name].looks():
+        glyph = found[row["font"]].lines[look][0]
+        picture, ink = font.pictures[glyph], np.asarray(font.image(glyph))[..., 3] > 0
+        part = high[round(picture.x):][:ink.shape[1]]
+        part[:] = np.maximum(part, (row["originPx"][1] - picture.y - ink.argmax(axis=0)) * ink.any(axis=0))
+    return high
+
+
+def room(bake: Bake, age: str, found: dict[str, Meaning]) -> tuple[list[str], float]:
+    """Whatever he does at his place is whole in the picture and clear of the sky's piece, on every road and every size of widget, and his soles come down to sand and
+    not to the tips of the grass. And the least air there is between him and the sky's piece (points of a widget 170 high)."""
+    said, least, table, plan = [], math.inf, bake.ages[age], film.living.sp
+    blades = strip.closed("bank", "clear", footing.read()[age].strip, 1)[..., 3] >= 0.5
+    for name, row in table["channels"].items():
+        if blades[:row["heightPx"] - row["originPx"][1] - round(ground_bake.GRASS)].any():
+            said.append(f"{name}: his soles stand on the tips of the grass")
+        if name in pictures.ALONE:                                   # (Who comes and goes crosses the picture's edges.)
+            continue
+        high = outline(bake, age, name, found)
+        columns = np.flatnonzero(high)
+        for family, size, slope in ((family, size, slope) for family, sizes in SIZES.items() for size in sizes for slope in plan.TIER_SLOPE):
+            layout, pixel = plan.Layout(size, family, plan.slope_degrees(slope), composition="living"), size[1] / 170 / bake.table["scale"]
+            begins, ends = layout.ground_point(0)[0], layout.ground_point(1)[0]
+            stands = (film.STANDS[family] * size[0] - begins) / (ends - begins)
+            foot, ground = layout.ground_point(stands)
+            # Each column from its top down to the ground, where the bend puts it.
+            x = (columns[:, None] + [0, 1] - row["originPx"][0]) * pixel
+            across, top = plan.bent(x, -high[columns, None] * pixel, layout.figure_shear, table["tall"] * bake.table["pxPerUnit"] * pixel)
+            left, right, top = foot + across[:, 0], foot + across[:, 1], ground + top.min(axis=1)
+            ((middle, line), side), unit, air = layout.weather_place(stands), layout.weather_size, math.inf
+            for n, (inward, outward, down, corner, _) in enumerate(plan.LIVING_ROOMS):       # (The first is the light's, and only the light sinks.)
+                before, behind = (inward, outward)[::side]
+                beside = np.maximum(np.maximum(middle - (before - corner) * unit - right, left - middle - (behind - corner) * unit), 0)
+                under = np.maximum(top - line - (down + SUNK * (n == 0) - corner) * unit, 0)
+                air = min(air, float((np.hypot(beside, under) - corner * unit).min()) * 170 / size[1])
+            least = min(least, air)
+            if air < AIR or min(left.min(), size[0] - right.max(), top.min()) < 0:
+                said.append(f"{name}: too little room for him on the road {slope} of a {family} of {size[0]} by {size[1]} points")
+    return said, least
 
 
 @dataclass(frozen=True)
@@ -681,11 +734,12 @@ def passing(bake: Bake, goes: str, comes: str, sizes: dict[str, int]) -> tuple[i
 def check_age(folder: Path, age: str, count: int, shows: Path | None) -> tuple[list[str], str, list[Moment]]:
     """All that is to be proved of an age: what is wrong, the numbers in a line, and the moments seen. Into `shows` go the changes of the person in which this one
     comes."""
-    bake, seen, error = Bake(folder), [], 0.0
+    bake, seen, error, air = Bake(folder), [], 0.0, 0.0
     said, found = texts(bake, age)
     if not said:                                                     # (Otherwise no letter stands for anything.)
         said, error = pictures_of(bake, age, found)
-        said += touched(bake, age)
+        wrong, air = room(bake, age, found)
+        said += touched(bake, age) + wrong
         if "ground" in bake.ages[age]:
             said += strips_of(bake, age, found) + numbers(bake, age)
             wrong, seen = compare(bake, age, found, count)
@@ -702,7 +756,7 @@ def check_age(folder: Path, age: str, count: int, shows: Path | None) -> tuple[l
     each = {id(one): one for one in found.values()}.values()
     return [f"{age}: {one}" for one in said], (
         f"{age}: {sum(one.texts for one in each):,} texts, {sum(one.wrong for one in each)} wrong; {sum(len(one.lines) for one in each):,} pictures and places of the ground; "
-        f"colours {error:.1f} levels off at the most"), seen
+        f"colours {error:.1f} levels off at the most; {air:.0f} points of air between him and the sky's piece"), seen
 
 
 def check(folder: Path, count: int, shows: Path | None = None, jobs: int = 1) -> list[str]:
