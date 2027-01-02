@@ -69,9 +69,17 @@ FREE, GROUND_BEND, HEAD_BEND, HEAD_DRIFT, HEAD_PLACE = 0.1, 1.0, 0.03, 0.1, 0.00
 # ---------------------------------------------------------------------------------------------------------------------------
 # The drawings
 
+class Drawings(clip_bake.Drawings):
+    """The drawings; where one has been mended (mends.py), the one in the folder <pack>-mended. The film, the checks and the fonts all take their pictures
+    from here, so that they never differ."""
+
+    def path(self, picture: life.Picture) -> Path:
+        return life.frame_file(self.root / f"{picture.pack}-mended", picture.frame) or super().path(picture)
+
+
 @lru_cache(1)
-def drawings() -> clip_bake.Drawings:
-    return clip_bake.Drawings()
+def drawings() -> Drawings:
+    return Drawings()
 
 
 @lru_cache(64)

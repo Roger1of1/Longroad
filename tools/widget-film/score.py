@@ -12,8 +12,8 @@ commas between them:
     12, lookFar, 10, start, walk 3, lookUpWalk, walk 5, stop
 
 - a number: he rests where he is for so many tenths of a second (stands, sits, sleeps);
-- `walk 3`: three rounds of his walk;
-- any other word: a clip, a way (`start`, `stop`, `sit`, ...) or an act. An act out of the walk stands between two rounds.
+- `walk 3`: three rounds of his walk; `steps 5`: five pictures of it on, for the older man, whose wave may begin at each third of a round;
+- any other word: a clip, a way (`start`, `stop`, `sit`, ...) or an act. An act out of the walk stands between two rounds, or where its `first` says.
 
 `#` begins a remark. The last line goes over into the first. Everything else follows from that: `film()` gives the picture of each tenth by a name
 that stays (`walk.09`, `lookFar.07`, `stand`), how far it lies beside his place, the ground's place under it, and the parts of section 5. An act
@@ -57,8 +57,11 @@ SITS = {"middle": {"sit": [0, 0, 0, 0, -1, -1, -1, -2, -2, -3, -3, -4, -4, -5, -
                    "rise": [-9, -9, -9, -9, -9, -9, -9, -9, -9, -9, -9, -8, -8, -8, -7, -7, -6, -6, -6, -5, -5, -4, -4, -4, -3, -3, -3, -2, -2, -2, -1, -1, -1, -1, 0]},
         "old": {"rise": [0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -2, -2, -2, -3, -3, -3, -4, -4, -4, -4, -5, -5, -5, -6, -6, -6, -6, -7, -7, -7, -8, -8, -8, -8, -8, -8, -8, -8,
                          -8, -8, -8, -8, -8, -7, -6, -5, -3, -2, -1, 0]}}
-#: Pictures of a clip that are no drawings but two of them laid over each other (a leg twice). The clip is as much shorter.
+#: Pictures of a clip that are no drawings but two of them laid over each other (a leg twice). They are left out.
 LEAVES_OUT = {"middle.rise": (1,)}
+#: Pictures of another clip a clip goes through first, after the one it begins in. Without its second picture (above) the grown-up's getting up began with a
+#: leg that came 10 points nearer in one tenth: now he draws it in through the sitting-down's own pictures, and then puts his hands on his knee.
+LEADS_IN = {"middle.rise": ("sit", (24, 23, 22, 21, 20))}
 #: Ways that go the pictures of another one back. In the child's own drawings of getting up the shoes slide 9 points over the ground and jump 6 at the end; while
 #: he sits down they stand still. Backwards he draws his legs in, pushes himself up with his hands and stands where he stood.
 BACKWARDS = {"child.rise": "sit"}
@@ -99,7 +102,7 @@ class Clip:
 
 @dataclass
 class Part:
-    """A part of the film (section 5). `clip`: the word it came from."""
+    """A part of the film (section 5). `first`: the picture of the round it begins with."""
     at: int
     long: int
     kind: str
@@ -107,6 +110,7 @@ class Part:
     walks: bool = False
     place: int | None = None
     road: int | None = None
+    first: int = 0
 
 
 @dataclass
@@ -190,15 +194,16 @@ class Library:
             beside = [self.offsets["stand"] + one for one in self.slid(word)]
         first = own.get("first", 0)
         begins, ends = (self.clip("walk").shots[first],) * 2 if walks else (self.rest(row.start), self.rest(row.end))
-        shots = [begins]
+        other, through = LEADS_IN.get(f"{self.age}.{word}", ("", ()))
+        shots = [begins, *(self.clip(other).shots[k] for k in through)]
         pictures = [k for k in range(row.frames) if k not in LEAVES_OUT.get(f"{self.age}.{word}", ())]
         for k in pictures[1:]:
             offset = beside[k]
             if offset is None:
                 offset = walk[(first + k) % len(walk)].offset if walks else begins.offset
             shots.append(Shot(f"{word}.{k:02d}", row.pictures[k].pack, row.pictures[k].frame, offset))
-        ground = tuple(own.get("ground") or (walk[(first + k) % len(walk)].ground if walks else 0 for k in pictures))
-        return Clip(word, "way" if word in WAYS else "act", row.start, row.end, tuple(shots), ground, ends, first, "ground" in own)
+        ground = own.get("ground") or [walk[(first + k) % len(walk)].ground if walks else 0 for k in pictures]
+        return Clip(word, "way" if word in WAYS else "act", row.start, row.end, tuple(shots), (*[0] * len(through), *ground), ends, first, "ground" in own)
 
 
 @lru_cache(None)
@@ -218,7 +223,7 @@ def phrases(text: str) -> list[list[str]]:
 def film(age: str, channel: str, lines: list[list[str]], posture: str = "stand") -> Film:
     """Plays the words one after the other. Faults of the words themselves are raised; the rules are `faults`' matter."""
     shelf, made = library(age), Film(age, channel)
-    place = 0
+    place = phase = 0                                                  # where the ground lies, and in which picture of the round he is
 
     def part(kind: str, name: str, long: int, **more) -> None:
         last = made.parts[-1] if made.parts else None
@@ -240,23 +245,29 @@ def film(age: str, channel: str, lines: list[list[str]], posture: str = "stand")
                 made.places += [place] * int(head)
                 made.speeds += [0] * int(head)
                 continue
-            if not shelf.has(head):
+            if head != "steps" and not shelf.has(head):
                 raise ValueError(f"{age}.{channel}: there is no {head}")
-            clip = shelf.clip(head)
-            if clip.start != posture:
-                raise ValueError(f"{age}.{channel}: {head} begins in {clip.start}, and he is in {posture} ({', '.join(line)})")
-            for _ in range(int(count) if count else 1):
-                moves = clip.walks or clip.kind == "walk"
-                part(clip.kind, "walk" if clip.kind == "walk" else head, len(clip.shots), walks=clip.walks and clip.kind == "act",
-                     **({"place": place, "road": sum(clip.ground)} if moves else {}))
-                made.shots += clip.shots
-                for speed in clip.ground:
-                    made.places.append(place)
-                    made.speeds.append(speed)
-                    place = (place + speed) % shelf.foot.strip
+            clip = shelf.clip("walk" if head == "steps" else head)
+            if clip.start != posture or (posture == "walk" and clip.kind != "walk" and clip.first != phase):
+                raise ValueError(f"{age}.{channel}: {head} begins in {clip.start}, picture {clip.first}, and he is in {posture}, picture {phase} ({', '.join(line)})")
+            n = len(clip.shots)
+            if clip.kind == "walk":
+                pictures = [(phase + k) % n for k in range(int(count) if head == "steps" else n * int(count or 1))]
+                phase = (phase + len(pictures)) % n
+            else:
+                pictures = list(range(n)) * int(count or 1)
+            speeds = [clip.ground[k] for k in pictures]
+            moves = clip.walks or clip.kind == "walk"
+            part(clip.kind, clip.name, len(pictures), walks=clip.walks and clip.kind == "act", first=pictures[0] if clip.kind == "walk" else clip.first,
+                 **({"place": place, "road": sum(speeds)} if moves else {}))
+            made.shots += [clip.shots[k] for k in pictures]
+            for speed in speeds:
+                made.places.append(place)
+                made.speeds.append(speed)
+                place = (place + speed) % shelf.foot.strip
             posture = clip.end
-    if made.shots and (posture, place) != (_posture_of(made), 0):
-        raise ValueError(f"{age}.{channel}: the film does not close: it ends in {posture}, the ground at {place}")
+    if made.shots and (posture, place, phase) != (_posture_of(made), 0, 0):
+        raise ValueError(f"{age}.{channel}: the film does not close: it ends in {posture}, picture {phase}, the ground at {place}")
     return made
 
 

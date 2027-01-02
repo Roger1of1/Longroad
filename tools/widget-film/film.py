@@ -9,6 +9,7 @@ the film shows the widget twice as large as a phone does, and everything in it i
 """
 from __future__ import annotations
 
+import math
 import subprocess
 import sys
 from functools import lru_cache
@@ -17,7 +18,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent
 sys.path[:0] = [str(HERE), str(TOOLS / "widget-bake"), str(TOOLS / "watercolor-art")]
-import clip_bake  # noqa: E402
 import footing  # noqa: E402
 import life  # noqa: E402
 import render_living_widget as living  # noqa: E402
@@ -31,12 +31,14 @@ FPS = score.FPS
 #: Where he stands, as a share of the picture's width (section 3.4).
 STANDS = {"systemSmall": 0.36, "systemMedium": 0.32}
 CORNER = 22                                          # pt: a widget's corners
+#: The three pencil strokes over his hair that say at once that a finger was felt (Sources/SceneRendering/SceneTouchPlace.swift, points on a picture
+#: 170 high): from a point so far under the top of his hair, from so far out to so far out, at these angles, so thick; what comes this near to his
+#: highest point, a share of his height, is his hair. The pencil by day and at night.
+STROKES = {"under": 6, "from": 11, "to": 18.5, "angles": (-28, 0, 28), "thick": 1.8, "hair": 0.08}
+PENCIL = ((0x3A, 0x2C, 0x26), (0xE2, 0xD6, 0xC4))
+#: A fingertip as the film shows it (the phone shows none): its radius in points.
+FINGER = 13
 POINT = 3                                            # the score's pixels a point
-
-
-@lru_cache(1)
-def drawings() -> clip_bake.Drawings:
-    return footing.drawings()
 
 
 @lru_cache(4)
@@ -157,11 +159,54 @@ class Stage:
         picture.alpha_composite(drawn.transform(self.size, Image.PERSPECTIVE, back, Image.BICUBIC).convert("RGBA"))
 
 
+    @lru_cache(None)
+    def hair(self, age: str) -> tuple[float, float]:
+        """The middle of his hair and its highest point, px, over all he shows while he walks and stands."""
+        shelf, tops = score.library(age), []
+        for shot in (*shelf.clip("walk").shots, shelf.rest("stand")):
+            sheet = Image.new("RGBA", self.size)
+            self.lay_person(sheet, age, shot)
+            inked = np.asarray(sheet.getchannel("A")) > 127
+            tops.append(np.where(inked.any(axis=0), inked.argmax(axis=0), np.inf))
+        over = np.min(tops, axis=0)
+        near = np.flatnonzero(over <= over.min() + STROKES["hair"] * (self.foot[1] - over.min()))
+        return (near.min() + near.max() + 1) / 2, float(over.min())
+
+    def lay_strokes(self, picture: Image.Image, age: str, shown: float) -> None:
+        """The three pencil strokes over him, `shown` from 0 to 1."""
+        x, top = self.hair(age)
+        by = self.size[1] / 170
+        fine = 4                                                          # drawn four times as large: Pillow's lines have hard edges
+        box = (round(x - 30 * by), round(top - 30 * by), round(x + 30 * by), round(top + 10 * by))
+        sheet = Image.new("L", ((box[2] - box[0]) * fine, (box[3] - box[1]) * fine))
+        pen, thick = ImageDraw.Draw(sheet), STROKES["thick"] * by * fine
+        for angle in STROKES["angles"]:
+            right, up = math.sin(math.radians(angle)) * by, math.cos(math.radians(angle)) * by
+            ends = [((x + right * far - box[0]) * fine, (top + STROKES["under"] * by - up * far - box[1]) * fine) for far in (STROKES["from"], STROKES["to"])]
+            pen.line([*ends[0], *ends[1]], fill=255, width=round(thick))
+            for ex, ey in ends:
+                pen.ellipse((ex - thick / 2, ey - thick / 2, ex + thick / 2, ey + thick / 2), fill=255)
+        ink = Image.new("RGBA", sheet.size, (*PENCIL[self.night], 255))
+        ink.putalpha(sheet.point(lambda value: round(value * shown)))
+        picture.alpha_composite(ink.convert("RGBa").resize((box[2] - box[0], box[3] - box[1]), Image.BOX).convert("RGBA"), box[:2])
+
+    def lay_finger(self, picture: Image.Image, age: str, shown: float, wide: float = 1) -> None:
+        """A fingertip on him, `shown` from 0 to 1, `wide` times its size."""
+        x, top = self.hair(age)
+        y, radius, fine = top + 0.36 * (self.foot[1] - top), FINGER * self.k * wide, 3
+        side = round(2 * radius) + 8
+        sheet = Image.new("RGBA", (side * fine, side * fine))
+        edge = 4 * fine
+        ImageDraw.Draw(sheet).ellipse((edge, edge, side * fine - edge, side * fine - edge), fill=(255, 255, 255, round(150 * shown)),
+                                      outline=(70, 60, 54, round(190 * shown)), width=round(0.9 * self.k * fine))
+        picture.alpha_composite(sheet.convert("RGBa").resize((side, side), Image.BOX).convert("RGBA"), (round(x - side / 2), round(y - side / 2)))
+
+
 @lru_cache(256)
 def _drawn(pack: str, frame: int | str):
     """A drawing, premultiplied, and his ground point in it."""
     picture = life.Picture(pack, frame)
-    return drawings().frame(picture).convert("RGBa"), drawings().ground(picture)
+    return footing.drawings().frame(picture).convert("RGBa"), footing.drawings().ground(picture)
 
 
 @lru_cache(None)

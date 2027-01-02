@@ -25,6 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import footing  # noqa: E402
+import chapters  # noqa: E402
 import score  # noqa: E402
 import strip  # noqa: E402
 
@@ -34,8 +35,10 @@ import life  # noqa: E402  (footing.py puts tools/widget-bake on the path)
 
 #: The ground's px a tenth may change by so much from one tenth to the next in the walk, and the change itself by so much in a stop or a setting-off.
 EVEN, BEND = 1, 2
-#: How far a shoe may slide from a tenth to the next in a clip on the spot, px of the widget.
-STILL = 1.8
+#: How far a shoe may slide from a tenth to the next in a clip on the spot, px of the widget; and how much more than the walk itself in an act of the walk.
+STILL, MORE = 1.8, 0.3
+#: A picture whose lowest sole is higher than so many px of the drawing is one in the air.
+LIFTED = 5
 
 # ---------------------------------------------------------------------------------------------------------------------------
 # The seams
@@ -148,10 +151,25 @@ def round_him(age: str, posture: str, phase: int, before: bool) -> list[score.Sh
 
 
 def of_clip(age: str, word: str) -> list[Jump]:
-    clip = score.library(age).clip(word)
+    clip, walk = score.library(age).clip(word), score.library(age).clip("walk")
     if clip.start == clip.end == word:
         return jumps(age, list(clip.shots), closes=True)
-    return jumps(age, [*clip.shots, clip.last], around=(round_him(age, clip.start, clip.first, True), round_him(age, clip.end, clip.first, False)))
+    shots = [*clip.shots, clip.last]
+    found = jumps(age, shots, around=(round_him(age, clip.start, clip.first, True), round_him(age, clip.end, clip.first, False)))
+    steps = {walk.shots[k - 1].name: k - 1 for k in range(1, len(walk.shots) + 1)}
+
+    def own(jump: Jump) -> int:
+        """What the walk itself does in this step, where the clip goes its steps."""
+        at = next(k for k, (one, other) in enumerate(zip(shots, shots[1:])) if (one.name, other.name) == (jump.one, jump.other))
+        if clip.walks and not clip.paced:
+            first = clip.first + at
+        elif jump.one in steps and jump.other == walk.shots[(steps[jump.one] + 1) % len(walk.shots)].name:
+            first = steps[jump.one]
+        else:
+            return 0
+        return changed(age, *(walk.shots[(first + k) % len(walk.shots)] for k in (0, 1)))[list(PARTS).index(jump.part)]
+
+    return [jump for jump in found if jump.cells > 1.1 * own(jump)]
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -215,36 +233,69 @@ def covered() -> list[str]:
 # ---------------------------------------------------------------------------------------------------------------------------
 # All of it
 
-#: The steps that stand out and are right, looked at in large pictures: by clip and the picture the step goes to, with what it is.
-LOOKED: dict[str, dict[str, str]] = {}
+#: The steps that stand out and are right, looked at in large pictures, one after the other: by clip, the pictures the step goes to, with what it is.
+LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
+    "child.walk": [("the hand comes past the hip, where it swings fastest", ("walk.12",))],
+    "child.lookFar": [("the arm goes up in five tenths and down in four, its hand first and last", ("lookFar.01", "lookFar.03", "lookFar.05", "lookFar.25", "lookFar.26", "lookFar.27"))],
+    "child.stretch": [("both arms go up before him in five tenths; the eyes shut as they pass", ("stretch.01", "stretch.02", "stretch.03", "stretch.05"))],
+    "child.trick": [("two jumps for joy: the arms fly up and come down", ("trick.05", "trick.06", "trick.12", "trick.21")),
+                    ("the head turns back through shut eyes", ("trick.32",))],
+    "child.yawn": [("the hand goes from the mouth and the mouth shuts", ("yawn.29",)), ("the hand comes down to his side", ("yawn.33", "yawn.34"))],
+    "middle.walk": [("the hand comes past the hip, where it swings fastest", ("walk.18",))],
+    "middle.stop": [("the last two quick steps", ("stop.02", "stop.04"))],
+    "middle.start": [("the first two quick steps", ("start.05", "start.14"))],
+    "middle.lookFar": [("the arm goes up in four tenths", ("lookFar.03", "lookFar.04"))],
+    "middle.stretch": [("both arms go up and come down, fastest in the middle", ("stretch.03", "stretch.25"))],
+    "middle.yawn": [("the hand comes to the mouth and goes from it", ("yawn.06", "yawn.20"))],
+    "middle.rise": [("the leg comes nearer", ("sit.20",)), ("the hands let go of the shin and lie down on the knee, 6 points in a tenth", ("rise.02",))],
+    "old.stop": [("he sets the cane forward", ("stop.123",))],
+    "old.start": [("the hand goes back 8 px, beside steps with 4", ("walk.21",))],
+    "old.backStretch": [("the hand lets go of the cane", ("backStretch.05",))],
+    "old.lookFar": [("the hand goes from the forehead", ("lookFar.23",))],
+    "old.nodOff": [("he wakes with a start; that is what it shows", ("nodOff.16",))],
+    "old.rise": [("the glasses, as he lifts his head", ("rise.46",))],
+    "old.sit": [("the hand lies down on the knee", ("sit.45",))],
+    "old.waveWalkFrom5": [("the head turns to us and back through shut eyes, and smiles meanwhile", ("waveWalkFrom5.07", "waveWalkFrom5.14", "waveWalkFrom5.24", "waveWalkFrom5.25"))],
+    "old.yawn": [("the hand comes to the mouth and goes from it", ("yawn.09", "yawn.10", "yawn.21"))],
+}
+
+
+def films(age: str) -> list[score.Film]:
+    """Every film of this age: its pages, and the takes of the preview that are none."""
+    return [*(score.read(age, channel) for channel in score.channels(age)),
+            *(chapters.short(name) for name, (who, _, _) in chapters.WORDS.items() if who == age)]
 
 
 def words_of(age: str) -> list[str]:
-    """Every clip a page of this age uses."""
-    used = {part.name for channel in score.channels(age) for part in score.read(age, channel).parts if part.kind != "rest"}
+    """Every clip a film of this age uses."""
+    used = {part.name for made in films(age) for part in made.parts if part.kind != "rest"}
     return ["walk", "stop", "start", *sorted(used - {"walk", "stop", "start"})]
 
 
 def seams(age: str, words: list[str]) -> list[str]:
     wrong = []
     for word in words:
-        known = LOOKED.get(f"{age}.{word}", {})
+        known = {name for _, names in LOOKED.get(f"{age}.{word}", []) for name in names}
         wrong += [f"{age}.{word}, {jump}" for jump in of_clip(age, word) if jump.other not in known]
     return wrong
 
 
 def standing(age: str, words: list[str]) -> list[str]:
-    """The shoes in the clips footing.py has no table of."""
-    wrong = []
+    """The shoes in the clips footing.py has no table of. In the air they stand nowhere, and an act of the walk may do what the walk does."""
+    wrong, walk = [], score.library(age).clip("walk")
     for word in words:
         clip = score.library(age).clip(word)
         if word in score.library(age).foot.takes or clip.kind == "way":
             continue
-        ground = list(clip.ground)
+        ground, shots = list(clip.ground), [*clip.shots, clip.last]
+        down = [min((edge.up for edge in footing.edges(footing.laid(shot.pack, shot.frame), age)), default=99) <= LIFTED for shot in shots]
         for slope, fall in footing.ROADS.items() if any(ground) else [("steady", 0)]:
             limit = STILL if slope == "steady" else footing.LIMIT_HILL + 0.2
-            for n, slid in enumerate(shoes(age, [*clip.shots, clip.last], ground, fall)):
-                if not any(ground) and (slid is None or abs(slid) > limit) or any(ground) and slid is not None and abs(slid) > limit:
+            own = [abs(slid or 0) for slid in shoes(age, [*walk.shots, walk.last], list(walk.ground), fall)]
+            for n, slid in enumerate(shoes(age, shots, ground, fall)):
+                most = max(limit, own[(clip.first + n) % len(own)] + MORE) if clip.walks and not clip.paced else limit
+                gone = slid is None and not any(ground) or slid is not None and abs(slid) > most
+                if gone and (any(ground) or down[n] and down[n + 1]):
                     wrong.append(f"{age}.{word}, {slope}: the shoe slides {'away' if slid is None else f'{slid:+.1f} px'} after {clip.shots[n].name}")
     return wrong
 
@@ -267,12 +318,11 @@ def main(argv: list[str]) -> int:
     wrong = footing.faults(footing.read())
     print(f"the walk, the stop and the setting-off on four roads: {len(wrong)} faults")
     for age in score.AGES:
-        words = words_of(age)
+        words, pages = words_of(age), score.channels(age)
         found = [*seams(age, words), *standing(age, words)]
-        for channel in score.channels(age):
-            made = score.read(age, channel)
-            found += [*score.faults(made), *uneven(made)]
-        print(f"{age}: {len(words)} clips, {len(score.channels(age))} pages: {len(found)} faults", flush=True)
+        for made in films(age):
+            found += [*(score.faults(made) if made.channel in pages else []), *uneven(made)]
+        print(f"{age}: {len(words)} clips, {len(films(age))} films, {len(pages)} of them pages: {len(found)} faults", flush=True)
         wrong += found
     found = covered()
     print(f"the moving strip over the cut one: {len(found)} faults")

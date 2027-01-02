@@ -67,9 +67,42 @@ def played_out(stage: film.Stage, moments: list[passage.Moment]) -> Take:
     return Take(stage, len(moments), picture)
 
 
-def short(age: str, words: str) -> score.Film:
-    """A few words of a score, for a take of its own."""
-    return score.film(age, "take", score.phrases(words))
+#: What a finger brings at once, tenth by tenth after it: how much of the finger shows and how large it is, and how much of the three strokes. They come
+#: up in a quarter of a second and stand until the system brings the new timeline, which is there before he answers (1.8 s after the finger at the earliest).
+FINGER = ((0.55, 1.25), (1, 1), (1, 0.94), (0.7, 1), (0.3, 1.1))
+STROKES = (0, 0.4, 0.85, *(1,) * 13, 0.6, 0.2)
+
+
+def touched(take: Take, age: str, at: int) -> Take:
+    """The same with a finger on him at its tenth `at`."""
+    def picture(n: int) -> Image.Image:
+        made, since = take.picture(n), n - at
+        if 0 <= since < len(STROKES) and STROKES[since]:
+            take.stage.lay_strokes(made, age, STROKES[since])
+        if 0 <= since < len(FINGER):
+            take.stage.lay_finger(made, age, *FINGER[since])
+        return made
+
+    return Take(take.stage, take.long, picture)
+
+
+#: The takes that are no stretch of a page: whose they are, the posture they begin and end in, and their words, as on a page (score.py).
+WORDS = {
+    "child on the road": ("child", "stand", "10, start, walk 2, stop, 15"),
+    "grown-up on the road": ("middle", "stand", "10, start, walk 5, stop, 15"),
+    "older man uphill": ("old", "stand", "8, start, walk 2, lookUpWalk, walk 2, stop, 33, backStretch, 9"),
+    "child touched": ("child", "stand", "10, start, walk 8, stop, 4, trick, 15, start, walk 2, stop"),
+    "older man touched": ("old", "stand", "10, start, walk 5, steps 5, waveWalkFrom5, steps 10, walk 7, stop"),
+    "older man sits down": ("old", "stand", "10, start, walk 6, stop, 11, sit, 24, seatBlink, 12, rise"),
+    "older man asleep": ("old", "seat", "9, nodOff, 14, fallAsleep, 24, sleepBreath, 12, wakeUp"),
+}
+
+
+@lru_cache(None)
+def short(name: str) -> score.Film:
+    """The film of a take in `WORDS`."""
+    age, posture, words = WORDS[name]
+    return score.film(age, name, score.phrases(words), posture)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -136,15 +169,16 @@ class Studio:
 
     @lru_cache(4)
     def stage(self, age: str, slope: str = "steady", weather: str = "clear", night: bool = False, family: str = "systemSmall") -> film.Stage:
-        return film.Stage(family, slope, weather, night, age, 2, self.export, self.moving)
+        """The small widget stands on the card twice as large as on a phone, the medium one as large."""
+        return film.Stage(family, slope, weather, night, age, 2 if family == "systemSmall" else 1, self.export, self.moving)
 
 
 def first(studio: Studio) -> Chapter:
     """The road goes with the steps, and stops with them."""
     words = "小人走，路就往后退\n小人停，路也停"
     return Chapter("1-road", [
-        (words, plain(studio.stage("child"), short("child", "10, start, walk 2, stop, 15"))),
-        (words, plain(studio.stage("middle"), short("middle", "10, start, walk 5, stop, 15"))),
+        (words, plain(studio.stage("child"), short("child on the road"))),
+        (words, plain(studio.stage("middle"), short("grown-up on the road"))),
     ])
 
 
@@ -154,8 +188,16 @@ def second(studio: Studio) -> Chapter:
 
 
 def third(studio: Studio) -> Chapter:
-    """The older man uphill, from his page: he sets off, looks up, stands a while, holds his back."""
-    return Chapter("3-uphill", [("老人上坡，走得慢\n抬头看看天，站住歇歇，扶一扶腰", plain(studio.stage("old", "care"), score.read("old", "walk"), 39, 263))])
+    """The older man uphill: he sets off, looks up, stands a while, holds his back."""
+    return Chapter("3-uphill", [("老人上坡，走得慢\n抬头看看天，站住歇歇，扶一扶腰", plain(studio.stage("old", "care"), short("older man uphill")))])
+
+
+def fourth(studio: Studio) -> Chapter:
+    """A finger on the child, who stops and jumps for joy, and on the older man, who waves as he walks on."""
+    child = plain(studio.stage("child"), short("child touched"), 92, 197)
+    old = plain(studio.stage("old", weather="cloudy"), short("older man touched"), 86, 163)
+    return Chapter("4-touch", [("手指一碰，头上冒出三笔\n两秒左右，小孩停下来，高兴得跳起来", touched(child, "child", 12)),
+                               ("碰一碰老人\n老人一边走，一边回头挥挥手", touched(old, "old", 12))])
 
 
 def changes(stage: film.Stage, gather: int | None = None) -> tuple[list[passage.Moment], list[passage.Moment]]:
@@ -172,7 +214,15 @@ def fifth(studio: Studio) -> Chapter:
     return Chapter("5-change", [("昨晚睡得好：小孩从后面走上来\n老人留在后面", played_out(stage, up)), ("昨晚没睡好：小孩先走一步\n老人慢慢跟上来", played_out(stage, down))])
 
 
-CHAPTERS = {1: first, 2: second, 3: third, 5: fifth}
+def sixth(studio: Studio) -> Chapter:
+    """The medium widget: the older man stops and sits down by the road, and at night he nods off, wakes with a start and falls asleep."""
+    day, night = (studio.stage("old", night=dark, family="systemMedium") for dark in (False, True))
+    sits, sleeps = short("older man sits down"), short("older man asleep")
+    return Chapter("6-wide", [("宽的小组件，看得见更远的海岸\n老人走累了，放下拐杖坐一会儿", plain(day, sits, 98, 258)),
+                              ("夜里，老人打起瞌睡\n惊醒一下，又坐着睡着了", plain(night, sleeps, 0, len(sleeps) - 12))])
+
+
+CHAPTERS = {1: first, 2: second, 3: third, 4: fourth, 5: fifth, 6: sixth}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
