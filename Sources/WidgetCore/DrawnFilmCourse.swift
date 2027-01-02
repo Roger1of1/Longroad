@@ -26,8 +26,8 @@ struct DrawnFilmWish: Sendable, Equatable {
 /// what the next one does then.
 ///
 /// **What happens in the owner's day comes before its page** (`DrawnFilmCall`). Out of a film of the day he begins the moment that answers it at his next rest,
-/// with the change of page that goes with it or before, and the page is there when the moment is over. Not while he runs or sleeps, nor while somebody else
-/// is to come: that one does it then, if there is still time.
+/// with the change of page that goes with it or before, and the page is there when the moment is over. Not while he runs or sleeps, nor without a picture of
+/// the day, nor while somebody else is to come: that one does it then, if there is still time.
 ///
 /// **Nobody turns into somebody else.** Another person comes where the last one stands, and that is an entry of its own (`DrawnFilmChange`). What it is
 /// played with is more than any other entry has, so on a phone that does not draw the whole the road is empty for two seconds instead.
@@ -159,10 +159,13 @@ struct DrawnFilmCourse {
         let played: [DrawnFilmPlayed] = film.played(in: entries, for: calls, after: played)
         for call in calls where !call.isAnswered(in: played) {
             let from: Int = max(call.from, last.at + Self.apart)
-            guard from <= near, let (at, begins) = ways.turn(to: call.name, from: place, after: from), at <= call.until, at < place.ends(playing)
+            guard from <= near, let (at, begins) = ways.turn(to: call.name, from: place, after: from), at <= call.until, at < place.ends(playing),
+                  !call.isTooSoon(at: at, after: played)
             else { continue }
-            let mood: DrawnFilmMood = wish(at: at).mood
-            guard let goal = goal(mood, of: last.age), goal != .run, goal != .sleep, !isAnother(than: last, mood) else { continue }
+            // (Where there is no picture of the day nothing of it may show: the day is over, or the trial is.)
+            let wish: DrawnFilmWish = wish(at: at)
+            guard wish.look.scene.placeholder == nil, let goal = goal(wish.mood, of: last.age), goal != .run, goal != .sleep, !isAnother(than: last, wish.mood)
+            else { continue }
             if let day, day.entry.at < at, day.due < call.from { continue }
             return (from, shows(.film(begins), last.age, at: at))
         }

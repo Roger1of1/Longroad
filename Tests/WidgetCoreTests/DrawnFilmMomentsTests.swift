@@ -416,4 +416,173 @@ struct DrawnFilmMomentsTests {
         #expect(answered.answers == 1 && Self.moments(answered).map(\.name) == [.workoutOver], "\(FilmTrouble.told(answered.entries))")
         #expect(FilmTrouble.of(answered.entries, in: Self.film, touched: true) == [] && Self.moments(answered)[0].at > touched.addingTimeInterval(3))
     }
+
+    // MARK: - Energy
+
+    /// What the app draws ahead of a day on which the energy drops at `date`: another sky and a tired page from then on.
+    private static func sinks(at date: Date, _ posture: Posture = .walking, age: FigureAgeLevel = .middle, to band: SpiritBand = .low, from now: Date) -> [SceneWidgetEntry] {
+        [Story.picture(posture, age: age, at: now), Story.picture(posture, age: age, spirit: band, weather: .rain, at: date)]
+    }
+
+    @Test("energy drops: at his next rest he yawns while the sky changes, once, however often the widget asks, and has a tired day after it", arguments: FilmUnderTest.all, FigureAgeLevel.allCases)
+    func energyDrops(played: FilmUnderTest, age: FigureAgeLevel) throws {
+        let film: DrawnFilm = played.film
+        for (hour, posture) in [(9.35, Posture.walking), (14.083, .resting), (14.25, .walking), (19.7, .resting), (20.5, .reading)] {
+            let at: Date = Fixture.at(hour: hour)
+            let bedtime: Date = Fixture.at(hour: 23)
+            let person = Person(bedtime: bedtime, drops: [at])
+            // (The widget asks before it, or the system brings a timeline minutes late, after one that knew nothing of it.)
+            for before in [5_000, 2_500, 61, 4, -45, -200] {
+                let what = "\(age) at \(hour), \(before) s before it"
+                var now: Date = at.addingTimeInterval(-Double(before))
+                let begins: Date = now.addingTimeInterval(-700)
+                let first = try Self.life([Story.picture(posture, age: age, at: begins)], Person(bedtime: bedtime), now: begins, film: film)
+                let pictures: [SceneWidgetEntry] = Self.sinks(at: at, posture, age: age, from: begins)
+                var life = try Self.life(pictures, person, now: now, record: first.record, film: film)
+                #expect(FilmTrouble.between(first.entries, life.entries, in: film) == [] && FilmTrouble.of(life.entries, in: film) == [], "\(what)")
+                // (Where the lights of the dusk leave no room for it the next timeline has it, and is asked for before it.)
+                if life.reload < at {
+                    (life, now, _) = try Self.goes(life, now: now, [life.reload.timeIntervalSince(now)], person, film: film) { _ in pictures }
+                }
+                let plays: [Played] = Self.moments(life, in: film).filter { $0.at < at.addingTimeInterval(1_800) }
+                let yawns: Played = try #require(plays.first, "\(what): \(FilmTrouble.told(life.entries))")
+                let wait: TimeInterval = yawns.at.timeIntervalSince(max(at, now))
+                #expect(plays.count == 1 && yawns.name == .energyDrops && yawns.who == age && wait > -1 && wait < 420, "\(what): \(plays), \(wait) s")
+                // The sky changes with the moment, not before it; and then his day is a tired one.
+                let sky: DrawnFilmEntry = try #require(life.entries.first { $0.look.scene.weather == .rain })
+                #expect(abs(sky.date.timeIntervalSince(yawns.at)) < 1, "\(what)")
+                let goal: DrawnFilmDoing = posture == .resting ? .seatTired : .walkTired
+                #expect(Self.doing(life, at: yawns.at.addingTimeInterval(300)) == film.ages[age]?.film(of: goal)?.rawValue, "\(what)")
+                let waits: [Double] = [1.3, 9, max(at.timeIntervalSince(now) - 30, 20), 45, 90, 300, 700, 1_500]
+                let (_, _, played) = try Self.goes(life, now: now, waits, person, film: film) { _ in pictures }
+                #expect(played.filter { $0.name == .energyDrops }.count == 1, "\(what): \(played)")
+            }
+        }
+    }
+
+    @Test("he does not yawn for it where the picture came too late, nor in the hour before bed, asleep, in a workout, in a widget that has just come, or where a phone draws one entry only; nor within half an hour of another moment")
+    func noDrop() throws {
+        let bedtime: Date = Fixture.at(hour: 23)
+        /// When he does it, in minutes after the energy drops; nil: he does not.
+        func yawns(
+            _ hour: Double, _ posture: Posture = .walking, late: Double = -40, weight: DrawnFigureWeight = .whole, since: Date? = nil, recovers until: Double? = nil
+        ) throws -> Double? {
+            let at: Date = Fixture.at(hour: hour)
+            let now: Date = at.addingTimeInterval(late * 60)
+            let person = Person(bedtime: bedtime, recoversUntil: until.map { Fixture.at(hour: $0) }, drops: [at])
+            var pictures: [SceneWidgetEntry] = Self.sinks(at: at, posture, from: now)
+            if until != nil { pictures = pictures.map { Story.picture(.resting, recovering: true, at: $0.date) } }
+            let before = try Self.life([Story.picture(posture, at: now)], Person(bedtime: bedtime), now: now.addingTimeInterval(-900), weight: weight, since: since)
+            let life = try Self.life(pictures, person, now: now, record: before.record, weight: weight, since: since)
+            #expect(FilmTrouble.of(life.entries, in: Self.film, weight: weight) == [] || weight == .oneEntry)
+            return Self.moments(life).first { $0.name == .energyDrops }.map { $0.at.timeIntervalSince(at) / 60 }
+        }
+        #expect(try yawns(15) != nil && yawns(15, weight: .stillGround) != nil && yawns(15, weight: .oneEntry) == nil)
+        // Ten minutes, and the page changes without it.
+        #expect(try yawns(15, late: 4) != nil && yawns(15, late: 10) == nil && yawns(15, late: 60) == nil)
+        #expect(try yawns(15, .running) == nil && yawns(15, since: Fixture.at(hour: 14.2)) == nil && yawns(15, since: Fixture.at(hour: 13.1)) != nil)
+        #expect(try yawns(22.01) == nil && yawns(22.5) == nil && yawns(23.5) == nil && yawns(26) == nil)
+        for hour in [21.9, 21.95, 21.98, 21.999] { #expect(try yawns(hour).map { hour + $0 / 60 < 22 } ?? true, "\(hour)") }
+        // A workout is over forty minutes before it, and then twenty.
+        #expect(try yawns(15, late: -40, recovers: 15.6) != nil && yawns(15, late: -20, recovers: 15.8) == nil)
+    }
+
+    @Test("the energy drops twice in a day, and he tells each; one that the next picture puts some minutes later is the same; and a finger just before it is answered first")
+    func dropsAgain() throws {
+        let (one, two): (Date, Date) = (Fixture.at(hour: 14), Fixture.at(hour: 14.9))
+        let now: Date = one.addingTimeInterval(-600)
+        let day: [SceneWidgetEntry] = Self.sinks(at: one, from: now) + [Story.picture(spirit: .drained, weather: .rain, at: two)]
+        let life = try Self.life(day, Person(drops: [two, one]), now: now)
+        func yawns(_ life: DrawnFilmLife) -> [Played] { Self.moments(life).filter { $0.name == .energyDrops } }
+        // (For the second there may be no room beside his evening. Then it comes with the next timeline, which is asked for in time.)
+        #expect(life.reload < two && FilmTrouble.of(life.entries, in: Self.film) == [])
+        let (_, _, played) = try Self.goes(life, now: now, [life.reload.timeIntervalSince(now), 600, 900], Person(drops: [two, one]), film: Self.film) { _ in day }
+        let seen: [Date] = played.filter { $0.name == .energyDrops }.map(\.at).sorted()
+        #expect(seen.count == 2 && zip(seen, [one, two]).allSatisfy { $0 > $1 && $0 < $1.addingTimeInterval(420) }, "\(seen)")
+        for (hour, plays) in [(14.3, false), (14.45, false), (14.9, true)] {
+            let at: Date = Fixture.at(hour: hour)
+            let then: Date = one.addingTimeInterval(700)
+            let again = try Self.life([Story.picture(at: then)] + Self.sinks(at: at, from: then).suffix(1), Person(drops: [at]), now: then, record: life.record)
+            #expect(yawns(again).contains { $0.at > then } == plays, "\(hour)")
+        }
+        let plan: Played = try #require(Self.moments(life).first)
+        let touched: Date = plan.at.addingTimeInterval(-3)
+        let touch = WidgetTouch(at: touched, row: 1, earlier: 0)
+        let answered = try Self.life(day, Person(drops: [one, two]), now: touched.addingTimeInterval(0.4), record: life.record, touch: touch)
+        #expect(answered.answers == 1 && Self.moments(answered).first?.name == .energyDrops && Self.moments(answered)[0].at > touched.addingTimeInterval(3))
+        #expect(FilmTrouble.of(answered.entries, in: Self.film, touched: true) == [], "\(FilmTrouble.told(answered.entries))")
+    }
+
+    // MARK: - Two at once, and none
+
+    @Test("two at once: the owner's answer first, then getting up, the workout, the drop, and nobody yawns right after any of them")
+    func twoAtOnce() throws {
+        let now: Date = Fixture.at(hour: 14)
+        let end: Date = Fixture.at(hour: 15)
+        func names(_ pictures: [SceneWidgetEntry], _ person: Person, at now: Date, after record: DrawnFilmRecord? = nil) throws -> [DrawnFilm.Moment.Name] {
+            let life = try Self.life(pictures, person, now: now, record: record)
+            #expect(FilmTrouble.of(life.entries, in: Self.film) == [], "\(FilmTrouble.told(life.entries))")
+            return Self.moments(life).filter { $0.at < now.addingTimeInterval(3_000) }.map(\.name)
+        }
+        let tells: [SceneWidgetEntry] = [Story.picture(.resting, recovering: true, reading: Story.said(1, at: now), at: now), Story.picture(at: end)]
+        #expect(try names(tells, Person(saidAt: now, recoversUntil: end), at: now.addingTimeInterval(1)) == [.saidTired, .workoutOver])
+        let sinks: [SceneWidgetEntry] = [Story.picture(.resting, recovering: true, at: now), Story.picture(spirit: .low, at: now.addingTimeInterval(400))]
+        #expect(try names(sinks, Person(recoversUntil: end, drops: [now.addingTimeInterval(400)]), at: now) == [.workoutOver])
+        // Out training before the day's picture is there, and the forecast has the energy drop a quarter of an hour later.
+        let night: Date = Fixture.at(hour: 25)
+        let asleep = try Self.life([Story.picture(at: night), .placeholder(.stale, at: Fixture.at(hour: 28))], now: night)
+        let up: Date = Fixture.at(day: 1, hour: 6.4)
+        let day: [SceneWidgetEntry] = [Story.picture(.resting, recovering: true, at: up), Story.picture(spirit: .low, at: up.addingTimeInterval(900))]
+        let person = Person(settledAt: up, wokeAt: up.addingTimeInterval(-4_000), recoversUntil: up.addingTimeInterval(1_800), drops: [up.addingTimeInterval(900)])
+        #expect(try names(day, person, at: up.addingTimeInterval(1), after: asleep.record) == [.upShort, .workoutOver])
+    }
+
+    @Test("whose film has no row for a moment goes on without it, and the page that goes with it is there in time: so each can be taken out of the table alone")
+    func noRow() throws {
+        let ways: Set<DrawnFilm.Moment.Name> = [.asleep, .up, .upShort]
+        let ages: [FigureAgeLevel: DrawnFilm.Age] = Self.film.ages.mapValues { age in
+            DrawnFilm.Age(
+                tall: age.tall, channels: age.channels, answers: age.answers, moments: age.moments.filter { ways.contains($0.name) }, ground: age.ground,
+                passage: age.passage
+            )
+        }
+        let film = DrawnFilm(
+            pxPerUnit: Self.film.pxPerUnit, scale: Self.film.scale, shutter: Self.film.shutter, once: Self.film.once, ages: ages, day: Self.film.day,
+            touch: Self.film.touch
+        )
+        let now: Date = Fixture.at(hour: 14)
+        let (drop, end): (Date, Date) = (now.addingTimeInterval(60), Fixture.at(hour: 15))
+        let days: [(name: String, person: Person, pictures: [SceneWidgetEntry], page: String)] = [
+            ("much", Person(saidAt: now), [Story.picture(reading: Story.said(5, at: now), at: now)], "walk"),
+            ("little", Person(saidAt: now), [Story.picture(reading: Story.said(1, at: now), at: now)], "walkTired"),
+            ("a workout", Person(recoversUntil: end), Self.recovers(until: end, from: now), "seatTired"),
+            ("a drop", Person(drops: [drop]), Self.sinks(at: drop, from: now), "walkTired"),
+        ]
+        for day in days {
+            let before = try Self.life([Story.picture(at: now)], now: now.addingTimeInterval(-900), film: film)
+            let life = try Self.life(day.pictures, day.person, now: now.addingTimeInterval(1), record: before.record, film: film)
+            #expect(Self.moments(life, in: film).filter { !ways.contains($0.name) } == [] && FilmTrouble.of(life.entries, in: film) == [], "\(day.name)")
+            #expect(FilmTrouble.between(before.entries, life.entries, in: film) == [], "\(day.name)")
+            #expect(Self.doing(life, at: now.addingTimeInterval(500)) == day.page, "\(day.name): \(FilmTrouble.told(life.entries))")
+        }
+    }
+
+    @Test("where the trial has ended, or the day's picture, nothing of the day shows: no moment either")
+    func noPicture() throws {
+        let now: Date = Fixture.at(hour: 14)
+        let (drop, end): (Date, Date) = (now.addingTimeInterval(60), Fixture.at(hour: 15))
+        for placeholder in [SceneWidgetPlaceholder.locked, .stale, .unavailable, .needsAppUpdate, .noScene] {
+            for person in [Person(saidAt: now, recoversUntil: end), Person(drops: [drop]), Person(recoversUntil: end, drops: [drop])] {
+                let before = try Self.life([Story.picture(at: now)], now: now.addingTimeInterval(-900))
+                let life = try Self.life([.placeholder(placeholder, at: now)], person, now: now.addingTimeInterval(1), record: before.record)
+                let day: [Played] = Self.moments(life).filter { $0.name != .asleep && $0.name != .up }
+                #expect(day == [], "\(placeholder): \(FilmTrouble.told(life.entries))")
+            }
+        }
+        // And out of the widget's own timeline, where the trial ends in the middle of the afternoon.
+        let pictures: [SceneWidgetEntry] = Self.recovers(until: end, from: now)
+        let trial = SceneWidgetTimeline(entries: pictures, policy: .atEnd, person: Person(recoversUntil: end)).capped(by: .trial(endsAt: now.addingTimeInterval(30)))
+        #expect(trial.person.recoversUntil == end && trial.entries.contains { $0.placeholder == .locked })
+        #expect(Self.moments(try Self.life(trial.entries, trial.person, now: now)).allSatisfy { $0.at < now.addingTimeInterval(30) || $0.name == .asleep || $0.name == .up })
+    }
 }

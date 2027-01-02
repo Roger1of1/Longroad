@@ -20,10 +20,13 @@ struct DrawnFilmCall: Codable, Sendable, Hashable {
 
     /// For so long after the owner has said how they feel he answers it. The app is in front of the widget then; who comes back later has seen nothing.
     static let said = 1_200
-    /// And for so long after the widget has heard of a workout that is over.
+    /// And for so long after the widget has heard of a workout that is over, or the energy has dropped.
     static let workout = 18_000
-    /// What ends by a few minutes sooner or later in the next picture, when more is known of it, is the same workout.
+    static let drop = 6_000
+    /// What ends or begins by a few minutes sooner or later in the next picture, when more is known of it, is the same workout, and the same drop.
     private static let same = 18_000
+    /// That energy drops is nothing to tell so soon after another moment of his day.
+    private static let alone = 18_000
 
     /// Whether he has answered it already.
     func isAnswered(in played: [DrawnFilmPlayed]) -> Bool {
@@ -34,7 +37,13 @@ struct DrawnFilmCall: Codable, Sendable, Hashable {
     func isSame(as other: DrawnFilmCall) -> Bool { isSame(other.name, of: other.of) }
 
     private func isSame(_ name: DrawnFilm.Moment.Name, of other: Int) -> Bool {
-        name == self.name && abs(other - of) <= (name == .workoutOver ? Self.same : 0)
+        let isExact: Bool = name == .saidGood || name == .saidTired
+        return name == self.name && abs(other - of) <= (isExact ? 0 : Self.same)
+    }
+
+    /// Whether he has done something else just before `moment`, and this one is no more than another yawn.
+    func isTooSoon(at moment: Int, after played: [DrawnFilmPlayed]) -> Bool {
+        name == .energyDrops && played.contains { abs($0.at - moment) < Self.alone }
     }
 }
 

@@ -68,18 +68,32 @@ struct DrawnFilmDay {
         return isNew ? name.map { DrawnFilmCall(name: $0, of: at, from: at, until: at + DrawnFilmCall.said) } : nil
     }
 
-    /// What else has happened in the owner's day by `now` that he answers, at his next rest. `heard`: what the widget knew of already, and since when.
-    ///
-    /// A hard or a long workout is over: he stops, out of breath, and sits down, and his page is the seat until the body has recovered. The widget may hear of it
-    /// late, when a watch has sent it.
+    /// What else has happened in the owner's day by `now`, or is to happen, that he answers at his next rest, the more important first. `heard`: what the
+    /// widget knew of already, and since when.
     func calls(at now: Date, heard: [DrawnFilmCall]) -> [DrawnFilmCall] {
-        guard choice == nil, let until = timeline.person.recoversUntil, now < until else { return [] }
-        let (from, end) = (DrawnFilmLane.tenth(now), DrawnFilmLane.tenth(until))
+        choice == nil ? [workout(at: now, heard: heard)].compactMap { $0 } + timeline.person.drops.sorted().compactMap { drop($0, now: now) } : []
+    }
+
+    /// A hard or a long workout is over: he stops, out of breath, and sits down, and his page is the seat until the body has recovered. The widget may hear of
+    /// it late, when a watch has sent it.
+    private func workout(at now: Date, heard: [DrawnFilmCall]) -> DrawnFilmCall? {
+        guard let until = timeline.person.recoversUntil, now < until else { return nil }
+        let end: Int = DrawnFilmLane.tenth(until)
         func call(from: Int) -> DrawnFilmCall {
             DrawnFilmCall(name: .workoutOver, of: end, from: from, until: min(from + DrawnFilmCall.workout, end))
         }
-        let new: DrawnFilmCall = call(from: from)
-        return [heard.first { $0.isSame(as: new) }.map { call(from: $0.from) } ?? new]
+        let new: DrawnFilmCall = call(from: DrawnFilmLane.tenth(now))
+        return heard.first { $0.isSame(as: new) }.map { call(from: $0.from) } ?? new
+    }
+
+    /// The energy that the day is predicted to have drops at `date`: he yawns and sits down while the sky changes, and then he has the page of a tired day. In
+    /// the hour before bed that page tells it already, and then he sleeps.
+    private func drop(_ date: Date, now: Date) -> DrawnFilmCall? {
+        let over: Date = date.addingTimeInterval(Double(DrawnFilmCall.drop) / 10)
+        let until: Date = min(over, clock.nights(from: date, until: over).first?.evening ?? over)
+        guard now < until, date < until else { return nil }
+        let at: Int = DrawnFilmLane.tenth(date)
+        return DrawnFilmCall(name: .energyDrops, of: at, from: at, until: DrawnFilmLane.tenth(until))
     }
 
     /// Whether the widget has only just come to the Home Screen: somebody is out walking there for an hour, whatever has happened.

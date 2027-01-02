@@ -136,7 +136,8 @@ public struct DrawnFilmLife: Sendable, Equatable {
         }
         self.record = DrawnFilmRecord(
             build: build, at: start, entries: entries, answered: answered ?? last?.answered,
-            played: film.played(in: entries, for: [said].compactMap { $0 } + calls, after: played), heard: heard, pick: pick?.rawValue
+            played: film.played(in: entries, for: [said].compactMap { $0 } + calls, after: played), heard: heard.filter { $0.from <= start },
+            pick: pick?.rawValue
         )
     }
 

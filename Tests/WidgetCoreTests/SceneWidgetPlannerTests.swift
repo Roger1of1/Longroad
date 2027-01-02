@@ -149,6 +149,25 @@ struct SceneWidgetPlannerTests {
             )
             #expect(plan(after, now: Fixture.at(hour: 10.1)).person.recoversUntil == (recovering ? Fixture.at(hour: 10.75) : nil))
         }
+        // When the energy drops: out of one predicted band into a deeper one with little of it.
+        func drops(_ reports: [(value: Int, hour: Double)], _ bands: [(hour: Double, band: SpiritBand)], ceiling: SpiritBand? = nil) -> [Double] {
+            let said: [CurrentEnergyReport] = reports.map { value, hour in
+                let at: Date = Fixture.at(hour: hour)
+                return CurrentEnergyReport(value: value, observedAt: at, availableAt: at, surface: "app", questionVersion: 1, recordID: "\(hour)")
+            }
+            let predicted: [SpiritTransition] = bands.map { SpiritTransition(at: Fixture.at(hour: $0.hour), band: $0.band) }
+            let inputs = CurrentEnergyInputs(reports: said, knownSleepStarts: [], horizon: Fixture.at(hour: 28), predicted: predicted, ceiling: ceiling)
+            let snapshot = SceneSnapshot(
+                base: FilmStory.picture().parameters, generatedAt: Fixture.at(hour: 13), weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil,
+                ageLineUntil: nil, eveningSubtitle: nil, currentEnergyInputs: inputs
+            )
+            return plan(snapshot, now: Fixture.at(hour: 13.1)).person.drops.map { $0.timeIntervalSince(Fixture.day0) / 3_600 }
+        }
+        let day: [(hour: Double, band: SpiritBand)] = [(7, .high), (11, .steady), (14, .low), (16, .steady), (19, .low), (21, .drained), (22, .low)]
+        #expect(drops([], day) == [14, 19, 21] && drops([], day, ceiling: .steady) == [14, 19, 21] && drops([], [(7, .low), (9, .high)]) == [])
+        // Not while an answer of the owner's counts, which is three hours, nor when it runs out.
+        #expect(drops([(4, 12.5)], day) == [19, 21] && drops([(4, 11.5)], day) == [19, 21] && drops([(4, 11)], day) == [19, 21])
+        #expect(drops([(4, 10.9)], day) == [14, 19, 21].filter { $0 > 13.9 } && drops([(1, 18)], day) == [14])
     }
 
     @Test("过期且会话进行中：按钮显示结束，兜底时刻再补一条换回开始")

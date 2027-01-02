@@ -103,8 +103,20 @@ public enum SceneWidgetPlanner {
         SceneWidgetPersonDay(
             bedtime: bedtime(of: snapshot, calendar: calendar), settledAt: snapshot.figureAgeSetAt,
             wokeAt: snapshot.lastNightUntil?.addingTimeInterval(-WidgetCoreConstants.lastNightLasts),
-            saidAt: snapshot.currentEnergyInputs?.reports.map(\.observedAt).max(), recoversUntil: snapshot.base.recovering ? snapshot.recoveringUntil : nil
+            saidAt: snapshot.currentEnergyInputs?.reports.map(\.observedAt).max(), recoversUntil: snapshot.base.recovering ? snapshot.recoveringUntil : nil,
+            drops: snapshot.currentEnergyInputs.map(drops) ?? []
         )
+    }
+
+    /// When the energy goes down from one predicted band into a deeper one in which there is little of it (from much to a middling one nobody tires). While
+    /// an answer of the owner's counts nothing is predicted, and that one runs out is no drop: nothing has changed then but what is known.
+    private static func drops(_ inputs: CurrentEnergyInputs) -> [Date] {
+        inputs.predicted.map(\.at).filter { at in
+            let before: SpiritReading = inputs.drawnReading(at: at.addingTimeInterval(-1))
+            let after: SpiritReading = inputs.drawnReading(at: at)
+            guard before.source == .predicted, after.source == .predicted, let one = before.band, let next = after.band else { return false }
+            return next.depth > one.depth && next.depth >= SpiritBand.low.depth
+        }
     }
 
     /// The person's usual bedtime on the snapshot's day (26 December 2026, D-UI-31: he sleeps from then on in the Home Screen widget). The snapshot

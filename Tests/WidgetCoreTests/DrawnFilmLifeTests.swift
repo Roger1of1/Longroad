@@ -562,6 +562,12 @@ struct DrawnFilmLifeTests {
         let timeline = SceneWidgetTimeline(entries: Self.aWholeDay(.old, from: later), policy: .atEnd)
         let other = try Self.life(timeline, now: later, record: life.record, build: "2")
         #expect(other.entries == (try Self.life(timeline, now: later, build: "2").entries))
+        // One from before the day's moments has neither of their lists, and is gone on from as well.
+        var old: [String: Any] = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(old.removeValue(forKey: "played") != nil && old.removeValue(forKey: "heard") != nil)
+        let before = try JSONDecoder().decode(DrawnFilmRecord.self, from: JSONSerialization.data(withJSONObject: old))
+        let goes = try Self.life(timeline, now: later, record: before)
+        #expect(before.played == nil && before.heard == nil && goes.entries == same.entries)
     }
 
     @Test("a film on lanes with half of their hours gone goes on at the same place on young ones; a widget that stood still at the end of its timeline gets up out of that picture")
