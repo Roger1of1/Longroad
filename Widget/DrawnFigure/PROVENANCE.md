@@ -24,7 +24,7 @@ The alpha is binary with the blue noise of 23 November 2026; the colours are a p
 
 ## What was installed from 26 December 2026 to 1 January 2027
 
-The table `drawn-clips.json` and its fonts (`LRDrawnLife*-Regular.ttf`, 245 of them, 29.97 MB; every build carried them twice, in the
+The table `drawn-clips.json` and its fonts (`LRDrawnLife*-Regular.ttf`, in the end 244 of them, 29.85 MB; every build carried them twice, in the
 widget and in the app; until 28 December 2026 Internal and Beta alone, D-UI-34): 102 clips of 1,830 pictures, baked by `tools/widget-bake/bake.sh --life --lids` under the pinned tools from
 `tools/widget-bake/drawn-minutes/life.json` ([docs/handoffs/living-widget.md](../../docs/handoffs/living-widget.md)). Its pictures were
 

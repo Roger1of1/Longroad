@@ -111,6 +111,10 @@ fi
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1793750400}   # 4 November 2026, 00:00 UTC
 
 if [ "$FILM" = 1 ]; then
+    if ! "$PY" -I -c "import ctypes.util, sys; sys.exit(ctypes.util.find_library('harfbuzz') is None)"; then
+        echo "bake.sh: --film needs HarfBuzz: with it the fonts are read back (phone.py)" >&2
+        exit 2
+    fi
     if [ "$LIDS" = 1 ]; then
         "$PY" -I -B "$HERE/child_lids.py"
     fi
