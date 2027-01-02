@@ -40,7 +40,8 @@
   spot; too little happens; the older man's turned head and smile are uncanny; the older man is suddenly a child. The touch and its answer are good, and so is the new app on the
   whole. **The answer is one continuous film for each age, over a road that goes with the steps:**
   [plans/2027-01-01-widget-film.md](plans/2027-01-01-widget-film.md), branch `claude/widget-film`. Roger sees it as a video first; nothing goes into the branch in front
-  before the yes. Asked of Roger the same afternoon: a recording of the phone's screen, and whether to buy about 24 new actions for at most 20 dollars; no answer yet.
+  before the yes. Asked of Roger the same afternoon: a recording of the phone's screen (no answer yet), and whether to buy about 24 new actions for at most 20 dollars: "先不花钱，你把想法写出来，再找我批准" (about 16:24: no money yet, write the idea out, then ask), so
+  the idea is in [plans/2027-01-01-new-acts-proposal.md](plans/2027-01-01-new-acts-proposal.md) and **nothing is generated before a yes to a stated sum**.
   With Return in the terminal the Mac begins the full round (package tests with the slow ones, the four builds, the UI tests) on what is on the branch then; it has not
   reported one so far. No merge, into the work branch or into `main`, before that is green and Roger says yes.
 - **The work branch** `claude/sleepy-meitner-fcf9up` (`e3243a37`) carries all the work from November to 19 December, about 550 commits ahead of
