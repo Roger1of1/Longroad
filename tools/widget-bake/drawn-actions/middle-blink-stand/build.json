@@ -1,0 +1,20 @@
+{
+ "action": "middle-blink-stand",
+ "age": "middle",
+ "from": "S",
+ "to": "S",
+ "what": "blinks",
+ "source": "drawn-ages/rest-middle-stand: his own pictures there, the head turned in its plane behind the collar",
+ "made": "tools/widget-film/small_acts.py",
+ "frames": 5,
+ "fps": 10,
+ "seconds": 0.4,
+ "take": [0, 1, 2, 1, 0],
+ "headUpDeg": [0.0, 0.0, 0.0, 0.0, 0.0],
+ "lids": ".-=-.",
+ "footTravelPxPerFrame": [0.0, 0.0, 0.0, 0.0],
+ "pxPerUnit": 0.48,
+ "canvas": [211, 725],
+ "originPx": [107.0, 717.0],
+ "play": "each picture is there once: show them in the order of take; the first is the picture the neighbour shows next, the last the neighbour's first: play all but the last, then go on"
+}

@@ -12,8 +12,8 @@ How one picture is made (`Posture.picture`):
    colours, and the throat's line with them, so that a neck is there when the chin goes up.
 3. The head is turned about a point in the neck, and the body is laid over it: the collar covers the seam, and the chin that goes down goes
    behind it.
-4. Lids (`lidded`): the eye grows over with the skin round it and one stroke of the drawing's ink is the lid, as child_lids.py does it; at rest
-   the lids are the ones the rests have already.
+4. Lids (`lidded`): the eye grows over with the skin round it and one stroke of the drawing's ink is the lid, as child_lids.py does it; where
+   the child and the older man rest, the lids are the ones of the clips that blink there.
 
 The acts are the table `ACTS`: for every tenth of a second how far the head is turned (degrees, up is above nought) and how the lids are. The
 first and the last picture are the neighbour's own, and so is every picture in which nothing is turned and no lid is down. In the walk each
@@ -243,7 +243,67 @@ PLACES = {
         box=(115, 108, 200, 180), face=(130, 50, 215, 116),
         eye=(191.6, 64.9, 205.0, 86.7), half=((191.0, 75.2), (196.5, 75.4), (201.6, 74.8)), shut=((191.0, 76.0), (196.5, 78.6), (201.8, 76.4)),
         lid=dict(ink=(20, 12, 4), width=2.3, ends=1.5), lens=(253, 242, 218)),
+    ("child", "stand"): dict(
+        collar=[(92, 118.4), (94.2, 117.8), (100.1, 120.1), (104.5, 121.5), (110.1, 122.8), (115.1, 123.8), (120.1, 124.8), (125.1, 125.1),
+                (129.5, 125.6), (132.6, 125.8), (136.4, 126.2), (140.1, 126.8), (145.1, 127), (155.1, 127), (160.1, 127), (164.5, 126.9), (169, 126.7),
+                (173, 126.7), (176.1, 127), (178.9, 128)],
+        back=[(90, 100), (97, 107), (104.5, 112.5), (112, 117), (119.5, 120.2), (125.5, 122.4), (128.6, 123.8), (130, 124.4)],
+        front=[(168.5, 125.5), (172, 125.4), (175, 125.3), (179, 125.2), (200, 125)],
+        pivot=(144.5, 127), hair=None, neck=(131.4, 0.6, 165), hair_from=None, neck_from=(201, 124, 102),
+        lines=[dict(points=[(165.3, 125.0), (164.8, 128.5), (163.6, 138), (162.4, 148)], width=1.3, ink=(84, 36, 30)),
+               dict(points=[(150, 122.2), (154, 123.6), (158, 124.6), (162, 125.0), (165.3, 125.0)], width=1.1, ink=(92, 44, 30)),
+               dict(points=[(130.6, 122.6), (131.2, 125.4), (136.5, 134.4)], width=1.3, ink=(74, 30, 28))]),
+    ("middle", "stand"): dict(
+        collar=[(78.5, 109.2), (80, 107.8), (85, 107.7), (89, 108.4), (95.2, 110.6), (100.2, 112.6), (105.2, 114.5), (110, 116.2), (115.2, 118.2), (120, 120),
+                (125.2, 122), (128.7, 123.6), (132, 125.1), (135.2, 126.6), (139.6, 128.2), (142.7, 130.4), (144, 132)],
+        back=[(65, 94.5), (75, 100.5), (81, 104), (84.8, 106.1), (87.2, 107)],
+        front=[(131.3, 122.2), (134, 122.6), (140, 123), (150, 122.5), (162, 120.5)],
+        pivot=(110.8, 115.4), hair=(88.4, 0.75, 95.8, -0.8), neck=(None, 0.5, 129.2), hair_from=(90.4, 93.8), neck_from=(99.8, 125.3),
+        lines=[dict(points=[(130.4, 120.4), (129.6, 122.2), (129, 124.6), (127.2, 134.6), (125.2, 144.6)], width=1.5, ink=(84, 62, 62))],
+        edges=((66, 30, 28), 1.5, (46, 20, 10), 1.5),
+        eye=(134.9, 64.3, 154.5, 84.9), half=((136.7, 76.4), (144.3, 72.5), (152.3, 73.5)), shut=((136.7, 76.4), (144.3, 80.5), (152.1, 77.3)),
+        lid=dict(ink=(46, 26, 16), width=2.7, ends=1.2)),
+    ("old", "stand"): dict(
+        collar=[(90.9, 113.2), (93.1, 112.8), (96.2, 112.8), (99.4, 112.8), (102.5, 113.6), (107.5, 114.8), (112.5, 116.1), (116.2, 116.9), (121.2, 118),
+                (126.2, 119.2), (131.2, 120.1), (136.2, 121.1), (141.2, 122), (145.6, 122.9), (149.4, 123.8), (152.5, 124.4), (155.6, 125.1), (158.8, 125.8),
+                (161.2, 126.7), (163.1, 127.9)],
+        back=[(74.4, 96.5), (84.4, 104.2), (89.4, 108.2), (93, 110.2), (96.4, 111.2), (98.9, 111.8)],
+        front=[(155.9, 124), (159.4, 123.9), (164.4, 123.5), (169.4, 122.6), (184.4, 118)],
+        pivot=(128.4, 119), hair=(99.6, 1.35, 114.8, -0.6), neck=(None, 0.6, 153.8), hair_from=(102.4, 112.4), neck_from=(118.9, 145.9),
+        lines=[dict(points=[(161.4, 121.9), (157.4, 122.3), (153.8, 123.2), (150.8, 125.4), (146.8, 130.4), (141.8, 138)], width=1.4, ink=(70, 58, 48))],
+        edges=((74, 66, 72), 2.0, (88, 72, 58), 1.5), trim=[(144.4, 0), (146.4, 2.4), (152.9, 2.4), (154.9, 0)]),
+    ("child", "seat"): dict(
+        collar=[(180, 108.9), (182.8, 108.7), (184.6, 109.3), (189.6, 111.8), (194.6, 114.6), (200.2, 117.2), (205.2, 119.3), (210.2, 121.4), (215.2, 123.4),
+                (219.9, 125.1), (224.6, 127), (229.6, 128.5), (234.6, 129.9), (240, 131.4), (245.2, 132.4), (250.2, 133.8), (254.6, 134.6), (257.1, 134.6),
+                (259, 133.9), (261.5, 134), (263.4, 135.2), (264.5, 137.4)],
+        back=[(172, 80), (180, 95), (185, 102), (190, 106.5), (195, 110.6), (200, 114.4), (205, 117.5), (210, 120.1), (214, 122), (217, 123.2)],
+        front=[(258.5, 131.6), (261, 131.4), (265, 131.5), (272, 131), (290, 128)],
+        pivot=(233.8, 129.7), hair=(216.8, 1.5, 221.8, -0.9), neck=(None, 0.6, 256), hair_from=(100, 46, 26), neck_from=(215, 160, 134),
+        lines=[dict(points=[(259.4, 129.2), (257.9, 131.4), (256.4, 134.2), (252.4, 142), (248, 151)], width=1.8, ink=(50, 15, 12))],
+        edges=((40, 14, 12), 1.8, (44, 18, 12), 1.8)),
+    ("middle", "seat"): dict(
+        collar=[(144, 113.6), (146.1, 112.5), (148.2, 111.7), (150.2, 111.8), (153.2, 112.4), (156.1, 113.3), (160.2, 115.2), (163.8, 116.7), (167.3, 117.8),
+                (170, 119.2), (174.9, 121.2), (180, 123.3), (184.9, 125.7), (190, 128.1), (194.9, 130.5), (200, 133), (203.2, 134.9), (206.1, 136.2),
+                (210, 138.1), (213.8, 140.8), (217.9, 144)],
+        back=[(125, 96), (135, 102.5), (141, 106), (145, 108.8), (148, 110.3), (150.2, 110.9)],
+        front=[(206.6, 132.9), (209, 133.4), (214, 133.6), (225, 132.5), (240, 128)],
+        pivot=(180.5, 123.5), hair=(151.6, 1.2, 168.2, -1.0), neck=(None, 0.5, 204.2), hair_from=(154.0, 166.0), neck_from=(172.5, 200),
+        lines=[dict(points=[(206.8, 130.2), (205.4, 131.8), (204.2, 134.2), (202, 143), (199.6, 152)], width=1.5, ink=(60, 42, 42))],
+        edges=((60, 30, 24), 1.5, (46, 22, 12), 1.5),
+        eye=(209.6, 69.0, 230.2, 90.6), half=((211.7, 81.5), (219.3, 77.4), (227.3, 78.2)), shut=((211.7, 81.5), (219.3, 85.6), (227.1, 82.4)),
+        lid=dict(ink=(46, 26, 16), width=2.7, ends=1.2)),
+    ("old", "seat"): dict(
+        collar=[(85.6, 163.9), (87.5, 162.6), (90, 161.4), (92.5, 160.9), (95, 160.9), (98.1, 162), (102.5, 163.2), (107.5, 164.8), (112.5, 166.4),
+                (117.5, 168.1), (122.5, 169.6), (127.5, 171.4), (132.5, 173.6), (137.5, 175), (142.5, 176.5), (146.9, 178.2), (151.9, 179.8), (155, 180.8),
+                (158.1, 181.5), (160.6, 182.6), (163.1, 183.6), (165.6, 185.1), (167.5, 187.6)],
+        back=[(66, 141), (76, 150), (82, 154.2), (86, 157), (90, 158.9), (93, 159.7), (94.6, 160)],
+        front=[(157.4, 180.6), (160, 180.8), (165, 181), (171, 180), (186, 175)],
+        pivot=(127.3, 171.2), hair=(95.4, 1.3, 113.8, -0.8), neck=(None, 0.6, 155.4), hair_from=(98.5, 111.5), neck_from=(119, 148),
+        lines=[dict(points=[(163, 178.8), (159, 178.7), (155.6, 179.5), (152.6, 181.6), (148.4, 186.6), (143.4, 194)], width=1.4, ink=(70, 58, 48))],
+        edges=((74, 66, 72), 2.0, (72, 58, 44), 1.6), trim=[(146, 0), (148, 2.4), (154.6, 2.4), (156.6, 0)]),
 }
+#: Asleep he sits as he does awake, his lids down (`Posture.own`).
+PLACES |= {(age, "sleep"): PLACES[age, "seat"] for age in WALKS}
 
 #: So far above the middle of the collar's ink line the body begins (px).
 ABOVE = 1.3
@@ -259,6 +319,10 @@ class Posture:
         build = ground(clip.pictures[0].pack)
         self.origin = tuple(float(v) + ROOM for v in build["originPx"])
         self.px_per_unit, self.source = build["pxPerUnit"], clip.pictures[0].pack
+        #: Where he rests he has lids of his own, in the clip that blinks there (not the grown-up: his have a doubled line and specks).
+        blink = {"stand": "blink", "seat": "seatBlink"}.get(name) if "eye" not in self.at else None
+        taken = table().clips[f"{age}.{blink}"].pictures[1:3] if blink else ()
+        self.lids = dict(zip(("half", "shut"), (life.frame_file(BAKE / p.pack, p.frame) for p in taken)))
         #: The road that runs back in each picture, in px of the drawn pictures.
         self.road = [round(units * self.px_per_unit, 2) for units in clip.road]
 
@@ -267,7 +331,10 @@ class Posture:
 
     @lru_cache(maxsize=None)
     def own(self, k: int) -> np.ndarray:
-        """The drawn picture k (bytes)."""
+        """The drawn picture k (bytes). Asleep it is the seated one with the lids down: for the child and the older man that is the very picture of
+        life.json's sleep; the grown-up's there has a speck of the lash and half a lid, and the film lets him sleep with the lid of his blink."""
+        if self.name == "sleep":
+            return posture(self.age, "seat").picture(0, 0.0, "shut")
         return read(self.files[k % len(self)])
 
     @lru_cache(maxsize=None)
@@ -343,10 +410,10 @@ class Posture:
             x0, d0, x1, d1 = at_["hair"]
             x0, x1 = x0 + move[0], x1 + move[0]
             y0, y1 = level(x0), level(x1)
-            hidden = filled(x1, throat, at_["neck_from"], lambda row: np.maximum(x1 + d1 * (row - y1), x0 + drift * (row - y0)), front)
+            tip = np.linalg.solve([[1, -d0], [1, -d1]], [x0 - d0 * y0, x1 - d1 * y1])
+            hidden = filled(x1, throat, at_["neck_from"], lambda row: np.maximum(x1 + d1 * (row - y1), tip[0] + drift * (row - tip[1])), front)
             hair = filled(x0, x1, at_["hair_from"], lambda row: x0 + d0 * (row - y0), lambda row: x1 + d1 * (row - y1))
             hidden = over(hair, hidden)
-            tip = np.linalg.solve([[1, -d0], [1, -d1]], [x0 - d0 * y0, x1 - d1 * y1])
             ink0, width0, ink1, width1 = at_["edges"]
             strokes += [(np.array([(x1 + 1.5 * -d1, y1 - 1.5), (x1, y1), (tip[0], tip[1])]), width1, ink1),
                         (np.array([(x0 - 1.0 * d0, y0 - 1.0), (x0, y0), (tip[0], tip[1]), (tip[0] + 12 * drift, tip[1] + 12)]), width0, ink0)]
@@ -355,7 +422,9 @@ class Posture:
             hidden = filled(x0, throat, at_["neck_from"], lambda row: x0 + drift * (row - level(x0)), front)
         for points, width, ink in strokes[len(at_["lines"]):]:
             hidden = inked(hidden, stroke(gx.shape, points, width), ink)
-        whole = over(head, hidden * np.clip(gy - last[None] + 2, 0, 1).astype(np.float32)[..., None])
+        # Only from the nape on: farther back the seam runs up between the head and the collar, and nothing belongs there.
+        behind = np.clip(gy - last[None] + 2, 0, 1) * np.clip(gx - left - move[0] + 3.5, 0, 1)
+        whole = over(head, hidden * behind.astype(np.float32)[..., None])
         for points, width, ink in strokes[:len(at_["lines"])]:
             whole = inked(whole, stroke(gx.shape, points, width), ink)
         return whole
@@ -380,6 +449,11 @@ class Posture:
 
     def lidded(self, k: int, lid: str, picture: np.ndarray) -> np.ndarray:
         """The picture (bytes) with the eye half shut or shut: the skin round it grows over it, and a stroke of ink is the lid."""
+        if self.lids:
+            own, shown, out = self.own(k), read(self.lids[lid]), picture.copy()
+            other = (shown != own).any(axis=2)
+            out[other] = shown[other]
+            return out
         at_, move = self.at, self.moved(k, "face") + ROOM
         line = curve(np.array(at_[lid]) + move)
         eye = np.array(at_["eye"]) + np.tile(move, 2)
@@ -478,7 +552,8 @@ def posture(age: str, name: str) -> Posture:
 
 class Act(NamedTuple):
     """One act: where he is (`on`), and for its pictures 0 to N how far the head is turned (degrees, up above nought) and how the lids are
-    ("." open, "-" half shut, "=" shut; "" open all the time)."""
+    ("." open, "-" half shut, "=" shut; "" open all the time). `start`, `end`: the postures it leads from and to, where they are not `on`.
+    An act of one picture is a rest."""
 
     age: str
     name: str
@@ -486,6 +561,16 @@ class Act(NamedTuple):
     up: tuple[float, ...]
     lids: str
     what: str
+    start: str = ""
+    end: str = ""
+
+    @property
+    def begins(self) -> str:
+        return self.start or self.on
+
+    @property
+    def ends(self) -> str:
+        return self.end or self.on
 
     @property
     def pack(self) -> str:
@@ -504,6 +589,11 @@ def held(rise, until: int, fall, frames: int, start: int = 1) -> tuple[float, ..
     up = [0.0] * start + [float(v) for v in rise]
     up += [up[-1]] * (until + 1 - len(up)) + [float(v) for v in fall]
     return tuple(up + [0.0] * (frames + 1 - len(up)))
+
+
+def there_and_back(turns, hold: int, frames: int) -> tuple[float, ...]:
+    """Through the `turns` from picture 1 on, the last of them shown `hold` times, back through the same turns, then still."""
+    return held(turns, len(turns) + hold - 1, turns[-2::-1], frames)
 
 
 def blinks(frames: int, *at_: int, shut: int = 1) -> str:
@@ -538,7 +628,45 @@ def in_the_walk() -> list[Act]:
     ]
 
 
-ACTS = in_the_walk()
+#: The turns of the rests, up and down, the same in all their acts: what two acts show is one picture. He stands or sits quite still meanwhile.
+UP = {"child": (2.5, 7, 10.8, 13, 14), "middle": (2, 5.8, 9, 11.2, 12), "old": (1.6, 4.4, 7.4, 9.8, 11.4, 12)}
+DOWN = {"child": (-2.2, -6, -9.4, -11.4, -12), "middle": (-1.8, -5, -7.8, -9.4, -10), "old": (-1.6, -3.8, -5.8, -7.2, -8)}
+
+
+def at_rest() -> list[Act]:
+    """Where he stands and where he sits: he looks up for a while, looks down for a while, nods. And his head sinks a little in his sleep."""
+    acts = []
+    for age in WALKS:
+        # A nod: down in three pictures, his eyes shut where he is lowest, up again; then a smaller one. The older man takes longer over it.
+        a, b, c = DOWN[age][:3]
+        nod, lids = (0, a, b, c, c, b, a, 0, 0, a, b, b, a, 0, 0, 0, 0, 0, 0), "..-==-............."
+        if age == "old":
+            nod, lids = (0, a, b, c, c, c, b, a, 0, 0, 0, a, b, b, b, a, 0, 0, 0, 0, 0), "..-===-.............."
+        for on, seated, longer in (("stand", "", 0), ("seat", "seat", 6)):
+            def name(act):
+                return seated + act[0].upper() + act[1:] if seated else act
+            frames = (24 if age == "old" else 22) + longer
+            where = " where he sits" if seated else ""
+            acts += [
+                Act(age, name("lookUp"), on, there_and_back(UP[age], 10 + longer, frames), blinks(frames, 9 + longer // 2), f"looks up for a while{where}"),
+                Act(age, name("lookDown"), on, there_and_back(DOWN[age], 10 + longer, frames), blinks(frames, 9 + longer // 2), f"looks down for a while{where}"),
+                Act(age, name("nod"), on, nod, lids, f"nods twice, the second time less{where}")]
+    # The grown-up's own blinks at rest (life.json's blink and seatBlink) have a doubled line and specks: these are for their place.
+    acts += [Act("middle", "blinkStand", "stand", (0.0,) * 5, blinks(4, 2), "blinks"),
+             Act("middle", "blinkSeat", "seat", (0.0,) * 5, blinks(4, 2), "blinks where he sits")]
+    # Breathing out his head sinks, 3 degrees in a second and a half; breathing in it comes up again. Each picture is so near the next that two
+    # tenths of a second for each of them are smooth.
+    breath = (0, 0, 0, 0, -0.6, -0.6, -1.2, -1.2, -1.2, -1.8, -1.8, -2.4, -2.4, -3, -3, -3, -3, -3, -3, -3, -3, -2.4, -2.4, -1.8, -1.8, -1.2, -1.2,
+              -0.6, -0.6, -0.6, 0, 0, 0, 0, 0, 0, 0)
+    acts += [Act(age, "sleepBreath", "sleep", breath, "", "sleeps: his head sinks a little and comes up again") for age in WALKS]
+    # Into his sleep and out of it with the three pictures of his blink: his lids grow heavy, he lifts them once more, they fall shut; he opens
+    # his eyes slowly and blinks once. life.json's doze and wake do it in two tenths of a second, the grown-up's with his flawed lids.
+    acts += [Act(age, "fallAsleep", "seat", (0.0,) * 16, ".----....------=", "his lids grow heavy and fall shut", end="sleep") for age in WALKS]
+    acts += [Act(age, "wakeUp", "seat", (0.0,) * 13, "=---...-=-...", "opens his eyes slowly and blinks", start="sleep") for age in WALKS]
+    return acts + [Act("middle", "sleepStill", "sleep", (0.0,), "", "sits asleep, his eyes closed")]
+
+
+ACTS = in_the_walk() + at_rest()
 
 
 # MARK: - The packs
@@ -558,36 +686,43 @@ def canvas(age: str, name: str) -> tuple[int, int, int, int]:
     return (int(x0) - SWING[0] - MARGIN, int(y0) - SWING[1] - MARGIN, int(x1) + SWING[2] + MARGIN, int(y1) + SWING[3] + MARGIN)
 
 
-def encoded(picture: np.ndarray, own: bool) -> bytes:
-    """A picture as the packs there are keep it: the neighbours' own pictures without loss, the others nearly so."""
+def encoded(picture: np.ndarray, exactly: bool) -> bytes:
+    """A picture as WebP: without loss, or nearly so, as most of the packs there are."""
     out = io.BytesIO()
-    how = dict(lossless=True, quality=75) if own else dict(quality=95, alpha_quality=100)
+    how = dict(lossless=True, quality=75) if exactly else dict(quality=95, alpha_quality=100)
     Image.fromarray(picture, "RGBA").save(out, "WEBP", method=4, exact=True, **how)
     return out.getvalue()
+
+
+def pictures_of(act: Act) -> tuple[list[tuple], list[int]]:
+    """The pictures the act shows, each once: (picture of the posture, turn, lids); and which of them each tenth of a second shows."""
+    shown = [(k % len(posture(act.age, act.on)), up, act.lid(k)) for k, up in enumerate(act.up)]
+    each = list(dict.fromkeys(shown))
+    return each, [each.index(key) for key in shown]
 
 
 def pack_of(act: Act) -> dict[str, bytes]:
     """The files of the act's pack by name."""
     where = posture(act.age, act.on)
     x0, y0, x1, y1 = canvas(act.age, act.on)
-    files, same = {}, {}
-    for k, up in enumerate(act.up):
-        key = (k % len(where), up, act.lid(k))
-        if key not in same:
-            picture = where.picture(*key)
-            left, top, right, bottom = Image.fromarray(picture[..., 3]).getbbox()
-            if left <= x0 or top <= y0 or right >= x1 or bottom >= y1:
-                raise SystemExit(f"{act.pack}: picture {k} does not fit into the canvas of its posture")
-            same[key] = encoded(picture[y0:y1, x0:x1], own=not up and act.lid(k) == "open")
-        files[f"frame-{k:03d}.webp"] = same[key]
-    letter = LETTERS.get(act.on, act.on)
+    files = {}
+    each, take = pictures_of(act)
+    for i, key in enumerate(each):
+        picture = where.picture(*key)
+        left, top, right, bottom = Image.fromarray(picture[..., 3]).getbbox()
+        if left <= x0 or top <= y0 or right >= x1 or bottom >= y1:
+            raise SystemExit(f"{act.pack}: picture {i} does not fit into the canvas of its posture")
+        # Where he stands or sits only his head moves. With loss his body would change a little in every picture and seem to simmer.
+        files[f"frame-{i:03d}.webp"] = encoded(picture[y0:y1, x0:x1], exactly=act.on != "walk" or key[1:] == (0, "open"))
+    begins, ends = (LETTERS.get(on, on) for on in (act.begins, act.ends))
     road = [where.road[k % len(where)] for k in range(act.frames)] if act.on == "walk" else [0.0] * act.frames
-    build = {"action": act.pack, "age": act.age, "from": letter, "to": letter, "what": act.what,
+    build = {"action": act.pack, "age": act.age, "from": begins, "to": ends, "what": act.what,
              "source": f"{where.source}: his own pictures there, the head turned in its plane behind the collar", "made": "tools/widget-film/small_acts.py",
-             "headUpDeg": list(act.up), "lids": act.lids, "footTravelPxPerFrame": road, "frames": act.frames + 1, "fps": FPS,
-             "seconds": act.frames / FPS, "pxPerUnit": where.px_per_unit, "canvas": [x1 - x0, y1 - y0],
+             "frames": act.frames + 1, "fps": FPS, "seconds": act.frames / FPS, "take": take, "headUpDeg": list(act.up), "lids": act.lids,
+             "footTravelPxPerFrame": road, "pxPerUnit": where.px_per_unit, "canvas": [x1 - x0, y1 - y0],
              "originPx": [round(where.origin[0] - x0, 2), round(where.origin[1] - y0, 2)],
-             "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"}
+             "play": "each picture is there once: show them in the order of take; the first is the picture the neighbour shows next, the last the "
+                     "neighbour's first: play all but the last, then go on"}
     lines = ",\n".join(f" {json.dumps(key)}: {json.dumps(value)}" for key, value in build.items())
     files["build.json"] = ("{\n" + lines + "\n}\n").encode()
     return files
@@ -597,16 +732,16 @@ def row_of(act: Act) -> dict:
     """The act as a row of clips, in the form of life.json's."""
     cycle = table().clips[f"{act.age}.{act.on}"]
     road = [cycle.road[k % len(cycle.road)] for k in range(act.frames)] if act.on == "walk" else [0.0] * act.frames
-    return {"kind": "act", "age": act.age, "name": act.name, "from": act.on, "to": act.on, "frames": act.frames, "road": road,
-            "pack": f"{life.ACTIONS}/{act.pack}", "take": list(range(act.frames + 1)), "what": act.what}
+    return {"kind": "act" if act.frames else "rest", "age": act.age, "name": act.name, "from": act.begins, "to": act.ends, "frames": act.frames, "road": road,
+            "pack": f"{life.ACTIONS}/{act.pack}", "take": pictures_of(act)[1], "what": act.what}
 
 
 def acts_table() -> str:
     """acts.json."""
     rows = ",\n".join(f"  {json.dumps(f'{act.age}.{act.name}')}: {json.dumps(row_of(act))}" for act in ACTS)
     note = ("The small acts made from the drawings there are (tools/widget-film/small_acts.py): the rows are clips as in "
-            "tools/widget-bake/drawn-minutes/life.json, the pictures 0 to N of a pack under tools/widget-bake, picture 0 and picture N the "
-            "neighbour's own. Written by the script; change it there.")
+            "tools/widget-bake/drawn-minutes/life.json; a pack under tools/widget-bake holds each picture once and take says which one each tenth "
+            "of a second shows, the first and the last the neighbour's own. Written by the script; change it there.")
     return ("{\n" + f' "format": "longroad-small-acts", "version": 1, "fps": {FPS},\n "note": {json.dumps(note)},\n "clips": {{\n{rows}\n }}\n' + "}\n")
 
 
@@ -635,7 +770,7 @@ def main() -> int:
             (folder / name).unlink()
         for name, data in files.items():
             (folder / name).write_bytes(data)
-        print(f"{act.pack}: {act.frames} pictures and the last, {len(set(files.values())) - 1} different, {sum(map(len, files.values())) // 1024} KB")
+        print(f"{act.pack}: {act.frames / FPS} s, {len(files) - 1} pictures, {sum(map(len, files.values())) // 1024} KB")
     if options.check:
         if not options.only and TABLE.read_text(encoding="utf-8") != acts_table():
             other.append(TABLE.name)
