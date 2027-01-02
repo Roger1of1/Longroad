@@ -35,18 +35,21 @@ THROWS, TRIES = 80, 300
 
 @dataclass
 class Draft:
-    """A page as far as it is written: its lines, its scenes with their tenths and the plain walk before them, and for how long he has been stopped."""
+    """A page as far as it is written: its lines, its scenes with their tenths and the plain walk before them, the acts at its stops with theirs, and for how long he has
+    been stopped."""
     lines: list[list[str]] = field(default_factory=list)
     done: list[tuple[str, int, int]] = field(default_factory=list)
+    acts: list[tuple[str, int]] = field(default_factory=list)
     long: int = 0
     stopped: int = 0
 
 
 @dataclass
 class Line:
-    """A throw: the words of a stop and of the walk after it, the scenes that begin in it, how long it is and how long he is stopped."""
+    """A throw: the words of a stop and of the walk after it, the scenes that begin in it, the acts at the stop, how long it is and how long he is stopped."""
     words: list[str]
     found: list[tuple[str, int, int]]
+    acts: list[tuple[str, int]]
     long: int
     stopped: int
     next: str
@@ -65,7 +68,7 @@ class Composer:
         self.blinks = BLINKS[age]
         self.runs = {scene: times for scene, times in self.rota.items() if not rules.acts(scene)[1]}
         self.stops = {scene: times for scene, times in self.rota.items() if rules.acts(scene)[1]}
-        self.lengths, self.few = rules.lengths(channel, age), rules.few(channel, age)
+        self.lengths = rules.lengths(channel, age)
 
     @lru_cache(None)
     def tenths(self, word: str) -> int:
@@ -105,6 +108,15 @@ class Composer:
         acts = rules.acts(scene)[1]
         sits = (self.tenths("rise") + sum(self.seat) / 2) * ("sit" in acts)
         return self.tenths(self.stop(scene)) + self.tenths("start") + sum(self.tenths(act) for act in acts) + sits + rules.QUICK[1] * (len(acts) + 1)
+
+    @lru_cache(None)
+    def latest(self, scene: str) -> list[tuple[str, int]]:
+        """Each act of a scene, and how long after the stop's first tenth it can come at the most."""
+        at, found = self.tenths(self.stop(scene)) + rules.comes(self.age, bool(rules.acts(scene)[0]))[2], []
+        for act in rules.acts(scene)[1]:
+            found.append((act, at))
+            at += self.tenths(act) + (self.seat[1] + self.tenths("rise")) * (act == "sit") + rules.rests(self.age)[1]
+        return found
 
     def seated(self) -> list[str]:
         """He sits down, sits a while, in which his lids fall now and then, and gets up."""
@@ -157,7 +169,8 @@ class Composer:
         walk, found = thrown
         spot = self.spot(scene)
         begun = draft.long + self.played(spot)
-        return Line([*spot, *walk], [(one, begun + at, plain) for one, at, plain in found], self.played(spot) + self.played(walk),
+        acts = [(word, draft.long + self.played(spot[:n])) for n, word in enumerate(spot) if word in rules.acts(scene)[1]]
+        return Line([*spot, *walk], [(one, begun + at, plain) for one, at, plain in found], acts, self.played(spot) + self.played(walk),
                     self.played(spot) + self.tenths("start") + self.tenths(walk[-1]), then)
 
     # -------------------------------------------------------------------------------------------------------------------
@@ -168,17 +181,20 @@ class Composer:
         done = draft.done + line.found
         if closing:
             done += [(scene, at + self.goal, plain) for scene, at, plain in draft.done[1:12]]
+        stops = draft.long + line.long - self.tenths(line.words[-1])
+        acts = draft.acts + line.acts + ([(act, at + self.goal) for act, at in draft.acts[:6]] if closing else [(act, stops + after) for act, after in self.latest(line.next)])
+        for n in range(len(draft.acts), len(acts)):
+            if any(act == acts[n][0] and acts[n][1] - at < self.pace.again + 8 for act, at in acts[:n]):       # (the seats are still to give or take a little: to_length)
+                return False
         for n in range(len(draft.done), len(done)):
             scene, at, _ = done[n]
             for other, when, _ in done[max(n - 12, 0):n]:
-                if rules.again(scene, other) and at - when < self.pace.again + 20:
-                    return False
                 if rules.acts(scene)[0] and rules.acts(other)[0] and at - when < self.pace.run_again:
                     return False
             names = [one for one, _, _ in done[:n + 1]]
-            if names[-2:-1] == names[-1:] or len(names) > 3 and names[-4:-2] == names[-2:] and not self.few:
+            if names[-2:-1] == names[-1:] or len(names) > 3 and names[-4:-2] == names[-2:]:
                 return False
-            if rules.acts(scene)[0] and rules.alike(names, self.lengths) or rules.to_and_fro(names) and not self.few:
+            if rules.acts(scene)[0] and rules.alike(names, self.lengths) or rules.to_and_fro(names):
                 return False
             last = done[max(n - 3, 0):n + 1]
             if rules.beats([b - a for (_, a, _), (_, b, _) in zip(last, last[1:])], rules.BEAT + 5) or n > 2 and rules.beats([plain for _, _, plain in last], rules.SAME):
@@ -217,6 +233,7 @@ class Composer:
                     break
                 draft.lines.append(best.words)
                 draft.done += best.found
+                draft.acts += best.acts
                 draft.long += best.long
                 draft.stopped += best.stopped
                 scene = best.next

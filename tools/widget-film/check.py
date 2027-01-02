@@ -12,7 +12,7 @@
   over the whole picture two walking legs hide a hand that jumps. New is ink with nothing like it near by in the picture before, so a part that moves
   on with ease counts little, however far all of him goes. What stands out against the steps beside it is a cut, or a movement that begins or ends
   too hard. Each such step is mended, or looked at and written down with what it is (`LOOKED`).
-- **Stillness.** Where he stands for something, hardly a second passes in which nothing moves.
+- **Stillness.** Where he stands for something, hardly a second passes in which nothing moves; and who has run stands straight for half a second at the most before he bends.
 - **The pages** keep the rules (rules.py), and the moving strip covers the cut one under it.
 """
 from __future__ import annotations
@@ -59,6 +59,9 @@ MUCH, OF_ALL = {"head": 300, "arms": 700, "hands": 700, "legs": 1500}, 1.2
 #: So many cells come or go at the least in a tenth in which one sees him move; and for so many tenths, all in all, he may stand without that between two things. A reader
 #: without words (1 January 2027) took a second of it for a picture that had stuck, and that is what Roger had seen on his phone.
 SEEN, HUSH = 25, 8
+#: With fewer cells than this beside the standing picture a picture looks the same as it. So he may stand like a post after a run, or after a finger, and the older man before
+#: what he does, for so many tenths at the most, the three in which a finger finds him and all the others together (another reader, the same evening).
+ALIKE, POST = 100, 5
 
 
 @lru_cache(128)
@@ -249,12 +252,12 @@ LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
                     ("the head turns back through shut eyes", ("trick.32",))],
     "child.dashWalk": [("he runs: the head goes up and down with the steps, and a fist comes past the coat", ("dashWalk.09", "dashWalk.14", "dashWalk.29"))],
     **{f"child.{word}": [("as in the dash", ("dashWalk.09", "dashWalk.14", "dashWalk.29"))] for word in ("dashLongWalk", "runWalk", "runs")},
-    "child.stopShort": [("the lids open again as he stands", ("stop.39",))],
+    "child.stopShort": [("the lids open again as he stands, and the arm comes to rest with the last step", ("stop.39", "stand"))],
     "child.nodOff": [("he wakes with a start, and the scarf goes with his head", ("nodOff.19", "nodOff.20"))],
     "child.sit": [("the head goes forward and down as the knees bend, through shut eyes", ("sit.03", "sit.04"))],
     "child.rise": [("the same back: he lifts his head, through shut eyes", ("sit.03", "sit.02"))],
     "child.yawn": [("the hand goes from the mouth and the mouth shuts", ("yawn.29",)), ("the hand comes down to his side", ("yawn.33", "yawn.34"))],
-    "child.kneesRestUp": [("he bends down and comes up again, the head first, fastest in the middle", ("kneesRestUp.04", "kneesRestUp.05", "kneesRestUp.35", "kneesRestUp.36"))],
+    "child.kneesRestUp": [("he bends as soon as he stands", ("kneesRestUp.02",)), ("he bends down and comes up again, the head first, fastest in the middle", ("kneesRestUp.04", "kneesRestUp.05", "kneesRestUp.28", "kneesRestUp.29"))],
     "child.turnToUs": [(TURNS, ("turnToUs.02", "faceStand"))],
     "child.standLaugh": [("he laughs, and the eyes shut; the head turns back through shut eyes", ("standLaugh.01", "standLaugh.15"))],
     "child.enough": [(TURNS, ("enough.02", "enough.03"))],
@@ -271,7 +274,7 @@ LOOKED: dict[str, list[tuple[str, tuple[str, ...]]]] = {
     "middle.sit": [("he bends forward, the head first, through shut eyes", ("sit.06", "sit.07")), ("the leg goes out before him", ("sit.21",)),
                    ("the hands come down on the knee", ("sit.24",))],
     "middle.rise": [("the leg comes nearer", ("sit.20",)), ("the hands let go of the shin and lie down on the knee, 6 points in a tenth", ("rise.02",))],
-    "middle.kneesRest": [("he bends down and comes up again, the hand on his knee, fastest in the middle", ("kneesRest.05", "kneesRest.06", "kneesRest.38", "kneesRest.39"))],
+    "middle.kneesRest": [("he bends down and comes up again, the hand on his knee, fastest in the middle", ("kneesRest.05", "kneesRest.06", "kneesRest.31", "kneesRest.32"))],
     "middle.enough": [(ARM + "; the head turns with it", ("enough.05", "enough.24"))],
     "middle.trick": [("he dances: he turns to us, the fists come up, and he turns back", ("trick.07", "trick.08", "trick.09", "trick.10", "trick.22"))],
     "middle.waveWalk": [(ARM, ("waveWalk.05", "waveWalk.06")), (TURNS, ("waveWalk.07", "waveWalk.21"))],
@@ -350,6 +353,8 @@ def braking(age: str, stop: score.Clip | None = None) -> list[str]:
     between = {shot.name for shot, slid in zip(whole.shots, shoes(age, [*whole.shots, whole.last], list(whole.ground))) if slid is None}
     for word in sorted({before.name for made in films(age) for before, part in zip(made.parts, made.parts[1:]) if part.name == "stopShort"}):
         before = shelf.clip(word)
+        if shoes(age, [before.shots[-1], before.last], [before.ground[-1]])[0] is None:         # the run's last picture is in the air
+            between.add(before.shots[-1].name)
         shots, ground = [before.shots[-1], *stop.shots, stop.last], [before.ground[-1], *stop.ground]
         for slope, fall in footing.ROADS.items():
             for shot, slid in zip(shots, shoes(age, shots, ground, fall)):
@@ -360,7 +365,8 @@ def braking(age: str, stop: score.Clip | None = None) -> list[str]:
 
 def hushed(made: score.Film) -> list[str]:
     """Where he stands between two things, or before he sets off, and for too long nothing moves, neither he nor the ground: the rest itself with the still pictures before it and
-    after it. (Not where the day may change: that rest has to be longer.)"""
+    after it. (Not where the day may change: that rest has to be longer.) One can move so slowly that no tenth shows it, and half a second does: the older man draws a breath,
+    and his head goes back by four points in a second. So what counts is for how long he looks as he did."""
     wrong, whole = [], len(made)
 
     def quiet(n: int) -> bool:
@@ -376,8 +382,48 @@ def hushed(made: score.Film) -> list[str]:
             first -= 1
         while quiet(last):
             last += 1
-        if last - first > HUSH:
-            wrong.append(f"{made.age}.{made.channel}: nothing moves for {(last - first) / 10:.1f} s at {score.at(first % whole)}")
+        for begins in range(first, last - HUSH):
+            looked, ends = made.shots[begins % whole], begins
+            while ends < last and sum(changed(made.age, looked, made.shots[(ends + 1) % whole])) < ALIKE:
+                ends += 1
+            if ends - begins > HUSH:
+                wrong.append(f"{made.age}.{made.channel}: nothing moves for {(ends - begins) / 10:.1f} s at {score.at(begins % whole)}")
+                break
+    return wrong
+
+
+def posted(made: score.Film) -> list[str]:
+    """Where he stands straight for too long after a short stop, before he does what he has stopped for: the last pictures of the stop, the rest and the first pictures
+    of the act in which he looks as he does when he stands."""
+    wrong, whole, stand = [], len(made), score.library(made.age).rest("stand")
+
+    def alike(n: int) -> bool:
+        shot = made.shots[n % whole]
+        return shot == stand or sum(changed(made.age, stand, shot)) < ALIKE
+
+    for n, part in enumerate(made.parts):
+        then = next(one for one in (*made.parts[n + 1:], *made.parts) if one.kind != "rest")
+        if part.name != "stopShort" or then.name == "start":
+            continue
+        first = last = part.at + part.long
+        while alike(first - 1):
+            first -= 1
+        while alike(last):
+            last += 1
+        if last - first > POST:
+            wrong.append(f"{made.age}.{made.channel}: he stands like a post for {(last - first) / 10:.1f} s at {score.at(first % whole)}, before {then.name}")
+    return wrong
+
+
+def late(made: score.Film) -> list[str]:
+    """Answers to a finger out of a rest in which for too long one sees nothing: he looks as he did when it found him. (On his way he brakes, or the arm comes up, at once.)"""
+    wrong = []
+    for one in made.stretches:
+        if one.order and one.posture != "walk":
+            still = made.shots[one.act - 1]
+            first = next(n for n, shot in enumerate(made.shots[one.act:one.calm]) if shot != still and sum(changed(made.age, still, shot)) >= ALIKE)
+            if first > POST:
+                wrong.append(f"{made.age}.{made.channel}, {one.name} {one.order} out of {one.posture}: the finger finds him, and nothing stirs for {first / 10:.1f} s")
     return wrong
 
 
@@ -403,7 +449,7 @@ def main(argv: list[str]) -> int:
         words, pages = words_of(age), score.channels(age)
         found = [*seams(age, words), *standing(age, words), *braking(age)]
         for made in films(age):
-            found += [*([*rules.faults(made), *hushed(made)] if made.channel in pages else []), *uneven(made)]
+            found += [*([*rules.faults(made), *hushed(made), *posted(made), *late(made)] if made.channel in pages else []), *uneven(made)]
         print(f"{age}: {len(words)} clips, {len(films(age))} films, {len(pages)} of them pages: {len(found)} faults", flush=True)
         wrong += found
     found = covered()

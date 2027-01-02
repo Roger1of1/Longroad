@@ -5,41 +5,41 @@
 
 # The owner is up, after a good night. He stands for a second and a half before he sets off: if the night has made another person of him, that one comes there.
 # moment: up
-20, wakeUp, 22, rise, 15, start, walk 6, stopShort, sit, 45
+20, wakeUp, 22, rise, 15, start, walk 6, stopShort, 3, sit, 150
 
 # The owner is up, after a short night.
 # moment: upShort
-20, wakeUp, 22, rise, 3, yawn, 15, start, walk 6, stopShort, sit, 45
+20, wakeUp, 22, rise, 3, yawn, 15, start, walk 6, stopShort, 3, sit, 150
 
 # A workout is over. He does not run: a few steps, and he sits down.
 # moment: workoutOver
-20, rise, 3, start, walk 6, stopShort, sit, 45
+20, rise, 3, start, walk 6, stopShort, 3, sit, 150
 
 # moment: workoutOver
-20, start, walk 6, stopShort, sit, 45
+20, start, walk 6, stopShort, 3, sit, 150
 
 # The owner's energy drops. Then the tired day. Where he sits he gets up to go on, yawns, and sits down again.
 # moment: energyDrops
-20, rise, 3, yawn, 3, sit, 45
+20, rise, 3, yawn, 3, sit, 150
 
 # moment: energyDrops
-20, yawn, 3, sit, 45
+20, yawn, 3, sit, 150
 
 # The owner says: I feel good. It is said in the app and seen on the Home Screen, perhaps a minute later: so he shows it at once, after half a minute and after one and
 # a half, and in between he lives as on a fine day.
 # moment: saidGood
-20, rise, 3, trick, 3, start, walk 2, blinkWalk, walk 3, stopShort, trick, 3, start, walk 5, blinkWalk, walk 9, stopShort, sit, 70, seatBlink, 110, seatBlink, 40, rise, 3, trick, 3, start, walk 4, blinkWalk, walk 10, stopShort, sit, 90, seatBlink, 60, rise, 3, start, walk 6, stopShort, sit, 45
+20, rise, 3, trick, 3, start, walk 2, blinkWalk, walk 3, stopShort, 3, trick, 3, start, walk 5, blinkWalk, walk 9, stopShort, 3, sit, 70, seatBlink, 110, seatBlink, 40, rise, 3, trick, 3, start, walk 4, blinkWalk, walk 10, stopShort, 3, sit, 90, seatBlink, 60, rise, 3, start, walk 6, stopShort, 3, sit, 150
 
 # moment: saidGood
-40, trick, 3, start, walk 2, blinkWalk, walk 3, stopShort, trick, 3, start, walk 5, blinkWalk, walk 9, stopShort, sit, 70, seatBlink, 110, seatBlink, 40, rise, 3, trick, 3, start, walk 4, blinkWalk, walk 10, stopShort, sit, 90, seatBlink, 60, rise, 3, start, walk 6, stopShort, sit, 45
+40, trick, 3, start, walk 2, blinkWalk, walk 3, stopShort, 3, trick, 3, start, walk 5, blinkWalk, walk 9, stopShort, 3, sit, 70, seatBlink, 110, seatBlink, 40, rise, 3, trick, 3, start, walk 4, blinkWalk, walk 10, stopShort, 3, sit, 90, seatBlink, 60, rise, 3, start, walk 6, stopShort, 3, sit, 150
 
 # The owner says: I feel tired. At once and after a minute and a half he yawns and sits down, and on the seat he nods off now and then.
 # moment: saidTired
-20, rise, 3, yawn, 3, sit, 160, nodOff, 270, nodOff, 170, rise, 3, yawn, 3, sit, 220, nodOff, 260, nodOff, 45
+20, rise, 3, yawn, 3, sit, 160, nodOff, 270, nodOff, 170, rise, 3, yawn, 3, sit, 220, nodOff, 260, nodOff, 150
 
 # moment: saidTired
-40, yawn, 3, sit, 160, nodOff, 270, nodOff, 170, rise, 3, yawn, 3, sit, 220, nodOff, 260, nodOff, 45
+40, yawn, 3, sit, 160, nodOff, 270, nodOff, 170, rise, 3, yawn, 3, sit, 220, nodOff, 260, nodOff, 150
 
 # Bedtime: his head sinks, and stays down.
 # moment: asleep
-20, fallAsleep, 45
+20, fallAsleep, 150

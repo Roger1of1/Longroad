@@ -3,4 +3,4 @@
 # needs to stop with the ground at 0; an answer out of the walk comes once for each round of the strip.
 
 # answer: wakes 1
-20, wakeUp, 12, seatBlink, 14, fallAsleep, 45
+20, wakeUp, 12, seatBlink, 14, fallAsleep, 150

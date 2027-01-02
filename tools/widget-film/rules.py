@@ -38,7 +38,7 @@ ROTA = {
                   "dashLongWalk sit": 1, "dashWalk dashWalk sit": 1, "sit stretch": 2, "sit": 1},
         "middle": {"jogWalk": 3, "jogLongWalk": 4, "jogWalk jogWalk": 2, "jogWalk kneesRest waist": 2, "jogLongWalk kneesRest waist": 1, "jogLongWalk kneesRest": 2,
                    "jogWalk jogWalk kneesRest": 1, "jogWalk sit": 1, "sit stretch": 3, "sit": 1},
-        "old": {"caneRest": 1, "sit": 1},
+        "old": {"deepBreath": 3, "sit": 2, "sit deepBreath": 2},
     },
     "walkTired": {
         "child": {"yawn sit": 3, "sit": 3, "yawn": 2, "dashWalk kneesRestUp": 3},
@@ -55,8 +55,8 @@ SEATS = {"walk": {"child": (80, 120), "middle": (100, 150), "old": (80, 120)},
 #: at the end of a stop and the beginning of an act beside them, nothing moved for up to 1.1 s, and a reader without words takes a second of that for a picture that
 #: has stuck; now it is 0.8 at the most (check.hushed). Where a run has made him stop he stands for three tenths, no more and no less: it is the shortest rest
 #: out of which the widget can take him up for an answer (`rests` in DrawnFilmTouch.swift), and in the run itself there is none. When he bent down without it, a finger at the
-#: run's first step found the next such place after 7 to 11 s; now it does after 4 to 6, and he bends 1.6 s after the run, not 1.3. Where a finger has made him stop he
-#: answers without any rest.
+#: run's first step found the next such place after 7 to 11 s; now it does after 4 to 6, and one sees him bend 1.4 s after the run. These three tenths are nearly all there is between
+#: the last step and the bend: nobody out of breath stands like a post first (check.posted). Where a finger has made him stop he answers without any rest.
 QUICK, AT_ONCE = (3, 5), 3
 STOPS = ("stop", "stopShort")
 #: What he does without any rest after another thing, and only after that, or once he has got up: he straightens up, and his hand goes to his waist. By itself nothing causes it: the
@@ -69,7 +69,7 @@ ROUNDS = 2
 @dataclass(frozen=True)
 class Pace:
     """How much happens on a page on which he walks. `plain`: the plain walk between two scenes, in which he neither runs nor stops, at least and at most;
-    `again`: the same thing at a stop comes no sooner, and no run sooner than `run_again` after another, from beginning to beginning; `stopped`: for so
+    `again`: the same act at a stop comes no sooner, and no run sooner than `run_again` after another, from beginning to beginning; `stopped`: for so
     much of the page he stands or sits at the most, from the stop's first tenth to the end of the setting-off."""
     plain: tuple[int, int]
     again: int
@@ -77,16 +77,15 @@ class Pace:
     stopped: float
 
 
-#: The fine day; the tired one, on which he sits for more of the time; the older man's own, slower in both; and a quieter fine day, drafted only to be shown beside
-#: the child's (pace.py). Roger said of the widget in use that too little happens, and too seldom; and by the table of 23 November 2026, which holds for every age,
+#: The fine day; the tired one, on which he sits for more of the time; the older man's own, slower in both (on his good day he has but two things to do, a breath and a
+#: seat, and does both at one stop of three: so the same may come again after half a minute); and a quieter fine day, drafted only to be shown beside the child's (pace.py). Roger said of the widget in use that too little happens, and too seldom; and by the table of 23 November 2026, which holds for every age,
 #: nobody stands still for more than about 55 % of the time.
-FINE, TIRED, SLOW, QUIET = Pace((60, 140), 450, 140, 0.45), Pace((50, 200), 400, 200, 0.55), Pace((60, 280), 450, 250, 0.55), Pace((60, 280), 600, 250, 0.45)
+FINE, TIRED, SLOW, QUIET = Pace((60, 140), 450, 140, 0.45), Pace((50, 200), 400, 200, 0.55), Pace((60, 280), 300, 250, 0.55), Pace((60, 280), 600, 250, 0.45)
 #: The longest way from one stop to the next if he runs in it.
 STRETCH = 600
 #: A beat: three times running as long from one scene to the next, or the same plain walk between them, to so many tenths.
 BEAT, SAME = 25, 10
-#: Nor does he go to and fro between two things at more stops than so: sits, holds his knee, sits, holds his knee ... But no scene comes twice running, and the older man
-#: has only two on his good day, so there he has to (`few`).
+#: Nor does he go to and fro between two things at more stops than so: sits, holds his knee, sits, holds his knee ...
 TO_AND_FRO = 7
 #: A rest in which an entry of the day may change (section 5 of the plan): this long at the least; and the longest way from one to the next (the seats, while he walks).
 DOOR, NO_DOOR = 15, 1800
@@ -101,10 +100,11 @@ STANDS = 2400
 #: Asleep: from one time his head comes up to the next, and by how much two of these times differ at the least.
 STIRS, NO_RHYTHM = (600, 1200), 50
 #: An answer to a finger, or a moment of the day: so many rounds of his walk or so long a rest before it, in which the system takes the entry up, and so
-#: long a rest behind it, in which the day takes over. So many touches of a row, at least, have an answer of their own out of each posture; the last
-#: one answers those that come after it, too. Before the next person comes nobody is there for a while, and then walks plainly for so long at the least, and stops: the day
+#: long a rest behind it, in which the day takes over. It does so after three or four seconds, and the rest of the quarter of a minute nobody sees; it is there for a phone that is
+#: late, on which he went through all his answers again though nobody had touched him (the engine's review of 1 January 2027).
+#: So many touches of a row, at least, have an answer of their own out of each posture; the last one answers those that come after it, too. Before the next person comes nobody is there for a while, and then walks plainly for so long at the least, and stops: the day
 #: goes on in that stand, and anywhere else in a seat or asleep, because nobody stands for three seconds and does nothing.
-LEAD, CALM = (3, 20), 30
+LEAD, CALM = (3, 20), 150
 NOBODY, COMES = 80, 80
 ENDS = {"arrive": ("stand",)}
 TOUCHES = {"walk": 3, "stand": 3, "seat": 3, "sleep": 1}
@@ -126,10 +126,9 @@ def pace_of(age: str, channel: str) -> Pace:
 
 
 def comes(age: str, ran: bool) -> tuple[str, int, int]:
-    """How he comes to what he does at a stop: with which stop, and for how many tenths he stands before it, at the least and at the most. The older man's stop ends in
-    half a second in which nothing moves. With a rest behind it, and another one after what he does, a reader without words thought the picture had stuck, so he does it
-    as soon as he stands."""
-    return ("stopShort", AT_ONCE, AT_ONCE) if ran else ("stopShort", 0, 0) if age == "old" else ("stop", *QUICK)
+    """How he comes to what he does at a stop: with which stop, and for how many tenths he stands before it, at the least and at the most. Who has run stops short, and so does
+    the older man always, because his whole stop ends in half a second in which nothing moves, and a reader without words thought the picture had stuck."""
+    return ("stopShort", AT_ONCE, AT_ONCE) if ran or age == "old" else ("stop", *QUICK)
 
 
 def rests(age: str) -> tuple[int, int]:
@@ -150,14 +149,9 @@ def to_and_fro(names: list[str]) -> bool:
     return len(what) > TO_AND_FRO and all(c == a != b for a, b, c in zip(what, what[1:], what[2:]))
 
 
-def few(channel: str, age: str) -> bool:
-    """Whether a page has only two scenes."""
-    return len(ROTA[channel][age]) < 3
-
-
-def again(one: str, other: str) -> bool:
-    """Whether he does the same at two stops, or a part of it."""
-    return bool(set(acts(one)[1]) & set(acts(other)[1]))
+def done(made: score.Film) -> list[tuple[str, int]]:
+    """What he does on his feet and where he sits down, and when."""
+    return [(part.name, part.at) for part in made.parts if part.name == "sit" or part.kind == "act" and not score.small(part.name) and part.name not in (*RUNS, *WORKOUTS)]
 
 
 def alike(names: list[str], lengths: int) -> bool:
@@ -239,7 +233,7 @@ def faults(made: score.Film, pace: Pace | None = None) -> list[str]:
 
 def _at_once(made: score.Film, who: str) -> list[str]:
     """From a run he goes straight into the stop, stands just long enough for a finger to find him, and does what the run has brought: nobody holds his knee who has not just run.
-    And where a finger makes him stop he answers as soon as he stands."""
+    The older man stops like that for everything. And where a finger makes him stop he answers as soon as he stands."""
     wrong, parts = [], made.parts
     answers = {one.act for one in made.stretches if one.order and one.posture == "walk"}
     for n, part in enumerate(parts):
@@ -258,10 +252,10 @@ def _at_once(made: score.Film, who: str) -> list[str]:
             wrong.append(f"{name} comes too late after the finger")
         if part.name == "stopShort" and stands > comes(made.age, True)[2]:
             wrong.append(f"{name}: he stops short, and then stands for {stands / 10:.1f} s")
-        if ran and stands < AT_ONCE:
+        if (ran or made.age == "old") and part.at not in answers and stands < AT_ONCE:
             wrong.append(f"{name}: he stands for {stands / 10:.1f} s after the stop, and no finger finds him there")
-        if made.age == "old" and (part.name, stands) != comes("old", ran)[:2]:
-            wrong.append(f"{name}: he has stopped, and stands there with nothing to do")
+        if part.name != comes(made.age, ran)[0] and made.age == "old":
+            wrong.append(f"{name}: his stop ends in half a second in which nothing moves")
     wrong += [f"{who}: {then.name} at {score.at(then.at)} waits after {part.name}" for part, rest, then in zip(parts, parts[1:], parts[2:])
               if JOINED.get(then.name) == part.name and rest.kind == "rest"]
     if made.age == "old":
@@ -279,19 +273,22 @@ def _walking(made: score.Film, who: str, pace: Pace) -> list[str]:
             wrong.append(f"{who}: {scene.does} at {score.at(scene.at % whole)} is not on the list")
         if not pace.plain[0] <= scene.before <= pace.plain[1]:
             wrong.append(f"{who}: {scene.before / 10:.1f} s of plain walk before {scene.does} at {score.at(scene.at % whole)}")
+    what = done(made)
+    for n, (act, at) in enumerate(what):
+        apart = next(then for other, then in [*what[n + 1:], *((other, then + whole) for other, then in what)] if other == act) - at
+        if apart < pace.again:
+            wrong.append(f"{who}: {act} at {score.at(at)}, and again after {apart / 10:.1f} s")
     round_ = [*found, *(Scene(one.at + whole, one.long, one.does, one.before, one.stopped) for one in found)]
     for n, one in enumerate(found):
         name = f"{one.does} at {score.at(one.at % whole)}"
         for other in round_[n + 1:n + 1 + len(found)]:
             apart = other.at - one.at
-            if again(one.does, other.does) and apart < pace.again:
-                wrong.append(f"{who}: {name} and {other.does} after {apart / 10:.1f} s")
             if acts(one.does)[0] and acts(other.does)[0] and apart < pace.run_again:
                 wrong.append(f"{who}: {name}, and {other.does} after {apart / 10:.1f} s")
         if len(found) > 1 and round_[n + 1].does == one.does:
             wrong.append(f"{who}: {name}, and the same again at the next stop")
         four = [scene.does for scene in round_[n:n + 4]]
-        if len(found) > 4 and four[:2] == four[2:] and not few(made.channel, made.age):
+        if len(found) > 4 and four[:2] == four[2:]:
             wrong.append(f"{who}: {' - '.join(four)} from {score.at(one.at % whole)} on")
         gaps = [b.at - a.at for a, b in zip(round_[n:n + 3], round_[n + 1:n + 4])]
         if beats(gaps, BEAT):
@@ -302,7 +299,7 @@ def _walking(made: score.Film, who: str, pace: Pace) -> list[str]:
     names = [scene.does for scene in round_]
     for n, one in enumerate(found):
         until = names[n + 1:len(found) + n + 1]
-        if acts(one.does)[1] and to_and_fro(until) and not few(made.channel, made.age):
+        if acts(one.does)[1] and to_and_fro(until):
             wrong.append(f"{who}: {TO_AND_FRO} stops to and fro between two things, until {score.at(one.at % whole)}")
         if acts(one.does)[0] and alike(until, several):
             wrong.append(f"{who}: {' '.join(acts(one.does)[0])} at {score.at(one.at % whole)}, as the last time he ran")
