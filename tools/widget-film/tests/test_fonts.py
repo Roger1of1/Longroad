@@ -118,6 +118,17 @@ class Cut(unittest.TestCase):
             self.cut(500_000, walk="abcdef")
 
 
+class Tops(unittest.TestCase):
+    def test_a_finger_finds_him_walking_in_the_answers_to_a_walk(self) -> None:
+        """Though he may sit longer there: each answer ends on the seat."""
+        stills = {posture: ch.still("child", posture) for posture in ("seat", "walk", "stand")}
+        drawn = pictures.drawn([*stills.values(), *(ch.Look.of(shot) for shot in score.library("child").clip("walk").shots)])
+        high = {name: max(fonts.tops("child", ch.Channel(name, [], stills), drawn)["heights"]) for name in ("walk", "walkAnswers", "seat", "seatAnswers", "moments")}
+        self.assertEqual([high["walkAnswers"], high["seatAnswers"]], [high["walk"], high["seat"]])
+        self.assertGreater(high["walk"], high["seat"] + 60)
+        self.assertAlmostEqual(high["moments"], high["walk"], delta=phone.BOB)
+
+
 class Table(unittest.TestCase):
     def holds_the_score(self, age: str, row: dict) -> None:
         """What a table says of an age's films is what the score has now."""

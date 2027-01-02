@@ -23,23 +23,35 @@ $P -I -B tools/widget-film/phone.py OUT --pictures DIR
 
 ## State
 
-**1 January 2027, 20:30. All there are pages for is baked and read back without a fault: 34 fonts, 31.7 MB. Nothing of it is in the repository: that waits for the owner's yes.**
+**1 January 2027, 21:10. Everything there are pages for is baked and read back without a fault: 33 fonts, 31.9 MB. The child and the grown-up are complete. Nothing of it is in the repository: that waits for the owner's yes.**
 
-Done: the weighing, the bake, the proof, `install` (tried on a copy), the tests. Next: the change of the person in the contract's fourth round (single pictures of four whole ways, `arrive` for the child and the grown-up alone), as soon as the film lane's `passage.py` has it;
-then the pages still to come (the grown-up's walk and run, the older man's two walks), and the widget's reader over the table once more. Open: how a phone takes it ("New to the phone").
+Done: the weighing, the bake, the proof, `install` (tried on a copy), the tests, and the change of the person by the contract's fourth round. Missing: the older man's `walk` and `walkTired`, which have no pages yet. When they are there: one whole bake with its proof, and the widget's own reader
+over its table. Open: how a phone takes it ("New to the phone").
 
 ## What it weighs
 
-The bake of 1 January 2027, 20:20, with 127 colours an age:
+The bake of 1 January 2027, 21:00, with 127 colours an age:
 
 | | his fonts | the ground's, six lights | in all |
 | --- | --- | --- | --- |
-| child (complete) | 4.22 MB (walk, seat, both tired, run, both their answers, moments), 0.18 (sleep and its answers), 0.63 (`arrive`), 0.57 (`frames`) | 0.52 to 0.59 MB each, 3.30 | 8.9 MB |
-| grown-up (no walk, no run yet) | 3.75 MB (answers), 2.65 (the rest), 0.82, 0.69 | 0.42 to 0.50, 2.73 | 10.6 MB |
-| older man (no walk, no tired walk yet) | 3.84 MB (seat, tired seat, their answers, moments), 3.37 (sleep, the other answers), 1.31, 1.10 | 0.40 to 0.47, 2.59 | 12.2 MB |
+| child (complete) | 4.25 MB (walk, seat, both tired, run, both their answers, moments), 0.18 (sleep and its answers), 0.28 (`arrive`), 0.59 (`frames`) | 0.56 to 0.63 MB each, 3.53 | 8.8 MB |
+| grown-up (complete) | 3.66 MB (walk, seat, both tired, run, the answers out of sleep, moments), 3.83 (sleep, the other answers), 0.36, 1.02 | 0.56 to 0.63, 3.54 | 12.4 MB |
+| older man (no walk, no tired walk yet) | 3.83 MB (seat, tired seat, its answers, moments), 3.37 (sleep, the other answers), 1.22 (`frames`) | 0.36 to 0.41, 2.28 | 10.7 MB |
 
-Four shutters weigh 7 KB, the table 322 KB. One entry plays from fonts of 4.81 MB at the most, on the small widget and on the medium one (the child's large one, a ground and the shutters); while somebody goes and another one comes from 3.6 MB. Its layers: 23.8 MB at the most
-on the small widget, 33.7 on the medium one.
+Four shutters weigh 7 KB, the table 368 KB. One entry plays from fonts of 4.88 MB at the most, on the small widget and on the medium one (the child's large one, a ground and the shutters). Its layers: 23.8 MB at the most on the small widget, 33.7 on the medium one.
+
+While one person goes and another one comes, on the medium widget by the count of the plan's section 6 (at the most 260 timers and 40 MB):
+
+| | timers | layers | from fonts of |
+| --- | --- | --- | --- |
+| the child comes up from behind the grown-up | 243 | 32.8 MB | 2.5 MB |
+| the child, behind the older man | 243 | 32.0 | 2.7 |
+| the grown-up, behind the older man | 252 | 33.6 | 3.2 |
+| the child goes ahead, the grown-up comes | 202 | 18.3 | 2.2 |
+| the child goes ahead, the older man comes | 250 | 21.6 | 2.2 |
+| the grown-up goes ahead, the older man comes | 247 | 23.6 | 2.7 |
+
+A single picture's tile is 175 by 266 px (child), 185 by 312 (grown-up) and 168 by 302 (older man).
 
 A smaller largest font costs about a megabyte an age: for the child 2.9 MB in place of 4.2 comes to 6.9 MB in place of 5.6. Nothing under 2.5 MB is possible without cutting a film in two. The constant is `pictures.MOST`.
 
@@ -59,11 +71,12 @@ grown-up, 3.3 to 3.8 for the older man. 63 colours take 40 % off and show it.
 
 | what | command | result |
 | --- | --- | --- |
-| every second of every lane, the pictures, the table, 294 moments on the widget, shutters, budgets | `phone.py OUT --pictures DIR`, 1.5 minutes | 3,287,164 texts, none wrong; 3,130 pictures and places of the ground; his colours 5.4 levels of 255 off at the most |
-| the widget put together out of the fonts, against the film lane's own picture of the same tenth | the same | at each moment both open lanes show the score's picture over its ground. In the worst moment a square of 6 px is 41 levels off, in the middle one 26: his outline, a binary alpha against a smooth one. Looked at |
-| the widget's own reader (`DrawnFilm` of `09420f98`) over this table, on Linux, in a scratch package | not in the repository | no problem found; the dates of 1,120 lanes and the place of the ground and of him on every road and both sizes are those of `phone.py` |
-| the tests | `$P -I -B tools/widget-film/tests/test_fonts.py`, a minute | 12, none fails; the one for the table in the app waits for it |
-| a whole bake | `fonts.py bake OUT`, 3 minutes with two ages at once | a second one gives the same bytes |
+| every second of every lane, the pictures, the table, shutters, budgets | `phone.py OUT --pictures DIR`, 1.5 to 2.5 minutes | 3,455,156 texts, none wrong; 4,238 pictures and places of the ground; his colours 5.4 levels of 255 off at the most |
+| the widget put together out of the fonts, against the film lane's own picture of the same tenth, at 332 moments | the same | at each moment both open lanes show the score's picture over its ground. In the worst moment a square of 6 px is 41 levels off, in the middle one 26: his outline, a binary alpha against a smooth one. Looked at |
+| all six changes of the person, tenth by tenth against `passage.py`, and six tenths of each among those 332 moments | the same; `DIR` has a sheet of each (`old-child.png`: who goes, who comes) | everybody has the right picture at the right place, and the ground lies right, in every tenth. Looked at |
+| the widget's own reader (`DrawnFilm` of `927efb8c`) over this table, on Linux, in a scratch package | not in the repository | no problem found; the dates of 1,160 lanes and the place of the ground and of him on every road and both sizes are those of `phone.py` |
+| the tests | `$P -I -B tools/widget-film/tests/test_fonts.py`, less than a minute | 14, none fails; the one for the table in the app waits for it |
+| a whole bake | `fonts.py bake OUT`, 3 to 5 minutes with two ages at once | a second one gave the same bytes for all 33 fonts |
 
 `phone.py` reads each lane's texts in the first of its hours at every second, in the others at every 61st. In half of the seconds a lane is open; in the others it already shows the picture before its next one, because its shutters open a tenth early: both are read.
 
@@ -76,6 +89,7 @@ What the Mac's check has to look at first, in this order. Shown to work on the p
 3. **Several pictures side by side at the end of a line**, put there by one multiple substitution as the last rule. Only the ground has it.
 4. **Substitution rules behind extension lookups** (32-bit offsets), because they are more than 64 KB.
 5. **Shutters eight times as wide as they are high** (the ground's, 1160 by 144), and one that is empty or full for hundreds of hours (`once`).
+6. **Letters without names** (`post` 3.0): with them the fonts would be about 4 % heavier.
 
 ## Into the app
 
@@ -90,7 +104,8 @@ Not done, and not before the owner's yes: the fonts will be some 35 MB (the clip
    - `Tests/VitalsCoreTests/BuildVariantGuardTests.swift`: the fixed list of the folder's files names `drawn-clips.json`. Its union with that table's fonts can go too.
    - `tools/widget-bake/tests/test_clip_bake.py`: `test_both_plists_name_the_tables_fonts` opens the old table. Its class `Installed` skips itself.
    - `Widget/DrawnFigure/PROVENANCE.md`: what is installed now, and by which tool.
-4. `tests/test_fonts.py`: from then on it holds the table in the app against the score, and says when a bake was forgotten.
+4. The old tool puts the clips back where the film is: `tools/widget-bake/bake.sh --life` and the commands `install`, `renew` and `life` of its `clip_bake.py` go then. The modules stay (`clip_bake.py`, `drawn_bake.py`, `ground_bake.py`): this tool paints, packs and checks with them.
+5. `tests/test_fonts.py`: from then on it holds the table in the app against the score, and says when a bake was forgotten.
 
 ## For the papers
 
