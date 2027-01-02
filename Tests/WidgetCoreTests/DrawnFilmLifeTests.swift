@@ -481,7 +481,7 @@ struct DrawnFilmLifeTests {
         }
     }
 
-    @Test("after a timeline that was not drawn to its end the next one is asked for in five minutes, at whatever hour; and where the record cannot be read before the first unlock, in one")
+    @Test("after a timeline that was not drawn to its end the next one is asked for in five minutes, at whatever hour; and where the record cannot be read before the first unlock, in ten")
     func asksSoon() throws {
         for hour in [3.0, 10.2, 22.4] {
             let now: Date = Fixture.at(hour: hour)
@@ -494,7 +494,7 @@ struct DrawnFilmLifeTests {
             // The store could not be read either, and the app's picture says half an hour.
             let waits = SceneWidgetTimeline(entries: [.placeholder(.unavailable, at: now)], policy: .after(now.addingTimeInterval(1_800)))
             let locked = try Self.life(waits, now: now, isLocked: true, pace: .first, since: now)
-            #expect(locked.reload == now.addingTimeInterval(60) && locked.entries.allSatisfy { $0.age == .child })
+            #expect(locked.reload == now.addingTimeInterval(600) && locked.entries.allSatisfy { $0.age == .child })
             #expect(try Self.life(waits, now: now, pace: .first, since: now).reload == now.addingTimeInterval(300))
             #expect(try Self.life(waits, now: now).reload == now.addingTimeInterval(1_800))
         }

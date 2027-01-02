@@ -27,7 +27,10 @@ public struct DrawnFilmLife: Sendable, Equatable {
     static let apart: TimeInterval = 3_600
     /// After how long where the last one was not drawn, or none yet of a widget that has just come (`DrawnFigureReceipt.Next.Pace`).
     static let again: TimeInterval = 300
-    /// The least time before it, whoever asks: a date in the past or this instant would loop. And so long where the widget cannot read who was there.
+    /// And after how long where the widget cannot read who was there. A phone that starts again by itself at night lies locked for hours, and the system
+    /// allows a widget so many timelines a day: two dozen of them go in four hours, and the day has its own. (A request a minute would have used up all.)
+    static let locked: TimeInterval = 600
+    /// The least time before it, whoever asks: a date in the past or this instant would loop.
     static let minimumWait: TimeInterval = 60
     /// How long after the next one is asked for the system may take to come, every change still in its entry.
     static let late: TimeInterval = 600
@@ -72,7 +75,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// - `record`: what the widget gave the system last, if it was this build.
     /// - `touch`: the last touch on the widget of this size.
     /// - `isLocked`: the record is there and cannot be read: nobody has unlocked the phone since it started. Who was there nobody knows then, and a child
-    ///   may stand where somebody else was (the review of 2 January 2027); so the next one is asked for after a minute.
+    ///   may stand where somebody else was (the review of 2 January 2027); so the next one is asked for after ten minutes.
     /// - `weight`: how much this phone draws (`DrawnFigureReceipt`).
     /// - `pace`: how long a timeline it gets, and how soon the next one is asked for.
     /// - `choice`: what the touch test needs: always this age, doing this.
@@ -107,7 +110,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
         let isToCome: Bool = touch.flatMap { last?.answered(DrawnFilmLane.tenth($0.at)) }.map { $0 > start && $0 <= begun.from } ?? false
         let isTouched: Bool = met != nil || isToCome
         let usual: TimeInterval = isTouched || wish.look.scene.placeholder != nil ? Self.apart : Self.renewal
-        let asks: TimeInterval = isLocked ? Self.minimumWait : pace == .usual ? usual : Self.again
+        let asks: TimeInterval = isLocked ? Self.locked : pace == .usual ? usual : Self.again
         let course = DrawnFilmCourse(
             film: film, weight: weight, edges: edges, wishes: wishes, firm: start + Int(min(Self.apart, asks) * 10),
             near: start + Int((asks + Self.late) * 10), until: start + Int(Self.ahead * 10), speaks: !isTouched
@@ -259,7 +262,7 @@ public struct DrawnFilmLife: Sendable, Equatable {
     }
 
     /// After two hours; after one while the widget waits for the app, and after a touch; sooner than two where the near changes found no room, but not
-    /// before one is over. After five minutes where the last one was not drawn, or none yet; after one where the record cannot be read. And when the day
+    /// before one is over. After five minutes where the last one was not drawn, or none yet; after ten where the record cannot be read. And when the day
     /// itself asks: the store could not be read.
     private static func reload(_ policy: SceneWidgetTimeline.ReloadPolicy, within asks: TimeInterval, leftOut: Int?, now: Date) -> Date {
         var wait: TimeInterval = asks

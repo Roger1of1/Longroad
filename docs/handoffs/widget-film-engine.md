@@ -62,7 +62,7 @@ Done:
   asleep at two though no other timeline has come. (Before that the dusk has the room, and the next timeline is asked for after an hour.)
 - **The next one stands there, however late the system is** (finding 6). Where the change of the person is an empty road for two seconds, the next person's picture is in that very entry, under one shutter that opens after them.
 - **A new widget begins with a short timeline** (finding 1): "The ladder" below. And the one after a timeline that was not drawn comes in five minutes, not in two hours.
-- **Before the first unlock after a restart** (finding 9) neither the store nor the widget's own files can be read, and a child may stand where the older man was. The next timeline is asked for after a minute then, not after thirty.
+- **Before the first unlock after a restart** (finding 9) neither the store nor the widget's own files can be read, and a child may stand where the older man was. The next timeline is asked for after ten minutes then, not after thirty.
 
 - **Nobody answers twice** (finding 4). An answer, a moment and a coming end in a rest of fifteen seconds and not three (`DrawnFilm.Answer.calmAtLeast`). The day's page takes over in the first second of it as before; if the system brings that entry late, he only rests on. After 3.8 s he had answered once more, and nobody had touched him.
   **A table of before the film lane's `6e2c14ec` is refused since then.**
@@ -158,10 +158,11 @@ How much a timeline holds. In each step he is in the film of his day and moves.
 - **A new widget and a new build begin with the whole.** In the film that is lighter than what the phone moved with 2932.2.
 - **But with a short timeline of it** (`DrawnFigureReceipt.Next.Pace`): what he does now and the next change, 240 timers at the most, and the next one is asked for after five minutes. As soon as one has been drawn to its end, or after an hour, the widget has its day as long as ever. If a phone ended the process over a long first one, the system's
   placeholder would stand still for two hours.
-- **After a timeline that was not drawn to its end** the next one is asked for in five minutes too, at whatever hour. (The process that made it may still be drawing it for a minute; that is no miss.)
+- **After a timeline that was not drawn to its end** the next one is asked for in five minutes too, at whatever hour, and it is a step lighter. (The process that made it may still be drawing it for a minute; that is no miss.) Below the lightest there is nothing to hurry to: after `one entry` the next one comes as on any day. Otherwise a phone on which
+  nothing is ever said to be drawn would ask 288 times a day and have used up the system's allowance by noon. Where the widget cannot write its files at all, nothing comes sooner from the first one on.
 - **An answer, and what a tester has picked,** have the entries they need in a first timeline too.
 - **The entry in which the person changes** is the heaviest by far (260 timers). If it is not drawn, the next timeline is a step lighter and the next one simply stands there.
-- **The receipt** says which entries of a timeline the system has drawn. Another process of the widget finds that the last one was not drawn to its end: the next one is a step lighter. Drawn: the next one is a step heavier again. The same weight missed twice, with no drawn one of it between: the lighter one is the most this build gives this phone.
+- **The receipt** says which entries of a timeline the system has drawn. Another process of the widget, or the same one more than a minute later, finds that the last one was not drawn to its end: the next one is a step lighter. Drawn: the next one is a step heavier again. The same weight missed twice, with no drawn one of it between: the lighter one is the most this build gives this phone.
 - **What is drawn once more is not held against it any more:** a process ends for many reasons, and a phone that was short of memory once has the whole again two timelines later.
 - "Share diagnostics" in the Settings names it ("still ground, missed whole"), the widget's log too, and in the Internal build the tester's line ("lighter: still ground").
 
@@ -178,11 +179,15 @@ What he does once when something happens in the owner's day (the plan, 3.7). The
 
 ## Known
 
-- **A phone that is locked for hours after a restart** (an update at night) is asked for a timeline every minute until somebody unlocks it, if the system runs the widget before that at all. The system's own allowance for the day (40 to 70) may be used up by the morning then, and the first right picture come later. Nothing can be kept in a file before
-  the first unlock, so the widget cannot count how often it has asked.
+- **A phone that is locked for hours after a restart** (iPhones restart by themselves at night for an update) is asked for a timeline every ten minutes until somebody unlocks it, if the system runs the widget before that at all: some 25 in four hours, out of the 40 to 70 the system allows a widget in a day. Nothing can be kept in a file before
+  the first unlock, so the widget cannot count how often it has asked. Whoever restarts a phone by hand sees somebody walk meanwhile.
 - **The light of a morning nobody asks in.** A timeline ends after 24 hours at the latest, and he stands still then in the light and the sky of its last entry. If the system brings no new one for longer than that (it has been seen to take hours, never a day), the morning may still be dark.
 - **Digits.** Before he is drawn the widget's own process looks whether each of the entry's fonts is registered, and shows a still picture or the painted scene instead. The system draws the timers in a process of its own. If that one lacked a font it would write the timer's digits in a stand-in, and nobody would notice but the person who looks.
   The simulator's check looks for it, with the largest font there is too, and tries the letters in a clear colour (below).
+
+## Later
+
+- **Longer rests at the head of the moments that begin seated or asleep.** They begin with two seconds of rest, so a system that is later than 1.7 s with such an entry shows a small jump there; everywhere else he sits or sleeps it is three seconds. Four seconds at their head would do. That needs the film lane's pages and a bake.
 
 ## What the simulator's check looks at
 

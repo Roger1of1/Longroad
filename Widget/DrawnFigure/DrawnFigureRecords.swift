@@ -65,10 +65,12 @@ enum DrawnFigureRecords {
         return try? JSONDecoder().decode(kept, from: data)
     }
 
-    static func write<Kept: Encodable>(_ kept: Kept, to url: URL?) {
-        guard let url, let data = try? JSONEncoder().encode(kept) else { return }
+    /// false: it could not be written.
+    @discardableResult
+    static func write<Kept: Encodable>(_ kept: Kept, to url: URL?) -> Bool {
+        guard let url, let data = try? JSONEncoder().encode(kept) else { return false }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
+        return (try? data.write(to: url, options: .atomic)) != nil
     }
 }
 
@@ -82,12 +84,15 @@ enum DrawnFigureReceipts {
     private static let process: String = UUID().uuidString
     /// The receipts of the timelines this process made, by the widget's name.
     private static let kept = Mutex<[String: DrawnFigureReceipt]>([:])
+    /// Whether the last mark this process left could be written; if not, no receipt can be either.
+    private static let keeps = Mutex<Bool>(true)
 
     static func next(of widget: DrawnFigureWidgetName, now: Date) -> DrawnFigureReceipt.Next {
         let last: DrawnFigureReceipt? = DrawnFigureRecords.read(
             DrawnFigureReceipt.self, from: DrawnFigureRecords.fileURL(of: widget, suffix: suffix)
         )
-        return DrawnFigureReceipt.next(after: last, build: DrawnFigureWidgetName.build, process: process, now: now)
+        let keeps: Bool = self.keeps.withLock { $0 }
+        return DrawnFigureReceipt.next(after: last, build: DrawnFigureWidgetName.build, process: process, keeps: keeps, now: now)
     }
 
     /// The day is being read for `widget` (`DrawnFigureReading`): the mark this process leaves.
@@ -95,7 +100,8 @@ enum DrawnFigureReceipts {
         let url: URL? = DrawnFigureRecords.fileURL(of: widget, suffix: readingSuffix)
         let last: DrawnFigureReading? = DrawnFigureRecords.read(DrawnFigureReading.self, from: url)
         let mark = DrawnFigureReading(after: last, build: DrawnFigureWidgetName.build, process: process)
-        DrawnFigureRecords.write(mark, to: url)
+        let isWritten: Bool = DrawnFigureRecords.write(mark, to: url)
+        keeps.withLock { $0 = isWritten }
         return mark
     }
 

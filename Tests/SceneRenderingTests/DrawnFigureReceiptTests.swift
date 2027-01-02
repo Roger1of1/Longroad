@@ -100,7 +100,9 @@ struct DrawnFigureReceiptTests {
         #expect(paces(6) { $0 != 3 } == [.first, .usual, .usual, .usual, .soon, .usual], "one in between was not")
         // Nothing is ever drawn: short ones for an hour, and after that the day's, as light as they are by then.
         let none: [Pace] = paces(20) { _ in false }
-        #expect(none == Array(repeating: .first, count: 12) + Array(repeating: .soon, count: 8))
+        #expect(none == Array(repeating: .first, count: 12) + Array(repeating: .usual, count: 8))
+        // None any more: each lighter one comes soon, and where there is nothing lighter the next one comes as on any day.
+        #expect(paces(6) { $0 < 1 } == [.first, .usual, .soon, .soon, .usual, .usual])
         // Another build has just come, however much was drawn of the last one; and a receipt that says so goes through the file.
         #expect(Self.next(Self.receipt(drawn: 0..<14), build: "2").pace == .first)
     }
@@ -113,16 +115,39 @@ struct DrawnFigureReceiptTests {
             DrawnFigureReceipt.next(after: last, build: "1", process: process, now: Self.made.addingTimeInterval(seconds)).pace
         }
         #expect(pace(0.4, "a") == .usual && pace(59, "a") == .usual && pace(61, "a") == .soon && pace(0.4, "b") == .soon)
+        let lightest: DrawnFigureReceipt.Next = Self.next(Self.receipt(.oneEntry, missed: [.whole, .stillGround]))
+        #expect(lightest.pace == .usual && lightest.weight == .oneEntry, "there is nothing lighter to hurry to")
         let data: Data = try JSONEncoder().encode(last)
         let kept: DrawnFigureReceipt = try JSONDecoder().decode(DrawnFigureReceipt.self, from: data)
         #expect(DrawnFigureReceipt.next(after: kept, build: "1", process: "b", now: Self.came.addingTimeInterval(600)).hasDrawn)
     }
 
-    @Test("the process that made it may be drawing it yet, and says nothing")
+    @Test("twenty-four hours in which nothing is ever said to be drawn use up no more than the day's allowance, whoever asks and whether anything can be kept")
+    func nobodyEverSays() {
+        func timelines(process: (Int) -> String, keeps: Bool = true) -> Int {
+            var (receipt, now, count): (DrawnFigureReceipt?, Date, Int) = (nil, Self.came, 0)
+            while now < Self.came.addingTimeInterval(86_400) {
+                let next = DrawnFigureReceipt.next(after: receipt, build: "1", process: process(count), keeps: keeps, now: now)
+                receipt = keeps ? DrawnFigureReceipt(build: "1", made: now, process: process(count), next: next, entries: 2, texts: 240) : nil
+                count += 1
+                // (As soon as a day ever asks: after an hour.)
+                now += next.pace == .usual ? 3_600 : 300
+            }
+            return count
+        }
+        let most = 12 + 3 + 24
+        #expect(timelines { "\($0)" } <= most && timelines { _ in "a" } <= most)
+        #expect(timelines(process: { "\($0)" }, keeps: false) == 24, "no file can be written: nobody will ever say it")
+    }
+
+    @Test("the process that made it may be drawing it yet, and says nothing for a minute; after that it was not drawn, whoever asks")
     func tooSoonToSay() {
         for weight in DrawnFigureWeight.allCases {
-            let next = Self.next(Self.receipt(weight, missed: [.stillGround], drawn: 0..<6), process: "a")
-            #expect(next.weight == weight && next.most == .whole && next.missed == [.stillGround])
+            let last: DrawnFigureReceipt = Self.receipt(weight, drawn: 0..<6)
+            let soon = DrawnFigureReceipt.next(after: last, build: "1", process: "a", now: Self.made.addingTimeInterval(40))
+            #expect(soon.weight == weight && soon.most == .whole && soon.missed == [])
+            let later: [DrawnFigureReceipt.Next] = ["a", "b"].map { Self.next(last, process: $0) }
+            #expect(later[0] == later[1] && later[0].weight == weight.less && later[0].missed == [weight])
         }
     }
 
