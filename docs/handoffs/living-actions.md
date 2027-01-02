@@ -91,18 +91,30 @@ not slide; the child sitting down and getting up, whose hand must stay on the gr
 ## Small acts made from the drawings (1 January 2027)
 
 Roger found that too little happens in the widget, and that the older man, who turned his head and smiled at nobody, was uncanny. For the widget's film ([plan](../plans/2027-01-01-widget-film.md)) there are small acts of 0.4 to
-4.3 seconds. **Scripts made them from the drawings there were. No image model was asked, nothing was bought**, and each begins and ends on the very picture its neighbour shows. They lie in `tools/widget-bake/drawn-actions/` as
+4.2 seconds. **Scripts made them from the drawings there were. No image model was asked, nothing was bought**, and each begins and ends on the very picture its neighbour shows. They lie in `tools/widget-bake/drawn-actions/` as
 the December packs do, ten pictures a second at 0.48 px a unit; `tools/widget-film/acts.json` says which picture each tenth of a second shows. Nothing here has been seen moving on a phone yet.
+
+### State
+
+**1 January 2027, 11 in the evening in Seattle. All that was asked for is made, tested and pushed on `claude/widget-film-acts`, and the film lane takes it from there.** The last of it came after a reader had seen the stills of the film without being told anything:
+
+- The older man's good day has an act of its own, `deepBreath`. He had leaned on his cane with closed eyes there nine times in ten minutes, and the reader kept "seeing a frail person droop with closed eyes without knowing whether they are resting or unwell".
+  Another reader of the new act's stills: "a deep breath of sea air, which he enjoys". `caneRest` is for his low day now, and lighter.
+- At the knees the child and the grown-up breathe once, not twice: it had been "over two seconds in which only the face changes".
+- The child and the grown-up blink once in the laugh of each of their waves, and the grown-up's nape and collar are whole in his seated one.
+
+Not done: nobody has seen any of it move on a phone, and nothing has run on a Mac. What is weak is listed below.
 
 ### What is in
 
 | word | who, and how long | what one sees |
 | --- | --- | --- |
 | `dashWalk`, `jogWalk` | the child; the grown-up; 3.0 s each | he runs a few steps in the middle of his walk, and walks on |
-| `kneesRest` | the child, 3.7 s; the grown-up, 4.3 s | after a run he bends, a hand on his knee, and gets his breath back: his mouth opens and shuts, his body does not pump |
-| `kneesRestUp` | the child, 3.9 s | the same with his head up and his eyes open, looking where the way goes on. Use this one: with his head down he looks sad |
+| `kneesRest` | the child, 3.7 s; the grown-up, 3.6 s | after a run he bends, a hand on his knee, and gets his breath back: his mouth opens and shuts, his body does not pump |
+| `kneesRestUp` | the child, 3.2 s | the same with his head up and his eyes open, looking where the way goes on. Use this one: with his head down he looks sad |
 | `waist` | the grown-up, 2.1 s | he has straightened up after `kneesRest`; his hand goes to his waist and down again. By itself it has no cause |
-| `caneRest` | the older man, 3.7 s | he leans on his cane, his lids go down, he breathes once and comes up. His knees give only a little: he does not look for a chair |
+| `deepBreath` | the older man, 3.0 s | on his good day: he stops and takes a deep breath, back from the hips, his shoulders and his chin up, his lids down at the end; lets it go over his cane, his eyes open on the road; and straightens up |
+| `caneRest` | the older man, 3.5 s | on his low day: he leans on his cane, his lids go down for 0.9 s and he breathes once; his eyes open while he still leans, and only then he comes up. His knees give only a little: he does not look for a chair |
 | `blinkWalk`, `blinkWalkOther` | all three, 1.0 s (the older man 1.5) | he blinks as he walks, at two places of the step |
 | `blinkStand`, `blinkSeat` | the grown-up, 0.4 s | he blinks; the other two have clips of their own for it |
 | `fallAsleep`, `wakeUp` | all three, 1.5 and 1.2 s | his lids go down and stay down; they open |
@@ -129,7 +141,9 @@ The Python is the one of `tools/widget-bake/bake.sh` (numpy 2.4.6, Pillow 13.0.0
 - `small_acts.py`: the table of the acts; his own head turned in its plane behind the collar of his scarf; lids. `drawing.py` has the strokes, the turning and the growing over.
 - `run_colours.py`, `run_arms.py`, `jog.py`: a run as large as the walk and in its colours, and the pictures between the two, in which arms, coat and scarf rise and sink.
 - `hands.py`, `mouths.py`: a hand on the knee and at the waist; the mouth of somebody who is out of breath, and the child's smile that grows and goes.
-- `on_his_cane.py`: the lean, from the first drawings of the older man's sitting-down; his trunk goes the whole way of them, his knees half of it and a little later.
+- `on_his_cane.py`: the lean, from the first drawings of the older man's sitting-down; his trunk goes the whole way of them, his knees half of it and a little later. And the deep breath, which uses none of them: in those drawings his neck goes forward
+  and his hips go back, like a tortoise. It is the picture he stands in, his trunk turned about the hips. His vest grows no wider.
+- `nape.py`, `blink.py`: the round end of the grown-up's hair and one red for his collar; the lids of the child and the grown-up in their waves, drawn as in the pictures of their tricks in which their eyes are shut.
 - `old_answers.py`: the older man's waves. This one needs OpenCV (below).
 
 **The cut-out for the older man's waves** is not in the repository (27 MB). It is made again from the raw clip on `claude/living-actions`:
@@ -153,6 +167,8 @@ The packs they are in stay as they are. A pack `<name>-mended` holds the picture
 | `drawn-actions/middle-stretch-mended` | a yellow bit of his far sleeve at his brow and nose, as if something stuck to his face |
 | `drawn-sequences/walkStopStretch-mended` | the child's smile went out in the middle of a step, and was there again in one picture |
 | `drawn-actions/child-trick-`, `-wave-stand-`, `-stand-laugh-`, `-seat-wave-`, `-look-seat-laugh-mended` | after a joy his face was blank within a tenth of a second |
+| `drawn-actions/child-wave-walk-`, `-wave-stand-`, `-seat-wave-mended`, `middle-wave-walk-`, `-wave-stand-`, `-seat-wave-mended` | the same open laugh looked at us for a second and a half without a blink: now one of two tenths, in the middle of it |
+| `drawn-actions/middle-seat-wave-mended` | besides: a piece of hair at his nape cut off in a straight line, most of all in tenths 1, 2 and 24 to 29; a dull red on his collar in the same tenths |
 | `drawn-actions/child-nod-off-mended`, `old-nod-off-mended` | the tip of the scarf cut off, broken lines; a piece of the vest's outline missing, a wedge of hair behind his nape |
 | `drawn-actions/old-back-stretch-mended` | a third hand |
 | `drawn-ages/old-walk-v4b-mended` | a grey rest beside his cane in one picture of the walk |
@@ -164,6 +180,7 @@ The packs they are in stay as they are. A pack `<name>-mended` holds the picture
 - **An older man in pain or out of breath:** old age is not suffering (Roger, 28 November 2026). He leans, rests and goes on.
 - **A breath that fills the chest or the belly:** Roger has refused pumping bodies. Mouths open, and the older man's shoulders rise a little.
 - **A sad child:** Roger wants him lively. After a run he looks ahead with open eyes.
+- **The older man who only stops, his weight on the cane, and looks along the road (`caneLook`):** drawn on 1 January beside `deepBreath`, and never pushed. The reader of both: "looks like a hang and gives nothing back". A stop has to show what he stops for.
 
 ### Weak, and known
 
@@ -176,8 +193,8 @@ The packs they are in stay as they are. A pack `<name>-mended` holds the picture
   tenths. His clip `stretch` loses its smile between its pictures 14 and 18.
 - Where a run begins and ends the open hand becomes a fist, and the fist a hand; the grown-up's fists cross twice. The planted shoe slides by up to 1.2 px.
 - The yawns are short (3.6 s for the child, 2.6 for the grown-up, 2.9 for the older man) and stay so: held longer, they would only show longer the face that is a little askew, which Roger has seen and left (above).
-- **The grown-up's seated wave (`middle-seat-wave`, of December) lacks a piece of hair at his nape,** cut off in a straight line; one sees it most in its tenths 1, 2 and 24 to 29. Not mended.
-- In the waves of the child and of the grown-up the same open laugh looks at us for about a second and a half without a blink. It is what the older man's waves had, only milder, because their heads sway with the hand. Their tricks and their "enough" are lively. Not mended.
+- At the knees two pale pixels stand out from the front corner of the child's collar. One sees them on dark at three times the size; at the widget's size nothing of them is left.
+- Seen by a reader of the stills as well, and left (the lead, 1 January): the fingers of the older man's far hand for two tenths beside the hand on the cane, both legs as one trouser leg where he stops, the scarf's tail that stands out behind him.
 - `child.run`, as the table has it today, takes the step of the near leg twice, and `child-rise` moves its shoes by 39 px between its pictures 22 and 23.
 - December's packs `old-face-walk`, `old-glance`, `old-look-wave-walk`, `old-turn-back` and `old-wave-walk` still have the grey rest beside the cane. They are out of his day.
 
@@ -187,10 +204,11 @@ On Linux, the evening of 1 January 2027; nothing has run on a Mac or on a phone:
 
 | check | result |
 | --- | --- |
-| `tools/widget-film/tests/test_small_acts.py` | 25 of 25: first and last pictures, ease, faces that live, the mends and nothing beside them, acts.json and the packs |
+| `tools/widget-film/tests/test_small_acts.py` | 28 of 28: first and last pictures, ease, faces that live, the mends and nothing beside them, acts.json and the packs |
 | `small_acts.py --check` and `mends.py --check` | every file is what the script makes, byte for byte |
-| the film's check of its own clips (`tools/widget-film/check.py`) for `rise`, `stretch`, `caneRest` and the two waves at rest | no step stands out beyond those it has written down as looked at; no shoe slides |
+| the film's check of its own clips (`tools/widget-film/check.py`) for `rise`, `stretch`, `caneRest`, `deepBreath`, the acts at the knees and the two waves at rest | no step stands out beyond those it has written down as looked at; no shoe slides. In the shorter acts at the knees these steps come seven tenths earlier: 28 and 29 for the child, 31 and 32 for the grown-up |
+| its checks of a whole film (`posted`, `hushed`) with `deepBreath` and the shorter acts | not run here: they need the day these acts are put into, which is the film lane's |
 | the record's `gates.py` and `check_walk.py` on the waves | soles, height, loose parts and cane as in December's packs; while he walks, legs, shoes and cane have the outline of the walk in every picture. (They call the ends "not exact", because these packs leave out the last picture, which is the next word's first.) |
 | `tools/widget-bake/tests/test_clip_bake.py` | 18 of 21; the other three need the installed fonts and plists, which the worktree did not have |
-| looked at | the acts that are in the day, picture by picture on sheets, at the widget's true size and three times that, on light and on dark |
+| looked at | the acts that are in the day, picture by picture on sheets, at the widget's true size and three times that, on light and on dark; the lean, the acts at the knees and the blinks in the waves at three times the size on dark only from the waist up |
 

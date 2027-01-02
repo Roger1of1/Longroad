@@ -24,7 +24,7 @@ colours (run_colours.py), joined where the legs and the planted shoe go on; at b
 (run_arms.py). He and the grown-up stand bent with a hand on the knee and get their breath back: pictures of their sitting-down, the child's arm
 turned to the knee (hands.py); the breath shows at the mouth, which opens and shuts (mouths.py). When the grown-up has straightened up from there, a
 hand goes to his waist for a moment. And he runs a few steps too, with three pictures between his walk and his run on either side (jog.py). The older
-man leans on his cane and gets his breath back (on_his_cane.py).
+man leans on his cane and gets his breath back, or takes a deep breath and leans on it as he lets it go (on_his_cane.py).
 
     python -I -B tools/widget-film/small_acts.py                      # every pack into tools/widget-bake/drawn-actions/, and acts.json
     python -I -B tools/widget-film/small_acts.py --only old-look-up-walk,child-nod-walk --out DIR      # some of them, somewhere else

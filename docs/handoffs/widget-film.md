@@ -5,9 +5,9 @@ feet, and the film that shows it before anything is built. Branch `claude/widget
 
 ## State
 
-**1 January 2027, 23:01. The film (three minutes, six chapters) is with Roger since 21:11, and every page is there, the older man's two walking pages too.** The unit of what the person does is a scene, with its cause just before it; the livelier pace, B below, is the pace of all pages.
+**1 January 2027, 23:30. The film (three minutes, six chapters) is with Roger since 21:11, and every page is there, the older man's two walking pages too.** The unit of what the person does is a scene, with its cause just before it; the livelier pace, B below, is the pace of all pages.
 Since the film was drawn a second reader has seen it without words, and the pages have changed after that: no picture stands still for a second where he stands for something, a run's stop is followed by three tenths in which a finger finds him, the hand at the grown-up's waist comes out of the knees and never by itself,
-the older man draws a breath of sea air on his good day and leans on his cane on a low one, and all seats in the walk are shorter. What of this Roger has not seen yet is in a clip of five short takes, `chapters.py --clip morning`. The film itself stays as it is until Roger asks for a change; drawn again it would show the new scenes. From which commit the fonts are baked is the lead's word.
+the older man draws a breath of sea air on his good day and leans on his cane on a low one, and all seats in the walk are shorter. What of this Roger has not seen yet is in a clip of five short takes, `chapters.py --clip morning`. The film itself stays as it is until Roger asks for a change; drawn again it would show the new scenes. The fonts' second bake is made from 6e2c14ec, and the older man's fonts once more from the commit that gave him 50 s between two breaths ("no breath within 50 s of the last"): in it only his page `old.walk` is another one.
 
 Done:
 
@@ -94,11 +94,11 @@ keep their scenes and their times to 0.4 s. The older man's whole stop ends in h
 
 **The hand at the waist** comes only out of the knees, without a rest: he straightens up, the hand is there for 0.9 s (the acts lane made it 2.1 s long, from 3.6), and on he goes; or once he has got up from the seat on a low day. By itself, after a run, nothing had caused it (`JOINED`).
 
-**The older man** stops on his good day and draws a breath of sea air (`deepBreath`, 2.8 s: in with the head back and the lids down, out over his cane, and up), or sits down, or does both: he has sat, gets up, and draws a breath. So there are three scenes, and no breath comes like a clock: from one to the next it is 31 to 88 s. On a low day he leans on his cane to
+**The older man** stops on his good day and draws a breath of sea air (`deepBreath`, 2.8 s: in with the head back and the lids down, out over his cane, and up), or sits down, or does both: he has sat, gets up, and draws a breath. So there are three scenes, 31 in twenty minutes: 13 seats, 9 breaths, 9 of both. From one breath to the next it is 50 to 98 s (`SELDOM`; with 31 s he got up, drew a breath, walked on and did the very same again), and none of his two lengths of walk comes three times running. Thrown freely that page turned out the same three scenes six times running, twelve minutes long; so its row is set by hand (`ROWS` in `compose.py`). On a low day he leans on his cane to
 get his breath back instead (`caneRest`, 3.3 s, the lids down for 0.9 s), sits down, or yawns and sits down. The leaning on a good day is gone: a reader without words, who saw it nine times in ten minutes, took him for frail or unwell. No scene comes twice running on any page.
 By the table of 23 November 2026 nobody stands still for more than about 55 % of the time, and that holds for him too. Sitting down and getting up take him eleven seconds and his stretches of walk can only be 9 or 22.5 s long (the strip), so his seats are short: 8 to 12 s on a good day, 15 to 17 on a low one.
 
-The rules (`FINE`, `TIRED`, `SLOW`): plain walk lasts 6 to 14 s on a fine day, 5 to 20 on a tired one, 6 to 28 for the older man; the same act at a stop comes again after 45, 40 and 30 s at the earliest (from the act's own beginning to its next; the older man's is shorter, for two of his three scenes have a breath in them and two a seat), a run after 14, 20 and 25; never the same two scenes twice running; on a good day the child and the older man sit 8 to 12 s and the grown-up 10 to 15, on a tired one the child
+The rules (`FINE`, `TIRED`, `SLOW`): plain walk lasts 6 to 14 s on a fine day, 5 to 20 on a tired one, 6 to 28 for the older man; the same act at a stop comes again after 45, 40 and 36 s at the earliest (from the act's own beginning to its next; the older man's is shorter, for two of his three scenes have a seat in them), and a breath of sea air after 50, a run after 14, 20 and 25; never the same two scenes twice running; on a good day the child and the older man sit 8 to 12 s and the grown-up 10 to 15, on a tired one the child
 and the grown-up 16 to 28 and the older man 15 to 22. He is stopped for 45 % of a page at the most, for 55 on a tired day and where he is the older man (from the first tenth of the stop to the last of the setting-off). At the stops he goes to and fro between two things no more than seven times, because there are only two or three things to do.
 The day finds a seat to change in after 180 s at the latest.
 
@@ -109,7 +109,7 @@ How much one sees, in ten minutes (`pace.py --numbers`; "a look" is ten seconds)
 | **B: child, a fine day** | 27 | 89 % | 32 % | 12.0 s | 10 s | 11 to 42 s, 19 | 20, 37, 30, 13 % |
 | A: the quieter page, only for `pace.py` | 18 | 64 % | 27 % | 11.6 s | 20 s | 16 to 50 s, 32 | 25, 28, 25, 22 % |
 | grown-up, a fine day | 26.5 | 90 % | 38 % | 15.0 s | 10 s | 9 to 38 s, 20 | 30, 32, 17, 21 % |
-| older man, a fine day | 16.5 | 76 % | 53 % | 10.7 s | 17 s | 17 to 52 s, 33 | no run |
+| older man, a fine day | 15.5 | 76 % | 54 % | 11.4 s | 18 s | 17 to 52 s, 37 | no run |
 | child, a tired day | 15 | 77 % | 55 % | 24.3 s | 17 s | 26 to 53 s, 44 | 27, 0, 0, 73 % |
 | grown-up, a tired day | 17 | 77 % | 51 % | 19.3 s | 16 s | 18 to 51 s, 29 | 29, 0, 0, 71 % |
 | older man, a tired day | 15 | 76 % | 55 % | 17.5 s | 18 s | 18 to 58 s, 40 | no run |
