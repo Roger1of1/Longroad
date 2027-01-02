@@ -95,6 +95,28 @@ def curve(points, steps: int = 48) -> np.ndarray:
     return (1 - t) ** 2 * a + 2 * t * (1 - t) * control + t ** 2 * b
 
 
+def dense(points, step: float = 0.5) -> np.ndarray:
+    """The polyline with a point every `step` px."""
+    line = np.array(points, np.float64)
+    along = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+    steps = np.linspace(0, along[-1], max(2, int(along[-1] / step) + 1))
+    return np.stack([np.interp(steps, along, line[:, axis]) for axis in (0, 1)], axis=1)
+
+
+def followed(green: np.ndarray, points, reach: float = 2.4) -> np.ndarray:
+    """The line as it is drawn: every point of the polyline goes across it to where the picture is darkest, and the whole is made smooth."""
+    line = dense(points)
+    along = np.gradient(line, axis=0)
+    across = np.stack([-along[:, 1], along[:, 0]], axis=1) / np.hypot(*along.T)[:, None]
+    far = np.arange(-reach, reach + 0.01, 0.2)
+    there = line[:, None] + across[:, None] * far[None, :, None]
+    light = at(green[..., None], there[..., 0], there[..., 1])[..., 0]
+    ink = np.clip(light.max(axis=1, keepdims=True) - 25 - light, 0, None) ** 2 + 1e-3
+    move = (ink * far).sum(axis=1) / ink.sum(axis=1)
+    smooth = np.convolve(np.pad(move, 6, mode="edge"), np.hanning(15)[1:-1] / np.hanning(15)[1:-1].sum(), mode="valid")
+    return line + across * smooth[:, None]
+
+
 def inked(picture: np.ndarray, coverage: np.ndarray, ink) -> np.ndarray:
     """The picture with a line of ink (0 to 255) over it."""
     line = coverage[..., None] * np.concatenate([np.array(ink, np.float32) / 255, [1.0]]).astype(np.float32)
