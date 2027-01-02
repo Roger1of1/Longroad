@@ -5,14 +5,23 @@ as section 5 of the plan has it, and the proof that what a phone reads out of th
 
 ## What this lane builds
 
-- `letters.py`: a font that reads a whole timer, "412:07:38", and shows one picture.
-- To come: his fonts, the ground's fonts, the shutters, the table, the proof, the install script.
+| file (`tools/widget-film/`) | what it does |
+| --- | --- |
+| `fonts.py` | bakes: all fonts and the table into a folder; the table of section 5 |
+| `channels.py` | what the fonts have to show: each channel's pictures and the ground under them, tenth by tenth; the hours; the single pictures (`frames`) |
+| `pictures.py` | his drawings painted and in the age's colours; the tile; which channels share a font |
+| `pieces.py` | the strip in pieces, in each of its degrees of softness, and the two strips that stand still |
+| `letters.py` | a font that reads a whole timer, "412:07:38", and shows one picture |
+| `phone.py` | the proof: reads the fonts back as a phone does and holds them against the score, the drawings and the film lane's pictures |
+
+To come: the script that puts a bake into the app, and the test.
 
 ## State
 
-**1 January 2027, 18:45. Weighed, and it fits; the tool is being written.**
+**1 January 2027, 19:05. The whole way stands: score to fonts and table, and back to pictures. Tried on one light and three channels of the child; the bake of everything is next.**
 
-Done: the weighing (below). Next: his fonts and the ground's. Nothing goes into the app before the owner's yes: the branch holds the tool, its tests and this page, no fonts.
+Done: the weighing (below), the bake, the proof, both on a part: 222,012 texts, none wrong; 16 moments against the film lane's pictures, looked at. Next: all ages and lights, the widget's own reader over the whole table, the install script, the test.
+Nothing goes into the app before the owner's yes: the branch holds the tool, its tests and this page, no fonts.
 
 ## The weighing
 

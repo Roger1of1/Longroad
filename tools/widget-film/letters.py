@@ -73,10 +73,18 @@ class Reader:
         """The glyph that the next digit (and `after`) turns into one of `row`. Equal rows are one glyph."""
         key = (step, *row)
         if key not in self._rows:
-            glyph = self._rows[key] = f"{'.hour .tens .minute .second'.split()[step - 1]}{len(self._rows)}"
+            glyph = self._rows[key] = f"row{len(self._rows)}"
             self.glyphs.append(glyph)
             self.steps[step] += [((glyph, DIGITS[digit], *after), to) for digit, to in enumerate(row)]
         return self._rows[key]
+
+
+def weight(rules: list[Rule]) -> dict[str, int]:
+    """The bytes some ligatures take in a font, by the glyph they begin with."""
+    found: dict[str, int] = {}
+    for glyphs, _ in rules:
+        found[glyphs[0]] = found.get(glyphs[0], 8) + 4 + 2 * len(glyphs)
+    return found
 
 
 def last_pair(shows: dict[int, str]) -> tuple[list[list[Rule]], list[str]]:
@@ -140,13 +148,11 @@ def _substitute(font, steps: list[list[Rule]], spread: dict[str, list[str]]) -> 
         sets: dict[str, dict] = {}
         for glyphs, to in rules:
             sets.setdefault(glyphs[0], {})[glyphs] = to
-        weight = {head: 8 + sum(4 + 2 * len(glyphs) for glyphs in found) for head, found in sets.items()}
         lookups.append(_lookup(4, [buildLigatureSubstSubtable({rule: to for head in part for rule, to in sets[head].items()})
-                                   for part in _parts(sorted(sets, key=numbers.__getitem__), weight)]))
+                                   for part in _parts(sorted(sets, key=numbers.__getitem__), weight(rules))]))
     if spread:
-        weight = {glyph: 6 + 2 * len(to) for glyph, to in spread.items()}
         lookups.append(_lookup(2, [buildMultipleSubstSubtable({glyph: spread[glyph] for glyph in part})
-                                   for part in _parts(sorted(spread, key=numbers.__getitem__), weight)]))
+                                   for part in _parts(sorted(spread, key=numbers.__getitem__), {glyph: 6 + 2 * len(to) for glyph, to in spread.items()})]))
     table = ot.GSUB()
     table.Version = 0x00010000
     table.ScriptList, table.FeatureList, table.LookupList = ot.ScriptList(), ot.FeatureList(), ot.LookupList()
@@ -160,15 +166,15 @@ def _substitute(font, steps: list[list[Rule]], spread: dict[str, list[str]]) -> 
     font["GSUB"].table = table
 
 
-def _parts(glyphs: list[str], weight: dict[str, int]) -> list[list[str]]:
+def _parts(glyphs: list[str], weights: dict[str, int]) -> list[list[str]]:
     """The glyphs in parts of at most `ROOM` bytes of rules."""
     parts, room = [], 0
     for glyph in glyphs:
-        if weight[glyph] > room:
+        if weights[glyph] > room:
             parts.append([])
             room = ROOM
         parts[-1].append(glyph)
-        room -= weight[glyph]
+        room -= weights[glyph]
     return parts
 
 
