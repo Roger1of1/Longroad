@@ -47,7 +47,7 @@ struct DrawnFilmTests {
         #expect(film.pxPerUnit == 0.21 && film.scale == 3)
         let once = DrawnFilm.Once(font: "LRFilmOnce-Regular", file: "LRFilmOnce-Regular.ttf", second: 360_000, from: 720_000, until: 1_440_000)
         #expect(film.once == once)
-        #expect(film.day == DrawnFigureDay(evening: 22, night: 23, morning: 6))
+        #expect(film.day == DrawnFigureDay(evening: 22, night: 23))
         #expect(film.touch.orders == [[1, 2, 3, 4], [2, 1, 3, 4], [1, 3, 2, 4], [3, 1, 2, 4]] && film.touch.peace == 600)
         let child: DrawnFilm.Age = try #require(film.ages[.child])
         #expect(child.tall == 1_030 && Set(child.channels.keys) == ["walk", "walkAnswers", "arrive", "moments", "frames"])

@@ -78,7 +78,7 @@ let pureSceneRenderingTests = [
 /// Lock Screen's line, with their tests.
 let pureWidgetCore = [
     "DrawnFilm.swift", "DrawnFilm+Table.swift", "DrawnFilm+Problems.swift", "DrawnFilmPlace.swift", "DrawnFilmWays.swift",
-    "DrawnFilmEntry.swift", "DrawnFilmChange.swift", "DrawnFilmDay.swift", "DrawnFilmCourse.swift", "DrawnFilmTouch.swift", "DrawnFilmLife.swift", "DrawnFilmPick.swift", "DrawnFilmShown.swift",
+    "DrawnFilmEntry.swift", "DrawnFilmChange.swift", "DrawnFilmDay.swift", "DrawnFilmCall.swift", "DrawnFilmCourse.swift", "DrawnFilmTouch.swift", "DrawnFilmLife.swift", "DrawnFilmPick.swift", "DrawnFilmShown.swift",
     "DrawnFigureDay.swift", "DrawnFigureMotion.swift", "WidgetTouch.swift",
     "SceneWidgetEntry.swift", "SceneWidgetPlaceholder.swift", "SceneWidgetCaption.swift", "SceneWidgetFocus.swift",
     "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+Alone.swift",
@@ -88,7 +88,7 @@ let pureWidgetCore = [
 ]
 let pureWidgetCoreTests = [
     "DrawnFilmMadeUp.swift", "DrawnFilmBaked.swift", "DrawnFilmTests.swift", "DrawnFilmSeen.swift", "DrawnFilmPlaceTests.swift", "DrawnFilmWaysTests.swift",
-    "DrawnFilmDaySeen.swift", "DrawnFilmPeopleSeen.swift", "DrawnFilmLayers.swift", "DrawnFilmLifeTests.swift", "DrawnFilmChangeTests.swift", "DrawnFilmTouchTests.swift", "DrawnFilmShownTests.swift",
+    "DrawnFilmDaySeen.swift", "DrawnFilmPeopleSeen.swift", "DrawnFilmLayers.swift", "DrawnFilmLifeTests.swift", "DrawnFilmMomentsTests.swift", "DrawnFilmChangeTests.swift", "DrawnFilmTouchTests.swift", "DrawnFilmShownTests.swift",
     "TestSupport.swift", "SceneWidgetPlannerTests.swift",
     "EveningSubtitleCopyTests.swift", "WidgetFactsTests.swift", "WidgetOneNameTests.swift", "FocusActivityPresentationTests.swift",
     "WidgetCopyTests.swift",

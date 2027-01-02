@@ -13,9 +13,7 @@ extension SceneWidgetTimeline {
             if let last = pictured.last, SceneWidgetPlanner.sameContent(last, entry, calendar: calendar) { continue }
             pictured.append(entry)
         }
-        return SceneWidgetTimeline(
-            entries: pictured, policy: policy, freshPicture: freshPicture, morningEnds: morningEnds, bedtime: bedtime, settledAt: settledAt
-        )
+        return replacing(entries: pictured, policy: policy)
     }
 
     /// The picture that stands at `date`.

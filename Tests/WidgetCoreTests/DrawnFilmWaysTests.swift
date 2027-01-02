@@ -99,17 +99,20 @@ struct DrawnFilmWaysTests {
         // Asleep, and somebody else is to come: he wakes and gets up, and there he stands, before he sets off.
         let asleep: DrawnFilmPlace = try Self.place(.old, "sleep", at: 60)
         let (wakes, up) = try #require(ways.next(from: asleep, after: Self.now, to: .posture(.stand)))
-        #expect(wakes.rest.posture == .sleep && up == DrawnFilmWays.Leg(film: .moment(.up), aim: .posture(.stand), cost: up?.cost ?? 0))
-        let waking: DrawnFilmPlace = try #require(ways.place(in: .moment(.up), resting: .sleep, for: .posture(.stand), at: wakes.at))
+        let isUp: DrawnFilmWays.Film = .moment(.up, from: .sleep)
+        #expect(wakes.rest.posture == .sleep && up == DrawnFilmWays.Leg(film: isUp, aim: .posture(.stand), cost: up?.cost ?? 0))
+        let waking: DrawnFilmPlace = try #require(ways.place(in: isUp, resting: .sleep, for: .posture(.stand), at: wakes.at))
         let stands: Int = try #require(him.stands(waking, at: wakes.at))
         let (here, more) = try #require(ways.next(from: waking, after: stands, to: .posture(.stand)))
         #expect(here.rest.posture == .stand && more == nil && here.at == stands + 7 && here.at - wakes.at < 150)
-        // After a short night he does it in the other way, and where the film has only one of them, in that.
-        func films(_ age: DrawnFilm.Age, _ waking: DrawnFilm.Moment.Name) -> DrawnFilmWays.Film? {
-            DrawnFilmWays(age, waking: waking).next(from: asleep, after: Self.now, to: .doing(.walk))?.leg?.film
+        // To a tired day he gets up in the other way, and where the film has only one of them, in that.
+        func films(_ age: DrawnFilm.Age, _ doing: DrawnFilmDoing) -> DrawnFilmWays.Film? {
+            DrawnFilmWays(age).waking(to: doing).next(from: asleep, after: Self.now, to: .doing(doing))?.leg?.film
         }
+        let short: DrawnFilmWays.Film = .moment(.upShort, from: .sleep)
         let often = DrawnFilm.Age(tall: him.tall, channels: him.channels, moments: him.moments.filter { $0.name != .upShort }, ground: him.ground)
-        #expect(films(him, .up) == .moment(.up) && films(him, .upShort) == .moment(.upShort) && films(often, .upShort) == .moment(.up))
+        #expect(films(him, .walk) == isUp && films(him, .seat) == isUp && films(him, .walkTired) == short && films(him, .seatTired) == short)
+        #expect(films(often, .walkTired) == isUp)
         // A film in which nobody ever wakes: no way leads from it.
         let sleeper = DrawnFilm.Age(tall: him.tall, channels: him.channels.filter { $0.key == "sleep" || $0.key == "sleepAnswers" })
         let none = DrawnFilmWays(sleeper)

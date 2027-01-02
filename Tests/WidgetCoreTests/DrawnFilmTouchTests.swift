@@ -109,7 +109,9 @@ struct DrawnFilmTouchTests {
     func anyDay(played: FilmUnderTest, seed: Int) throws {
         let film: DrawnFilm = played.film
         var dice = DrawnFilmSeen.Dice(state: UInt64(seed) &* 104_729)
-        let story = Story.made(up: UInt64(seed + 100), days: 1)
+        var story = Story.made(up: UInt64(seed + 100), days: 1)
+        // (What he says to the owner and to a finger in the middle of that: `DrawnFilmMomentsTests`.)
+        story.answers = []
         var now: Date = Fixture.at(hour: 8.5)
         var life: DrawnFilmLife = try Self.life(story.timeline(at: now), now: now, film: film)
         var touch: WidgetTouch?

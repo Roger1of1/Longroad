@@ -124,6 +124,52 @@ struct SceneWidgetPlannerTests {
         #expect(!entry.allowsAgeLineTap)
     }
 
+    @Test("what the snapshot knows of the person's own hours goes with every timeline made of it, also once its picture has expired: he sleeps and gets up by them (2 January 2027)")
+    func thePersonsHours() {
+        // (From half an hour before the usual bedtime a person who sits rests.)
+        let rests = PostureInterval(start: Fixture.at(hour: 22.25), end: Fixture.at(hour: 28), posture: .resting, positionDelta: 0)
+        let snapshot = SceneSnapshot(
+            base: FilmStory.picture(age: .old).parameters, generatedAt: Fixture.at(hour: 10), weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil,
+            ageLineUntil: nil, eveningSubtitle: nil, basePostureTimeline: [rests], figureAgeSetAt: Fixture.at(hour: 7.2), lastNightUntil: Fixture.at(hour: 26.75)
+        )
+        let person = SceneWidgetPersonDay(bedtime: Fixture.at(hour: 22.75), settledAt: Fixture.at(hour: 7.2), wokeAt: Fixture.at(hour: 6.75))
+        for hour in [10.1, 23, 28.5, 40] {
+            let timeline = plan(snapshot, now: Fixture.at(hour: hour))
+            #expect(timeline.person == person && timeline.entries.last?.placeholder == .stale, "\(hour)")
+            let trial = EntitlementAccess.trial(endsAt: Fixture.at(hour: 41))
+            let shown: SceneWidgetTimeline = timeline.withFreshPicture(nil).alone(calendar: Fixture.calendar).capped(by: trial)
+            #expect(shown.person == person, "\(hour)")
+        }
+        #expect(plan(Fixture.snapshot()).person == SceneWidgetPersonDay())
+        // Until when the body recovers, where it does.
+        for recovering in [true, false] {
+            let after = SceneSnapshot(
+                base: FilmStory.picture(.resting, recovering: recovering).parameters, generatedAt: Fixture.at(hour: 10), weatherTimeline: [], postureTimeline: [],
+                eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil, recoveringUntil: Fixture.at(hour: 10.75)
+            )
+            #expect(plan(after, now: Fixture.at(hour: 10.1)).person.recoversUntil == (recovering ? Fixture.at(hour: 10.75) : nil))
+        }
+        // When the energy drops: out of one predicted band into a deeper one with little of it.
+        func drops(_ reports: [(value: Int, hour: Double)], _ bands: [(hour: Double, band: SpiritBand)], ceiling: SpiritBand? = nil) -> [Double] {
+            let said: [CurrentEnergyReport] = reports.map { value, hour in
+                let at: Date = Fixture.at(hour: hour)
+                return CurrentEnergyReport(value: value, observedAt: at, availableAt: at, surface: "app", questionVersion: 1, recordID: "\(hour)")
+            }
+            let predicted: [SpiritTransition] = bands.map { SpiritTransition(at: Fixture.at(hour: $0.hour), band: $0.band) }
+            let inputs = CurrentEnergyInputs(reports: said, knownSleepStarts: [], horizon: Fixture.at(hour: 28), predicted: predicted, ceiling: ceiling)
+            let snapshot = SceneSnapshot(
+                base: FilmStory.picture().parameters, generatedAt: Fixture.at(hour: 13), weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil,
+                ageLineUntil: nil, eveningSubtitle: nil, currentEnergyInputs: inputs
+            )
+            return plan(snapshot, now: Fixture.at(hour: 13.1)).person.drops.map { $0.timeIntervalSince(Fixture.day0) / 3_600 }
+        }
+        let day: [(hour: Double, band: SpiritBand)] = [(7, .high), (11, .steady), (14, .low), (16, .steady), (19, .low), (21, .drained), (22, .low)]
+        #expect(drops([], day) == [14, 19, 21] && drops([], day, ceiling: .steady) == [14, 19, 21] && drops([], [(7, .low), (9, .high)]) == [])
+        // Not while an answer of the owner's counts, which is three hours, nor when it runs out.
+        #expect(drops([(4, 12.5)], day) == [19, 21] && drops([(4, 11.5)], day) == [19, 21] && drops([(4, 11)], day) == [19, 21])
+        #expect(drops([(4, 10.9)], day) == [14, 19, 21].filter { $0 > 13.9 } && drops([(1, 18)], day) == [14])
+    }
+
     @Test("过期且会话进行中：按钮显示结束，兜底时刻再补一条换回开始")
     func staleWithActiveFocusFlipsAtTimeout() {
         let focus = SceneWidgetFocus(kind: .reading, start: Fixture.at(day: 1, hour: 4.5))

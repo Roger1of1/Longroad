@@ -14,6 +14,10 @@ public enum WidgetCoreConstants {
     /// LP4 (30 October 2026): an alias of `SceneConstants.Scene.horizonHour`, which the spirit reading's scene day also uses.
     public static let horizonHour = SceneConstants.Scene.horizonHour
 
+    /// How long a night is last night after its main sleep ended (`SceneSnapshot.lastNightUntil`): `AppCoreConstants.Scene.maximumAwakeSpan`, which the
+    /// widget does not link (`AppContractTests` holds the two together). It tells the widget when the person got up.
+    static let lastNightLasts: TimeInterval = 20 * 3_600
+
     /// 库打不开（不是版本原因：文件锁、SwiftData 内部错误）时多久再要一次时间线。
     /// 裁定值，规格未给：30 分钟——比 WidgetKit 预算里最密的正常刷新（10 分钟一次的姿态 reload）宽松三倍，偶发故障一天最多多耗 48 次里的零头；
     /// 版本不符、没有快照、快照过期三种占位都不自己重试（`.never`），等主 app 写完快照显式 reload。

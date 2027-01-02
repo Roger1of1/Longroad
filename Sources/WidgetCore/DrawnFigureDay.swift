@@ -2,17 +2,15 @@ import Foundation
 
 // His day's hours and the rule of a touch, as the film's table has them (`DrawnFilm.day`, `DrawnFilm.touch`).
 
-/// The hours of his day, local: he sits by the road from `evening` (from an hour before the usual bedtime where that is known), sleeps from
-/// `night` (from that bedtime) and is up again at `morning`.
+/// The hours of his day, local: he sits by the road from `evening` (from an hour before the usual bedtime where that is known) and sleeps from `night`
+/// (from that bedtime). When he gets up no table says (`DrawnFigureDayClock`).
 public struct DrawnFigureDay: Sendable, Equatable, Decodable {
     public let evening: Int
     public let night: Int
-    public let morning: Int
 
-    public init(evening: Int = 20, night: Int = 23, morning: Int = 6) {
+    public init(evening: Int = 20, night: Int = 23) {
         self.evening = evening
         self.night = night
-        self.morning = morning
     }
 }
 
@@ -52,72 +50,97 @@ public struct DrawnFigureTouchRule: Sendable, Equatable, Decodable {
     func earliest(touched: Int, now: Int) -> Int { max(touched + soonest, now + margin) }
 }
 
-/// When it is evening and when he sleeps, by the clock where the phone is.
+/// When he sits down in the evening, when he sleeps and when he gets up, by the clock where the phone is.
+///
+/// **He is up when the owner is** (2 January 2027, D-UI-36; docs/plans/2027-01-01-acts-by-reason.md, section 4). From the usual bedtime he sleeps until the
+/// picture of the new day is there, which the app makes out of the night's record, minutes after the phone is first unlocked. (Until then he had been
+/// out walking from six on, whatever the owner did.)
+///
+/// **He does not sleep on beside somebody who is awake.** A widget that hardly moves while its owner looks at it is what this film is there to end. So he
+/// waits for that picture only half an hour longer than the owner slept last, by the clock, or until seven where nobody knows when that was (whoever has
+/// no nights has no record to wait for). If the owner sleeps longer, nobody sees him walk; if the record is late, he is up all the same, and whom it makes
+/// of him comes when it does. And whoever has the phone in hand in the last two hours before that is up, and so is he: after a finger on him, when somebody
+/// says in the app how they feel, or puts the widget on the Home Screen.
 struct DrawnFigureDayClock {
-    let calendar: Calendar
+    /// One of his nights. In the hour before it he sits and his head is heavy.
+    struct Night: Sendable, Equatable {
+        let evening: Date
+        let begins: Date
+        let ends: Date
+    }
+
+    private let calendar: Calendar
     private let day: DrawnFigureDay
-    private let bedtime: Date?
-    private let settled: Date?
-    private let newUntil: Date?
+    private let person: SceneWidgetPersonDay
+    /// When the widget came to the Home Screen, or this build of it; nil: long ago.
+    private let since: Date?
+    /// When a finger was on him last.
+    private let touched: Date?
 
-    init(timeline: SceneWidgetTimeline, day: DrawnFigureDay, calendar: Calendar, newUntil: Date? = nil) {
-        self.calendar = calendar
-        self.newUntil = newUntil
-        self.day = day
-        self.bedtime = timeline.bedtime
-        self.settled = timeline.settledAt
-    }
-
-    /// Whether the widget has only just come (`DrawnFilmLife.newFor`).
-    func isNew(_ date: Date) -> Bool { newUntil.map { date < $0 } ?? false }
-
-    /// From an hour before the usual bedtime where the picture knows it, else from `evening` on, until it is morning.
-    func isEvening(_ date: Date) -> Bool {
-        let hour: Int = calendar.component(.hour, from: date)
-        guard let bedtime else { return hour >= day.evening || hour < day.morning }
-        return hour < day.morning || isSince(bedtime.addingTimeInterval(-Self.beforeBed), date)
-    }
-
-    /// From the usual bedtime where the picture knows it, else from `night`, until `morning`, or until the day's new picture is there, if that
-    /// is earlier (from the hour on at which the old one ends).
-    func isAsleep(_ date: Date) -> Bool {
-        let hour: Int = calendar.component(.hour, from: date)
-        if hour < day.morning, let settled, settled <= date, calendar.isDate(settled, inSameDayAs: date),
-           calendar.component(.hour, from: settled) >= WidgetCoreConstants.horizonHour {
-            return false
-        }
-        guard let bedtime else { return hour >= day.night || hour < day.morning }
-        return isSince(bedtime, date)
-    }
-
-    /// Whether the last of the days' `moment`s has gone by at `date`, and he has not got up since.
-    private func isSince(_ moment: Date, _ date: Date) -> Bool {
-        let since: TimeInterval = date.timeIntervalSince(moment)
-        let last: Date = date.addingTimeInterval((since / Self.day).rounded(.down) * Self.day - since)
-        guard let morning = calendar.date(bySettingHour: day.morning, minute: 0, second: 0, of: date) else { return false }
-        let woke: Date = calendar.component(.hour, from: date) < day.morning ? morning.addingTimeInterval(-Self.day) : morning
-        return last > woke
-    }
-
-    private static let day: TimeInterval = 86_400
     /// How long before the usual bedtime he sits down.
     private static let beforeBed: TimeInterval = 3_600
+    /// How many minutes later than the owner did last he gets up by himself, and at which minute of the day where nobody knows that.
+    private static let later = 30
+    private static let byHimself = 7 * 60
+    /// How long before that somebody with the phone in hand is up. (Earlier than that they are awake in the middle of the night, and he only opens his eyes.)
+    private static let inHand: TimeInterval = 2 * 3_600
+    /// The minutes of the day at which a night is over. (Whoever works at night and sleeps by day has got up at another hour, and it says nothing of his;
+    /// the picture knows no bedtime then either, `SceneWidgetPlanner.bedtime(of:calendar:)`.)
+    private static let mornings: Range<Int> = WidgetCoreConstants.horizonHour * 60..<14 * 60
 
-    /// The moments between the two dates at which one of these may change.
-    func changes(from start: Date, until end: Date) -> [Date] {
-        var found: [Date] = [newUntil].compactMap { $0 }
-        for moment in bedtime.map({ [$0.addingTimeInterval(-Self.beforeBed), $0] }) ?? [] {
-            let days: Double = (start.timeIntervalSince(moment) / Self.day).rounded(.up)
-            found.append(moment.addingTimeInterval(days * Self.day))
+    init(person: SceneWidgetPersonDay, day: DrawnFigureDay, calendar: Calendar, since: Date? = nil, touched: Date? = nil) {
+        self.person = person
+        self.day = day
+        self.calendar = calendar
+        self.since = since
+        self.touched = touched
+    }
+
+    /// Whether the widget has only just come, and until when it has (`DrawnFilmLife.newFor`).
+    func isNew(_ date: Date) -> Bool { newUntil.map { date < $0 } ?? false }
+    private var newUntil: Date? { since?.addingTimeInterval(DrawnFilmLife.newFor) }
+
+    /// The nights of which something lies between the two dates, in order, each with the evening before it.
+    func nights(from start: Date, until end: Date) -> [Night] {
+        var found: [Night] = []
+        // (From the night on that began yesterday, and with the one after midnight whose evening is today's.)
+        var midnight: Date? = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: start))
+        while let day = midnight, day < end.addingTimeInterval(Self.beforeBed) {
+            if let night = night(on: day), night.ends > start, night.evening < end { found.append(night) }
+            midnight = calendar.date(byAdding: .day, value: 1, to: day)
         }
-        var midnight: Date = calendar.startOfDay(for: start)
-        while midnight < end {
-            for hour in [day.morning, day.evening, day.night] {
-                if let date = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: midnight) { found.append(date) }
-            }
-            guard let next = calendar.date(byAdding: .day, value: 1, to: midnight), next > midnight else { break }
-            midnight = next
-        }
-        return found.filter { $0 > start && $0 < end }
+        return found
+    }
+
+    /// The moments between the two dates at which one of these changes; `nights`: those between them.
+    func changes(from start: Date, until end: Date, _ nights: [Night]) -> [Date] {
+        (nights.flatMap { [$0.evening, $0.begins, $0.ends] } + [newUntil].compactMap { $0 }).filter { $0 > start && $0 < end }
+    }
+
+    /// The night that begins on the day of `midnight`.
+    private func night(on midnight: Date) -> Night? {
+        let bedtime: Int? = person.bedtime.map(minute)
+        guard let begins = time(bedtime ?? day.night * 60, on: midnight), let next = calendar.date(byAdding: .day, value: 1, to: midnight)
+        else { return nil }
+        /// The first moment after he has gone to sleep at which a clock shows that minute of a day.
+        func first(_ minute: Int) -> Date? { [midnight, next].compactMap { time(minute, on: $0) }.first { $0 > begins } }
+        let evening: Date? = bedtime == nil ? time(day.evening * 60, on: midnight) : begins.addingTimeInterval(-Self.beforeBed)
+        let last: Int? = person.wokeAt.map(minute).flatMap { Self.mornings.contains($0) ? $0 : nil }
+        guard let dawn = first(Self.mornings.lowerBound), let byHimself = first(last.map { $0 + Self.later } ?? Self.byHimself) else { return nil }
+        // The owner is up where a picture knows of this very night. (One that is made before four, when a picture's day ends, knows of the last one.)
+        let night: [Date] = [person.settledAt, person.wokeAt].compactMap { $0 }.filter { $0 >= dawn }
+        let hand: [Date] = [person.saidAt, since, touched].compactMap { $0 }.filter { $0 >= max(dawn, byHimself.addingTimeInterval(-Self.inHand)) }
+        let isUp: Date? = (night + hand).filter { $0 < byHimself }.min()
+        return Night(evening: min(evening ?? begins, begins), begins: begins, ends: isUp ?? byHimself)
+    }
+
+    /// The minute of its day a date lies in, and the date at which a clock shows that on the day of `midnight`.
+    private func minute(_ date: Date) -> Int {
+        let time: DateComponents = calendar.dateComponents([.hour, .minute], from: date)
+        return (time.hour ?? 0) * 60 + (time.minute ?? 0)
+    }
+
+    private func time(_ minute: Int, on midnight: Date) -> Date? {
+        calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: midnight)
     }
 }

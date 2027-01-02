@@ -26,10 +26,9 @@ struct DrawnFilmLifeTests {
 
     private static func life(
         _ entries: [SceneWidgetEntry], now: Date, record: DrawnFilmRecord? = nil, choice: DrawnFilmMood? = nil, since: Date? = nil,
-        bedtime: Date? = nil, settledAt: Date? = nil, policy: SceneWidgetTimeline.ReloadPolicy = .atEnd
+        policy: SceneWidgetTimeline.ReloadPolicy = .atEnd
     ) throws -> DrawnFilmLife {
-        let timeline = SceneWidgetTimeline(entries: entries, policy: policy, bedtime: bedtime, settledAt: settledAt)
-        return try life(timeline, now: now, record: record, choice: choice, since: since)
+        try life(SceneWidgetTimeline(entries: entries, policy: policy), now: now, record: record, choice: choice, since: since)
     }
 
     private static func shown(_ life: DrawnFilmLife, at date: Date) -> DrawnFilmEntry? { life.entries.last { $0.date <= date } }
@@ -43,7 +42,7 @@ struct DrawnFilmLifeTests {
         _ life: DrawnFilmLife, of timeline: SceneWidgetTimeline, in film: DrawnFilm, last: FigureAgeLevel?, from start: Date, until end: Date
     ) -> [String] {
         let day = DrawnFilmDay(
-            timeline, hours: film.day, calendar: Fixture.calendar, language: .en, newUntil: nil, last: last, choice: nil, age: { $0.parameters.drawnFigureAge }
+            timeline, hours: film.day, calendar: Fixture.calendar, language: .en, since: nil, last: last, choice: nil, age: { $0.parameters.drawnFigureAge }
         )
         let wishes: [DrawnFilmWish] = day?.wishes(from: start, until: end) ?? []
         // Every change until the next timeline was asked for; what comes after that only as far as there is room for it, and so in an hour in which
@@ -66,7 +65,7 @@ struct DrawnFilmLifeTests {
         }
     }
 
-    @Test("two days of anybody's, the system late or the app asking at any moment: no change can be seen, the day's wishes are on the screen, and no timeline is more than the widget bears", arguments: FilmUnderTest.all, 1...24)
+    @Test("two days of anybody's, the system late or the app asking at any moment: no change can be seen, the day's wishes are on the screen, its moments come in their time and once, and no timeline is more than the widget bears", arguments: FilmUnderTest.all, 1...24)
     func anyDay(played: FilmUnderTest, seed: Int) throws {
         let film: DrawnFilm = played.film
         var dice = DrawnFilmSeen.Dice(state: UInt64(seed) &* 7_919)
@@ -76,6 +75,8 @@ struct DrawnFilmLifeTests {
         var timeline: SceneWidgetTimeline = story.timeline(at: now)
         var life: DrawnFilmLife = try Self.life(timeline, now: now, film: film)
         var last: FigureAgeLevel?
+        let begins: Date = now
+        var played: Set<DrawnFilmPlayed> = []
         while now < end {
             #expect(FilmTrouble.of(life.entries, in: film) == [], "seed \(seed) at \(now): \(FilmTrouble.told(life.entries))")
             #expect(life.reload.timeIntervalSince(now) >= 3_600 && life.reload.timeIntervalSince(now) <= 7_200, "seed \(seed) at \(now)")
@@ -89,9 +90,17 @@ struct DrawnFilmLifeTests {
             timeline = story.timeline(at: next)
             let after: DrawnFilmLife = try Self.life(timeline, now: next, record: life.record, film: film)
             let what = "seed \(seed), \(DrawnFilmLane.tenth(next) - DrawnFilmLane.tenth(now)) tenths later"
-            #expect(FilmTrouble.between(life.entries, after.entries, in: film) == [], "\(what): \(FilmTrouble.told(life.entries)), then \(FilmTrouble.told(after.entries))")
+            // (He answers the owner at once: the app is in front of the widget then.)
+            let (old, new) = (life.record, after.record)
+            let begun: Set<DrawnFilmPlayed> = Set(new.played(by: new.at)).subtracting(old.played(by: new.at))
+            let says: Bool = begun.contains { $0.name == .saidGood || $0.name == .saidTired }
+            if !says {
+                #expect(FilmTrouble.between(life.entries, after.entries, in: film) == [], "\(what): \(FilmTrouble.told(life.entries)), then \(FilmTrouble.told(after.entries))")
+            }
+            played.formUnion(new.played(by: new.at))
             (now, life) = (next, after)
         }
+        #expect(story.untimely(played, from: begins, until: now) == [], "seed \(seed)")
     }
 
     @Test("asked for just before something was due, the next timeline brings that as it was, whatever the app has to say by then: whichever of the two is on the screen, it shows the same", arguments: FilmUnderTest.all, [DrawnFigureWeight.whole, .stillGround])
@@ -145,10 +154,9 @@ struct DrawnFilmLifeTests {
             #expect(FilmTrouble.of(life.entries, in: Self.film) == [], "\(what)")
             #expect(Self.doing(life, at: Fixture.at(hour: 21.9)) == "walk", "\(what)")
             #expect(Self.shown(life, at: Fixture.at(hour: 21.9))?.look.scene.light.paintsNight == true, "\(what)")
-            #expect(Self.doing(life, at: Fixture.at(hour: 22.1)) == "seat", "\(what)")
+            #expect(Self.doing(life, at: Fixture.at(hour: 22.1)) == "seatTired", "\(what)")
             #expect(Self.shown(life, at: Fixture.at(hour: 22.1))?.look.scene.weather == .rain, "\(what)")
-            // (Three other skies within the first hour leave no room for his sleep: he sits through the night then, should nobody ask.)
-            #expect(Self.doing(life, at: Fixture.at(hour: 23.1)) == (hour == 17.67 ? "seat" : "sleep"), "\(what)")
+            #expect(Self.doing(life, at: Fixture.at(hour: 23.1)) == "sleep", "\(what)")
             #expect(Self.shown(life, at: Fixture.at(hour: 28.1))?.look.scene.placeholder == .stale || hour > 17, "\(what)")
             // And at the very end one picture that stands, whoever still looks.
             #expect(life.entries.last?.place == nil && life.entries.last?.shows != nil, "\(what)")
@@ -178,7 +186,7 @@ struct DrawnFilmLifeTests {
         }
     }
 
-    @Test("what the day has him do: a workout runs, a very low morning, a workout not got over and the late evening sit, a desk day walks, a tired one slowly")
+    @Test("what the day has him do: a workout runs, a very low morning sits, a workout not got over and the hour before bed with a heavy head, a desk day walks, a tired one slowly")
     func moods() {
         func doing(
             _ posture: Posture = .walking, _ spirit: SpiritBand = .steady, recovering: Bool = false, focus: Bool = false, evening: Bool = false,
@@ -190,8 +198,8 @@ struct DrawnFilmLifeTests {
         #expect(doing() == .walk && doing(.standing) == .walk && doing(.reading) == .walk && doing(.resting) == .seat && doing(.running) == .run)
         #expect(SpiritBand.allCases.map { doing(.walking, $0) } == [.walk, .walk, .walkTired, .walkTired])
         #expect(SpiritBand.allCases.map { doing(.resting, $0) } == [.seat, .seat, .seatTired, .seatTired])
-        #expect(doing(recovering: true) == .seat && doing(.walking, .drained, recovering: true) == .seatTired)
-        #expect(doing(evening: true) == .seat && doing(.running, evening: true) == .seat && doing(evening: true, asleep: true) == .sleep)
+        #expect(doing(recovering: true) == .seatTired && doing(.walking, .drained, recovering: true) == .seatTired)
+        #expect(doing(evening: true) == .seatTired && doing(.running, .high, evening: true) == .seatTired && doing(evening: true, asleep: true) == .sleep)
         // In a focus session he does what it has the person do, at any hour.
         #expect(doing(.reading, focus: true, evening: true, asleep: true) == .seat && doing(.walking, focus: true, evening: true) == .walk)
         #expect(doing(.running, focus: true) == .run && doing(.standing, .low, focus: true) == .walkTired)
@@ -200,7 +208,7 @@ struct DrawnFilmLifeTests {
         func waits(_ reason: SceneWidgetPlaceholder, evening: Bool = false, asleep: Bool = false) -> DrawnFilmDoing {
             DrawnFilmMood(.placeholder(reason, at: Fixture.day0), age: .child, isEvening: evening, isAsleep: asleep, isNew: false).doing
         }
-        #expect(waits(.noScene) == .walk && waits(.stale) == .walk && waits(.stale, asleep: true) == .sleep && waits(.noScene, evening: true) == .seat)
+        #expect(waits(.noScene) == .walk && waits(.stale) == .walk && waits(.stale, asleep: true) == .sleep && waits(.noScene, evening: true) == .seatTired)
         #expect(waits(.locked) == .seat && waits(.unavailable) == .walk)
     }
 
@@ -340,15 +348,16 @@ struct DrawnFilmLifeTests {
             let first: DrawnFilmEntry = try #require(life.entries.first { $0.age == next })
             #expect(first.date >= change && first.date < change.addingTimeInterval(430))
             #expect(try Self.sight(life, at: first.date).him == "stand" && Self.sight(life, at: first.date.addingTimeInterval(-0.5)).him == "stand")
-            // In the morning he wakes and gets up, and there, before he sets off, the other one comes: a quarter of a minute after he was asleep.
+            // In the morning he wakes and gets up, and there, before he sets off, the other one comes: a quarter of a minute after he was asleep. (Nobody
+            // has told the widget of the night, so he gets up by himself.)
             let night: Date = Fixture.at(hour: 25)
             let asleep: [SceneWidgetEntry] = [Story.picture(age: one, at: night), Story.picture(age: next, at: night.addingTimeInterval(600))]
             let nightly = try Self.life(asleep, now: night)
-            #expect(Self.shown(nightly, at: Fixture.at(hour: 29.99))?.age == one && Self.doing(nightly, at: Fixture.at(hour: 29.99)) == "sleep")
+            #expect(Self.shown(nightly, at: Fixture.at(hour: 30.99))?.age == one && Self.doing(nightly, at: Fixture.at(hour: 30.99)) == "sleep")
             let wakes: DrawnFilmEntry = try #require(nightly.entries.first { $0.place?.channel == "moments" })
             let comes: DrawnFilmEntry = try #require(nightly.entries.first { $0.age == next })
-            #expect(wakes.age == one && comes.at - wakes.at > 50 && comes.at - wakes.at < 150 && wakes.date < Fixture.at(hour: 30).addingTimeInterval(90))
-            #expect(Self.shown(nightly, at: Fixture.at(hour: 30.2))?.age == next && Self.doing(nightly, at: Fixture.at(hour: 30.2)) == "walk")
+            #expect(wakes.age == one && comes.at - wakes.at > 50 && comes.at - wakes.at < 150 && wakes.date < Fixture.at(hour: 31).addingTimeInterval(90))
+            #expect(Self.shown(nightly, at: Fixture.at(hour: 31.2))?.age == next && Self.doing(nightly, at: Fixture.at(hour: 31.2)) == "walk")
         }
     }
 
@@ -372,7 +381,7 @@ struct DrawnFilmLifeTests {
         }
     }
 
-    @Test("a workout: he sets off into the run, and when it is over he sits until he has got over it")
+    @Test("a workout: he sets off into the run, and when it is over he sits with a heavy head until he has got over it")
     func workout() throws {
         let now: Date = Fixture.at(hour: 17.2)
         let day: [SceneWidgetEntry] = [
@@ -380,11 +389,11 @@ struct DrawnFilmLifeTests {
             Story.picture(age: .child, recovering: true, at: now.addingTimeInterval(3_000)), Story.picture(age: .child, at: now.addingTimeInterval(5_400)),
         ]
         let life = try Self.life(day, now: now)
-        #expect([590, 1_030, 2_990, 3_110, 5_390].map { Self.doing(life, at: now.addingTimeInterval($0)) } == ["walk", "run", "run", "seat", "seat"])
+        #expect([590, 1_030, 2_990, 3_110, 5_390].map { Self.doing(life, at: now.addingTimeInterval($0)) } == ["walk", "run", "run", "seatTired", "seatTired"])
         // (That he is up again has no room beside his evening: it comes with the next timeline, which is asked for before that.)
         #expect(life.reload >= now.addingTimeInterval(3_600) && life.reload <= now.addingTimeInterval(5_100))
         let next = try Self.life(Array(day.dropFirst(2)), now: life.reload, record: life.record)
-        #expect(Self.doing(next, at: now.addingTimeInterval(5_390)) == "seat" && Self.doing(next, at: now.addingTimeInterval(5_590)) == "walk")
+        #expect(Self.doing(next, at: now.addingTimeInterval(5_390)) == "seatTired" && Self.doing(next, at: now.addingTimeInterval(5_590)) == "walk")
         let older = try Self.life(day.map { Story.picture($0.parameters.posture, age: .old, recovering: $0.parameters.recovering, at: $0.date) }, now: now)
         #expect(Self.doing(older, at: now.addingTimeInterval(700)) == "walk", "the older man has no run")
         #expect(FilmTrouble.of(life.entries + [], in: Self.film) == [] && FilmTrouble.of(older.entries, in: Self.film) == [])
@@ -403,10 +412,10 @@ struct DrawnFilmLifeTests {
         // Four more skies within the hour, where no other timeline can be; for a system that does not come, the night, as he walks.
         let hours: [Double] = quarters.entries.dropFirst().dropLast().map { ($0.date.timeIntervalSince(now) / 900).rounded(.down) / 4 }
         #expect(hours == [0.25, 0.5, 0.75, 1, 6.75] && quarters.entries.dropLast().last?.place?.channel == "walk", "\(hours)")
-        // Two within the hour, and the third after it; then his evening, until he sits.
+        // Two within the hour, and the third after it; then his evening, until he sleeps.
         let halves = try Self.life(sky(every: 25), now: now)
-        #expect(halves.reload == now.addingTimeInterval(3 * 1_500 - 300) && halves.entries.count == 7, "\(halves.entries.count)")
-        #expect(halves.entries.dropLast().last?.place?.channel == "seat", "\(halves.entries.map { $0.place?.channel ?? "" })")
+        #expect(halves.reload == now.addingTimeInterval(3 * 1_500 - 300) && halves.entries.count == 9, "\(halves.entries.count)")
+        #expect(halves.entries.dropLast().last?.place?.channel == "sleep", "\(halves.entries.map { $0.place?.channel ?? "" })")
         let fives = try Self.life(sky(every: 5), now: now)
         #expect(FilmTrouble.of(fives.entries, in: Self.film) == [] && fives.reload == now.addingTimeInterval(3_600))
         // And when the day itself asks, it is asked: the store could not be read.
@@ -553,6 +562,12 @@ struct DrawnFilmLifeTests {
         let timeline = SceneWidgetTimeline(entries: Self.aWholeDay(.old, from: later), policy: .atEnd)
         let other = try Self.life(timeline, now: later, record: life.record, build: "2")
         #expect(other.entries == (try Self.life(timeline, now: later, build: "2").entries))
+        // One from before the day's moments has neither of their lists, and is gone on from as well.
+        var old: [String: Any] = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(old.removeValue(forKey: "played") != nil && old.removeValue(forKey: "heard") != nil)
+        let before = try JSONDecoder().decode(DrawnFilmRecord.self, from: JSONSerialization.data(withJSONObject: old))
+        let goes = try Self.life(timeline, now: later, record: before)
+        #expect(before.played == nil && before.heard == nil && goes.entries == same.entries)
     }
 
     @Test("a film on lanes with half of their hours gone goes on at the same place on young ones; a widget that stood still at the end of its timeline gets up out of that picture")

@@ -20,9 +20,6 @@ extension SceneWidgetTimeline {
         case .atEnd: endsWithin = false
         }
         guard endsWithin || entries.contains(where: { $0.date >= endsAt }) else { return self }
-        return SceneWidgetTimeline(
-            entries: entries.filter { $0.date < endsAt } + [.locked(at: endsAt)], policy: .never, freshPicture: freshPicture,
-            morningEnds: morningEnds, bedtime: bedtime, settledAt: settledAt
-        )
+        return replacing(entries: entries.filter { $0.date < endsAt } + [.locked(at: endsAt)], policy: .never)
     }
 }

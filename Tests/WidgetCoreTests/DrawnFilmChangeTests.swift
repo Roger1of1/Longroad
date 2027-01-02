@@ -327,7 +327,7 @@ struct DrawnFilmChangeTests {
         var seen: [String] = []
         while now < Fixture.at(hour: 27) {
             let known: DrawnFilmDay = try #require(DrawnFilmDay(
-                SceneWidgetTimeline(entries: day, policy: .atEnd), hours: film.day, calendar: Fixture.calendar, language: .en, newUntil: nil,
+                SceneWidgetTimeline(entries: day, policy: .atEnd), hours: film.day, calendar: Fixture.calendar, language: .en, since: nil,
                 last: nil, choice: nil, age: { $0.parameters.drawnFigureAge }
             ))
             let wish: DrawnFilmWish = try #require(known.wishes(from: now, until: now.addingTimeInterval(10)).first)
@@ -344,7 +344,7 @@ struct DrawnFilmChangeTests {
         }
         var changes: [String] = []
         for one in seen where one != changes.last { changes.append(one) }
-        #expect(changes == ["old walk", "nobody, child walk", "child run", "child seat", "nobody, middle walk", "middle walk", "middle seat", "middle sleep"], "\(changes)")
+        #expect(changes == ["old walk", "nobody, child walk", "child run", "child seatTired", "nobody, middle walk", "middle walk", "middle seatTired", "middle sleep"], "\(changes)")
     }
 
     @Test("where nothing may move the next one stands there; and a table that does not have the change shows nobody instead")
