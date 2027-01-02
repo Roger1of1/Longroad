@@ -7,47 +7,91 @@ as section 5 of the plan has it, and the proof that what a phone reads out of th
 
 | file (`tools/widget-film/`) | what it does |
 | --- | --- |
-| `fonts.py` | bakes: all fonts and the table into a folder; the table of section 5 |
+| `fonts.py` | `bake`: all fonts and the table of section 5 into a folder. `install`: a bake into the app |
 | `channels.py` | what the fonts have to show: each channel's pictures and the ground under them, tenth by tenth; the hours; the single pictures (`frames`) |
 | `pictures.py` | his drawings painted and in the age's colours; the tile; which channels share a font |
 | `pieces.py` | the strip in pieces, in each of its degrees of softness, and the two strips that stand still |
 | `letters.py` | a font that reads a whole timer, "412:07:38", and shows one picture |
 | `phone.py` | the proof: reads the fonts back as a phone does and holds them against the score, the drawings and the film lane's pictures |
+| `tests/test_fonts.py` | each of these on something small, a bake of two films in one light with its proof, faults that have to be found, and `install` on a copy |
 
-To come: the script that puts a bake into the app, and the test.
+```sh
+P=/tmp/longroad-widget-bake-venv/bin/python          # the environment of tools/widget-bake/bake.sh
+$P -I -B tools/widget-film/fonts.py bake OUT         # every age and light there is a page for; it says which pages are missing
+$P -I -B tools/widget-film/phone.py OUT --pictures DIR
+```
 
 ## State
 
-**1 January 2027, 19:05. The whole way stands: score to fonts and table, and back to pictures. Tried on one light and three channels of the child; the bake of everything is next.**
+**1 January 2027, 20:30. All there are pages for is baked and read back without a fault: 34 fonts, 31.7 MB. Nothing of it is in the repository: that waits for the owner's yes.**
 
-Done: the weighing (below), the bake, the proof, both on a part: 222,012 texts, none wrong; 16 moments against the film lane's pictures, looked at. Next: all ages and lights, the widget's own reader over the whole table, the install script, the test.
-Nothing goes into the app before the owner's yes: the branch holds the tool, its tests and this page, no fonts.
+Done: the weighing, the bake, the proof, `install` (tried on a copy), the tests. Next: the change of the person in the contract's fourth round (single pictures of four whole ways, `arrive` for the child and the grown-up alone), as soon as the film lane's `passage.py` has it;
+then the pages still to come (the grown-up's walk and run, the older man's two walks), and the widget's reader over the table once more. Open: how a phone takes it ("New to the phone").
 
-## The weighing
+## What it weighs
 
-Painted and quantized as today, every picture once, for the pages there were and a guess for those that were missing:
+The bake of 1 January 2027, 20:20, with 127 colours an age:
 
-| | child | grown-up | older man |
+| | his fonts | the ground's, six lights | in all |
 | --- | --- | --- | --- |
-| different pictures | 462 | 451 | 523 |
-| in a font (PNG, base64), 255 colours | 5.5 MB | 7.2 MB | 8.9 MB |
-| the ground in one light (four strips by softness, two still ones) | 245 to 315 KB | 250 to 324 KB | 227 to 290 KB |
+| child (complete) | 4.22 MB (walk, seat, both tired, run, both their answers, moments), 0.18 (sleep and its answers), 0.63 (`arrive`), 0.57 (`frames`) | 0.52 to 0.59 MB each, 3.30 | 8.9 MB |
+| grown-up (no walk, no run yet) | 3.75 MB (answers), 2.65 (the rest), 0.82, 0.69 | 0.42 to 0.50, 2.73 | 10.6 MB |
+| older man (no walk, no tired walk yet) | 3.84 MB (seat, tired seat, their answers, moments), 3.37 (sleep, the other answers), 1.31, 1.10 | 0.40 to 0.47, 2.59 | 12.2 MB |
 
-- One font a channel would be 56 MB, because the channels share most pictures. Two fonts an age are 30 MB, but the older man's largest is 8 MB, over the 5 MiB a file may have. Three an age hold.
-- 127 colours in place of 255, chosen from all the pictures of the age, take 18 to 22 % off; the error grows from 3.9 to 4.2 levels for the child, 4.0 to 4.4 for the grown-up, 3.3 to 3.8 for the older man. 63 colours take 40 % off and show it.
-- So the whole is about 41 MB in about 32 files with 127 colours (47 MB with 255), of 45 MB and 45 files.
+Four shutters weigh 7 KB, the table 322 KB. One entry plays from fonts of 4.81 MB at the most, on the small widget and on the medium one (the child's large one, a ground and the shutters); while somebody goes and another one comes from 3.6 MB. Its layers: 23.8 MB at the most
+on the small widget, 33.7 on the medium one.
+
+A smaller largest font costs about a megabyte an age: for the child 2.9 MB in place of 4.2 comes to 6.9 MB in place of 5.6. Nothing under 2.5 MB is possible without cutting a film in two. The constant is `pictures.MOST`.
+
+The first weighing, before the pages were written: one font a channel would be 56 MB, because the channels share most pictures. 127 colours in place of 255, chosen from all the pictures of the age, take 18 to 22 % off; the error grows from 3.9 to 4.2 levels for the child, 4.0 to 4.4 for the
+grown-up, 3.3 to 3.8 for the older man. 63 colours take 40 % off and show it.
 
 ## Decisions
 
 - **127 colours** an age, one constant, from all the pictures of the age (the lead, 1 January 2027).
 - **The cut of an age into fonts is found by the tool**: the lightest one in which every font is under 5 MiB; of two that weigh about the same, the one with the smaller largest font (the lead, 1 January 2027).
+- **Who comes, goes and stays behind has fonts for that alone** (`arrive`, `frames`), though they share their pictures with the others: in that one entry two ages and the most timers are on the screen. It costs about a megabyte an age.
 - **The digits are read one by one**, and what reads the same from some digit on is one glyph. So the rules of a film weigh about half of what a rule for every second weighs, by ligatures alone.
+- **`frames` has the still picture of the stand**, so that who waits for the next one is drawn from the font of that one's own single pictures, not from a large one.
+- **`round` of a run is the whole run.** The table asks that an act that walks ends with a whole round. The child's run has rounds of 7 pictures, not of 10, between 14 that lead in and 2 that lead out (72 and 429 in all), and comes back to the walk's first picture only at its end.
+
+## Checks
+
+| what | command | result |
+| --- | --- | --- |
+| every second of every lane, the pictures, the table, 294 moments on the widget, shutters, budgets | `phone.py OUT --pictures DIR`, 1.5 minutes | 3,287,164 texts, none wrong; 3,130 pictures and places of the ground; his colours 5.4 levels of 255 off at the most |
+| the widget put together out of the fonts, against the film lane's own picture of the same tenth | the same | at each moment both open lanes show the score's picture over its ground. In the worst moment a square of 6 px is 41 levels off, in the middle one 26: his outline, a binary alpha against a smooth one. Looked at |
+| the widget's own reader (`DrawnFilm` of `09420f98`) over this table, on Linux, in a scratch package | not in the repository | no problem found; the dates of 1,120 lanes and the place of the ground and of him on every road and both sizes are those of `phone.py` |
+| the tests | `$P -I -B tools/widget-film/tests/test_fonts.py`, a minute | 12, none fails; the one for the table in the app waits for it |
+| a whole bake | `fonts.py bake OUT`, 3 minutes with two ages at once | a second one gives the same bytes |
+
+`phone.py` reads each lane's texts in the first of its hours at every second, in the others at every 61st. In half of the seconds a lane is open; in the others it already shows the picture before its next one, because its shutters open a tenth early: both are read.
 
 ## New to the phone
 
-What the Mac's check has to look at first. Shown to work on the phone so far: `liga` ligatures on a timer's last two digits, glyphs that are an SVG document with a PNG in it, a binary alpha, a palette, fonts up to 0.58 MB.
+What the Mac's check has to look at first, in this order. Shown to work on the phone so far: `liga` ligatures on a timer's last two digits, glyphs that are an SVG document with a PNG in it, a binary alpha, a palette, fonts up to 0.58 MB.
 
-1. Fonts of nearly 5 MB.
-2. Ligatures that read the hours and the minutes too, one after the other, and hours of three digits.
-3. For the ground: several pictures side by side at the end of a line, put there by one multiple substitution as the last rule.
-4. Substitution rules behind extension lookups (32-bit offsets).
+1. **Fonts of more than 4 MB.** The largest a phone has shown is 0.58 MB.
+2. **Ligatures that read hours and minutes too**, five steps one after the other, and timers with three digits of hours ("412:07:38").
+3. **Several pictures side by side at the end of a line**, put there by one multiple substitution as the last rule. Only the ground has it.
+4. **Substitution rules behind extension lookups** (32-bit offsets), because they are more than 64 KB.
+5. **Shutters eight times as wide as they are high** (the ground's, 1160 by 144), and one that is empty or full for hundreds of hours (`once`).
+
+## Into the app
+
+Not done, and not before the owner's yes: the fonts will be some 35 MB (the clips' are 30), and each build carries them twice, in the widget and in the app. In one commit:
+
+1. `fonts.py bake OUT`, then `phone.py OUT`: "all is as it should be", and no page missing.
+2. `fonts.py install OUT`. It refuses a bake that lacks an age, a light or a channel. It takes `drawn-clips.json` and all `LRDrawn*.ttf` (and a former bake) out of `Widget/DrawnFigure/`, puts `drawn-film.json`, `LRFilm*.ttf` and `LRGround*.ttf` there, and registers these last in `UIAppFonts` of `App/Info.plist` and
+   `Widget/Info.plist`, in one order. `project.yml` takes them in by pattern already.
+3. By hand, the readers of the old table:
+   - `tools/watercolor-art/render_living_widget.py`: `TALL`, how high each age stands, from the clips. The film's table says it: `{age: row["tall"] for age, row in table["ages"].items()}`.
+   - `Tests/SceneRenderingTests/HomeScreenWidgets.swift`: `Clips` and `ink` read a clip's `tops`, `widthPx`, `heightPx`, `originPx`. A channel has the same four.
+   - `Tests/VitalsCoreTests/BuildVariantGuardTests.swift`: the fixed list of the folder's files names `drawn-clips.json`. Its union with that table's fonts can go too.
+   - `tools/widget-bake/tests/test_clip_bake.py`: `test_both_plists_name_the_tables_fonts` opens the old table. Its class `Installed` skips itself.
+   - `Widget/DrawnFigure/PROVENANCE.md`: what is installed now, and by which tool.
+4. `tests/test_fonts.py`: from then on it holds the table in the app against the score, and says when a bake was forgotten.
+
+## For the papers
+
+- `tools/linux-check/python-tests.sh` does not run `tools/widget-film/tests` yet, and `tools/README.md` has no row for `tools/widget-film` (repo-check says so).

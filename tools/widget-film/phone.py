@@ -42,7 +42,7 @@ import score  # noqa: E402
 import ground_bake  # noqa: E402
 import numpy as np  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageChops, ImageOps  # noqa: E402
 
 #: Tenths of a second in an hour.
 HOUR = 36_000
@@ -56,6 +56,8 @@ SCENES = (("systemSmall", "steady", "clear"), ("systemMedium", "go", "cloudy"), 
           ("systemSmall", "go", "pale"), ("systemMedium", "recover", "pale-night"))
 #: Two pictures are held against each other as an eye sees them at arm's length: in squares of so many pixels at three a point, in levels of 255.
 SQUARE = 6
+#: So far a square may be off: his outline has a binary alpha in the fonts and a smooth one in the film lane's pictures, and the widget puts him and the ground on whole pixels.
+FAR = 60
 #: The moments farthest off, whose pictures are kept to be looked at.
 KEPT = 12
 
@@ -175,6 +177,8 @@ def texts(bake: Bake, age: str) -> tuple[list[str], dict[str, Meaning]]:
         else:
             for second, look in enumerate(channel.shows):
                 meaning.hold(look, font.read(clock(3600 * row["hour"] + second)))
+        for posture, character in row["stills"].items():
+            meaning.hold(fonts.still(age, posture), font.read(character))
     if "ground" in table:
         names = list(table["ground"]["fonts"].values())
         one, meaning = bake.font(names[0]), Meaning()
@@ -358,12 +362,13 @@ class Player:
 
         return [line(font, lane.picture) for lane in lanes(row, origin) if all(line(shutter, date)[-1] in shutter.squares for date in (lane.opens, lane.closes))]
 
-    def picture(self, row: dict, his: tuple[int, ...], ground: tuple[int, ...] | None) -> Image.Image:
-        """The widget with these lines in it. `ground`: of its moving lanes; None: the strip stands still, whole."""
+    def picture(self, row: dict, his: list[tuple[int, ...]], ground: list[tuple[int, ...]]) -> Image.Image:
+        """The widget with these lines in it, of every lane that is open: him, and the ground's (none: the strip stands still, whole)."""
         made, strip_of = self.stage.still.copy(), self.table["ground"]
-        for line in [self.ground.read(strip_of["stills"]["full" if ground is None else "cut"])] + [ground] * (ground is not None):
+        for line in [self.ground.read(strip_of["stills"]["cut" if ground else "full"]), *ground]:
             made.alpha_composite(self._ground(line, strip_of))
-        made.alpha_composite(self._him(self.bake.font(row["font"]), his, row))
+        for line in his:
+            made.alpha_composite(self._him(self.bake.font(row["font"]), line, row))
         return made
 
     def _ground(self, line: tuple[int, ...], tile: dict) -> Image.Image:
@@ -405,13 +410,12 @@ def apart(one: Image.Image, other: Image.Image) -> float:
 
 @dataclass
 class Moment:
-    """A tenth of a film, seen: how far the fonts' picture is from the film lane's of that tenth, and from the nearer of the tenths beside it (None: they are the same)."""
+    """A tenth of a film, seen: how far the fonts' picture is from the film lane's of that tenth (`apart`), and both pictures."""
     age: str
     channel: str
     tenth: int
     scene: tuple[str, str, str]
     apart: float
-    beside: float | None
     pictures: tuple[Image.Image, Image.Image] | None
 
     def __str__(self) -> str:
@@ -443,18 +447,20 @@ def compare(bake: Bake, age: str, found: dict[str, Meaning], count: int, seed: i
                 lines["ground"] = (player.ground, player.wide_shutter, films(age)[name].lies)
             seen = {}
             for what, (font, shutter, film_of) in lines.items():
-                # In the middle of a tenth, every timer on time: two lanes, one picture. Each timer up to a tenth late, at any moment: that picture or the one before, never none.
+                # In the middle of a tenth, every timer on time: two lanes, and both show its picture. Each timer up to a tenth late, at any moment: that one or the one before, never none.
+                before, right = (found[font.name].lines[film_of[at % len(film_of)]] for at in (moment - 1 - origin, moment - origin))
                 now = player.seen(font, shutter, row, origin, moment + 0.5)
                 late = [player.seen(font, shutter, row, origin, moment + choose.random(), choose.random) for _ in range(3)]
-                right = {found[font.name].lines[film_of[at % len(film_of)]] for at in (moment - 1 - origin, moment - origin)}
-                if len(now) != 2 or len(set(now)) != 1 or not all(one and set(one) <= right for one in late):
+                if now != [right, right] or not all(one and {*one} <= {before, right} for one in late):
                     said.append(f"{name} at {tenth}: the lanes show nothing, or something else")
-                seen[what] = now[0]
-            picture = player.picture(row, seen["his"], seen.get("ground"))
-            made.append(_hold(player, age, name, tenth, scene, picture))
+                seen[what] = now
+            picture = player.picture(row, seen["his"], seen.get("ground", []))
+            page = score.read(age, name)
+            theirs = player.stage.picture(page.places[tenth], page.speeds[tenth], [(age, page.shots[tenth], 0)])
+            made.append(Moment(age, name, tenth, scene, apart(theirs, picture), (theirs, picture)))
             for one in sorted(made, key=lambda one: -one.apart)[KEPT:]:
                 one.pictures = None
-    return said + [f"{one} looks more like the tenth beside it" for one in made if one.beside is not None and one.beside <= one.apart], made
+    return said + [f"{one} is another picture: {one.apart:.0f} levels off" for one in made if one.apart > FAR], made
 
 
 def _entry(row: dict, tenth: int, choose: random.Random) -> tuple[int, int]:
@@ -465,31 +471,18 @@ def _entry(row: dict, tenth: int, choose: random.Random) -> tuple[int, int]:
     return now - passed, now
 
 
-def _hold(player: Player, age: str, name: str, tenth: int, scene: tuple[str, str, str], picture: Image.Image) -> Moment:
-    """The fonts' picture against the film lane's own (film.Stage) of the same tenth, and of the ones beside it where they are others."""
-    made = score.read(age, name)
-
-    def what(at: int) -> tuple:
-        at %= len(made)
-        return made.places[at], made.speeds[at], made.shots[at]
-
-    def theirs(at: int) -> Image.Image:
-        place, speed, shot = what(at)
-        return player.stage.picture(place, speed, [(age, shot, 0)])
-
-    right = theirs(tenth)
-    beside = [apart(picture, theirs(at)) for at in (tenth - 1, tenth + 1) if what(at) != what(tenth)]
-    return Moment(age, name, tenth, scene, apart(picture, right), min(beside, default=None), (right, picture))
-
-
 def sheet(seen: list[Moment]) -> Image.Image:
     """Moments under each other: the film lane's picture, the fonts', and what is between them, four times as strong."""
-    rows = []
-    for one in seen:
-        a, b = (np.asarray(picture.convert("RGB"), np.int16) for picture in one.pictures)
-        rows.append(np.concatenate([a, b, np.clip(255 - 4 * np.abs(a - b), 0, 255)], axis=1))
-    wide = max(row.shape[1] for row in rows)
-    return Image.fromarray(np.concatenate([np.pad(row, ((0, 12), (0, wide - row.shape[1]), (0, 0)), constant_values=255) for row in rows]).astype(np.uint8), "RGB")
+    gap, rows = 12, [(*one.pictures, ImageOps.invert(ImageChops.difference(*(picture.convert("RGB") for picture in one.pictures)).point(lambda level: 4 * level))) for one in seen]
+    made = Image.new("RGB", (max(sum(one.width + gap for one in row) for row in rows), sum(row[0].height + gap for row in rows)), "white")
+    top = 0
+    for row in rows:
+        left = 0
+        for one in row:
+            made.paste(one.convert("RGB"), (left, top))
+            left += one.width + gap
+        top += row[0].height + gap
+    return made
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -519,29 +512,41 @@ def shutters(bake: Bake) -> list[str]:
     return said
 
 
-def budgets(bake: Bake) -> tuple[list[str], str]:
-    """Section 6: what is too much, and the numbers in a line."""
-    sizes = {one.name: one.stat().st_size for one in bake.folder.glob("*.ttf")}
-    named, most = {bake.table["shutter"]["file"], bake.table["once"]["file"]}, dict.fromkeys(LAYERS, 0.0)
-    for age in bake.ages.values():
+def budgets(bake: Bake) -> tuple[list[str], list[str]]:
+    """Section 6: what is too much, and the numbers in words. An entry plays from his channel's font, the ground's in one light and the shutters'; while one goes and
+    another comes from the two fonts of the one (`arrive`, `frames`) and the single pictures of the other."""
+    sizes, shutter, once = {one.name: one.stat().st_size for one in bake.folder.glob("*.ttf")}, bake.table["shutter"]["file"], bake.table["once"]["file"]
+    named, layers, files, both = {shutter, once}, dict.fromkeys(LAYERS, (0.0, "")), dict.fromkeys(LAYERS, (0, "")), (0, "")
+    for who, age in bake.ages.items():
         named |= {row["file"] for row in age["channels"].values()}
-        under = dict.fromkeys(LAYERS, 0.0)
+        under, across = set(), []                                    # the heaviest of its grounds, and the ground's shutters from the small widget to the medium one
         if "ground" in age:
-            ground = age["ground"]
-            named |= {f"{name}.ttf" for name in ground["fonts"].values()} | {one["file"] for one in ground["shutters"]}
-            under = {family: 60 * 4 * ground["heightPx"] * one["widthPx"] * (ground["scale"] / bake.table["scale"]) ** 2 for family, one in zip(LAYERS, ground["shutters"])}
+            ground, across = age["ground"], [one["file"] for one in age["ground"]["shutters"]]
+            grounds = [f"{name}.ttf" for name in ground["fonts"].values()]
+            under = {max(grounds, key=sizes.get)}
+            named |= {*grounds, *across}
         for name, row in age["channels"].items():
-            if name not in ("arrive", "frames"):                     # (These two play while somebody goes or comes, which has a budget of its own.)
-                his = pictures.TEXTS * 4 * row["widthPx"] * row["heightPx"]
-                most = {family: max(most[family], his + (under[family] if row["moves"] else 0)) for family in LAYERS}
+            for n, family in enumerate(LAYERS) if name not in pictures.ALONE else ():
+                size, mine = pictures.TEXTS * 4 * row["widthPx"] * row["heightPx"], {shutter, row["file"]} | under
+                if under and row["moves"]:
+                    size += pictures.TEXTS * 4 * ground["heightPx"] * ground["shutters"][n]["widthPx"] * (ground["scale"] / bake.table["scale"]) ** 2
+                    mine.add(across[n])
+                layers[family] = max(layers[family], (size, f"{who}.{name}"))
+                files[family] = max(files[family], (sum(map(sizes.get, mine)), f"{who}.{name}"))
+        for other, row in bake.ages.items():
+            if other != who and "passage" in age and "passage" in row:
+                mine = {shutter, once, across[-1], row["channels"]["frames"]["file"], *(age["channels"][name]["file"] for name in pictures.ALONE)} | under
+                both = max(both, (sum(map(sizes.get, mine)), f"{other}, then {who}"))
     largest = max(sizes, key=sizes.get)
-    said = [f"{family}: {most[family] / 1e6:.1f} MB of layers" for family in LAYERS if most[family] > LAYERS[family]]
+    said = [f"{family}: {size / 1e6:.1f} MB of layers in {where}" for family, (size, where) in layers.items() if size > LAYERS[family]]
     if sum(sizes.values()) > WHOLE or len(sizes) > FILES or sizes[largest] >= FILE:
         said.append("the fonts are too many or too heavy")
     if named != set(sizes):
         said.append(f"the table names other fonts than there are: {', '.join(sorted(named ^ set(sizes)))}")
-    return said, (f"{len(sizes)} fonts, {sum(sizes.values()) / 1e6:.1f} MB, the largest {largest} {sizes[largest] / 1e6:.2f} MB; 120 timers; "
-                  f"layers {most['systemSmall'] / 1e6:.1f} MB on the small widget, {most['systemMedium'] / 1e6:.1f} on the medium one")
+    return said, [f"{len(sizes)} fonts, {sum(sizes.values()) / 1e6:.2f} MB, the largest {largest} {sizes[largest] / 1e6:.2f} MB",
+                  *(f"{family}: an entry has layers of {layers[family][0] / 1e6:.1f} MB at the most ({layers[family][1]}) and plays from fonts of {files[family][0] / 1e6:.2f} MB "
+                    f"at the most ({files[family][1]})" for family in LAYERS),
+                  *([f"while somebody goes or comes an entry plays from fonts of {both[0] / 1e6:.2f} MB at the most ({both[1]})"] if both[0] else [])]
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -567,8 +572,8 @@ def check_age(folder: Path, age: str, count: int) -> tuple[list[str], str, list[
 def check(folder: Path, count: int, shows: Path | None = None, jobs: int = 1) -> list[str]:
     """Every proof; what is wrong, in words. The numbers are printed."""
     bake = Bake(folder)
-    said, line = budgets(bake)
-    print(line, flush=True)
+    said, lines = budgets(bake)
+    print(*lines, sep="\n", flush=True)
     said, seen = said + shutters(bake), []
     with ProcessPoolExecutor(jobs) as pool:
         for wrong, line, moments in pool.map(check_age, *zip(*((folder, age, count // len(bake.ages)) for age in bake.ages))):
@@ -576,14 +581,12 @@ def check(folder: Path, count: int, shows: Path | None = None, jobs: int = 1) ->
             said, seen = said + wrong, seen + moments
     seen.sort(key=lambda one: -one.apart)
     if seen:
-        others = [one.beside for one in seen if one.beside is not None]
-        print(f"{len(seen)} moments: in the worst one, {seen[0]}, a square of {SQUARE} px is {seen[0].apart:.1f} levels off, in the middle one {seen[len(seen) // 2].apart:.1f}; "
-              f"from the tenths beside them {min(others, default=0):.1f} at the least, {sorted(others)[len(others) // 2] if others else 0:.1f} in the middle")
+        print(f"{len(seen)} moments: in the worst one, {seen[0]}, a square of {SQUARE} px is {seen[0].apart:.1f} levels off, in the middle one {seen[len(seen) // 2].apart:.1f}")
     if shows:
         shows.mkdir(parents=True, exist_ok=True)
         for n in range(0, min(KEPT, len(seen)), 3):
             sheet([one for one in seen[n:n + 3] if one.pictures]).save(shows / f"worst-{n // 3 + 1}.png")
-        (shows / "moments.txt").write_text("".join(f"{one.apart:5.1f} {one.beside or 0:5.1f}  {one}\n" for one in seen), encoding="utf-8")
+        (shows / "moments.txt").write_text("".join(f"{one.apart:5.1f}  {one}\n" for one in seen), encoding="utf-8")
     return said
 
 

@@ -4,7 +4,8 @@ docs/handoffs/widget-film-fonts.md): out of the score's pages (score.py), the dr
 
     P=<bake.sh's python: fontTools, Pillow, numpy>
     $P -I -B tools/widget-film/fonts.py bake OUT                                    # all there are pages for; it says what is missing
-    $P -I -B tools/widget-film/fonts.py bake OUT --age child --light clear --channel sleep,arrive,frames                  # a part of it, to try
+    $P -I -B tools/widget-film/fonts.py bake OUT --age child --light clear --channel arrive,frames                        # a part of it, to try
+    $P -I -B tools/widget-film/fonts.py install OUT                                 # into the app; only a whole bake, and only with the owner's yes
 
 OUT is a folder of its own; what the last bake left in it goes. In it then are `drawn-film.json` and the fonts it names:
 
@@ -20,6 +21,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import shutil
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from functools import reduce
@@ -36,20 +38,24 @@ import score  # noqa: E402
 import strip  # noqa: E402
 
 import clip_bake as cb  # noqa: E402
+import drawn_bake as db  # noqa: E402
 import life  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 FORMAT, VERSION, TABLE = "longroad-drawn-film", 1, "drawn-film.json"
 #: The characters that are him standing still in a posture, in every font that has it, and the strip's.
-STILLS = {"walk": "A", "stand": "B", "seat": "C", "sleep": "D", "run": "E"}
+STILLS = {"walk": "A", "stand": "B", "seat": "C", "sleep": "D"}
 STRIPS = {"cut": "A", "full": "B"}
 #: The ground's shutters by name: as wide as the small widget and as the widest (px).
 SHUTTERS = {"LRFilmShutterSmall": 516, "LRFilmShutterWide": strip.SAME}
 #: The shutter over what is seen once (section 5): full in the one second `second`, from the second `from` on, and no longer from `until` on. Whole hours.
 ONCE = {"second": 360_000, "from": 720_000, "until": 1_440_000}
 #: What happens in the owner's day, by the names the widget plays (section 5). It reads no other, and refuses a table that has one.
-MOMENTS = ("up", "upShort", "workoutOver", "energyDrops", "saidGood", "saidTired")
+MOMENTS = ("up", "upShort", "asleep", "workoutOver", "energyDrops", "saidGood", "saidTired")
+#: Where the app has them, and who registers the fonts. What they replace: the clips' table and fonts of 26 December 2026, and a former bake.
+FOLDER, PLISTS = "Widget/DrawnFigure", ("App/Info.plist", "Widget/Info.plist")
+FORMER, PREFIXES = "drawn-clips.json", ("LRFilm", "LRGround", "LRDrawn")
 
 
 def called(*words: str) -> str:
@@ -114,29 +120,28 @@ def shutters(out: Path) -> None:
 # The table
 
 def postures(channel: ch.Channel) -> list[str]:
-    """The postures he is in, in which a picture of him may have to stand still: the one he is in most of the time first."""
+    """The postures he is in, in which a picture of him may have to stand still: the one he is in most of the time first. In `frames` that of who waits for the next one."""
+    if not channel.parts:
+        return ["stand"]
     time: dict[str, int] = {}
     for part in channel.parts:
-        posture = ("run" if part.name == "run" else "walk") if part.kind == "walk" or part.walks else part.name if part.kind == "rest" else None
+        posture = "walk" if part.kind == "walk" or part.walks else part.name if part.kind == "rest" else None
         if posture:
             time[posture] = time.get(posture, 0) + part.long
     return sorted(time, key=lambda posture: (-time[posture], posture))
 
 
-def still(age: str, posture: str) -> ch.Look:
-    """Him standing still: a rest is its one picture, the walk and the run their first."""
-    return ch.Look.of(score.library(age).clip("run").shots[0] if posture == "run" else score.library(age).rest(posture))
-
-
 def tops(age: str, channel: ch.Channel, drawn: dict[tuple, cb.Drawn]) -> dict:
     """How high he comes over the place he stands at: walking and standing where he walks, seated where he sits, and in the day's moments in all his rests."""
-    found = postures(channel) if channel.parts else ["walk"]
-    seen = [posture for posture in found if posture in ("stand", "seat", "sleep")] if channel.name == "moments" else found[:1]
-    if found[0] in ("walk", "run") and channel.name != "moments":
-        seen.append("stand")
-    looks = []
-    for posture in seen:
-        looks += [ch.Look.of(shot) for shot in score.library(age).clip(posture).shots] if posture in ("walk", "run") else [still(age, posture)]
+    found = postures(channel)
+    if channel.name == "moments":
+        seen = [posture for posture in found if posture != "walk"]
+    elif channel.name in ("arrive", "frames") or found[0] == "walk":        # (Who comes sits only to fill the minute.)
+        seen = ["walk", "stand"]
+    else:
+        seen = found[:1]
+    walk = [ch.Look.of(shot) for shot in score.library(age).clip("walk").shots]
+    looks = [look for posture in seen for look in (walk if posture == "walk" else [still(age, posture)])]
     tile = pictures.tile_of(reduce(or_, (pictures.box(look, drawn) for look in looks)))
     ink = np.zeros((tile.height, tile.width), bool)
     for look in looks:
@@ -146,15 +151,22 @@ def tops(age: str, channel: ch.Channel, drawn: dict[tuple, cb.Drawn]) -> dict:
     return cb.tops(ink, tile)
 
 
-def told(age: str, part: score.Part) -> dict:
-    """A part as the table has it. What a reader takes to be 0 or false is left out."""
+def still(age: str, posture: str) -> ch.Look:
+    """Him standing still in a posture, in the walk as in the first picture of its round."""
+    return ch.Look.of(score.library(age).rest(posture))
+
+
+def told(age: str, part: score.Part, then: score.Part) -> dict:
+    """A part as the table has it, `then` comes after it. What a reader takes to be 0 or false is left out."""
     row: dict = {"at": part.at, "for": part.long, "is": part.kind}
     if part.name != part.kind:
         row["name"] = part.name
     if part.kind == "walk" or part.walks:
         if part.walks:
             row["walks"] = True
-        row["round"] = len(score.library(age).clip(part.name if part.kind == "walk" else "walk").shots)
+        row["round"] = len(score.library(age).clip("walk").shots)
+        if (part.first + part.long) % row["round"] != then.first:           # A run has shorter rounds than the walk, which takes over after the last of them:
+            row["round"] = part.long                                        # to the walk all of it is one round.
         if part.first:
             row["first"] = part.first
         row |= {"place": part.place, "road": part.road}
@@ -163,14 +175,15 @@ def told(age: str, part: score.Part) -> dict:
     return row
 
 
+def parts(age: str, channel: ch.Channel) -> list[dict]:
+    return [told(age, part, then) for part, then in zip(channel.parts, channel.parts[1:] + channel.parts[:1])]
+
+
 def channel_table(age: str, channel: ch.Channel, name: str, tile: cb.Tile, drawn: dict[tuple, cb.Drawn]) -> dict:
-    row = face(name)
+    row = {**face(name), "stills": {posture: STILLS[posture] for posture in postures(channel)}, "hour": channel.hour, "hours": channel.hours, "minutes": channel.minutes,
+           "widthPx": tile.width, "heightPx": tile.height, "originPx": [tile.x, tile.y], "tops": tops(age, channel, drawn)}
     if channel.parts:
-        row["stills"] = {posture: STILLS[posture] for posture in postures(channel)}
-    row |= {"hour": channel.hour, "hours": channel.hours, "minutes": channel.minutes, "widthPx": tile.width, "heightPx": tile.height, "originPx": [tile.x, tile.y],
-            "tops": tops(age, channel, drawn)}
-    if channel.parts:
-        row |= {"moves": bool(channel.lies), "parts": [told(age, part) for part in channel.parts]}
+        row |= {"moves": bool(channel.lies), "parts": parts(age, channel)}
     return row
 
 
@@ -208,25 +221,24 @@ def dump(value, deep: int = 0) -> str:
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
-# The bake
+# The bake, and into the app
 
 def bake_age(out: Path, age: str, lights: list[str], only: list[str] | None) -> dict:
     """The fonts of an age, and its part of the table."""
     found, passage = ch.channels(age)
     mine = [channel for name, channel in found.items() if only is None or name in only]
-    wanted = {posture: still(age, posture) for channel in mine for posture in ("walk", "stand", *postures(channel))}
-    drawn = pictures.drawn([look for channel in mine for look in channel.shows if look] + [*wanted.values()] + [ch.Look.of(shot) for shot in score.library(age).clip("walk").shots])
+    stills = {posture: still(age, posture) for posture in STILLS}
+    drawn = pictures.drawn([look for channel in mine for look in channel.shows if look] + [*stills.values()] + [ch.Look.of(shot) for shot in score.library(age).clip("walk").shots])
     table = {}
     for font in pictures.cut(mine, drawn):
         name = called("LRFilm", age, font.channels[0].name)
-        here = {posture: wanted[posture] for channel in font.channels for posture in postures(channel)}
-        his_font(out / face(name)["file"], font, drawn, here)
+        his_font(out / face(name)["file"], font, drawn, {posture: stills[posture] for channel in font.channels for posture in postures(channel)})
         table |= {channel.name: channel_table(age, channel, name, font.tile, drawn) for channel in font.channels}
     moving = [channel for channel in mine if channel.lies]
     for light in lights if moving else []:
         ground_font(out / face(called("LRGround", age, light))["file"], age, light, moving)
-    stand = wanted["stand"]
-    row = {"tall": round(-drawn[stand.pack, stand.frame].y / cb.PX_PER_UNIT, 1), "channels": {channel.name: table[channel.name] for channel in mine}, **stretches(mine)}
+    stand = drawn[stills["stand"].pack, stills["stand"].frame]
+    row = {"tall": round(-stand.y / cb.PX_PER_UNIT, 1), "channels": {channel.name: table[channel.name] for channel in mine}, **stretches(mine)}
     if moving and lights:
         row["ground"] = ground_table(age, lights)
     if {"arrive", "frames"} <= {channel.name for channel in mine}:
@@ -253,6 +265,43 @@ def bake(out: Path, ages: list[str], lights: list[str], only: list[str] | None =
     return table
 
 
+def is_whole(table: dict) -> bool:
+    """Whether every age is in it with all its channels and lights, so that the app can play by it."""
+    return all(age in table["ages"] and {*ch.HOURS} - {*ch.NEVER.get(age, ())} == {*table["ages"][age]["channels"]} and "passage" in table["ages"][age]
+               and [*table["ages"][age]["ground"]["fonts"]] == [*strip.LIGHTS] for age in score.AGES)
+
+
+def install(out: Path, root: Path) -> list[str]:
+    """Puts a bake into the checkout `root`: the table and its fonts into `FOLDER` in the place of the widget's former ones, and their names last into `UIAppFonts` of both
+    Info.plists. Returns the files that went."""
+    folder, files = root / FOLDER, sorted(one.name for one in out.glob("LR*.ttf"))
+    former = sorted(one.name for one in folder.iterdir() if one.name in (TABLE, FORMER) or one.suffix == ".ttf" and one.name.startswith(PREFIXES))
+    for name in former:
+        (folder / name).unlink()
+    for name in (TABLE, *files):
+        shutil.copyfile(out / name, folder / name)
+    for plist in (root / name for name in PLISTS):
+        plist.write_text(registered(plist.read_text(encoding="utf-8"), files), encoding="utf-8")
+    return [name for name in former if name not in (TABLE, *files)]
+
+
+def registered(text: str, files: list[str]) -> str:
+    """An Info.plist's `text` with `files` as the widget's fonts, last in UIAppFonts; the rest stays as it is written."""
+    found = db.FONTS_KEY.search(text)
+    others = [line for line in found["fonts"].splitlines(keepends=True) if not line.strip().removeprefix("<string>").startswith(PREFIXES)]
+    ours = [f"{found['indent']}\t<string>{name}</string>\n" for name in files]
+    return text[:found.start("fonts")] + "".join(others + ours) + text[found.end("fonts"):]
+
+
+def cmd_install(args) -> int:
+    if not is_whole(json.loads((args.out / TABLE).read_text(encoding="utf-8"))):
+        print("this bake lacks an age, a light or a channel", file=sys.stderr)
+        return 1
+    gone = install(args.out, args.root)
+    print(f"{FOLDER} and {' and '.join(PLISTS)} have the film. Gone: {len(gone)} files. What is left to do by hand: docs/handoffs/widget-film-fonts.md, \"Into the app\".")
+    return 0
+
+
 def cmd_bake(args) -> int:
     lights = args.light.split(",") if args.light else list(strip.LIGHTS)
     ages = args.age.split(",") if args.age else list(score.AGES)
@@ -277,6 +326,10 @@ def main(argv: list[str]) -> int:
     one.add_argument("--channel", help=", ".join(ch.HOURS))
     one.add_argument("--jobs", type=int, default=2, help="how many ages at once")
     one.set_defaults(run=cmd_bake)
+    one = commands.add_parser("install", help="a whole bake into the app")
+    one.add_argument("out", type=Path)
+    one.add_argument("--root", type=Path, default=HERE.parents[1], help="the checkout")
+    one.set_defaults(run=cmd_install)
     args = parser.parse_args(argv)
     return args.run(args)
 

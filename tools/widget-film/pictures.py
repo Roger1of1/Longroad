@@ -6,7 +6,8 @@ each is painted once, by itself, and a font only says where.
 
 **Cut.** A font holds every picture of its channels once, in one tile for all of them. The channels share most pictures (walking, sitting down, getting up), so fewer
 fonts weigh less; but a file has to stay under 5 MiB, and a channel whose pictures reach far out must not widen the tile of the others, because sixty texts as
-large as the tile are on the screen at once. `cut` tries every way.
+large as the tile are on the screen at once. `cut` tries every way. Who comes, goes and stays behind (`ALONE`) has fonts for that alone: in that one entry two
+ages and the most timers are on the screen, so there the fonts and the tiles have to be small.
 """
 from __future__ import annotations
 
@@ -31,8 +32,9 @@ import numpy as np  # noqa: E402
 COLOURS = cb.COLOURS = 127
 #: What a file may weigh (the repository check refuses 5 MiB and more), less a little for what `weight` only estimates.
 MOST = 5 * 1024 * 1024 - 60_000
-#: What his sixty layers may take (bytes, section 6): the medium widget's 35 MB less the ground's 16.8. Only somebody who comes may have more, in a font for that alone.
+#: What his sixty layers may take (bytes, section 6): the medium widget's 35 MB less the ground's 16.8.
 LAYERS, TEXTS = 18.2e6, 60
+ALONE = ("arrive", "frames")
 #: Two cuts weigh about the same when the one is no heavier than this much of the other; then the one with the smaller largest font is better: no phone has shown one over 0.6 MB yet.
 ABOUT = 1.05
 #: What a picture takes in a font beside its PNG: the words of its document, and its row in the tables.
@@ -126,7 +128,8 @@ def cut(channels: list[Channel], pictures: dict[tuple, cb.Drawn]) -> list[Font]:
 
     weights = {}
     for some in range(1, every + 1):
-        if len(members(some)) == 1 or layers(tile(some)) <= LAYERS:
+        together = [channels[n].name for n in members(some)]
+        if len(together) == 1 or not {*ALONE} & {*together} and layers(tile(some)) <= LAYERS:
             weight = sum(size for held, size in whose.items() if held & some) + sum(rules[n] for n in members(some))
             if weight <= MOST:
                 weights[some] = weight

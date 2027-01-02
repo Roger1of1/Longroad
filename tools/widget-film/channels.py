@@ -20,9 +20,11 @@ import strip  # noqa: E402
 #: minutes. A channel an age has no page for leaves its hours free, so the hours are the same for all.
 HOURS = {"walk": 6, "walkTired": 6, "seat": 6, "seatTired": 6, "sleep": 6, "run": 6, "walkAnswers": 1, "seatAnswers": 1, "sleepAnswers": 1, "moments": 1, "arrive": 1,
          "frames": 1}
+#: What an age never does.
+NEVER = {"old": ("run",)}
 LANES = 20
-#: Three digits, so that no minute is ever taken for an hour.
-FIRST_HOUR, LAST_HOUR = 100, 999
+#: Every hour has three digits, 100 to 999, so that no minute is ever taken for one.
+FIRST_HOUR = 100
 #: Who stays behind is out of the picture (px): the medium widget's left edge, and he whole beyond it.
 GONE = 514
 
@@ -143,5 +145,5 @@ def channels(age: str) -> tuple[dict[str, Channel], dict]:
 
 
 def missing(age: str) -> list[str]:
-    """The channels an age has no page for yet. (The older man does not run.)"""
-    return [name for name in HOURS if name not in (*score.channels(age), "frames") and (age, name) != ("old", "run")]
+    """The channels an age has no page for yet."""
+    return [name for name in HOURS if name not in (*score.channels(age), *NEVER.get(age, ()), "frames")]
