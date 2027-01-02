@@ -316,6 +316,34 @@ class SmallActs(unittest.TestCase):
                 self.assertLessEqual(int(np.abs(np.diff([0, *down, 0])).max()), 10, "no jerk")
                 self.assertLessEqual(int(down[-1]), 4, "he settles")
 
+    def test_out_of_breath_only_his_mouth_moves(self):
+        """While he stands bent he breathes twice: the mouth opens, and opens wider, for half a second, and is shut as long; the rest of him stands
+        still, but for a blink with the mouth shut."""
+        mouths_ = {"child": (84, -439, 101, -419), "middle": (116, -485, 136, -465)}
+        eyes = {"child": (30, -476, 96, -403), "middle": (122, -512, 150, -488)}           # the child's, with the cheek he has with his eyes shut
+        for age, pack in (("child", "child-knees-rest-up"), ("middle", "middle-knees-rest")):
+            with self.subTest(pack):
+                folder = sa.PACKS / pack
+                build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
+                take, pictures = build["take"], [np.asarray(Image.open(folder / f"frame-{i:03d}.webp").convert("RGBA")) for i in range(max(build["take"]) + 1)]
+                held = max(set(take), key=take.count)
+                little, wide, blink = held + 1, held + 2, held + 3
+                breath = [little, wide, wide, wide, little]
+                while_bent = take[take.index(held):len(take) - take[::-1].index(held)]
+                self.assertEqual(set(while_bent), {held, little, wide, blink})
+                starts = [i for i in range(len(while_bent) - 4) if while_bent[i:i + 5] == breath]
+                self.assertEqual(len(starts), 2)
+                self.assertEqual(sum(k in (little, wide) for k in while_bent), 10)
+                self.assertTrue(5 <= starts[1] - starts[0] - 5 <= 7 and len(while_bent) - starts[1] - 5 >= 5, "the mouth is shut as long")
+                dark = []
+                for picture, (left, top, right, bottom) in ((little, mouths_[age]), (wide, mouths_[age]), (blink, eyes[age])):
+                    rows, columns = np.nonzero((pictures[picture] != pictures[held]).any(axis=2))
+                    x, y = columns - build["originPx"][0], rows - build["originPx"][1]
+                    self.assertTrue(left < x.min() and x.max() < right and top < y.min() and y.max() < bottom, f"picture {picture}")
+                    there = pictures[picture][rows, columns].astype(int)
+                    dark.append(int(((there[:, 3] > 250) & (there[:, 0] < 170) & (there[:, 1] < 60)).sum()))
+                self.assertTrue(20 <= dark[0] < dark[1] <= 120, dark)
+
     def test_a_hand_comes_to_his_waist_and_the_rest_of_him_stands_still(self):
         """The grown-up puts a hand to his waist: nothing but the near arm is another than where he stands (and his lids, for a blink), the elbow
         goes back and comes to rest with ease, and the picture is held for two seconds and a half at most."""
