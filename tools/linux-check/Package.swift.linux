@@ -68,9 +68,9 @@ let pureSceneRenderingTests = [
     "SceneGroundStripTests.swift",
 ]
 
-/// WidgetCore's drawn-figure arithmetic (27 November 2026; since 26 December 2026 the widget in which he lives): the table of his
-/// clips, the layers of a minute, what a day holds, the entries of a timeline and a cold start's first frame need only Foundation,
-/// VitalsCore and SceneEngine, so they build here and their tests run (they read the baked table in Widget/DrawnFigure/). The rest of
+/// WidgetCore's drawn-figure arithmetic (27 November 2026; since 1 January 2027 the widget's film): the table of his film, the dates of
+/// its lanes, what a day holds and the entries of a timeline need only Foundation, VitalsCore, SceneEngine and SceneRendering's pure files,
+/// so they build here and their tests run (they play a film made up for them, `DrawnFilmMadeUp.swift`). The rest of
 /// WidgetCore (the store, SceneRendering's SwiftUI side, os) stays Mac-only, and so do its other tests. Also here: the entries, the
 /// placeholders, the copy and the planner with the timelines it makes (`SceneWidget…`, whose light and session line are in
 /// SceneRendering's pure files), and since 25 December 2026 what the Live Activity says (`FocusActivityPresentation`, D-UI-28) and the
@@ -78,8 +78,7 @@ let pureSceneRenderingTests = [
 let pureWidgetCore = [
     "DrawnFilm.swift", "DrawnFilm+Table.swift", "DrawnFilm+Problems.swift", "DrawnFilmPlace.swift", "DrawnFilmWays.swift",
     "DrawnFilmEntry.swift", "DrawnFilmDay.swift", "DrawnFilmCourse.swift", "DrawnFilmTouch.swift", "DrawnFilmLife.swift", "DrawnFilmPick.swift", "DrawnFilmShown.swift",
-    "DrawnFigureClips.swift", "DrawnFigureDay.swift", "DrawnFigureLife.swift", "DrawnFigureLooks.swift", "DrawnFigureMinute.swift", "DrawnFigureMotion.swift",
-    "DrawnFigurePack.swift", "DrawnFigureProgramme.swift", "DrawnFigureTesterPick.swift", "DrawnFigureTimeline.swift", "WidgetTouch.swift",
+    "DrawnFigureDay.swift", "DrawnFigureMotion.swift", "WidgetTouch.swift",
     "SceneWidgetEntry.swift", "SceneWidgetPlaceholder.swift", "SceneWidgetCaption.swift", "SceneWidgetFocus.swift",
     "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+Alone.swift",
     "SceneWidgetTimeline+Entitlement.swift", "SceneWidgetRelevance.swift", "EntitlementAccess.swift", "WidgetCopy.swift",
@@ -89,8 +88,7 @@ let pureWidgetCore = [
 let pureWidgetCoreTests = [
     "DrawnFilmMadeUp.swift", "DrawnFilmTests.swift", "DrawnFilmSeen.swift", "DrawnFilmPlaceTests.swift", "DrawnFilmWaysTests.swift",
     "DrawnFilmDaySeen.swift", "DrawnFilmLifeTests.swift", "DrawnFilmTouchTests.swift", "DrawnFilmShownTests.swift",
-    "TestSupport.swift", "DrawnFigureLanesSeen.swift", "DrawnFigureMinuteTests.swift", "DrawnFigureProgrammeTests.swift",
-    "DrawnFigureLifeTests.swift", "DrawnFigureLooksTests.swift", "DrawnFigureTimelineTests.swift", "SceneWidgetPlannerTests.swift",
+    "TestSupport.swift", "SceneWidgetPlannerTests.swift",
     "EveningSubtitleCopyTests.swift", "WidgetFactsTests.swift", "WidgetOneNameTests.swift", "FocusActivityPresentationTests.swift",
     "WidgetCopyTests.swift",
 ]

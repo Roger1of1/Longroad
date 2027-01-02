@@ -37,7 +37,7 @@ struct SceneTimelineProvider: TimelineProvider {
     }
 
     /// The timeline's entries with their Smart Stack relevance (WG-1, `SceneWidgetTimeline.relevances`, one per entry). Also the
-    /// Home Screen widget's (`DrawnFigureTimelineProvider`).
+    /// Home Screen widget's (`DrawnFilmTimelineProvider`).
     static func entries(_ timeline: SceneWidgetTimeline) -> [SceneEntry] {
         let relevances: [SceneWidgetRelevance] = timeline.relevances
         var entries: [SceneEntry] = []

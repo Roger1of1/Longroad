@@ -107,11 +107,8 @@ struct DrawnFilmEntryView: View {
         let parameters: SceneParameters = picture.parameters(canvas: canvas, size: size)
         if let place = SceneTouchPlace(parameters: parameters, canvas: canvas, size: size, body: picture.outline, tall: picture.tall) {
             DrawnFigureTouch(
-                place: place, size: size, daylight: film.look.scene.light, isOneInk: isOneInk,
-                hasStrokes: entry.pick?.leavesOut(.strokes) != true, widget: widget
-            ) {
-                EmptyView()
-            }
+                place: place, daylight: film.look.scene.light, isOneInk: isOneInk, hasStrokes: entry.pick?.leavesOut(.strokes) != true, widget: widget
+            )
         }
     }
 

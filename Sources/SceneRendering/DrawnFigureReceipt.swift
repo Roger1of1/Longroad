@@ -1,6 +1,6 @@
 import Foundation
 
-/// How much of his day a drawn widget gives the system at once (WidgetCore's `DrawnFigureLife.Room`), the least first.
+/// How much a drawn widget gives the system at once, the least first. (The film gives the whole until it has steps of its own.)
 public enum DrawnFigureWeight: String, Codable, Sendable, CaseIterable, Comparable {
     /// He walks, and does nothing else: a fifth of a light one. What a new widget and a new build begin with, and what is left for a phone that does
     /// not draw a light one to its end either.
@@ -49,7 +49,7 @@ public struct DrawnFigureReceipt: Codable, Sendable, Equatable {
     /// When the first timeline of this build was made: since then the widget, or the build, has been here.
     public let since: Date
     public let entries: Int
-    /// The texts of all its entries (`DrawnFigureMinute.texts`): what it weighs.
+    /// The timers of all its entries: what it weighs.
     public let texts: Int
     /// The entries that have been drawn, by their places in the timeline.
     public private(set) var drawn: [Int]

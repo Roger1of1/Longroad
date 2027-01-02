@@ -1,6 +1,6 @@
 import Foundation
 
-// His day's hours and the rule of a touch: what the clips' engine (`DrawnFigureLife`) and the film's have in common.
+// His day's hours and the rule of a touch, as the film's table has them (`DrawnFilm.day`, `DrawnFilm.touch`).
 
 /// The hours of his day, local: he sits by the road from `evening` (from an hour before the usual bedtime where that is known), sleeps from
 /// `night` (from that bedtime) and is up again at `morning`.
@@ -29,7 +29,7 @@ public struct DrawnFigureTouchRule: Sendable, Equatable, Decodable {
     public let margin: Int
     public let wait: Int
     public let peace: Int
-    /// Which of the table's answers (`DrawnFigureAnswer.touch`) the first, second, third and fourth touch in a row get, one order for each row of
+    /// Which of the table's answers (`DrawnFilm.Answer.order`) the first, second, third and fourth touch in a row get, one order for each row of
     /// touches, round and round. Empty: every row begins with the first and goes on in the table's order.
     public let orders: [[Int]]
 
@@ -68,7 +68,7 @@ struct DrawnFigureDayClock {
         self.settled = timeline.settledAt
     }
 
-    /// Whether the widget has only just come (`DrawnFigureLife.newFor`).
+    /// Whether the widget has only just come (`DrawnFilmLife.newFor`).
     func isNew(_ date: Date) -> Bool { newUntil.map { date < $0 } ?? false }
 
     /// From an hour before the usual bedtime where the picture knows it, else from `evening` on, until it is morning.

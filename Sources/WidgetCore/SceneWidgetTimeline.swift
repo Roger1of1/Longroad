@@ -20,7 +20,7 @@ public struct SceneWidgetTimeline: Sendable, Equatable {
     /// 25 December 2026 (D-UI-25): until when what VoiceOver says over the Home Screen widget is last night before it is the day's sentence
     /// (`WidgetFacts.morningEnds`); nil: not on this day, or no longer. Only `spoken(at:)` reads it.
     public let morningEnds: Date?
-    /// 26 December 2026 (D-UI-31), for him in the Home Screen widget, who sleeps at night (`DrawnFigureLife`): the person's usual bedtime on this
+    /// 26 December 2026 (D-UI-31), for him in the Home Screen widget, who sleeps at night (`DrawnFilmLife`): the person's usual bedtime on this
     /// day, as far as the snapshot knows it (`SceneWidgetPlanner.bedtime(of:calendar:)`), and when the settlement was that made the day's picture.
     /// nil: not known.
     public let bedtime: Date?

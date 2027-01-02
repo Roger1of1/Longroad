@@ -141,7 +141,7 @@ class Harness(unittest.TestCase):
     def test_the_testers_tools_are_internals_alone(self):
         self.small()
         with (self.widget / "LongroadWidget").open("a", encoding="utf-8") as executable:
-            executable.write("DrawnFigureDiagnostic\n")
+            executable.write("DrawnFilmDiagnostic\n")
         self.assertEqual(self.check("Internal")[0], 0)
         release, beta = self.check("Release"), self.check("Beta")
         self.assertEqual((release[0], len(release[1])), (1, 1), release)

@@ -74,18 +74,6 @@ enum DrawnFigureStopwatchLog {
         ))
     }
 
-    /// `entry` of the minutes' engine, showing `picture` (nil: the painted scene).
-    @MainActor
-    static func rendered(_ picture: DrawnFigurePicture?, of widget: DrawnFigureWidgetName, entry: DrawnFigureEntry) {
-        let shown: DrawnFigureStopwatch.Picture
-        if let picture, picture.still == nil {
-            shown = .moving
-        } else {
-            shown = picture?.still == .startingUp ? .firstFrame : .still
-        }
-        rendered(shown, of: widget, entry: entry.date, startsStill: entry.holds != nil, clip: entry.pick?.rawValue)
-    }
-
     /// Appends `event` (after the launch, the first time one is written) to the file, keeping the latest events.
     static func record(_ event: DrawnFigureStopwatch.Event) {
         guard let url = fileURL else { return }

@@ -5,7 +5,7 @@ Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widg
 
 ## State
 
-**1 January 2027, evening. Steps 1 to 4 of 8 are done; of step 5 the view is there and the widget plays from the film; the old engine is still in the repository.**
+**1 January 2027, evening. Steps 1 to 5 of 8 are done: the widget plays from the film, and the clips' engine is out of the repository.**
 
 **There is no film in the repository yet.** `Widget/DrawnFigure/drawn-film.json` and its fonts (`LRFilm*.ttf`, `LRGround*.ttf`) come from the film lane. Until then a build of this branch shows the painted widget with its words, `tools/check-release-harness.sh` fails every shipping build, and `BuildVariantGuardTests.drawnFigureFonts` has a
 known issue, which ends by itself when the table is there.
@@ -23,15 +23,17 @@ Done:
 4. **The touch** (`DrawnFilmTouch`): the new entry begins in the lead-in of the answer, in the same step and over the same ground; the answer's first picture comes 1.8 to 2.8 s after the finger (the older man's up to 3.3, his round is longer). In the middle of an act the film on the screen goes on to its end, and a second
    entry brings the answer. Tried from every third tenth of every film of the day at every age, and in 16 days of touches one after the other with the app asking in between.
 
-5. **The view**, so far:
+5. **The view**:
    - the ground in the scene's picture (SceneRendering 3.48.0: `SceneLivingStand`, `SceneGroundStrip`, `SceneDrawnGround`): where he stands on every widget and road, the strip leaning with the road with its line under his soles, the colours that run on under it, and the order of the picture from back to front.
      Tested on all 14 sizes of widget and four roads; the pixel tests need a Mac and have not run;
    - what an entry shows (`DrawnFilmShown`): his lanes or one picture of him, the strip that lies still and its lanes, the strip of the light, the pool of shadow that fits, the day's own picture under it all; and what a tester can pick (`DrawnFilmPick`);
    - the widget's own files (`Widget/DrawnFigure/DrawnFilm*.swift`): the lanes' view, the entry's, the timeline provider, the tester's line. Type-checked in the widget's four configurations against the stub SDKs, and held to the phone's laws by `WidgetPictureGuardTests`;
-   - **the switch** (one commit, so that it can be reverted alone; the old engine's removal is another, to be reverted first): the widget and the Internal build's touch test play from the film. The touch test's medium size is the drawn widget too, its ways of showing a look at the finger (`TouchKind`) are gone. "Widget clip (beta)" offers
-     every film of every age and the layers that can be left out (the ground's movement, the coast, the strokes, the straight face). The release harness, the simulator's check and the guards ask for the film's table and fonts.
+   - **the switch** (`19e057ae`, one commit, so that it can be reverted alone): the widget and the Internal build's touch test play from the film. The touch test's medium size is the drawn widget too, its ways of showing a look at the finger (`TouchKind`) are gone. "Widget clip (beta)" offers
+     every film of every age and the layers that can be left out (the ground's movement, the coast, the strokes, the straight face). The release harness, the simulator's check and the guards ask for the film's table and fonts;
+   - **the clips' engine is out** (the commit after it; whoever wants it back reverts that one first, then the switch): `DrawnFigureClips`, `Life`, `Looks`, `Minute`, `Pack`, `Programme`, `TesterPick`, `Timeline` and their views. Its table and fonts (`drawn-clips.json`, `LRDrawn*.ttf`) stay in `Widget/DrawnFigure/`
+     until the film's bake takes their place. Still read there by `tools/watercolor-art/render_living_widget.py` and `Tests/SceneRenderingTests/HomeScreenWidgets.swift`, which have to read the film's table then.
 
-Open: the old engine out; the ladder; the change of the person; the simulator's check.
+Open: the ladder; the change of the person; the simulator's check; the day's moments (`docs/plans/2027-01-01-acts-by-reason.md` on `claude/widget-alive`), which wait for Roger's yes to their film.
 
 What the film's bake has to bring, all in one commit: the table and its fonts in `Widget/DrawnFigure/`; the fonts in `UIAppFonts` of `App/Info.plist` and `Widget/Info.plist`, after the notebook's and in one order; and out of all three the clips' (`drawn-clips.json`, `LRDrawn*.ttf`).
 
@@ -66,7 +68,14 @@ Left for the lead: **Home has the same rule to get as the widget, that an age wh
 | `DrawnFilmEntryView` (Widget) | the entry drawn: the scene in two layers, the touch beside it, the words for VoiceOver |
 | `DrawnFilmTimelineProvider` (Widget) | what the system asks: the placeholder, a snapshot, the timeline |
 | `DrawnFilmDiagnostic` (Widget, Internal only) | the tester's line: "▶ moving old.walk at 43.2 s · 120 timers · full color" |
-| `DrawnFigureDay` | the hours of his day and the rule of a touch, which both engines read |
+| `DrawnFigureDay` | the hours of his day and the rule of a touch, as the film's table has them |
+| `DrawnFigureMotion` | whether anything may move here at all, and why not |
+| `WidgetTouch` | the last finger on him, kept for the next timeline |
+| `DrawnFigureWidget` (Widget) | the widget itself, its gallery's words, the emergency stop |
+| `DrawnFigureTouch` (Widget) | the control over him and the three pencil strokes |
+| `DrawnFigureCoast` (Widget) | the coast behind him |
+| `DrawnFigureRecords` (Widget) | what the widget keeps between two timelines: the film on the screen, the touch, the receipt |
+| `DrawnFigureStopwatchLog`, `TouchTestWidget` (Widget, Internal only) | the log of what was drawn when, and the widget with the walking old man for a finger's test |
 
 ## The day, in short
 

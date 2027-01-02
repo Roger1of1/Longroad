@@ -2,7 +2,7 @@ import Foundation
 
 /// The last touch on him in the Home Screen widget of one kind and size (26 December 2026, D-UI-31;
 /// docs/plans/2026-12-26-picture-alone-and-living-widget.md, 4.4), kept in the App Group (`WidgetCoreConstants.Defaults.touchKey`).
-/// `TouchHimIntent` writes it in the widget's process and the timeline asked for right after it reads it (`DrawnFigureLife`); the app does
+/// `TouchHimIntent` writes it in the widget's process and the timeline asked for right after it reads it (`DrawnFilmLife`); the app does
 /// neither. Device-local: not in backups, and cleared by Delete All Data with the App Group.
 public struct WidgetTouch: Sendable, Equatable, Codable {
     /// When (stored in seconds since 1970).

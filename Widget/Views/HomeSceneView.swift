@@ -13,8 +13,8 @@ import WidgetCore
 /// - Without the mark of where the day is heading, the dashes and the dot ahead of him (25 December 2026, D-UI-25, plan 3.10 (e)):
 ///   nothing on a widget says what they are, and nobody who saw them for the first time knew. The Steps page keeps them.
 /// - Since 28 December 2026 (D-UI-34) no build puts this widget on the Home Screen: there it is the drawn widget's picture where he
-///   cannot be drawn (`DrawnFigureEntryView`), without a caption, a focus button or an age line; with them only where there is no table
-///   of his clips at all.
+///   cannot be drawn (`DrawnFilmEntryView`), without a caption, a focus button or an age line; with them only where there is no film
+///   of him at all.
 struct HomeSceneView: View {
     let entry: SceneWidgetEntry
     let canvas: SceneCanvas

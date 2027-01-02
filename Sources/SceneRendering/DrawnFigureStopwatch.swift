@@ -48,7 +48,7 @@ public enum DrawnFigureStopwatch {
 
     /// What a drawn entry showed.
     public enum Picture: String, Codable, Sendable, CaseIterable {
-        /// The picture he then goes on from, a plain text and no timers (WidgetCore's `DrawnFigureMinute.still(at:)`).
+        /// The picture he then goes on from, a plain text and no timers (WidgetCore's `DrawnFigureMotion.Still.startingUp`).
         case firstFrame
         /// A still: the drawing's still where the first frame could not be drawn, or the still the environment asks for (the
         /// kill switch, Reduce Motion, Always-On).

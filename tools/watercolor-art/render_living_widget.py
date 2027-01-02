@@ -66,7 +66,7 @@ HIDDEN, SEA, WATER, LEAST_AIR = 0.01, 0.3, 4.0, 1.0
 # `sheet`: who walks on each road, and where on it.
 WHO = dict(go=("child", 0.42), steady=("middle", 0.42), care=("middle", 0.34), recover=("old", 0.32))
 WALLPAPER = (0xD9, 0xE1, 0xE8)
-# How high each age stands, in figure units (DrawnFigureClips.tall, from the widget's table).
+# How high each age stands, in figure units (the standing clip's highest column, in the table of the clips the widget played until 1 January 2027).
 CLIPS = json.loads((ROOT / "Widget" / "DrawnFigure" / "drawn-clips.json").read_text())
 TALL = {age: max(CLIPS["clips"][f"{age}.stand"]["tops"]["heights"]) / CLIPS["pxPerUnit"] for age in ("child", "middle", "old")}
 
