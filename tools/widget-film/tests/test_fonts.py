@@ -94,7 +94,7 @@ class Cut(unittest.TestCase):
     def cut(self, most: int, **shows: str) -> list[list[str]]:
         """Channels that show some of the drawings a to z, each of 100,000 bytes in a font, cut into fonts of at most `most` bytes."""
         drawn = {("", letter): cb.Drawn(bytes(3 * (100_000 - pictures.WORDS) // 4), -50, -100, 100, 100, "", "", 0) for letter in "abcdefghijklmnopqrstuvwxyz"}
-        channels = [ch.Channel(name, [ch.Look("", letter, 0) for letter in letters]) for name, letters in shows.items()]
+        channels = [ch.Channel(name, [ch.Look("", letter, 0) for letter in letters], {}) for name, letters in shows.items()]
         before, pictures.MOST = pictures.MOST, most
         try:
             return [[channel.name for channel in font.channels] for font in pictures.cut(channels, drawn)]

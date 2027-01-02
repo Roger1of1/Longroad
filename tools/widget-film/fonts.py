@@ -70,7 +70,7 @@ def face(name: str) -> dict:
 # ---------------------------------------------------------------------------------------------------------------------------
 # The fonts
 
-def his_font(path: Path, font: pictures.Font, drawn: dict[tuple, cb.Drawn], stills: dict[str, ch.Look]) -> None:
+def his_font(path: Path, font: pictures.Font, drawn: dict[tuple, cb.Drawn]) -> None:
     """A font of his: a unit is a pixel of his tile, and every letter is as wide as the tile."""
     tile, reader = font.tile, letters.Reader()
     names = {None: "nobody"} | {look: f"picture{n}" for n, look in enumerate(font.looks)}
@@ -82,7 +82,7 @@ def his_font(path: Path, font: pictures.Font, drawn: dict[tuple, cb.Drawn], stil
         one = drawn[look.pack, look.frame]
         shown[names[look]] = letters.Picture(one.png, tile.x + look.x + one.x, tile.y + one.y, one.width, one.height)
     letters.build(path, tile.height, tile.width, dict.fromkeys(names.values(), tile.width), reader.steps, reader.glyphs, shown,
-                  characters={STILLS[posture]: names[look] for posture, look in stills.items()})
+                  characters={STILLS[posture]: names[look] for channel in font.channels for posture, look in channel.stills.items()})
 
 
 def ground_font(path: Path, age: str, light: str, channels: list[ch.Channel]) -> None:
@@ -119,29 +119,17 @@ def shutters(out: Path) -> None:
 # ---------------------------------------------------------------------------------------------------------------------------
 # The table
 
-def postures(channel: ch.Channel) -> list[str]:
-    """The postures he is in, in which a picture of him may have to stand still: the one he is in most of the time first. In `frames` that of who waits for the next one."""
-    if not channel.parts:
-        return ["stand"]
-    time: dict[str, int] = {}
-    for part in channel.parts:
-        posture = "walk" if part.kind == "walk" or part.walks else part.name if part.kind == "rest" else None
-        if posture:
-            time[posture] = time.get(posture, 0) + part.long
-    return sorted(time, key=lambda posture: (-time[posture], posture))
-
-
 def tops(age: str, channel: ch.Channel, drawn: dict[tuple, cb.Drawn]) -> dict:
     """How high he comes over the place he stands at: walking and standing where he walks, seated where he sits, and in the day's moments in all his rests."""
-    found = postures(channel)
+    found = list(channel.stills)
     if channel.name == "moments":
         seen = [posture for posture in found if posture != "walk"]
-    elif channel.name in ("arrive", "frames") or found[0] == "walk":        # (Who comes sits only to fill the minute.)
+    elif channel.name in pictures.ALONE or found[0] == "walk":              # (Who comes stands only to fill the minute.)
         seen = ["walk", "stand"]
     else:
         seen = found[:1]
     walk = [ch.Look.of(shot) for shot in score.library(age).clip("walk").shots]
-    looks = [look for posture in seen for look in (walk if posture == "walk" else [still(age, posture)])]
+    looks = [look for posture in seen for look in (walk if posture == "walk" else [ch.still(age, posture)])]
     tile = pictures.tile_of(reduce(or_, (pictures.box(look, drawn) for look in looks)))
     ink = np.zeros((tile.height, tile.width), bool)
     for look in looks:
@@ -149,11 +137,6 @@ def tops(age: str, channel: ch.Channel, drawn: dict[tuple, cb.Drawn]) -> dict:
         x, y = tile.x + look.x + one.x, tile.y + one.y
         ink[y:y + one.height, x:x + one.width] |= np.asarray(Image.open(io.BytesIO(one.png))) > 0
     return cb.tops(ink, tile)
-
-
-def still(age: str, posture: str) -> ch.Look:
-    """Him standing still in a posture, in the walk as in the first picture of its round."""
-    return ch.Look.of(score.library(age).rest(posture))
 
 
 def told(age: str, part: score.Part, then: score.Part) -> dict:
@@ -180,7 +163,7 @@ def parts(age: str, channel: ch.Channel) -> list[dict]:
 
 
 def channel_table(age: str, channel: ch.Channel, name: str, tile: cb.Tile, drawn: dict[tuple, cb.Drawn]) -> dict:
-    row = {**face(name), "stills": {posture: STILLS[posture] for posture in postures(channel)}, "hour": channel.hour, "hours": channel.hours, "minutes": channel.minutes,
+    row = {**face(name), "stills": {posture: STILLS[posture] for posture in channel.stills}, "hour": channel.hour, "hours": channel.hours, "minutes": channel.minutes,
            "widthPx": tile.width, "heightPx": tile.height, "originPx": [tile.x, tile.y], "tops": tops(age, channel, drawn)}
     if channel.parts:
         row |= {"moves": bool(channel.lies), "parts": parts(age, channel)}
@@ -227,21 +210,20 @@ def bake_age(out: Path, age: str, lights: list[str], only: list[str] | None) -> 
     """The fonts of an age, and its part of the table."""
     found, passage = ch.channels(age)
     mine = [channel for name, channel in found.items() if only is None or name in only]
-    stills = {posture: still(age, posture) for posture in STILLS}
-    drawn = pictures.drawn([look for channel in mine for look in channel.shows if look] + [*stills.values()] + [ch.Look.of(shot) for shot in score.library(age).clip("walk").shots])
+    stand = ch.still(age, "stand")
+    drawn = pictures.drawn([look for channel in mine for look in channel.looks()] + [stand] + [ch.Look.of(shot) for shot in score.library(age).clip("walk").shots])
     table = {}
     for font in pictures.cut(mine, drawn):
         name = called("LRFilm", age, font.channels[0].name)
-        his_font(out / face(name)["file"], font, drawn, {posture: stills[posture] for channel in font.channels for posture in postures(channel)})
+        his_font(out / face(name)["file"], font, drawn)
         table |= {channel.name: channel_table(age, channel, name, font.tile, drawn) for channel in font.channels}
     moving = [channel for channel in mine if channel.lies]
     for light in lights if moving else []:
         ground_font(out / face(called("LRGround", age, light))["file"], age, light, moving)
-    stand = drawn[stills["stand"].pack, stills["stand"].frame]
-    row = {"tall": round(-stand.y / cb.PX_PER_UNIT, 1), "channels": {channel.name: table[channel.name] for channel in mine}, **stretches(mine)}
+    row = {"tall": round(-drawn[stand.pack, stand.frame].y / cb.PX_PER_UNIT, 1), "channels": {channel.name: table[channel.name] for channel in mine}, **stretches(mine)}
     if moving and lights:
         row["ground"] = ground_table(age, lights)
-    if {"arrive", "frames"} <= {channel.name for channel in mine}:
+    if {*pictures.ALONE} - {*ch.NEVER.get(age, ())} <= {channel.name for channel in mine}:
         row["passage"] = passage
     return row
 

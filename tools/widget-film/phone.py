@@ -24,6 +24,7 @@ import json
 import random
 import re
 import sys
+from bisect import bisect_right
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 from functools import cached_property, lru_cache
@@ -46,8 +47,9 @@ from PIL import Image, ImageChops, ImageOps  # noqa: E402
 
 #: Tenths of a second in an hour.
 HOUR = 36_000
-#: Section 6: all the fonts (bytes), their files, one file; the layers of an entry on the small widget and on the medium one (bytes).
-WHOLE, FILES, FILE, LAYERS = 45_000_000, 45, 5 * 1024 * 1024, {"systemSmall": 30e6, "systemMedium": 35e6}
+#: Section 6: all the fonts (bytes), their files, one file; the layers of an entry on the small widget and on the medium one (bytes); and while one goes and another
+#: comes the timers and the layers.
+WHOLE, FILES, FILE, LAYERS, PASSING = 45_000_000, 45, 5 * 1024 * 1024, {"systemSmall": 30e6, "systemMedium": 35e6}, (260, 40e6)
 #: The lights of a scene by the strip's name: the weather, the night, whether the road is known.
 LIGHTS = {"clear": ("clear", False, True), "cloudy": ("cloudy", False, True), "rain": ("rain", False, True), "night": ("clear", True, True),
           "pale": ("clear", False, False), "pale-night": ("clear", True, False)}
@@ -178,7 +180,7 @@ def texts(bake: Bake, age: str) -> tuple[list[str], dict[str, Meaning]]:
             for second, look in enumerate(channel.shows):
                 meaning.hold(look, font.read(clock(3600 * row["hour"] + second)))
         for posture, character in row["stills"].items():
-            meaning.hold(fonts.still(age, posture), font.read(character))
+            meaning.hold(channel.stills[posture], font.read(character))
     if "ground" in table:
         names = list(table["ground"]["fonts"].values())
         one, meaning = bake.font(names[0]), Meaning()
@@ -276,50 +278,48 @@ def numbers(bake: Bake, age: str) -> list[str]:
     return said
 
 
-def walks_in(table: dict, back: int) -> tuple[int, int]:
-    """Who walks in, `back` tenths before the film takes over: the picture of `walkOn`, and where it stands (px from the place)."""
-    told, on = table["passage"]["arrive"], table["passage"]["walkOn"]
-    first = next(part for part in table["channels"][told["channel"]]["parts"] if part["at"] == told["comes"]).get("first", 0)
-    rounds, picture = divmod(first - back, on["for"])
-    return picture, told["x"] - on["x"][first] + on["x"][picture] + rounds * on["road"]
+def single(who: str, row: dict, tenth: int, edges: tuple[int, int]) -> list[ch.Look]:
+    """Who is to be seen out of one of the lists of a passage, `tenth` tenths after its first picture, where the widget puts him: of a picture's two seconds it is the second that counts.
+    Nobody who is farther behind the place, or before it, than `edges`: there he is out of the picture."""
+    if not 0 <= tenth < row["for"]:
+        return []
+    n = bisect_right(row.get("at", range(row["for"])), tenth) - 1
+    look = films(who)["frames"].shows[row["first"] + 2 * n + 1]
+    return [replace(look, x=look.x + row["x"][n])] * (-edges[0] <= row["x"][n] <= edges[1])
 
 
 def changes(bake: Bake, age: str) -> list[str]:
-    """Both changes of the person in which `age` comes, tenth by tenth, as the widget puts them together out of the table and the fonts' channels: who stands where in which picture,
-    and how the ground lies, against passage.py."""
-    said, table, arrives = [], bake.ages[age], films(age)["arrive"]
-    told, singles = table["passage"]["arrive"], films(age)["frames"].shows
-
-    def single(shows: list, pictures_told: dict, picture: int, x: int) -> ch.Look:
-        """A single picture, where the widget puts it; it is the second of its two seconds that counts."""
-        look = shows[pictures_told["first"] + 2 * picture + 1]
-        return replace(look, x=look.x + x)
-
-    for stays in (one for one in bake.ages if one != age and "passage" in bake.ages[one]):
-        goes, other, theirs = score.AGES.index(stays) < score.AGES.index(age), bake.ages[stays]["passage"], films(stays)["frames"].shows
-        made = (passage.follows if goes else passage.passes)(stays, age, passage.room(0.32, 364), rest=0)
-        comes = next(n for n, one in enumerate(made) if one.speed)
-        for n, one in enumerate(made):
-            found, late = [], n - comes - 1                          # `late`: the picture of who stays behind that is due
-            if goes and n < other["walkOut"]["for"]:
-                found.append(single(theirs, other["walkOut"], n, other["walkOut"]["x"][n]))
-            elif goes and any(who == stays for who, _, _ in one.people):
-                rounds, picture = divmod(n - other["walkOut"]["for"], other["walkOn"]["for"])
-                found.append(single(theirs, other["walkOn"], picture, other["walkOut"]["road"] + rounds * other["walkOn"]["road"] + other["walkOn"]["x"][picture]))
-            elif not goes and late < 0:
-                found.append(ch.Look.of(score.library(stays).rest("stand")))
-            elif not goes and late < other["behind"][age]["for"]:
-                found.append(single(theirs, other["behind"][age], late, other["behind"][age]["x"][late]))
-            tenth = told["comes"] + n - comes
-            if n >= comes:
-                found.append(arrives.shows[tenth])
-            elif any(who == age for who, _, _ in one.people):
-                found.append(single(singles, table["passage"]["walkOn"], *walks_in(table, comes - n)))
-            wanted = [ch.Look.of(shot, x) for who, shot, x in one.people if x > -ch.GONE]
-            if [look for look in found if look.x > -ch.GONE] != wanted or (n >= comes and arrives.lies[tenth].place != one.place):
-                said.append(f"{stays} to {age}: after {n} tenths somebody, or the ground, is not where passage.py has them")
+    """The changes of the person in which `age` comes, tenth by tenth, as the widget puts them together out of the table and the fonts' channels: who stands where in which picture, and how
+    the ground lies, against passage.py."""
+    said, edges = [], passage.room(0.32, 364)
+    for other in (one for one in bake.ages if one != age and "passage" in bake.ages[one]):
+        is_ahead = score.AGES.index(other) < score.AGES.index(age)       # The younger one goes ahead; or he stays, and a younger one comes up from behind.
+        made = (passage.follows if is_ahead else passage.passes)(other, age, edges, rest=0)
+        for n, found, place in (goes_ahead if is_ahead else comes_up)(bake, other, age, made, edges):
+            wanted = {ch.Look.of(shot, x) for _, shot, x in made[n].people if -edges[0] <= x <= edges[1]}
+            if {*found} != wanted or place != made[n].place:
+                said.append(f"{other} to {age}: after {n} tenths somebody, or the ground, is not where passage.py has them")
                 break
     return said
+
+
+def goes_ahead(bake: Bake, goes: str, comes: str, made: list[passage.Moment], edges: tuple[int, int]):
+    """(tenth of the story, who is there, the ground's place) from the first picture of who goes on. (A picture or two before it, in which he has hardly moved, are left out.)"""
+    out, into = bake.ages[goes]["passage"]["walkOut"], bake.ages[comes]["passage"]["walkIn"]
+    begins, stops = next(n for n, one in enumerate(made) if one.people[0][2] == out["x"][0]), len(made) - passage.waits(comes)
+    for n in range(begins, len(made)):
+        yield n, single(goes, out, n - begins, edges) + (single(comes, into, n - stops + into["for"], edges) if n < stops else [ch.still(comes, "stand")]), 0
+
+
+def comes_up(bake: Bake, stays: str, comes: str, made: list[passage.Moment], edges: tuple[int, int]):
+    """The same for who comes up from behind. The last of his single pictures is the one with which the film begins to show him."""
+    told, film = bake.ages[comes]["passage"], films(comes)["arrive"]
+    up, behind, arrive = told["comeUp"], bake.ages[stays]["passage"]["behind"][comes], told["arrive"]
+    gathers = next(n for n, one in enumerate(made) if one.speed)
+    for n in range(len(made)):
+        tenth = n - gathers + arrive["comes"]
+        found = single(comes, up, tenth - arrive["film"] + up["for"] - 1, edges) + [film.shows[tenth]] * (film.shows[tenth] is not None)
+        yield n, found + ([ch.still(stays, "stand")] if tenth <= arrive["comes"] else single(stays, behind, tenth - arrive["comes"] - 1, edges)), film.lies[tenth].place
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -513,40 +513,72 @@ def shutters(bake: Bake) -> list[str]:
 
 
 def budgets(bake: Bake) -> tuple[list[str], list[str]]:
-    """Section 6: what is too much, and the numbers in words. An entry plays from his channel's font, the ground's in one light and the shutters'; while one goes and
-    another comes from the two fonts of the one (`arrive`, `frames`) and the single pictures of the other."""
-    sizes, shutter, once = {one.name: one.stat().st_size for one in bake.folder.glob("*.ttf")}, bake.table["shutter"]["file"], bake.table["once"]["file"]
-    named, layers, files, both = {shutter, once}, dict.fromkeys(LAYERS, (0.0, "")), dict.fromkeys(LAYERS, (0, "")), (0, "")
+    """Section 6: what is too much, and the numbers in words."""
+    sizes = {one.name: one.stat().st_size for one in bake.folder.glob("*.ttf")}
+    named, layers, weights = {bake.table["shutter"]["file"], bake.table["once"]["file"]}, dict.fromkeys(LAYERS, (0.0, "")), dict.fromkeys(LAYERS, (0, ""))
     for who, age in bake.ages.items():
-        named |= {row["file"] for row in age["channels"].values()}
-        under, across = set(), []                                    # the heaviest of its grounds, and the ground's shutters from the small widget to the medium one
-        if "ground" in age:
-            ground, across = age["ground"], [one["file"] for one in age["ground"]["shutters"]]
-            grounds = [f"{name}.ttf" for name in ground["fonts"].values()]
-            under = {max(grounds, key=sizes.get)}
-            named |= {*grounds, *across}
+        named |= {row["file"] for row in age["channels"].values()} | {row["file"] for row in age.get("ground", {"shutters": ()})["shutters"]} | {*grounds(age)}
         for name, row in age["channels"].items():
             for n, family in enumerate(LAYERS) if name not in pictures.ALONE else ():
-                size, mine = pictures.TEXTS * 4 * row["widthPx"] * row["heightPx"], {shutter, row["file"]} | under
-                if under and row["moves"]:
-                    size += pictures.TEXTS * 4 * ground["heightPx"] * ground["shutters"][n]["widthPx"] * (ground["scale"] / bake.table["scale"]) ** 2
-                    mine.add(across[n])
+                # An entry plays from his channel's font, and where the ground goes from the ground's in one light; and it has the shutters'.
+                size, mine = film_layers(row), {bake.table["shutter"]["file"], row["file"], *heaviest(grounds(age), sizes)}
+                if row["moves"]:
+                    size += ground_layers(bake, age, n, age["ground"]["scale"])
+                    mine.add(age["ground"]["shutters"][n]["file"])
                 layers[family] = max(layers[family], (size, f"{who}.{name}"))
-                files[family] = max(files[family], (sum(map(sizes.get, mine)), f"{who}.{name}"))
-        for other, row in bake.ages.items():
-            if other != who and "passage" in age and "passage" in row:
-                mine = {shutter, once, across[-1], row["channels"]["frames"]["file"], *(age["channels"][name]["file"] for name in pictures.ALONE)} | under
-                both = max(both, (sum(map(sizes.get, mine)), f"{other}, then {who}"))
+                weights[family] = max(weights[family], (sum(map(sizes.get, mine)), f"{who}.{name}"))
     largest = max(sizes, key=sizes.get)
     said = [f"{family}: {size / 1e6:.1f} MB of layers in {where}" for family, (size, where) in layers.items() if size > LAYERS[family]]
     if sum(sizes.values()) > WHOLE or len(sizes) > FILES or sizes[largest] >= FILE:
         said.append("the fonts are too many or too heavy")
     if named != set(sizes):
         said.append(f"the table names other fonts than there are: {', '.join(sorted(named ^ set(sizes)))}")
-    return said, [f"{len(sizes)} fonts, {sum(sizes.values()) / 1e6:.2f} MB, the largest {largest} {sizes[largest] / 1e6:.2f} MB",
-                  *(f"{family}: an entry has layers of {layers[family][0] / 1e6:.1f} MB at the most ({layers[family][1]}) and plays from fonts of {files[family][0] / 1e6:.2f} MB "
-                    f"at the most ({files[family][1]})" for family in LAYERS),
-                  *([f"while somebody goes or comes an entry plays from fonts of {both[0] / 1e6:.2f} MB at the most ({both[1]})"] if both[0] else [])]
+    lines = [f"{len(sizes)} fonts, {sum(sizes.values()) / 1e6:.2f} MB, the largest {largest} {sizes[largest] / 1e6:.2f} MB",
+             *(f"{family}: an entry has layers of {layers[family][0] / 1e6:.1f} MB at the most ({layers[family][1]}) and plays from fonts of {weights[family][0] / 1e6:.2f} MB "
+               f"at the most ({weights[family][1]})" for family in LAYERS)]
+    for goes, comes in ((one, other) for one in bake.ages for other in bake.ages if one != other and {"passage"} <= {*bake.ages[one]} & {*bake.ages[other]}):
+        timers, size, mine = passing(bake, goes, comes, sizes)
+        lines.append(f"{goes} goes, {comes} comes: {timers} timers, {size / 1e6:.1f} MB of layers on the medium widget, out of fonts of {sum(map(sizes.get, mine)) / 1e6:.2f} MB")
+        if timers > PASSING[0] or size > PASSING[1]:
+            said.append(f"{goes} goes, {comes} comes: too much for an entry")
+    return said, lines
+
+
+def film_layers(row: dict) -> int:
+    """The layers of a film's sixty texts (bytes)."""
+    return pictures.TEXTS * 4 * row["widthPx"] * row["heightPx"]
+
+
+def ground_layers(bake: Bake, age: dict, family: int, scale: float) -> float:
+    """Those of the ground's, drawn with `scale` pixels a point."""
+    ground = age["ground"]
+    return pictures.TEXTS * 4 * ground["heightPx"] * ground["shutters"][family]["widthPx"] * (scale / bake.table["scale"]) ** 2
+
+
+def grounds(age: dict) -> list[str]:
+    return [f"{name}.ttf" for name in age["ground"]["fonts"].values()] if "ground" in age else []
+
+
+def heaviest(files: list[str], sizes: dict[str, int]) -> list[str]:
+    return [max(files, key=sizes.get)] if files else []
+
+
+def passing(bake: Bake, goes: str, comes: str, sizes: dict[str, int]) -> tuple[int, float, set[str]]:
+    """An entry in which one goes, or stays behind, and another one comes, on the medium widget (sections 3.5 and 6): its timers, its layers and its fonts."""
+    there, here, wide = bake.ages[goes], bake.ages[comes], 364 * 3
+    timers, size, files = 0, 0.0, {bake.table["once"]["file"], there["channels"]["frames"]["file"], here["channels"]["frames"]["file"], *heaviest(grounds(here), sizes)}
+    if is_ahead := score.AGES.index(goes) < score.AGES.index(comes):
+        lists = [(there, there["passage"]["walkOut"]), (here, here["passage"]["walkIn"])]
+    else:
+        lists, film_of = [(there, there["passage"]["behind"][comes]), (here, here["passage"]["comeUp"])], here["channels"]["arrive"]
+        timers, size = 2 * pictures.TEXTS, film_layers(film_of) + ground_layers(bake, here, 1, 1.5)
+        files |= {film_of["file"], bake.table["shutter"]["file"], here["ground"]["shutters"][1]["file"]}
+    for age, row in lists:
+        tile = age["channels"]["frames"]
+        left, right = tile["tops"]["from"], tile["tops"]["from"] + tile["tops"]["column"] * len(tile["tops"]["heights"])
+        texts = 3 * sum(x + right > -0.32 * wide and x + left < 0.68 * wide for x in row["x"])
+        timers, size = timers + texts, size + texts * 4 * tile["widthPx"] * tile["heightPx"] * (2 / bake.table["scale"]) ** 2
+    return timers + is_ahead, size, files                            # (One timer more: his shadow comes as he does.)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------

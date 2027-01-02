@@ -108,7 +108,7 @@ def rules_weight(channel: Channel) -> int:
 def cut(channels: list[Channel], pictures: dict[tuple, cb.Drawn]) -> list[Font]:
     """The channels of an age in fonts: of all ways in which every font is light enough and no tile too large, the lightest; and of those that are about as light the one whose
     largest font is the smallest."""
-    looks = [tuple(dict.fromkeys(look for look in channel.shows if look)) for channel in channels]
+    looks = [channel.looks() for channel in channels]
     boxes = [reduce(or_, (box(look, pictures) for look in row)) for row in looks]
     whose: Counter = Counter()
     holders: dict[Look, int] = {}
