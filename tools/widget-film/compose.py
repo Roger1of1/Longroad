@@ -65,7 +65,7 @@ class Composer:
         self.blinks = BLINKS[age]
         self.runs = {scene: times for scene, times in self.rota.items() if not rules.acts(scene)[1]}
         self.stops = {scene: times for scene, times in self.rota.items() if rules.acts(scene)[1]}
-        self.lengths = rules.lengths(channel, age)
+        self.lengths, self.few = rules.lengths(channel, age), rules.few(channel, age)
 
     @lru_cache(None)
     def tenths(self, word: str) -> int:
@@ -170,9 +170,9 @@ class Composer:
                 if rules.acts(scene)[0] and rules.acts(other)[0] and at - when < self.pace.run_again:
                     return False
             names = [one for one, _, _ in done[:n + 1]]
-            if len(names) > 3 and names[-4:-2] == names[-2:]:
+            if names[-2:-1] == names[-1:] or len(names) > 3 and names[-4:-2] == names[-2:] and not self.few:
                 return False
-            if rules.acts(scene)[0] and rules.alike(names, self.lengths) or rules.to_and_fro(names):
+            if rules.acts(scene)[0] and rules.alike(names, self.lengths) or rules.to_and_fro(names) and not self.few:
                 return False
             last = done[max(n - 3, 0):n + 1]
             if rules.beats([b - a for (_, a, _), (_, b, _) in zip(last, last[1:])], rules.BEAT + 5) or n > 2 and rules.beats([plain for _, _, plain in last], rules.SAME):

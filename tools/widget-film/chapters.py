@@ -4,6 +4,7 @@
     P=<bake.sh's python: Pillow, numpy>
     $P -I -B tools/widget-film/chapters.py --pools <file> OUT                    # every chapter, then film.mp4
     $P -I -B tools/widget-film/chapters.py --pools <file> --only 1 OUT           # one chapter, and film.mp4 anew if the others lie in OUT
+    $P -I -B tools/widget-film/chapters.py --pools <file> --clip morning OUT     # a clip by itself (CLIPS), which is no part of the film
     $P -I -B tools/widget-film/chapters.py --pools <file> --moving sharp OUT     # with a ground that stays sharp while it runs
 
 `--pools`: what tools/coast/living-export.sh prints, `SceneLivingShadow` in Swift (his pool of shadow); without it he throws none. Needs ffmpeg and
@@ -101,6 +102,7 @@ WORDS = {
     "child before bed": ("child", "seat", "8, nodOff, 15, fallAsleep, 30, wakeUp"),
     "child touched": ("child", "stand", "10, start, walk 8, stopShort, trick, start, walk 3, stop"),
     "older man touched": ("old", "stand", "10, start, walk 5, waveWalk, walk 8, stop"),
+    "older man leans on his cane": ("old", "stand", "10, start, walk 6, stop, 3, caneRest, 3, start, walk 6, stop"),
     "grown-up uphill": ("middle", "stand", "5, start, walk 3, jogWalk, walk 4, stop"),
     "child downhill": ("child", "stand", "5, start, walk 3, dashWalk, walk 6, stop"),
 }
@@ -259,7 +261,16 @@ def sixth(studio: Studio) -> Chapter:
     return Chapter("6-wide", [("宽的小组件\n看得见更远的海岸", cut(studio.stage("child", family="systemMedium"), "child runs", ("dashLongWalk", 0, 18), ("start", 1, 16)))])
 
 
+def morning(studio: Studio) -> Chapter:
+    """What came after the film, for the morning of 2 January 2027: the child's smile that stays after the jump, and the older man's rest with both hands on his cane."""
+    child = plain(studio.stage("child"), short("child touched"), 92, 200)
+    old = cut(studio.stage("old", weather="cloudy"), "older man leans on his cane", ("stop", 0, -10), ("start", 1, 26))
+    return Chapter("morning", [("跳完还笑着，再接着走", touched(child, "child", 12)), ("老人走累一点：\n两手扶着拐杖歇一下，再走", old)])
+
+
 CHAPTERS = {1: first, 2: second, 3: third, 4: fourth, 5: fifth, 6: sixth}
+#: Clips by themselves, to show one thing: they are not joined to the film.
+CLIPS = {"morning": morning}
 
 
 def join(files: list[Path], path: Path) -> None:
@@ -276,12 +287,13 @@ def main(argv: list[str]) -> int:
     parser.add_argument("out", type=Path)
     parser.add_argument("--pools", type=Path)
     parser.add_argument("--only", type=int, choices=sorted(CHAPTERS))
+    parser.add_argument("--clip", choices=sorted(CLIPS))
     parser.add_argument("--moving", choices=("soft", "even", "sharp"), default="soft")
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     studio = Studio(args.pools, args.moving)
-    for number in [args.only] if args.only else sorted(CHAPTERS):
-        chapter = CHAPTERS[number](studio)
+    for made in [CLIPS[args.clip]] if args.clip else [CHAPTERS[number] for number in ([args.only] if args.only else sorted(CHAPTERS))]:
+        chapter = made(studio)
         name = chapter.name + ("" if args.moving == "soft" else f"-{args.moving}")
         writer = film.Writer(args.out / f"{name}.mp4", CARD)
         for picture in played(chapter):
@@ -289,7 +301,7 @@ def main(argv: list[str]) -> int:
         writer.close()
         print(f"{writer.path}: {writer.count / film.FPS:.1f} s, {writer.path.stat().st_size / 1e6:.1f} MB")
     files = [args.out / f"{CHAPTERS[number](studio).name}.mp4" for number in sorted(CHAPTERS)]
-    if args.moving == "soft" and all(file.exists() for file in files):
+    if args.moving == "soft" and not args.clip and all(file.exists() for file in files):
         join(files, args.out / "film.mp4")
         print(f"{args.out / 'film.mp4'}: {(args.out / 'film.mp4').stat().st_size / 1e6:.1f} MB")
     return 0

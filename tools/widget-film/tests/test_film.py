@@ -218,6 +218,12 @@ class Rules(unittest.TestCase):
         self.assertFalse(rules.to_and_fro(["dashWalk kneesRest", "sit stretch"] * 3))
         self.assertFalse(rules.to_and_fro(["dashWalk kneesRest", "sit stretch", "dashWalk kneesRest", "sit stretch", "sit"] * 3))
 
+    def test_no_scene_comes_twice_running(self) -> None:
+        """The older man has two things to do on his good day, so he goes to and fro between them, and only he may."""
+        twice = "3, yawn, 3, start, walk 6, stop\n3, yawn, 3, start, walk 6, stop\n4, sit, 200, rise, 4, start, walk 6, stop"
+        self.assertIn("and the same again at the next stop", self.found(twice, age="old"))
+        self.assertEqual([age for channel in ("walk", "walkTired") for age in score.AGES if rules.few(channel, age)], ["old"])
+
     def test_looks_at_the_film_are_counted(self) -> None:
         """One look of ten seconds at a minute of plain walking with four seconds of something in it sees it in a fifth of all cases, and a little more."""
         made = score.Film("child", "walk", shots=[score.library("child").rest("stand")] * 600, parts=[score.Part(0, 560, "walk", "walk"), score.Part(560, 40, "act", "yawn")])

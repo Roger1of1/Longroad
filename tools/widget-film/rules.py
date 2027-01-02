@@ -37,18 +37,18 @@ ROTA = {
                   "dashLongWalk sit": 1, "dashWalk dashWalk sit": 1, "sit stretch": 2, "sit": 1},
         "middle": {"jogWalk": 3, "jogLongWalk": 4, "jogWalk jogWalk": 2, "jogWalk waist": 2, "jogLongWalk waist": 1, "jogLongWalk kneesRest": 2, "jogWalk jogWalk kneesRest": 1,
                    "jogWalk sit": 1, "sit stretch": 3, "sit": 1},
-        "old": {"caneRest sit": 2, "sit caneRest": 2, "caneRest sit caneRest": 1, "sit": 1, "caneRest": 3},
+        "old": {"caneRest": 1, "sit": 1},
     },
     "walkTired": {
         "child": {"yawn sit": 3, "sit": 3, "yawn": 2, "dashWalk kneesRestUp": 3},
         "middle": {"yawn sit": 3, "sit waist": 3, "waist": 3, "yawn": 2},
-        "old": {"caneRest sit": 3, "sit": 2, "yawn sit": 2, "caneRest": 2},
+        "old": {"caneRest": 4, "sit": 3, "yawn sit": 3},
     },
 }
 #: How long he sits, in tenths of a second. On a good day not for long: nothing moves there but his lids, and after a quarter of a minute of that one thinks the picture
 #: has stopped again. On a low day, and with the older man, the long rest is what there is to see.
 SEATS = {"walk": {"child": (80, 120), "middle": (100, 150), "old": (120, 220)},
-         "walkTired": {"child": (160, 280), "middle": (160, 280), "old": (180, 300)}}
+         "walkTired": {"child": (160, 280), "middle": (160, 280), "old": (180, 250)}}
 #: So long he rests between two things on the spot: whoever stops does something at once. Where a run or a finger has made him stop he does it without a rest, or nearly.
 QUICK, AT_ONCE = (3, 8), 2
 STOPS = ("stop", "stopShort")
@@ -74,11 +74,12 @@ FINE, TIRED, SLOW, QUIET = Pace((60, 140), 450, 140, 0.45), Pace((50, 200), 400,
 STRETCH = 600
 #: A beat: three times running as long from one scene to the next, or the same plain walk between them, to so many tenths.
 BEAT, SAME = 25, 10
-#: Nor does he go to and fro between two things at more stops than so: sits, holds his knee, sits, holds his knee ...
+#: Nor does he go to and fro between two things at more stops than so: sits, holds his knee, sits, holds his knee ... But no scene comes twice running, and the older man
+#: has only two on his good day, so there he has to (`few`).
 TO_AND_FRO = 7
 #: A rest in which an entry of the day may change (section 5 of the plan): this long at the least; and the longest way from one to the next (the seats, while he walks).
 DOOR, NO_DOOR = 15, 1800
-#: The pages on which he sits by the road (in the evening, after a workout, where his energy is not shown), and what he does there; so long he sits at the
+#: The pages on which he sits by the road (until he has got over a workout, late in the evening, on a very low morning), and what he does there; so long he sits at the
 #: most, and at the least, before the next thing. By day he gets up, stretches, or goes a few steps along the road, and sits down again. On the tired page,
 #: which is the evening's too, his head sinks and comes up again, and now and then he gets up and yawns.
 SEATED = {"seat": {"child": ("stretch", "walk"), "middle": ("stretch", "walk"), "old": ("walk",)},
@@ -124,6 +125,11 @@ def to_and_fro(names: list[str]) -> bool:
     """Whether of the last stops each one is like the last but one, and not like the last, for longer than he may."""
     what = [acts(name)[1][0] for name in names if acts(name)[1]][-TO_AND_FRO - 1:]
     return len(what) > TO_AND_FRO and all(c == a != b for a, b, c in zip(what, what[1:], what[2:]))
+
+
+def few(channel: str, age: str) -> bool:
+    """Whether a page has only two scenes."""
+    return len(ROTA[channel][age]) < 3
 
 
 def again(one: str, other: str) -> bool:
@@ -248,8 +254,10 @@ def _walking(made: score.Film, who: str, pace: Pace) -> list[str]:
                 wrong.append(f"{who}: {name} and {other.does} after {apart / 10:.1f} s")
             if acts(one.does)[0] and acts(other.does)[0] and apart < pace.run_again:
                 wrong.append(f"{who}: {name}, and {other.does} after {apart / 10:.1f} s")
+        if len(found) > 1 and round_[n + 1].does == one.does:
+            wrong.append(f"{who}: {name}, and the same again at the next stop")
         four = [scene.does for scene in round_[n:n + 4]]
-        if len(found) > 4 and four[:2] == four[2:]:
+        if len(found) > 4 and four[:2] == four[2:] and not few(made.channel, made.age):
             wrong.append(f"{who}: {' - '.join(four)} from {score.at(one.at % whole)} on")
         gaps = [b.at - a.at for a, b in zip(round_[n:n + 3], round_[n + 1:n + 4])]
         if beats(gaps, BEAT):
@@ -260,7 +268,7 @@ def _walking(made: score.Film, who: str, pace: Pace) -> list[str]:
     names = [scene.does for scene in round_]
     for n, one in enumerate(found):
         until = names[n + 1:len(found) + n + 1]
-        if acts(one.does)[1] and to_and_fro(until):
+        if acts(one.does)[1] and to_and_fro(until) and not few(made.channel, made.age):
             wrong.append(f"{who}: {TO_AND_FRO} stops to and fro between two things, until {score.at(one.at % whole)}")
         if acts(one.does)[0] and alike(until, several):
             wrong.append(f"{who}: {' '.join(acts(one.does)[0])} at {score.at(one.at % whole)}, as the last time he ran")
