@@ -19,7 +19,7 @@ The first three rows are the first batch.
 | --- | --- | --- | --- |
 | 1 | crouches and looks at something small on the road | crouches and ties a shoe | both hands on the cane, looks at the sea (chosen by Roger on 23 November as his way of resting) |
 | 2 | arms out like a gull | hands on the hips, looks at the sea | bends down to something by the road |
-| 3 | seated: yawns and rubs an eye (the yawn that was taken out on 1 January had neither beginning nor end) | seated: stretches | seated: pats his knees |
+| 3 | seated: yawns and rubs an eye (the yawn that was taken out on 1 January had neither beginning nor end) | seated: stretches | seated: pats the ground beside him, as if asking you to sit down |
 | 4 | picks up a stone and throws it into the sea | skips a stone | points far off with the cane |
 | 5 | on tiptoe, points at the sky | rolls the shoulders | taps the road twice with the cane |
 | 6 | hops twice on one leg | looks at the watch | pushes the glasses up |
