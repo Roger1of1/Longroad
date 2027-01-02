@@ -23,10 +23,12 @@ $P -I -B tools/widget-film/phone.py OUT --pictures DIR
 
 ## State
 
-**1 January 2027, 21:10. Everything there are pages for is baked and read back without a fault: 33 fonts, 31.9 MB. The child and the grown-up are complete. Nothing of it is in the repository: that waits for the owner's yes.**
+**1 January 2027, 21:25. Everything there are pages for is baked and read back without a fault: 33 fonts, 31.9 MB. The child and the grown-up are complete. Nothing of it is in the repository: that waits for the owner's yes.**
 
-Done: the weighing, the bake, the proof, `install` (tried on a copy), the tests, and the change of the person by the contract's fourth round. Missing: the older man's `walk` and `walkTired`, which have no pages yet. When they are there: one whole bake with its proof, and the widget's own reader
-over its table. Open: how a phone takes it ("New to the phone").
+Done: the weighing, the bake, the proof, `install` (tried on a copy), the tests, and the change of the person by the contract's fourth round. Missing: the older man's `walk` and `walkTired`, which have no pages yet. When they are there: one whole bake with its proof, and the widget's own reader over its table. Open: how a phone takes it
+("New to the phone").
+
+The child's pages of 21:09 (the short stop, `561ba96b`) are baked and read back by themselves: 8.9 MB, the largest font 4.32 MB, no fault. The tables below are of the whole bake before them.
 
 ## What it weighs
 
