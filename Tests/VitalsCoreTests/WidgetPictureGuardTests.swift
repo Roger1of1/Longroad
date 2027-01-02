@@ -20,6 +20,7 @@ struct WidgetPictureGuardTests {
     private static let picture: [String] = [
         "DrawnFigureMinuteView", "DrawnFigureStillView", "DrawnFigureLane", "DrawnFigureGlyph", "DrawnFigurePicture", "DrawnFigurePiece",
         "SceneDrawnLightView", "SceneDrawnFigure", "SceneEntryView", "HomeSceneView", "SceneCanvasView",
+        "DrawnFilmLanes", "DrawnFilmGlyph", "DrawnFilmPicture", "SceneDrawnPerson", "SceneDrawnGround",
     ]
     /// What changes how a view under it is drawn.
     private static let effects: [String] = [
@@ -35,6 +36,23 @@ struct WidgetPictureGuardTests {
         #expect(lane.components(separatedBy: ".mask {").count == 3 && lanes.components(separatedBy: ".mask {").count == 3)
         #expect(lanes.contains("transaction.animation = nil") && lanes.contains("transaction.disablesAnimations = true"))
         #expect(lanes.contains(".contentTransition(.identity)"))
+    }
+
+    @Test("The film's lanes: each has its two shutters and is cut at its own edge, no effect holds them, and nothing of them animates")
+    func nothingHoldsTheFilmsLanes() throws {
+        let view: String = try Self.code("Widget/DrawnFigure/DrawnFilmView.swift")
+        for effect in Self.effects where effect != ".mask" { #expect(!view.contains(effect), "\(effect)") }
+        let lanes: String = WidgetPlaceholderGuardTests.text(of: view, from: "struct DrawnFilmLanes: View {", to: "\n}\n")
+        #expect(lanes.components(separatedBy: ".mask {").count == 3 && view.components(separatedBy: ".mask").count == 3)
+        #expect(lanes.contains("transaction.animation = nil") && lanes.contains("transaction.disablesAnimations = true"))
+        #expect(lanes.contains(".transition(.identity)") && !lanes.contains(".clipped("))
+        let glyph: String = WidgetPlaceholderGuardTests.text(of: view, from: "struct DrawnFilmGlyph: View {", to: "\n}\n")
+        #expect(glyph.contains(".contentTransition(.identity)") && glyph.components(separatedBy: ".clipped()").count == 2)
+        // Nor does what lays them: his picture and the ground's layers, in the widget and in the scene.
+        for path in ["Widget/DrawnFigure/DrawnFilmPicture.swift", "Sources/SceneRendering/SceneDrawnGround.swift"] {
+            let code: String = try Self.code(path)
+            for effect in Self.effects + [".clipped("] { #expect(!code.contains(effect), "\(path): \(effect)") }
+        }
     }
 
     @Test("The touch's view is empty until a finger touches it: the one view it is handed, him looking at us, stands in the toggle's other state alone; it names nothing that draws him and puts no effect on what it draws")
@@ -102,18 +120,41 @@ struct WidgetPictureGuardTests {
         #expect(view.components(separatedBy: "ZStack(").count == 3)
     }
 
+    @Test("In the film's view too: the touch comes after the picture in one stack, a sibling of it, no effect wraps the two, and the coast is given to the backdrop's view alone")
+    func theTouchIsTheFilmsSibling() throws {
+        let code: String = try Self.code("Widget/DrawnFigure/DrawnFilmEntryView.swift")
+        let view: String = WidgetPlaceholderGuardTests.text(of: code, from: "struct DrawnFilmEntryView: View {", to: "\n}\n")
+        let stack: String = WidgetPlaceholderGuardTests.text(of: view, from: "                ZStack(alignment: .topLeading) {\n", to: "\n                }\n")
+        let pictureAt = try #require(stack.range(of: "                    scene(picture, film, size: proxy.size)\n"))
+        let touchAt = try #require(stack.range(of: "                        touch(picture, film, size: proxy.size)\n"))
+        #expect(pictureAt.lowerBound < touchAt.lowerBound)
+        for effect in Self.effects { #expect(!code.contains(effect), "\(effect) on the entry's view") }
+        // One stack for the picture and the touch, one for the picture's own two layers.
+        #expect(view.components(separatedBy: "ZStack(").count == 3 && !view.contains("TouchHimIntent"))
+        // Two views draw the picture, his lanes in the second; what stands behind him, the ground too, is the first one's.
+        let behind: String = WidgetPlaceholderGuardTests.text(
+            of: view, from: "SceneDrawnLightView(parameters: parameters, context: context(.backdrop, film), people: [picture.person], ground: picture.ground)",
+            to: "SceneDrawnLightView(parameters: parameters, context: context(.figure, film), people: [picture.person], ground: nil)"
+        )
+        #expect(behind.contains(".environment(\\.sceneCoast, coast)") && code.components(separatedBy: "\\.sceneCoast").count == 2)
+        #expect(code.components(separatedBy: "SceneDrawnLightView(").count == 3)
+    }
+
     @Test("No word stands on the drawn widget: the only texts in its files are his pictures and what VoiceOver says")
     func noWordIsDrawn() throws {
         let files = try RepositorySources.swiftFiles(in: ["Widget/DrawnFigure"])
-        #expect(files.count == 11)
+        #expect(files.count == 16)
         for file in files {
             let texts: [String] = try Self.code(file.path).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { $0.contains(/\b(Text|Label)\(/) }
             switch file.path {
-            case "Widget/DrawnFigure/DrawnFigureMinuteView.swift":
+            case "Widget/DrawnFigure/DrawnFigureMinuteView.swift", "Widget/DrawnFigure/DrawnFilmView.swift":
                 #expect(texts == ["self.text = Text(date, style: .timer)", "self.text = Text(verbatim: text)"])
             case "Widget/DrawnFigure/DrawnFigureWidget.swift":
                 #expect(!texts.isEmpty && texts.allSatisfy { $0 == ".accessibilityLabel(Text(verbatim: label(tester)))" }, "\(texts)")
+            case "Widget/DrawnFigure/DrawnFilmEntryView.swift":
+                let label = ".accessibilityLabel(Text(verbatim: label(film, "
+                #expect(!texts.isEmpty && texts.allSatisfy { $0.hasPrefix(label) && $0.hasSuffix(", tester: tester)))") }, "\(texts)")
             default:
                 #expect(texts.isEmpty, "\(file.path): \(texts)")
             }

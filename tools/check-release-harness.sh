@@ -74,16 +74,17 @@
 #                             draw an age their days did not give
 #      DrawnFigureDiagnostic  the drawn widgets' tester's line (20 November 2026, the outside review's W-2: it was in WidgetCore,
 #                             which every build links): `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`; the needle is its type
-#                             name (in the binary's metadata wherever it is compiled). Until 18 December 2026 two more needles stood
+#                             name (in the binary's metadata wherever it is compiled), and that of the film's, `DrawnFilmDiagnostic`, in
+#                             the file of that name. Until 18 December 2026 two more needles stood
 #                             here, `DrawnFigureCopy` and `(prototype)`, for the drawn widget's own gallery name: it shows the Hillside
 #                             Walker's since then (`WidgetCopy`, in every build on purpose), so neither is in any source
 #      DrawnFigureStopwatchLog, DrawnFigureStopwatchPage  the drawn widgets' stopwatch: the widget's writer
 #                             (`Widget/DrawnFigure/DrawnFigureStopwatchLog.swift`) and the app's page (`App/Home/DrawnFigure.swift`)
-#      DrawnFigureClipPreview, LongroadDrawnFigureClip  the drawn widget's clip preview (28 November 2026, docs/handoffs/
-#                             drawn-ages.md): the app's `DrawnFigureClipPreviewSetting` and row, the widget's
-#                             `DrawnFigureClipPreviewSwitch` and the App Group key they share (`App/Home/DrawnFigure.swift`,
-#                             `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`); found, the build would let a person pick what he
-#                             does on the Home Screen
+#      DrawnFigureClipPreview, DrawnFilmPickSwitch, LongroadDrawnFigureClip  the drawn widget's clip preview (28 November 2026,
+#                             docs/handoffs/drawn-ages.md): the app's `DrawnFigureClipPreviewSetting` and row, the widget's
+#                             `DrawnFigureClipPreviewSwitch` and `DrawnFilmPickSwitch`, and the App Group key they share
+#                             (`App/Home/DrawnFigure.swift`, `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` and
+#                             `DrawnFilmDiagnostic.swift`); found, the build would let a person pick what he does on the Home Screen
 #    Not a needle, on purpose: those rows' words in the strings catalog (`settings.agePreview.*`, `settings.widgetStopwatch.*`,
 #    `settings.widgetClip.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so those strings are
 #    in the Release and the Beta bundle, unreachable (their rows are compiled only under the flag); taking them out needs a second table,
@@ -138,7 +139,7 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVQuickNoteLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks DVTouchHint DVLink DVRequestMark DVHealthSheet)
 # Searched in Release and in Beta (see 1. above): compiled into Internal alone on purpose.
-RELEASE_AND_BETA_NEEDLES=(TouchTestWidget '(MVP)' widget.words-test FigureAgePreview DrawnFigureDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
+RELEASE_AND_BETA_NEEDLES=(TouchTestWidget '(MVP)' widget.words-test FigureAgePreview DrawnFigureDiagnostic DrawnFilmDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview DrawnFilmPickSwitch LongroadDrawnFigureClip)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # The drawn widget (see 3. above): where every build carries it, and the table of his clips.
 DRAWN_FIGURE_WIDGET=PlugIns/LongroadWidget.appex

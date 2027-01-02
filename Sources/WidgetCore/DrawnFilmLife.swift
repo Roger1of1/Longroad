@@ -18,7 +18,7 @@ import VitalsCore
 public struct DrawnFilmLife: Sendable, Equatable {
 
     /// When the next timeline is asked for, and never sooner than `apart` unless the day itself asks (the store could not be read).
-    static let renewal: TimeInterval = 7_200
+    public static let renewal: TimeInterval = 7_200
     static let apart: TimeInterval = 3_600
     /// The least time before it, whoever asks: a date in the past or this instant would loop.
     static let minimumWait: TimeInterval = 60

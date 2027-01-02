@@ -38,6 +38,13 @@ public struct DrawnFilmShown: Sendable, Equatable {
     public let sits: Bool
     /// nil: this light has no strip, and the coast's own path and grass stand still under him.
     public let ground: Ground?
+
+    /// What counts in it: his lanes, and the ground's where it is drawn and goes back under him.
+    public func timers(withGround: Bool = true) -> Int {
+        guard case .lanes(let lanes) = play else { return 0 }
+        let under: Int = withGround ? ground?.lanes.count ?? 0 : 0
+        return (lanes.count + under) * DrawnFilmLane.timers
+    }
 }
 
 extension DrawnFilm {
@@ -76,11 +83,8 @@ extension DrawnFilm {
         )
     }
 
-    /// How many timers an entry costs: his lanes, and the ground's where it goes back under him.
-    public func timers(of entry: DrawnFilmEntry) -> Int {
-        guard let shown = shown(entry, moves: true), case .lanes(let lanes) = shown.play else { return 0 }
-        return (lanes.count + (shown.ground?.lanes.count ?? 0)) * DrawnFilmLane.timers
-    }
+    /// How many timers an entry costs.
+    public func timers(of entry: DrawnFilmEntry) -> Int { shown(entry, moves: true)?.timers() ?? 0 }
 }
 
 // MARK: - One picture of him

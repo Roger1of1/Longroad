@@ -23,9 +23,10 @@ Done:
 5. **The view**, so far:
    - the ground in the scene's picture (SceneRendering 3.48.0: `SceneLivingStand`, `SceneGroundStrip`, `SceneDrawnGround`): where he stands on every widget and road, the strip leaning with the road with its line under his soles, the colours that run on under it, and the order of the picture from back to front.
      Tested on all 14 sizes of widget and four roads; the pixel tests need a Mac and have not run;
-   - what an entry shows (`DrawnFilmShown`): his lanes or one picture of him, the strip that lies still and its lanes, the strip of the light, the pool of shadow that fits, the day's own picture under it all; and what a tester can pick (`DrawnFilmPick`).
+   - what an entry shows (`DrawnFilmShown`): his lanes or one picture of him, the strip that lies still and its lanes, the strip of the light, the pool of shadow that fits, the day's own picture under it all; and what a tester can pick (`DrawnFilmPick`);
+   - the widget's own files (`Widget/DrawnFigure/DrawnFilm*.swift`): the lanes' view, the entry's, the timeline provider, the tester's line. Type-checked in the widget's four configurations against the stub SDKs, and held to the phone's laws by `WidgetPictureGuardTests`. No widget plays from them yet.
 
-Open: the widget's own views, its timeline and the switch; the ladder; the change of the person; the simulator's check.
+Open: the switch, and the old engine out; the ladder; the change of the person; the simulator's check.
 
 What only a Mac or a phone can say: everything that is drawn. Nothing has been drawn yet.
 
@@ -45,6 +46,11 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 | `DrawnFilmLife` | the timeline and the record of it |
 | `DrawnFilmShown` | what an entry puts on the screen: lanes or a character, the ground, the picture round him |
 | `DrawnFilmPick` | what a tester has picked in the Internal build's Settings |
+| `DrawnFilmView` (Widget) | the lanes, and one text that is a picture |
+| `DrawnFilmPicture` (Widget) | the table and the fonts of the bundle; him and the ground as the scene lays them |
+| `DrawnFilmEntryView` (Widget) | the entry drawn: the scene in two layers, the touch beside it, the words for VoiceOver |
+| `DrawnFilmTimelineProvider` (Widget) | what the system asks: the placeholder, a snapshot, the timeline |
+| `DrawnFilmDiagnostic` (Widget, Internal only) | the tester's line: "▶ moving old.walk at 43.2 s · 120 timers · full color" |
 | `DrawnFigureDay` | the hours of his day and the rule of a touch, which both engines read |
 
 ## The day, in short

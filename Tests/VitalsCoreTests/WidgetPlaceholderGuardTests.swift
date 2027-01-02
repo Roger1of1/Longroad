@@ -32,7 +32,8 @@ struct WidgetPlaceholderGuardTests {
         let files = try RepositorySources.swiftFiles(in: ["Widget"])
         let providers = files.filter { $0.source.contains("func placeholder(in context: Context)") }
         #expect(providers.map(\.path).sorted() == [
-            "Widget/DrawnFigure/DrawnFigureTimelineProvider.swift", "Widget/SceneTimelineProvider.swift",
+            "Widget/DrawnFigure/DrawnFigureTimelineProvider.swift", "Widget/DrawnFigure/DrawnFilmTimelineProvider.swift",
+            "Widget/SceneTimelineProvider.swift",
         ])
         for file in providers {
             let body: String = Self.text(of: file.source, from: "func placeholder(in context: Context)", to: "\n    }\n")
@@ -43,9 +44,11 @@ struct WidgetPlaceholderGuardTests {
             let entries: Int = made.components(separatedBy: "SceneEntry(").count - 1
             #expect(made.components(separatedBy: "isSample: true").count - 1 >= entries, "\(file.path): an entry that is no sample")
         }
-        let drawn: String = try #require(files.first { $0.path == "Widget/DrawnFigure/DrawnFigureTimelineProvider.swift" }).source
-        let drawnSnapshot: String = Self.text(of: drawn, from: "func getSnapshot(", to: "\n    }\n")
-        #expect(drawnSnapshot.contains("guard !context.isPreview else {\n            let entry: DrawnFigureEntry = Self.sample(at: started)"))
+        for (name, entry) in [("DrawnFigure", "DrawnFigureEntry"), ("DrawnFilm", "DrawnFilmTimelineEntry")] {
+            let drawn: String = try #require(files.first { $0.path == "Widget/DrawnFigure/\(name)TimelineProvider.swift" }).source
+            let drawnSnapshot: String = Self.text(of: drawn, from: "func getSnapshot(", to: "\n    }\n")
+            #expect(drawnSnapshot.contains("guard !context.isPreview else {\n            let entry: \(entry) = Self.sample(at: started)"))
+        }
         // The gallery's snapshot is the same sample.
         let scene: String = try #require(files.first { $0.path == "Widget/SceneTimelineProvider.swift" }).source
         let snapshot: String = Self.text(of: scene, from: "func getSnapshot(", to: "\n    }\n")
