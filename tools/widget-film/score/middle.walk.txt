@@ -1,0 +1,32 @@
+# The grown-up, out walking on a fine day, 20 minutes.
+# Written by compose.py (seed 6) and open to every change by hand; rules.py says what breaks a rule.
+# A number: he rests so many tenths of a second. "walk 3": three rounds of the walk. All else are clips (life.json, acts.json).
+
+5, sit, 49, blinkSeat, 49, rise, 5, stretch, 7, start, walk 5, blinkWalk, walk 4, jogWalk, walk, jogWalk, walk 7, blinkWalk, walk 4, blinkWalk, walk, jogWalk, stopShort
+2, waist, 5, start, walk 3, blinkWalkOther, walk 4, blinkWalk, walk 4, jogLongWalk, walk 7, blinkWalkOther, walk 3, jogWalk, walk 3, blinkWalk, walk 5, stop
+4, sit, 72, blinkSeat, 32, rise, 6, stretch, 6, start, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 2, jogLongWalk, stopShort
+1, kneesRest, 4, start, walk 4, blinkWalkOther, walk 3, blinkWalk, walk 5, jogWalk, walk 6, blinkWalk, walk 5, jogLongWalk, stopShort
+1, waist, 6, start, walk 4, blinkWalkOther, walk 7, jogWalk, walk, jogWalk, walk 5, blinkWalkOther, walk, jogLongWalk, walk 3, blinkWalk, walk 4, stop
+6, sit, 27, blinkSeat, 31, blinkSeat, 35, rise, 6, start, walk 3, blinkWalkOther, walk 4, blinkWalkOther, walk, jogWalk, walk, jogWalk, walk 2, blinkWalk, walk 5, blinkWalkOther, walk, jogLongWalk, walk 5, blinkWalk, walk, stop
+4, sit, 57, blinkSeat, 61, rise, 5, stretch, 4, start, walk 6, jogWalk, walk 2, blinkWalkOther, walk 3, blinkWalkOther, walk 4, jogLongWalk, walk 5, blinkWalk, walk 5, jogWalk, stopShort
+1, waist, 5, start, walk 3, blinkWalk, walk 4, jogWalk, walk, jogWalk, stopShort
+kneesRest, 6, start, walk 6, blinkWalk, walk 5, jogLongWalk, walk 5, blinkWalkOther, walk 4, blinkWalkOther, walk 3, jogWalk, stopShort
+sit, 30, blinkSeat, 27, blinkSeat, 42, rise, 3, start, walk 3, blinkWalk, walk 4, blinkWalkOther, walk, jogLongWalk, stopShort
+kneesRest, 6, start, walk 4, blinkWalkOther, walk 5, blinkWalk, walk 3, jogWalk, walk 2, blinkWalk, walk 6, blinkWalk, walk 4, stop
+7, sit, 28, blinkSeat, 75, rise, 7, stretch, 6, start, walk 4, blinkWalkOther, walk 5, jogLongWalk, stopShort
+1, kneesRest, 5, start, walk 6, blinkWalkOther, walk 5, blinkWalkOther, walk, jogWalk, stopShort
+1, waist, 3, start, walk 2, blinkWalkOther, walk 3, blinkWalk, walk 3, blinkWalkOther, walk 3, jogLongWalk, walk 3, blinkWalkOther, walk 3, blinkWalk, walk 2, stop
+7, sit, 59, blinkSeat, 26, blinkSeat, 69, rise, 7, stretch, 5, start, walk 3, blinkWalkOther, walk 2, blinkWalk, walk 4, jogWalk, walk 4, blinkWalkOther, walk 6, blinkWalkOther, walk, jogWalk, walk, jogWalk, walk 4, blinkWalkOther, walk 4, blinkWalk, walk 2, jogLongWalk, stopShort
+1, kneesRest, 5, start, walk 3, blinkWalkOther, walk 3, jogWalk, stopShort
+2, sit, 40, blinkSeat, 49, blinkSeat, 45, rise, 4, start, walk 2, blinkWalkOther, walk 3, blinkWalk, walk 4, jogLongWalk, walk 4, blinkWalkOther, walk 4, jogWalk, walk, jogWalk, stopShort
+2, kneesRest, 4, start, walk 6, blinkWalk, walk 3, blinkWalkOther, walk, stop
+7, sit, 63, blinkSeat, 52, blinkSeat, 16, rise, 4, start, walk 7, jogLongWalk, walk 3, blinkWalkOther, walk 4, blinkWalk, walk, jogWalk, walk 6, blinkWalkOther, walk 2, stop
+7, sit, 54, blinkSeat, 24, blinkSeat, 61, rise, 5, stretch, 5, start, walk 2, blinkWalk, walk 5, blinkWalkOther, walk 2, jogWalk, walk 2, jogWalk, walk 3, blinkWalkOther, walk 5, blinkWalk, walk 2, jogWalk, stopShort
+waist, 3, start, walk 5, blinkWalk, walk 4, jogLongWalk, walk 4, blinkWalk, walk 5, jogWalk, walk, jogWalk, stopShort
+1, kneesRest, 6, start, walk 4, blinkWalk, walk 3, blinkWalk, walk 3, stop
+3, sit, 35, blinkSeat, 50, blinkSeat, 57, rise, 7, stretch, 6, start, walk 5, blinkWalk, walk 4, jogLongWalk, stopShort
+2, waist, 4, start, walk 4, blinkWalk, walk 5, blinkWalk, walk, jogWalk, walk 6, blinkWalkOther, walk 5, blinkWalkOther, walk, jogLongWalk, stopShort
+2, kneesRest, 5, start, walk 5, blinkWalk, walk, jogWalk, stopShort
+1, waist, 5, start, walk 2, blinkWalk, walk 4, blinkWalk, walk 5, jogLongWalk, walk 5, blinkWalk, walk 5, stop
+7, sit, 54, blinkSeat, 25, blinkSeat, 42, rise, 3, stretch, 4, start, walk 3, blinkWalkOther, walk 4, blinkWalk, walk 3, jogWalk, walk 3, blinkWalkOther, walk 4, blinkWalkOther, walk 4, jogWalk, walk 2, jogWalk, walk 6, blinkWalkOther, walk 3, blinkWalkOther, walk 3, jogWalk, stopShort
+waist, 4, start, walk 6, blinkWalkOther, walk 4, jogLongWalk, walk 6, stop

@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE.parent))
 import small_acts as sa  # noqa: E402
 import mends  # noqa: E402
 import run_arms  # noqa: E402
+import run_colours  # noqa: E402
 import old_answers  # noqa: E402  (its tools need OpenCV; its tables do not)
 import clip_bake  # noqa: E402  (tools/widget-bake, which small_acts puts on the path)
 import life  # noqa: E402
@@ -65,7 +66,7 @@ class SmallActs(unittest.TestCase):
     def test_an_act_begins_and_ends_on_its_neighbours_pictures(self):
         def check(act, folder, build):
             shown = {k: act.shows(k) for k in range(act.frames + 1) if not act.up[k] and act.lid(k) == "open"}
-            neighbours = {k: (name, i) for k, (name, i) in shown.items() if name != "run"}
+            neighbours = {k: (name, i) for k, (name, i) in shown.items() if name not in ("run", "jog")}
             neighbours |= {0: (act.begins, 0), act.frames: (act.ends, act.frames if act.on == "walk" else 0)}
             for i, k in {build["take"][k]: k for k in neighbours}.items():
                 where = sa.posture(act.age, neighbours[k][0])
@@ -209,6 +210,51 @@ class SmallActs(unittest.TestCase):
             with self.subTest(step):
                 self.assertLessEqual(change(*step), 1.05 * most)
 
+    def test_the_grown_up_runs_with_the_ground_under_him(self):
+        """As the film lays the pictures: the toe that is planted goes back with the ground, his head goes over it faster and slower without a jerk, no
+        step into the run or out of it changes much more of his outline than the run's own do, and nothing hangs loose."""
+        act, large = sa.JOG, clip_bake.PX_PER_UNIT / life.PACK_PX_PER_UNIT
+        # So far beside his place each picture of the walk lies in the film, and so long is a round of its road there (footing.json; px of the widget).
+        walks, around = (-1, -1, 1, 4, 1, 1, 3, 4, 3, -1), 214
+        self.assertEqual((len(act.ground), sum(act.ground) % around), (act.frames, 0), "whole rounds of the walk's road")
+        wide = sa.posture("middle", "jog")
+
+        def laid(k):
+            """Where he is in picture k of the act, and how far beside his place."""
+            name, i = act.steps[k]
+            where = sa.posture("middle", name)
+            right, down = (round(wide.origin[axis] - where.origin[axis]) for axis in (0, 1))
+            solid = np.zeros(wide.own(0).shape[:2], np.uint8)
+            own = where.own(i)[..., 3]
+            solid[down:down + own.shape[0], right:right + own.shape[1]] = own
+            return solid, walks[i] if name == "walk" else 0
+
+        def toe(k, left, right):
+            solid, beside = laid(k)
+            feet = np.flatnonzero(solid[round(wide.origin[1]) - 30:].max(axis=0) >= 128) - wide.origin[0]
+            return feet[(feet >= left) & (feet <= right)].max() * large + beside
+
+        def head(k):
+            solid, beside = laid(k)
+            top = np.flatnonzero((solid > 128).any(axis=1))[0]
+            row = np.flatnonzero(solid[top + 43] > 128)
+            return ((row[0] + row[-1]) / 2 - wide.origin[0]) * large + beside
+        ahead, under, behind = (0, 140), (-75, 40), (-155, -50)
+        for k, one, other in ((6, ahead, under), (7, under, behind), (11, ahead, under), (12, under, behind), (16, ahead, under), (17, under, behind),
+                              (27, under, behind)):
+            self.assertLessEqual(abs(toe(k + 1, *other) - toe(k, *one) + act.ground[k]), 1.5, f"the planted shoe after picture {k}")
+        heads = [head(k) for k in range(act.frames + 1)]
+        pace = [ground + after - before for ground, before, after in zip(act.ground, heads, heads[1:])]
+        self.assertTrue(all(19 <= one <= 24 for one in pace[:6]) and all(36 <= one <= 43 for one in pace[6:29]) and 24 <= pace[29] <= 36, str(pace))
+
+        def trunk(k):
+            solid, beside = laid(k)
+            return np.roll(solid[round(wide.origin[1]) - 560:round(wide.origin[1]) - 150].astype(float) / 255, round(beside / large), axis=1)
+        steps = [float(np.abs(trunk(k + 1) - trunk(k)).sum()) for k in range(act.frames)]
+        self.assertLessEqual(max(steps[6:10] + steps[26:]), 1.15 * max(steps[10:26]))
+        for k in range(len(wide)):
+            self.assertEqual(len(run_colours.pieces(wide.own(k)[..., 3] >= 100)), 1, f"picture {k}")
+
     def test_from_the_collar_down_he_is_the_picture_that_was_there(self):
         for act in sa.ACTS:
             where = sa.posture(act.age, act.on)
@@ -269,6 +315,34 @@ class SmallActs(unittest.TestCase):
                 self.assertGreaterEqual(int(down[1:].min()), 1, "down all the way")
                 self.assertLessEqual(int(np.abs(np.diff([0, *down, 0])).max()), 10, "no jerk")
                 self.assertLessEqual(int(down[-1]), 4, "he settles")
+
+    def test_out_of_breath_only_his_mouth_moves(self):
+        """While he stands bent he breathes twice: the mouth opens, and opens wider, for half a second, and is shut as long; the rest of him stands
+        still, but for a blink with the mouth shut."""
+        mouths_ = {"child": (84, -439, 101, -419), "middle": (116, -485, 136, -465)}
+        eyes = {"child": (30, -476, 96, -403), "middle": (122, -512, 150, -488)}           # the child's, with the cheek he has with his eyes shut
+        for age, pack in (("child", "child-knees-rest-up"), ("middle", "middle-knees-rest")):
+            with self.subTest(pack):
+                folder = sa.PACKS / pack
+                build = json.loads((folder / "build.json").read_text(encoding="utf-8"))
+                take, pictures = build["take"], [np.asarray(Image.open(folder / f"frame-{i:03d}.webp").convert("RGBA")) for i in range(max(build["take"]) + 1)]
+                held = max(set(take), key=take.count)
+                little, wide, blink = held + 1, held + 2, held + 3
+                breath = [little, wide, wide, wide, little]
+                while_bent = take[take.index(held):len(take) - take[::-1].index(held)]
+                self.assertEqual(set(while_bent), {held, little, wide, blink})
+                starts = [i for i in range(len(while_bent) - 4) if while_bent[i:i + 5] == breath]
+                self.assertEqual(len(starts), 2)
+                self.assertEqual(sum(k in (little, wide) for k in while_bent), 10)
+                self.assertTrue(5 <= starts[1] - starts[0] - 5 <= 7 and len(while_bent) - starts[1] - 5 >= 5, "the mouth is shut as long")
+                dark = []
+                for picture, (left, top, right, bottom) in ((little, mouths_[age]), (wide, mouths_[age]), (blink, eyes[age])):
+                    rows, columns = np.nonzero((pictures[picture] != pictures[held]).any(axis=2))
+                    x, y = columns - build["originPx"][0], rows - build["originPx"][1]
+                    self.assertTrue(left < x.min() and x.max() < right and top < y.min() and y.max() < bottom, f"picture {picture}")
+                    there = pictures[picture][rows, columns].astype(int)
+                    dark.append(int(((there[:, 3] > 250) & (there[:, 0] < 170) & (there[:, 1] < 60)).sum()))
+                self.assertTrue(20 <= dark[0] < dark[1] <= 120, dark)
 
     def test_a_hand_comes_to_his_waist_and_the_rest_of_him_stands_still(self):
         """The grown-up puts a hand to his waist: nothing but the near arm is another than where he stands (and his lids, for a blink), the elbow

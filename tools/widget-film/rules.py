@@ -29,13 +29,14 @@ RUNS = ("dashWalk", "dashLongWalk", "jogWalk", "jogLongWalk")
 WORKOUTS = ("runWalk", "runs")
 #: How often in ten minutes each scene is wanted, by channel and age, the one against the other (the lead's lists of 1 January 2027). A scene is its acts in
 #: their order: a run stands in the walk, everything else at a stop, and after `sit` he sits a while and gets up again. Two runs are one scene: he runs,
-#: walks a round or two, and runs again. The child has but three things to do on a fine day, so his run has three lengths and ends in three ways: with one
-#: of each he had a pulse, and the same dash was in four scenes of five.
+#: walks a round or two, and runs again. On a fine day there are but three or four things to do, so a run has three lengths and ends in three ways: with one of each
+#: the child had a pulse, and the same dash was in four scenes of five.
 ROTA = {
     "walk": {
         "child": {"dashWalk": 4, "dashLongWalk": 4, "dashWalk dashWalk": 3, "dashWalk kneesRestUp": 1, "dashLongWalk kneesRestUp": 3, "dashWalk dashWalk kneesRestUp": 2,
                   "dashLongWalk sit": 1, "dashWalk dashWalk sit": 1, "sit stretch": 2, "sit": 1},
-        "middle": {"jogWalk": 6, "jogWalk waist": 5, "sit stretch": 4, "sit": 1},
+        "middle": {"jogWalk": 3, "jogLongWalk": 4, "jogWalk jogWalk": 2, "jogWalk waist": 2, "jogLongWalk waist": 1, "jogLongWalk kneesRest": 2, "jogWalk jogWalk kneesRest": 1,
+                   "jogWalk sit": 1, "sit stretch": 3, "sit": 1},
         "old": {"caneRest sit": 2, "sit caneRest": 2, "caneRest sit caneRest": 1, "sit": 1, "caneRest": 3},
     },
     "walkTired": {
@@ -74,8 +75,8 @@ STRETCH = 600
 BEAT, SAME = 25, 10
 #: Nor does he go to and fro between two things at more stops than so: sits, holds his knee, sits, holds his knee ...
 TO_AND_FRO = 7
-#: A rest in which an entry of the day may change (section 5 of the plan): this long at the least.
-DOOR = 15
+#: A rest in which an entry of the day may change (section 5 of the plan): this long at the least; and the longest way from one to the next (the seats, while he walks).
+DOOR, NO_DOOR = 15, 1800
 #: The pages on which he sits by the road (in the evening, after a workout, where his energy is not shown), and what he does there; so long he sits at the
 #: most, and at the least, before the next thing. By day he gets up, stretches, or goes a few steps along the road, and sits down again. On the tired page,
 #: which is the evening's too, his head sinks and comes up again, and now and then he gets up and yawns.
@@ -265,6 +266,8 @@ def _walking(made: score.Film, who: str, pace: Pace) -> list[str]:
         sets_off = part.at if part.name == "start" else sets_off
         if part.name in STOPS and sets_off is not None and (part.at - sets_off) % whole > STRETCH:
             wrong.append(f"{who}: {(part.at - sets_off) % whole / 10:.1f} s from one stop to the next ({score.at(sets_off)})")
+    if not 0 < doors(made) <= NO_DOOR:
+        wrong.append(f"{who}: the day cannot change for {doors(made) / 10:.0f} s")
     share = stopped(made)
     if share > pace.stopped:
         wrong.append(f"{who}: he is stopped for {share:.0%} of the page")
