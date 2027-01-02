@@ -19,9 +19,13 @@ private let widgetSizes: [(canvas: SceneCanvas, width: CGFloat, height: CGFloat)
 private let widgetSkies: [(name: String, weather: Weather)] = [("clear", .clear), ("cloudy", .cloudy), ("rain", .rain)]
 
 private func widgetParameters(slope: SlopeTier, position: Double, weather: Weather, runs: Bool) -> SceneParameters {
+    widgetParameters(slope: slope, position: position, weather: weather, posture: runs ? .running : .walking)
+}
+
+private func widgetParameters(slope: SlopeTier, position: Double, weather: Weather, posture: Posture) -> SceneParameters {
     SceneParameters(
         slopeTier: slope, position: position, projectedPosition: nil, weather: weather, body: .level,
-        spirit: SceneConstants.Scene.SpiritByTier.steady, posture: runs ? .running : .walking, keyframePhase: 0, sketch: [],
+        spirit: SceneConstants.Scene.SpiritByTier.steady, posture: posture, keyframePhase: 0, sketch: [],
         figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
     )
 }
@@ -72,25 +76,59 @@ func exportWidgets(_ path: String) -> Int32 {
     }
 }
 
-/// The pool of shadow the light picture lays under each age, walking and running, on every slope and in every light, as
-/// `WatercolorPathShadow` lays it on the path: how far its middle lies from the point he stands on, its length and its depth, as shares of
+/// Each age, the body the widget's pools are made for, and its poses.
+private func widgetPeople() throws -> [(age: String, body: FigureBody?, source: RigPoseSource)] {
+    try ["child", "middle", "old"].map { age -> (age: String, body: FigureBody?, source: RigPoseSource) in
+        let body: FigureBody? = age == "child" ? nil : try FigureBody.load(contentsOf: bodyURL(age))
+        return (age, body, RigPoseSource(packs: FigurePoseSources.packs, body: body ?? .reference))
+    }
+}
+
+/// The widget's pool is one under everything a person does there (`SceneLivingShadow`, 1 January 2027): the same whatever posture the picture
+/// names, and between the walk's and the seat's, so that no entry that begins on a seat lays another one than the entry before.
+func checkLivingShadow() {
+    do {
+        var report: [String] = []
+        for (age, body, source) in try widgetPeople() {
+            let height: Double = FigurePartArt.figureHeight * FigureBodyFit.heightRatio(of: body)
+            var shares: [Double] = []
+            for slope in SlopeTier.allCases {
+                let layout = PlaceholderLayout(size: CGSize(width: 170, height: 170), canvas: .systemSmall, slope: slope, composition: .living)
+                let degrees: Double = layout.figureSlopeDegrees
+                func parameters(_ posture: Posture) -> SceneParameters { widgetParameters(slope: slope, position: 0.5, weather: .clear, posture: posture) }
+                func alone(_ posture: Posture) -> FigureGroundShadow {
+                    let pose: FigurePose = source.pose(for: FigurePoseRequest(parameters: parameters(posture), slopeDegrees: degrees, time: nil))
+                    return .pool(under: pose, slopeDegrees: degrees, bodyHeight: height)
+                }
+                let pools: [FigureGroundShadow] = [Posture.walking, .standing, .resting, .running].map { posture in
+                    SceneLivingShadow.pool(of: body, in: parameters(posture), slopeDegrees: degrees, source: source)
+                }
+                expect(pools.allSatisfy { $0 == pools[0] }, "the widget's pool under \(age) on \(slope) changes with what they do")
+                let walk: Double = alone(.walking).length, seat: Double = alone(.resting).length
+                expect(pools[0].length > walk && pools[0].length < seat, "\(age) on \(slope): a pool of \(pools[0].length), not between \(walk) and \(seat)")
+                shares.append(pools[0].onPath.length / FigurePartArt.figureHeight)
+            }
+            report.append(String(format: "%@'s %.2f to %.2f of the child's height", age, shares.min() ?? 0, shares.max() ?? 0))
+        }
+        print("the widget's pool, one under everything they do: " + report.joined(separator: ", "))
+    } catch {
+        expect(false, "the widget's pool: \(error)")
+    }
+}
+
+/// The pool of shadow the light picture lays under each age, the same whatever they do (`SceneLivingShadow`), on every slope and in every light,
+/// as `WatercolorPathShadow` lays it on the path: how far its middle lies from the point he stands on, its length and its depth, as shares of
 /// the child's height, and its strength.
 private func widgetPools() throws -> [[String: Any]] {
     var pools: [[String: Any]] = []
-    for age in ["child", "middle", "old"] {
-        let body: FigureBody? = age == "child" ? nil : try FigureBody.load(contentsOf: bodyURL(age))
-        let source = RigPoseSource(packs: FigurePoseSources.packs, body: body ?? .reference)
-        let bodyHeight: Double = FigurePartArt.figureHeight * FigureBodyFit.heightRatio(of: body)
+    for (age, body, source) in try widgetPeople() {
         let share: Double = FigureBodyFit.scale(of: body) / FigurePartArt.figureHeight
         for slope in SlopeTier.allCases {
             let layout = PlaceholderLayout(size: CGSize(width: 170, height: 170), canvas: .systemSmall, slope: slope)
             for runs in [false, true] {
                 for (name, weather) in widgetSkies {
                     let parameters: SceneParameters = widgetParameters(slope: slope, position: 0.5, weather: weather, runs: runs)
-                    let pose: FigurePose = source.pose(
-                        for: FigurePoseRequest(parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: nil)
-                    )
-                    let under = FigureGroundShadow.pool(under: pose, slopeDegrees: layout.figureSlopeDegrees, bodyHeight: bodyHeight)
+                    let under = SceneLivingShadow.pool(of: body, in: parameters, slopeDegrees: layout.figureSlopeDegrees, source: source)
                     for (night, minute) in [(false, 720.0), (true, 60.0)] {
                         let daylight = SceneDaylight(minuteOfDay: minute)
                         for side in [-1.0, 1.0] {

@@ -595,6 +595,7 @@ func check() -> Int32 {
     checkPictures()
     checkHomeAlive()
     checkPicture()
+    checkLivingShadow()
 
     print(failures == 0 ? "app-probe check: all passed" : "app-probe check: \(failures) failed")
     return failures == 0 ? 0 : 1
@@ -3537,6 +3538,7 @@ case "check-reach":
 case "check-picture":
     // Only the picture's composition and the shadows (picture.swift): the quick loop for retuning SceneLayoutMetrics.
     checkPicture()
+    checkLivingShadow()
     print(failures == 0 ? "check-picture: all passed" : "check-picture: \(failures) failed")
     exit(failures == 0 ? 0 : 1)
 case "export-layout" where arguments.count >= 2:

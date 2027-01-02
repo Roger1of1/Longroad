@@ -31,7 +31,9 @@ Done:
 5. **The view**:
    - the ground in the scene's picture (SceneRendering 3.48.0: `SceneLivingStand`, `SceneGroundStrip`, `SceneDrawnGround`): where he stands on every widget and road, the strip leaning with the road with its line under his soles, the colours that run on under it, and the order of the picture from back to front.
      Tested on all 14 sizes of widget and four roads; the pixel tests need a Mac and have not run;
-   - what an entry shows (`DrawnFilmShown`): his lanes or one picture of him, the strip that lies still and its lanes, the strip of the light, the pool of shadow that fits, the day's own picture under it all; and what a tester can pick (`DrawnFilmPick`);
+   - what an entry shows (`DrawnFilmShown`): his lanes or one picture of him, the strip that lies still and its lanes, the strip of the light, the day's own picture under it all; and what a tester can pick (`DrawnFilmPick`);
+   - **one pool of shadow** (SceneRendering 3.49.0, `SceneLivingShadow`): the same under everything he does, halfway between the walk's and the seat's, so that no entry that begins on a seat lays a wider one than the entry before it. Checked on the rig itself for every age, posture and road (`tools/figure-rig/app-probe/run.sh
+     check-picture`); `export-widgets` writes the same pool for the film lane's preview;
    - the widget's own files (`Widget/DrawnFigure/DrawnFilm*.swift`): the lanes' view, the entry's, the timeline provider, the tester's line. Type-checked in the widget's four configurations against the stub SDKs, and held to the phone's laws by `WidgetPictureGuardTests`;
    - **the switch** (`19e057ae`, one commit, so that it can be reverted alone): the widget and the Internal build's touch test play from the film. The touch test's medium size is the drawn widget too, its ways of showing a look at the finger (`TouchKind`) are gone. "Widget clip (beta)" offers
      every film of every age and the layers that can be left out (the ground's movement, the coast, the strokes, the straight face). The release harness, the simulator's check and the guards ask for the film's table and fonts;
@@ -121,7 +123,7 @@ What he does once when something happens in the owner's day (the plan, 3.7). The
 - **One is an entry like an answer's.** It begins in a rest of the film on the screen that shows its first picture, 0.7 s before the change and 0.7 s after: asleep and seated almost at once, out walking at the next seat, three minutes at the most. It ends in a rest of 3 s, where the day's page takes over.
 - **It costs** 120 timers where he walks in it, 60 where he only gets up and sits down again or sinks his head, and the page after it its own.
 - **Once:** the record has to keep which one was played (its name and the time of what happened), and a timeline made in the middle of it goes on at the same place. Nothing changes inside it (`DrawnFilm.Age.stretches`); a finger is answered when it is over.
-- **Standing still** (Reduce Motion) it is the posture it ends in. Its pool of shadow is that of the posture he is in for most of it.
+- **Standing still** (Reduce Motion) it is the posture it ends in.
 - **How it says something by itself** is worked out from what the widget has: he sleeps from the usual bedtime until the picture of the new day is there (`settledAt`, `figureAgeSetAt`) and gets up then, or by himself two hours after the last known waking (`lastNightUntil` less 20 h), at 9:00 where none is known; a workout is over at
   `recoveringUntil` less 62 minutes, and its scene is played for half an hour after that; energy drops where one predicted band goes over into a lower one; the hour before bedtime is the page `seatTired`.
 

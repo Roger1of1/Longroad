@@ -665,6 +665,9 @@ import SwiftUI
 /// it as he is (`SceneDrawnPerson`), bent about his own feet. And `SceneLivingStand` names the one place of the picture at which the widget's
 /// person stands while the road goes back under him. Without a ground the picture is as in 3.47.0, and so is every other one
 /// (`release-poses` unchanged).
+/// 3.49.0 (1 January 2027, D-UI-35; the same plan, 3.4 and 3.5): in the Home Screen widget one pool of shadow lies under everything a person
+/// does, halfway between the walk's and the seat's (`SceneLivingShadow`): a film sits down and gets up over one still pool, and where the next
+/// entry began on the same seat it grew at once under somebody who sat still. Every other picture is as in 3.48.0 (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.48.0"
+    public static let version = "3.49.0"
 }

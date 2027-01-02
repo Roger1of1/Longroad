@@ -237,6 +237,30 @@ struct SceneDrawnFigureTests {
         #expect(shadow(sketched) == nil, "a pool under a sketched figure")
     }
 
+    @Test("in the living widget one pool lies under whoever lives there, whatever they do (1 January 2027): between the walk's and the seat's, so it stays as it is where one entry ends seated and the next begins so")
+    func livingPoolIsOneForEverything() throws {
+        let canvas: SceneCanvas = .systemSmall
+        for level in FigureAgeLevel.allCases {
+            let body: FigureBody? = SceneFigureBody.resolved(family: SceneFigureBody.defaultFamily, level: level).flatMap { $0.isComplete ? $0.body : nil }
+            for slope in SlopeTier.allCases {
+                func length(_ posture: Posture, _ composition: SceneComposition) throws -> Double {
+                    let parameters: SceneParameters = SceneSamples.parameters(slope: slope, position: 0.4, weather: .clear, posture: posture)
+                    let layout = PlaceholderLayout(size: canvas.referenceSize, canvas: canvas, slope: slope, composition: composition)
+                    let picture: SceneTheme = SceneTheme.picture(.light, parameters: parameters, monochrome: false, daylight: .day)
+                    let palette = PlaceholderPalette(theme: picture, parameters: parameters, monochrome: false)
+                    let laid: SceneDrawnLightShadow? = SceneDrawnLightView.shadow(
+                        parameters: parameters, layout: layout, palette: palette, daylight: .day, body: body
+                    )
+                    return try #require(laid).pool.length
+                }
+                let walks: Double = try length(.walking, .living), sits: Double = try length(.resting, .living)
+                #expect(walks == sits, "\(level) \(slope): \(walks) under the walk, \(sits) under the seat")
+                let under: Double = try length(.walking, .framed), seated: Double = try length(.resting, .framed)
+                #expect(walks > under && walks < seated, "\(level) \(slope): \(walks), not between \(under) and \(seated)")
+            }
+        }
+    }
+
     @Test("the light picture's pool takes the hill's colour from its tint (`WatercolorArt.Shadow.hillTint`), the hill wash's mean by day and by night within a level and a half: a repainted hill needs a new one")
     func hillTintIsTheWashsMean() throws {
         for dark in [false, true] {

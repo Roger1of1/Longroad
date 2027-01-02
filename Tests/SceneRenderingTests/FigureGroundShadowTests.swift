@@ -200,6 +200,20 @@ struct FigureGroundShadowTests {
         #expect(FigureGroundShadow(center: 0, length: 1, depth: 1, strength: 5).opacity == 1)
     }
 
+    @Test("The pool halfway between two lies between them in all its numbers, whichever of the two it is asked of")
+    func halfwayBetweenTwo() {
+        let h = Self.height
+        let planted = -0.036 * h
+        let stands = Self.pool(Self.pose(near: [Self.strip(x: 20, width: 150, lift: planted)], far: [Self.strip(x: -60, width: 150, lift: planted)]))
+        let sits = Self.pool(Self.pose(near: [Self.strip(x: -150, width: 700, lift: -0.01 * h)]))
+        let between = stands.halfway(to: sits)
+        #expect(between == sits.halfway(to: stands) && stands.halfway(to: stands) == stands)
+        #expect(between.length > stands.length && between.length < sits.length)
+        #expect(isApproximatelyEqual(between.length - stands.length, sits.length - between.length, tolerance: 1e-9))
+        #expect(isApproximatelyEqual(between.center * 2, stands.center + sits.center, tolerance: 1e-9))
+        #expect(between.depth == stands.depth && between.strength == 1, "both touch the ground with all they have")
+    }
+
     @Test("On the coast's path the pool of a still lies flat on both sides of the line and holds the shoe he stands on, whatever the light")
     func onThePath() {
         let h = Self.height

@@ -145,7 +145,8 @@ public struct SceneDrawnLightView: View {
     /// (`WatercolorFigureLayer`): the rig's still pose of `body` (nil: the reference) on the layout's slope, lit by the picture's
     /// light (`WatercolorSceneView.ground`, the sky's piece on the side the layout puts it), at the body's scale; nil where the
     /// painted scene lays none (no painted ground: one ink, a dashed ground; a sketched figure). On the living widget he has one on every
-    /// road, a road not known too: he is the drawn person there, never a sketch.
+    /// road, a road not known too: he is the drawn person there, never a sketch; and it is the same one whatever he does there
+    /// (`SceneLivingShadow`).
     static func shadow(
         parameters: SceneParameters, layout: PlaceholderLayout, palette: PlaceholderPalette, daylight: SceneDaylight,
         body: FigureBody?
@@ -158,10 +159,13 @@ public struct SceneDrawnLightView: View {
         else { return nil }
         let source: any FigurePoseSource = body.map { FigurePoseSources.source(for: $0) } ?? FigurePoseSources.current
         let slope: Double = layout.figureSlopeDegrees
-        let pose: FigurePose = source.pose(for: FigurePoseRequest(parameters: parameters, slopeDegrees: slope, time: nil))
-        let pool: FigureGroundShadow = FigureGroundShadow
-            .pool(under: pose, slopeDegrees: slope, bodyHeight: FigureGroundShadow.bodyHeight(of: body))
-            .lit(by: light)
+        let pool: FigureGroundShadow
+        if layout.composition == .living {
+            pool = SceneLivingShadow.pool(of: body, in: parameters, slopeDegrees: slope, source: source).lit(by: light)
+        } else {
+            let pose: FigurePose = source.pose(for: FigurePoseRequest(parameters: parameters, slopeDegrees: slope, time: nil))
+            pool = FigureGroundShadow.pool(under: pose, slopeDegrees: slope, bodyHeight: FigureGroundShadow.bodyHeight(of: body)).lit(by: light)
+        }
         let placement: FigurePlacement = FigurePlacement.scene(
             layout, at: parameters.position, bodyScale: FigureBodyFit.scale(of: body)
         )
