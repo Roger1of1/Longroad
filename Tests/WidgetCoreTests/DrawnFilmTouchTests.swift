@@ -1,0 +1,191 @@
+import Foundation
+import SceneEngine
+import Testing
+import VitalsCore
+@testable import WidgetCore
+
+/// His answer to a finger (1 January 2027, docs/plans/2027-01-01-widget-film.md, 3.3): soon, in the same step, over the same ground, whatever he is
+/// doing; and the day goes on after it.
+@Suite("The widget's film: his answer to a finger")
+struct DrawnFilmTouchTests {
+    typealias Story = FilmStory
+
+    private static let film: DrawnFilm = MadeUpFilm.film
+    private static let now = 17_988_264_000
+
+    /// What is shown of an entry from `from` to `until`: the kinds of its film's parts, and where in an answer it is.
+    private static func parts(_ place: DrawnFilmPlace, _ age: FigureAgeLevel, from: Int, until: Int) throws -> [DrawnFilm.Part] {
+        let channel: DrawnFilm.Channel = try #require(film.channel(age, place.channel))
+        return (from..<until).compactMap { channel.part(at: place.passed(at: $0)) }.map { channel.parts[$0] }
+    }
+
+    @Test("wherever he is in any film of his day, two to five tenths of a second after the finger: in the same step he goes on to the answer, which begins 1.8 to 2.8 s after it, the older man's up to 3.3; in the middle of something he ends that first", arguments: FigureAgeLevel.allCases)
+    func everywhere(age: FigureAgeLevel) throws {
+        let him: DrawnFilm.Age = try #require(Self.film.ages[age])
+        let round: Int = age == .old ? 15 : 10
+        for (name, channel) in him.channels where DrawnFilmDoing(rawValue: name) != nil {
+            var (soon, later, none) = (0, 0, 0)
+            for tenth in stride(from: 10, to: channel.length + 10, by: 3) {
+                let now: Int = Self.now
+                let touched: Int = now - 2 - tenth % 4
+                let order: Int = 1 + tenth % 5
+                let place = DrawnFilmPlace(channel: name, origin: now - tenth)
+                let what = "\(age) \(name) at \(tenth)"
+                let index: Int = try #require(channel.part(at: tenth))
+                let here: DrawnFilm.Part = channel.parts[index]
+                let inside: Int = channel.tenth(tenth) - here.at
+                guard let met = DrawnFilmTouch(him, order: order, touched: touched, now: now).met(in: place) else {
+                    // Only in a workout nobody is kept waiting for an answer.
+                    #expect(name == "run", "\(what)")
+                    none += 1
+                    continue
+                }
+                let old = DrawnFilmEntry(at: now, age: age, shows: .film(place), look: Self.look)
+                let new = DrawnFilmEntry(at: met.at, age: age, shows: .film(met.place), look: Self.look)
+                // The same picture over the same ground, and nothing of the answer yet.
+                #expect(FilmSight(old, at: met.at, in: Self.film) == FilmSight(new, at: met.at, in: Self.film), "\(what)")
+                let before: [DrawnFilm.Part] = try Self.parts(met.place, age, from: met.at, until: met.begins)
+                #expect(before.allSatisfy { $0.isSteady || $0.rest != nil } && before.count >= 8, "\(what)")
+                let act: DrawnFilm.Part = try #require(Self.parts(met.place, age, from: met.begins, until: met.begins + 1).first)
+                #expect(act.at == met.answer.act, "\(what)")
+                #expect(met.answer.order == order || order == 5 && met.answer.order == 4 || name == "sleep", "\(what): \(met.answer)")
+                #expect(met.place.passed(at: met.at) >= 10, "\(what)")
+                // A steady walk goes on for a round at least where the answer waits for its first picture.
+                let wait: Int = met.begins - touched
+                let isFree: Bool = (here.isSteady || here.rest != nil) && inside >= 1 && here.length - inside >= 6
+                if isFree {
+                    soon += 1
+                    let most: Int = here.isSteady ? 18 + round - 1 : 18
+                    #expect(met.at == now && wait >= 18 && wait <= most, "\(what): \(wait) tenths after the finger")
+                } else {
+                    later += 1
+                    #expect(met.at > now, "\(what)")
+                    #expect(wait >= 18 && met.at <= touched + 81 && met.begins - met.at <= 18 + round, "\(what): \(wait) tenths")
+                }
+            }
+            #expect(soon > 0 && later > 0 && (none > 0) == (name == "run"), "\(age) \(name): \(soon) at once, \(later) later, \(none) never")
+        }
+    }
+
+    private static let look = DrawnFilmLook(scene: DrawnFilmLook.Scene(slope: .steady, weather: .clear, sketch: [], minute: 600, placeholder: nil), spoken: "")
+
+    private static func life(
+        _ story: SceneWidgetTimeline, now: Date, record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil
+    ) throws -> DrawnFilmLife {
+        try #require(DrawnFilmLife(
+            story, film: film, calendar: Fixture.calendar, language: .en, now: now, build: "1", record: record, touch: touch
+        ) { $0.parameters.figureAge })
+    }
+
+    @Test("any day, touched at any moment, sometimes again and again, the app asking in between: every touch is answered once, no step is lost and no change can be seen, and after the answer the day goes on", arguments: 1...16)
+    func anyDay(seed: Int) throws {
+        var dice = DrawnFilmSeen.Dice(state: UInt64(seed) &* 104_729)
+        let story = Story.made(up: UInt64(seed + 100), days: 1)
+        var now: Date = Fixture.at(hour: 8.5)
+        var life: DrawnFilmLife = try Self.life(story.timeline(at: now), now: now)
+        var touch: WidgetTouch?
+        var (touches, answers) = (0, 0)
+        while now < Fixture.at(hour: 23.9) {
+            // A finger, some seconds or an hour after the last one; the timeline a little later; and now and then another one nobody asked for.
+            let pause: Double = [0.9, 2.2, 4, 9, 300, 4_000].randomElement(using: &dice) ?? 1
+            let finger: Date = now.addingTimeInterval(Double.random(in: pause / 2...pause, using: &dice))
+            touch = WidgetTouch.after(touch, at: finger, peace: 60)
+            let then: Date = finger.addingTimeInterval(Double.random(in: 0.05...0.6, using: &dice))
+            let after: DrawnFilmLife = try Self.life(story.timeline(at: then), now: then, record: life.record, touch: touch)
+            let what = "seed \(seed), touched at \(finger)"
+            touches += 1
+            #expect(FilmTrouble.of(after.entries, in: Self.film, atMost: after.answers == nil ? 800 : 480) == [], "\(what)")
+            #expect(after.answers == nil || after.answers == touch?.row)
+            #expect(after.reload.timeIntervalSince(then) == 3_600 || after.answers == nil, "\(what)")
+            // The film on the screen goes on until the answer's takes over, and so do his steps in that one.
+            let start: Int = DrawnFilmLane.tenth(then)
+            let old: DrawnFilmEntry = try #require(life.entries.last { $0.at <= start })
+            let first: DrawnFilmEntry = try #require(after.entries.first)
+            #expect(FilmSight(old, at: start, in: Self.film) == FilmSight(first, at: start, in: Self.film), "\(what)")
+            if after.answers != nil {
+                answers += 1
+                let entry: DrawnFilmEntry = try #require(after.entries.last { $0.at <= start + 90 && Self.answer(in: $0) != nil })
+                let answer: DrawnFilm.Answer = try #require(Self.answer(in: entry))
+                let begins: Int = (entry.place?.origin ?? 0) + answer.act + Self.rounds(entry, answer)
+                let wait: Int = begins - DrawnFilmLane.tenth(finger)
+                #expect(wait >= 18 && wait <= 80 + 2 + 18 + 15, "\(what): \(wait) tenths")
+                // And the day takes over in the rest it ends in.
+                let next: DrawnFilmEntry = try #require(after.entries.first { $0.at > entry.at })
+                #expect(next.at == begins - answer.act + answer.calm + 7 && DrawnFilmDoing(rawValue: next.place?.channel ?? "") != nil, "\(what)")
+                // Another timeline, asked for by the app before the answer has come or in the middle of it, tells nobody twice.
+                let soon: Date = then.addingTimeInterval(Double.random(in: 0.1...12, using: &dice))
+                let again: DrawnFilmLife = try Self.life(story.timeline(at: soon), now: soon, record: after.record, touch: touch)
+                let here: Int = DrawnFilmLane.tenth(soon)
+                let before: DrawnFilmEntry = try #require(after.entries.last { $0.at <= here })
+                #expect(FilmSight(before, at: here, in: Self.film) == (try FilmSight(#require(again.entries.first), at: here, in: Self.film)), "\(what)")
+                #expect((again.answers == nil) == (here >= entry.at), "\(what), asked again at \(soon)")
+                #expect(FilmTrouble.of(again.entries, in: Self.film) == [], "\(what), asked again at \(soon)")
+                (now, life) = Bool.random(using: &dice) ? (soon, again) : (then, after)
+            } else {
+                (now, life) = (then, after)
+            }
+        }
+        #expect(touches > 10 && answers * 10 > touches * 7, "\(answers) of \(touches)")
+    }
+
+    /// The answer `entry` gives, and how often its film had gone round.
+    private static func answer(in entry: DrawnFilmEntry) -> DrawnFilm.Answer? {
+        guard let place = entry.place, let channel = film.channel(entry.age, place.channel) else { return nil }
+        let tenth: Int = channel.tenth(place.passed(at: entry.at))
+        return film.ages[entry.age]?.answers.first { $0.channel == place.channel && tenth >= $0.lead && tenth < $0.calm }
+    }
+
+    private static func rounds(_ entry: DrawnFilmEntry, _ answer: DrawnFilm.Answer) -> Int {
+        guard let place = entry.place, let channel = film.channel(entry.age, place.channel) else { return 0 }
+        return place.passed(at: entry.at) - channel.tenth(place.passed(at: entry.at))
+    }
+
+    @Test("the touches of a row get one answer after the other, and the next row begins with another one")
+    func rows() throws {
+        let now: Date = Fixture.at(hour: 10)
+        let story = SceneWidgetTimeline(entries: [Story.picture(age: .child, at: now)], policy: .atEnd)
+        func order(_ row: Int, _ earlier: Int) throws -> Int {
+            let touch = WidgetTouch(at: now.addingTimeInterval(-0.3), row: row, earlier: earlier)
+            let life = try Self.life(story, now: now, touch: touch)
+            return try #require(life.entries.compactMap { Self.answer(in: $0) }.first).order
+        }
+        #expect(try [1, 2, 3, 4, 5, 9].map { try order($0, 0) } == [1, 2, 3, 4, 4, 4] && [0, 1, 2, 3, 4].map { try order(1, $0) } == [1, 2, 1, 3, 1])
+    }
+
+    @Test("an old touch, one that was answered, and one from a clock that was set back are nobody's any more")
+    func old() throws {
+        let now: Date = Fixture.at(hour: 10)
+        let story = SceneWidgetTimeline(entries: [Story.picture(age: .middle, at: now)], policy: .atEnd)
+        for seconds in [-31.0, -3_600, 5] {
+            #expect(try Self.life(story, now: now, touch: WidgetTouch(at: now.addingTimeInterval(seconds), row: 1)).answers == nil, "\(seconds)")
+        }
+        let touch = WidgetTouch(at: now.addingTimeInterval(-0.4), row: 1)
+        let answered = try Self.life(story, now: now, touch: touch)
+        #expect(answered.answers == 1)
+        let after = try Self.life(story, now: now.addingTimeInterval(3), record: answered.record, touch: touch)
+        #expect(after.answers == nil && after.record.answered == answered.record.answered)
+        // (And it stays answered when still another one is asked for.)
+        #expect(try Self.life(story, now: now.addingTimeInterval(20), record: after.record, touch: touch).answers == nil)
+    }
+
+    @Test("asleep his eyes open and close again, seated he stays seated, and where a film holds no answer out of a posture he goes on until he walks")
+    func postures() throws {
+        let night: Date = Fixture.at(hour: 25)
+        let story = SceneWidgetTimeline(entries: [Story.picture(age: .old, at: night)], policy: .atEnd)
+        let asleep = try Self.life(story, now: night)
+        let touch = WidgetTouch(at: night.addingTimeInterval(40), row: 1)
+        let woken = try Self.life(story, now: night.addingTimeInterval(40.3), record: asleep.record, touch: touch)
+        #expect(woken.answers == 1 && woken.entries.first?.place?.channel == "sleepAnswers" && woken.entries.dropFirst().first?.place?.channel == "sleep")
+        // The film of an age that has only answers out of the walk.
+        let him: DrawnFilm.Age = try #require(Self.film.ages[.child])
+        let walker = DrawnFilm.Age(tall: him.tall, channels: him.channels, answers: him.answers.filter { $0.from == .walk }, ground: him.ground)
+        let walk: DrawnFilm.Channel = try #require(him.channels["walk"])
+        let rest: DrawnFilm.Part = try #require(walk.parts.first { $0.rest == .stand && $0.length >= 30 })
+        let place = DrawnFilmPlace(channel: "walk", origin: Self.now - rest.at - 15)
+        let met = try #require(DrawnFilmTouch(walker, order: 1, touched: Self.now - 3, now: Self.now).met(in: place))
+        #expect(met.answer.from == .walk && met.at > Self.now + 20)
+        // And nobody at all where nobody has an answer.
+        let silent = DrawnFilm.Age(tall: him.tall, channels: him.channels, ground: him.ground)
+        #expect(DrawnFilmTouch(silent, order: 1, touched: Self.now - 3, now: Self.now).met(in: place) == nil)
+    }
+}

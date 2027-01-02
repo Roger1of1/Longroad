@@ -54,11 +54,14 @@ enum FilmTrouble {
             let before: [FilmSight] = (next.at - quiet...next.at).map { FilmSight(one, at: $0, in: film) }
             let after: [FilmSight] = (next.at..<next.at + quiet).map { FilmSight(next, at: $0, in: film) }
             let sights: Set<FilmSight> = Set(before + after)
+            // An answer takes over in the same picture over the same ground: a step of the walk, or a rest. When it comes and goes is its own affair.
+            let answers: [Bool] = [one, next].map { entry in entry.place.flatMap { film.ages[entry.age]?.busy($0, at: entry.at) } != nil }
+            if answers[1], before.last == after.first { continue }
+            if next.at - one.at < 50, !answers[0] { found.append("\(next.at): an entry \(next.at - one.at) tenths after the one before it") }
             // (Until the change of the person is played, the next one stands where the last one stood.)
             let isAnother: Bool = one.age != next.age && Set(before).count == 1 && Set(after).count == 1
                 && [before, after].allSatisfy { $0.first?.him == "stand" && $0.first?.ground == "0" }
             if isAnother { continue }
-            if next.at - one.at < 50 { found.append("\(next.at): an entry \(next.at - one.at) tenths after the one before it") }
             if sights.count != 1 || sights.first?.rests != true { found.append("\(next.at): \(sights.map(\.description).sorted())") }
         }
         for (index, entry) in entries.enumerated() {

@@ -234,11 +234,15 @@ struct DrawnFilmWays: Sendable {
 
     /// The next turn on his way from `place` to `aim`, from `moment` on, and the film he goes over into there; no film: he rests in the posture
     /// that was asked for. nil: no way leads there.
+    ///
+    /// Out of an answer's film the way begins at the first turn there is, the rest the answer ends in: what comes after it is another answer.
     func next(from place: DrawnFilmPlace, after moment: Int, to aim: Aim) -> (turn: Turn, leg: Leg?)? {
         let legs: [Posture: Leg] = legs(to: aim)
+        let isOfTheDay: Bool = day.contains { $0.rawValue == place.channel }
+        let postures: [Posture] = isOfTheDay ? Self.postures : turn(in: place, from: moment).map { [$0.rest.posture] } ?? []
         var best: (turn: Turn, leg: Leg?)?
         var least: Int = .max
-        for posture in Self.postures {
+        for posture in postures {
             guard let turn = turn(in: place, from: moment, posture: posture) else { continue }
             let leg: Leg? = aim == .posture(posture) ? nil : legs[posture]
             guard leg != nil || aim == .posture(posture) else { continue }

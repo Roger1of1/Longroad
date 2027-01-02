@@ -5,7 +5,7 @@ Branch `claude/widget-film-swift`. What the film shows is the film lane's ([widg
 
 ## State
 
-**1 January 2027, evening. Steps 1 to 3 of 8 are done.**
+**1 January 2027, evening. Steps 1 to 4 of 8 are done.**
 
 Done:
 
@@ -17,8 +17,10 @@ Done:
 3. **The day** (`DrawnFilmDay`, `DrawnFilmCourse`, `DrawnFilmWays`, `DrawnFilmLife`): what the day wants of him, by the rules of the engine in use; an entry for every change of it, at the next rest that stands for 0.7 s before and after it; his ways from one film to another through the rests both have;
    a new timeline that goes on with the film, the place and the picture on the screen (`DrawnFilmRecord`); the next one asked for after two hours. The tests play two days of 24 stories made up by a die, the system late by minutes or hours and the app asking at any moment: no change can be seen, what the day
    wants is on the screen, no timeline has more than 800 timers and no entry more than 120, and at the end of every one he stands still.
+4. **The touch** (`DrawnFilmTouch`): the new entry begins in the lead-in of the answer, in the same step and over the same ground; the answer's first picture comes 1.8 to 2.8 s after the finger (the older man's up to 3.3, his round is longer). In the middle of an act the film on the screen goes on to its end, and a second
+   entry brings the answer. Tried from every third tenth of every film of the day at every age, and in 16 days of touches one after the other with the app asking in between.
 
-Open: the touch, the view and the switch, the ladder, the change of the person, the simulator's check.
+Open: the view and the switch, the ladder, the change of the person, the simulator's check.
 
 What only a Mac or a phone can say: everything that is drawn. Nothing has been drawn yet.
 
@@ -34,6 +36,7 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
 | `DrawnFilmEntry` | an entry of the timeline: who, what plays, and the picture round him (`DrawnFilmLook`) |
 | `DrawnFilmDay` | what the day wants at every moment: the app's pictures, his hours, the light, the words for VoiceOver |
 | `DrawnFilmCourse` | his day from one moment on, entry after entry |
+| `DrawnFilmTouch` | his answer to a finger: which one, and where the film of it is entered |
 | `DrawnFilmLife` | the timeline and the record of it |
 | `DrawnFigureDay` | the hours of his day and the rule of a touch, which both engines read |
 
@@ -44,3 +47,12 @@ What only a Mac or a phone can say: everything that is drawn. Nothing has been d
   sooner, but never within the hour.
 - **What he does, by the picture:** a workout runs and a very low morning, a workout he has not got over and the late evening sit; a tired day walks and sits slowly; a picture that waits walks, a locked one sits; the first hour of a new widget walks whatever the hour. After a workout he sits (the hands on the knees are gone).
 - **Somebody of another age** comes at a stand, and nobody is woken for it. Until step 7 the one is simply there in the other's place.
+
+## The touch, in short
+
+- **The numbers a phone will change** are the constants at the head of `DrawnFilmTouch`, in tenths of a second: `soonest` 18 (finger to the answer's first picture), `margin` 8 (the answer's entry to that picture), `goesOn` 6 and `settles` 1 (how long he has to rest or walk before and after the change), `patience` 80 (later than that
+  nobody is answered; the strokes have shown that he felt it).
+- **Which answer:** the rows and orders are `life.json`'s, as they were. Out of the walk the widget takes the answer whose ground lies where it lies now; if there is none, the nearest, and the ground changes its place while the system holds the picture. Out of a rest it takes only one over the same ground.
+- **In a workout** he answers at a stand if one comes in good time, and not in the run.
+- **A touched timeline** has at most 480 timers and asks for the next one after an hour.
+- **Answered is what is on the screen.** If the app asks for a timeline before the answer has come, it is worked out again.

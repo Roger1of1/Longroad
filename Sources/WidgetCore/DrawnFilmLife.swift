@@ -8,6 +8,8 @@ import VitalsCore
 /// **It goes on where the last one was.** The widget keeps what it gave the system (`DrawnFilmRecord`), so a timeline asked for in the middle of
 /// anything begins with the very film, at the very place, in the very picture that is on the screen; what is new comes at the next rest.
 ///
+/// **A finger is answered in the same film's step** (`DrawnFilmTouch`), and when the answer is over the day goes on.
+///
 /// **It asks seldom.** Every new timeline costs a hold of the picture that nobody can place, so the next one is asked for after two hours, and it
 /// never waits for the app. Where the system is late he goes on by himself: the evening and the night are in the timeline, and at its very end he
 /// stands still rather than count past his lanes' hours.
@@ -27,24 +29,32 @@ public struct DrawnFilmLife: Sendable, Equatable {
     /// How long a widget that has just come, or come with a new build, is new: somebody is looking at it now, at whatever hour, so he is up and out
     /// walking (29 December 2026).
     static let newFor: TimeInterval = 3_600
+    /// A touch older than this is not answered any more: he would wave at nobody.
+    static let forgotten: TimeInterval = 30
     /// The timers of all its entries together: the system keeps every one of them drawn, and the widget's process has some 30 MB to make them in
-    /// (plan, section 6).
-    static let timersAtMost = 800
+    /// (plan, section 6). Kept for his evening: the night falls while he walks, he sits down, he sleeps.
+    static let room = DrawnFilmCourse.Room(timers: 800, evening: 240)
+    /// For a timeline somebody waits for, with the finger still over him: it holds less, and asks for the next one sooner.
+    static let roomTouched = DrawnFilmCourse.Room(timers: 480, evening: 0)
 
     public let entries: [DrawnFilmEntry]
     /// When the widget asks for its next timeline.
     public let reload: Date
+    /// Which touch in a row this timeline answers; nil: none.
+    public let answers: Int?
     public let record: DrawnFilmRecord
 
     /// - `timeline`: the pictures, as this widget shows them (`SceneWidgetTimeline.alone`).
     /// - `record`: what the widget gave the system last, if it was this build.
+    /// - `touch`: the last touch on the widget of this size.
     /// - `choice`: what a tester has chosen in the Internal build's Settings, or the touch test needs: always this age, doing this.
     /// - `since`: when the widget came to the Home Screen, or this build of it; nil: long ago.
     /// - `age`: how old he looks in a picture; nil: the body Home draws without an age, the child. A picture that waits has none.
     /// nil: nobody can be drawn.
     public init?(
         _ timeline: SceneWidgetTimeline, film: DrawnFilm, calendar: Calendar, language: CopyLanguage, now: Date, build: String,
-        record: DrawnFilmRecord? = nil, choice: DrawnFilmMood? = nil, since: Date? = nil, age: (SceneWidgetEntry) -> FigureAgeLevel?
+        record: DrawnFilmRecord? = nil, touch: WidgetTouch? = nil, choice: DrawnFilmMood? = nil, since: Date? = nil,
+        age: (SceneWidgetEntry) -> FigureAgeLevel?
     ) {
         let start: Int = DrawnFilmLane.tenth(now)
         let last: DrawnFilmRecord? = record.flatMap { $0.build == build ? $0 : nil }
@@ -54,14 +64,40 @@ public struct DrawnFilmLife: Sendable, Equatable {
         )
         let end: Date = now.addingTimeInterval(Self.ahead)
         let wishes: [DrawnFilmWish] = day?.wishes(from: now, until: end) ?? []
-        let near: Date = now.addingTimeInterval(Self.renewal + Self.late)
-        guard let wish = wishes.first, let first = Self.first(wish, at: start, film: film, last: last?.shown(at: start)),
-              let course = DrawnFilmCourse(film: film, wishes: wishes, near: DrawnFilmLane.tenth(near), until: DrawnFilmLane.tenth(end))
-        else { return nil }
-        let (entries, leftOut) = course.goesOn(from: [first], atMost: Self.timersAtMost)
+        guard let wish = wishes.first, let first = Self.first(wish, at: start, film: film, last: last?.shown(at: start)) else { return nil }
+        let met: DrawnFilmTouch.Met? = touch.flatMap { Self.answer(to: $0, by: first, film: film, last: last, now: now) }
+        let asks: TimeInterval = met != nil || wish.look.scene.placeholder != nil ? Self.apart : Self.renewal
+        let course = DrawnFilmCourse(
+            film: film, wishes: wishes, near: start + Int((asks + Self.late) * 10), until: start + Int(Self.ahead * 10)
+        )
+        guard let course else { return nil }
+        let (entries, leftOut) = course.goesOn(from: Self.begins(first, met), in: met == nil ? Self.room : Self.roomTouched)
         self.entries = entries
-        self.reload = Self.reload(timeline.policy, leftOut: leftOut, isWaiting: wish.look.scene.placeholder != nil, now: now)
-        self.record = DrawnFilmRecord(build: build, at: start, entries: entries, answered: nil)
+        self.answers = met == nil ? nil : touch?.row
+        self.reload = Self.reload(timeline.policy, within: asks, leftOut: leftOut, now: now)
+        let answered: DrawnFilmRecord.Answered? = touch.flatMap { touch in
+            met.map { DrawnFilmRecord.Answered(touched: DrawnFilmLane.tenth(touch.at), from: $0.at) }
+        }
+        self.record = DrawnFilmRecord(build: build, at: start, entries: entries, answered: answered ?? last?.answered)
+    }
+
+    /// His answer to `touch`; nil: it is an old one, or answered already, or he is in the middle of something that lasts.
+    private static func answer(to touch: WidgetTouch, by first: DrawnFilmEntry, film: DrawnFilm, last: DrawnFilmRecord?, now: Date) -> DrawnFilmTouch.Met? {
+        let start: Int = DrawnFilmLane.tenth(now)
+        let touched: Int = DrawnFilmLane.tenth(touch.at)
+        let isNew: Bool = touch.at <= now && now < touch.at.addingTimeInterval(forgotten)
+        // (Answered is what is on the screen: an answer that was still to come when this timeline was asked for is worked out again.)
+        let isAnswered: Bool = last?.answered.map { $0.touched == touched && $0.from <= start } ?? false
+        guard isNew, !isAnswered, let place = first.place, let age = film.ages[first.age] else { return nil }
+        let order: Int = film.touch.answer(row: touch.row, earlier: touch.earlier)
+        return DrawnFilmTouch(age, order: order, touched: touched, now: start).met(in: place)
+    }
+
+    /// What is on the screen, and the answer: at once, or when he has ended what he does.
+    private static func begins(_ first: DrawnFilmEntry, _ met: DrawnFilmTouch.Met?) -> [DrawnFilmEntry] {
+        guard let met else { return [first] }
+        let answer = DrawnFilmEntry(at: met.at, age: first.age, shows: .film(met.place), look: first.look)
+        return met.at > first.at ? [first, answer] : [answer]
     }
 
     /// The entry that is there at once: what the last timeline shows at this moment, film, place and picture, or a beginning.
@@ -82,18 +118,27 @@ public struct DrawnFilmLife: Sendable, Equatable {
         switch last.shows {
         case .film(let place):
             guard let playing = age.channels[place.channel], !playing.parts.isEmpty, place.passed(at: start) >= DrawnFilmPlace.begins else { return nil }
+            if DrawnFilmDoing(rawValue: place.channel) == nil, age.busy(place, at: start) == nil {
+                // An answer is over, and the day was about to take over in the rest it ended in.
+                return playing.part(at: place.passed(at: start)).flatMap { playing.parts[$0].rest }.flatMap { rests(in: $0, age, doing, at: start) }
+            }
             // Lanes with half of their hours behind them make room for younger ones: the system holds the picture now in any case.
             guard place.ends(playing) - start < playing.life / 2 else { return place }
             return DrawnFilmPlace(channel: place.channel, of: playing, at: place.passed(at: start), now: start)
         case .still(let posture):
-            return age.film(of: doing).flatMap { DrawnFilmWays(age).place(to: .doing($0), from: posture, at: start) }
+            return rests(in: posture, age, doing, at: start)
         }
     }
 
-    /// In two hours; within one while the widget waits for the app; sooner where the near changes found no room, but not before an hour is over. And
-    /// when the day itself asks: the store could not be read.
-    private static func reload(_ policy: SceneWidgetTimeline.ReloadPolicy, leftOut: Int?, isWaiting: Bool, now: Date) -> Date {
-        var wait: TimeInterval = isWaiting ? apart : renewal
+    /// Where he rests in `posture` and goes on to what the day wants.
+    private static func rests(in posture: DrawnFilm.Posture, _ age: DrawnFilm.Age, _ doing: DrawnFilmDoing, at start: Int) -> DrawnFilmPlace? {
+        age.film(of: doing).flatMap { DrawnFilmWays(age).place(to: .doing($0), from: posture, at: start) }
+    }
+
+    /// After two hours; after one while the widget waits for the app, and after a touch; sooner than two where the near changes found no room, but not
+    /// before one is over. And when the day itself asks: the store could not be read.
+    private static func reload(_ policy: SceneWidgetTimeline.ReloadPolicy, within asks: TimeInterval, leftOut: Int?, now: Date) -> Date {
+        var wait: TimeInterval = asks
         if let leftOut { wait = min(wait, max(apart, DrawnFilmLane.date(leftOut).timeIntervalSince(now) - late / 2)) }
         if case .after(let asked) = policy { wait = min(wait, asked.timeIntervalSince(now)) }
         return now.addingTimeInterval(max(wait, minimumWait))
@@ -114,14 +159,20 @@ public struct DrawnFilmRecord: Codable, Sendable, Equatable {
         let scene: DrawnFilmLook.Scene
     }
 
+    /// The last touch that was answered, and since when the answer is on the screen (both in tenths of a second since 1970).
+    struct Answered: Codable, Sendable, Equatable {
+        let touched: Int
+        let from: Int
+    }
+
     /// The build whose film it is.
     public let build: String
     /// When the timeline was made (tenths of a second since 1970).
     public let at: Int
     let shown: [Shown]
-    let answered: Int?
+    let answered: Answered?
 
-    init(build: String, at: Int, entries: [DrawnFilmEntry], answered: Int?) {
+    init(build: String, at: Int, entries: [DrawnFilmEntry], answered: Answered?) {
         self.build = build
         self.at = at
         self.answered = answered
